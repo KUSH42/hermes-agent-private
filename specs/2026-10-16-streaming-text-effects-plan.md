@@ -81,14 +81,15 @@ a review-fix loop for group A on 2026-10-16. On 2026-10-16 the user approved
 group A's decisions and the motion-concept v0.2 amendments, and authorized
 STE-T3. On 2026-10-16 the user also authorized STE-T1, with a fresh targeted
 baseline and invariant run before test or code changes, then SEC-2 before
-SEC-1. Group B review and other implementation remain outside that request.
+SEC-1. The user requested the SET/SEN review-fix loop on 2026-10-16.
+Implementation of SET and SEN remains outside this request.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | STE-D1 | Audit F1–F10; child map above | None | Draft the index and six children. | complete | Each finding has one owner and named acceptance checks. | Source trace at `5a098579d6c`; unrelated checkout changes remain outside this task. |
 | STE-D2 | Document structure and links | STE-D1 | Check links, IDs, coverage, and whitespace. | complete | Static document checks and `git diff --check` pass. | Six child schemas, F1–F10 ownership, 19 criterion/evidence pairs, 48 test names, and 37 links checked. No runtime acceptance claim. |
 | STE-R1D | Motion concept scope that SET and SEN cite: BANNER, CHROME, TIER table, M-1 to M-3, M-5, M-7, drift | STE-R1C | Scoped review-fix loop on `docs/motion-concept.md` with user fix authority (2026-10-16). | complete | A fresh scoped pass returns zero findings; the trend rule permits stopping at no HIGH or MEDIUM after fixing LOW findings. | Pass 4 returns 0 HIGH, 0 MEDIUM, 0 LOW; see the motion concept review record. Concept v0.4 is DRAFT (REVIEWED). D-6, D-8 to D-10 remain SET/SEN approval inputs. |
-| STE-R1 | Group B open decisions: SET, SEN | STE-D2, STE-R1C, STE-R1D | Review SET and SEN and resolve their approval. | pending | No unresolved behavior, ownership, or approval dependency remains. | SET and SEN are unreviewed. |
+| STE-R1 | Group B open decisions: SET, SEN | STE-D2, STE-R1C, STE-R1D | Review SET and SEN and resolve their approval. | complete | No unresolved behavior, ownership, or approval dependency remains. | SET and SEN are APPROVED: user approves design choices on 2026-10-16; fresh pass 2 returns 0 HIGH, 0 MEDIUM, 0 LOW. See the SET/SEN review record. Implementation remains unauthorized; acceptance remains unverified. |
 | STE-R1C | Group B SEC review and approval | STE-D2, STE-R1B | Review SEC, record user approval and the motion-concept amendment. | complete | SEC is APPROVED; concept v0.3 names its owners. | Loop stopped by the user after pass 8; see the group B review record. User approval 2026-10-16. `docs/motion-concept.md` v0.3: STREAM owners, M-6. |
 | STE-R1B | Group A open decisions: SEA, SEP, SER | STE-R1A | Record user approvals and motion-concept amendments. | complete | Group A specs are APPROVED; concept v0.2 names their contracts. | User approval 2026-10-16. `docs/motion-concept.md` v0.2: M-6, STREAM owners, archive group, M-8. Zalgo fallback and SEA-3 results are deferred to SEA-3. |
 | STE-R1A | Group A review: SEA, SEP, SER | STE-D2 | Review and fix the first three-spec group. | complete | Fresh pass 3 returns 0 HIGH, 0 MEDIUM, 0 LOW. | Pass counts: 7 → 2 → 0. Source trace only; runtime acceptance remains unverified. User prohibits pass 4. |
@@ -428,3 +429,74 @@ Concurrent SEC implementation and its plan edits remain outside this commit.
 Verification environment: Python 3.11.13 on linux, 2026-10-16T02:41:20Z;
 reviewed base `528aacd7c22` plus the pass-3 document fixes. Final tracking
 edits record this evidence and change no reviewed contract.
+
+## SET/SEN review record
+
+The user requested this review-fix loop on 2026-10-16. Each pass uses a
+fresh reviewer without conversation history and returns findings only. The
+current session fixes HIGH, then MEDIUM, then LOW findings. The initial
+allowance is ten passes; the trend rule in AGENTS.md can narrow later passes
+to the last fix diff and shared contracts. No implementation is authorized.
+
+Review covers SET-1, SET-2, SEN-1, their integration, and the cited BANNER,
+CHROME, M-1 through M-3, M-5, M-7, and drift clauses in
+`docs/motion-concept.md` v0.4. The concept stays DRAFT (REVIEWED); this task
+does not change it. Source inspection cannot verify runtime acceptance.
+Success requires no unresolved review findings or approval dependencies,
+consistent criterion/evidence IDs, valid local links, and clean whitespace.
+
+The user approves separate caller-complete and producer-exited states, the
+one-slot publication bound, retained suspension for blocked iterators,
+the bounded nameplate cache, and the stated benchmark targets, subject to
+review fixes. The approval grants no implementation authority.
+
+| Pass | Reviewed revision or change set | Findings and disposition | Spec lines (SET / SEN) | Result and next action |
+| --- | --- | --- | --- | --- |
+| 1 | `f48d6c70608` plus preserved unrelated worktree changes | 1 HIGH, 3 MEDIUM, 0 LOW; all fixed; none rejected | 211 / 136 reviewed; 237 / 143 after fixes | Add pre-teardown shutdown coordination, normal suspend-context exit, wrapper-owned acknowledgement, and revision-based benchmark samples. Pass 2 checks fixes and shared contracts. |
+| 2 | Pass-1 document fix diff against `f48d6c70608`; unrelated changes excluded | 0 HIGH, 0 MEDIUM, 0 LOW; no fixes | 237 / 143 | Fresh reviewer verifies both specs and shared contracts. Loop ends at zero findings. User design approval closes both Open decisions sections; SET and SEN become APPROVED. |
+
+Pass 1 accepts all four findings. The HIGH fix defines the HermesApp
+pre-teardown barrier before MEDIUM fixes define suspend resume, wrapper
+output lifetime, and benchmark sampling. The user-approved design choices
+close both Open decisions sections; headers remain DRAFT until review ends.
+The shutdown scope is graceful app exit, not forceful process termination.
+
+Source evidence includes installed Textual `app.py` message-loop teardown
+and `App.suspend`, HermesApp service teardown, IO's executor boundary, and
+`app_utils._run_effect_sync` wrapper writes. Source review does not replace
+mounted-app or real-terminal acceptance. Whitespace checks pass; runtime
+baseline, focused tests, and final suite remain skipped for document-only
+changes. No deployment or durable-data change belongs to this review.
+
+Pass 2 finds no further defect. The finding totals are 4 and 0, so the
+trend rule does not narrow this loop. No pass 3 starts. STE-R1 is complete;
+SET and SEN are APPROVED, implementation stays not started, and every
+runtime criterion stays unverified. `docs/motion-concept.md` remains
+DRAFT (REVIEWED). Its D-6 and D-8 through D-10 describe existing drift;
+this review adds no policy-gate, status-bar, startup-consumer, or shared-clock
+changes. Those gaps stay outside the two bounded fixes.
+
+Pre-commit hygiene: skill changes are skipped because this spec-only review
+implements no API and permits only specs and their tracking plan. Project
+memory is skipped because the source constraints, decisions, and gaps are
+recorded in versioned documents. Feedback memory is skipped because no
+lasting correction needs a separate owner. User and reference memories are
+skipped because this task adds no role, preference, or external pointer.
+No repository Markdown formatter is identified for these files. Unrelated
+config, code, tests, skills, SEC evidence, and existing plan edits remain
+outside this commit.
+
+Final document verification: `2026-10-16T02:54:40Z`, Python 3.11.13
+on linux, base `000ea216434` plus this review's document diff.
+5 criterion/evidence pairs, 12 unique named tests, 20 local link paths,
+internal review-file anchors, and whitespace checks pass.
+The procedure uses Python `pathlib` and `re`, then
+`git diff --check --` with the two child specs and this plan. Runtime baseline,
+focused tests, final suite, mounted shutdown, real-terminal restoration,
+and nameplate benchmarks are skipped because this task changes documents
+only. Each runtime criterion remains explicitly unverified.
+
+Concurrent SEC work was committed separately as `000ea216434` during this
+review. Its changes remain intact. This commit contains only the two
+reviewed specs and their SET/SEN tracking edits. The reviewed diff and
+commit message contain no added credentials or personal data.

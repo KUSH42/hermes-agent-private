@@ -1,6 +1,6 @@
 # Streaming effects: one prepared nameplate frame
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-16
@@ -77,8 +77,14 @@ consumer mutation, hidden rules, and remount. Verify the four tests below;
 record counts in `stream-effects-verification/nameplate.md`.
 
 SEN-1-AC2: On the same host and interpreter, benchmark one, three, and ten
-mounted consumers before and after. Include Text copies, style preparation,
-and title composition; run 30 samples after one warm-up per state. At ten
+mounted consumers before and after. For each state and consumer count, run
+one warm-up, then 30 paired samples with identical sampled state. Each sample
+advances to a new controlled state revision, then renders every consumer
+once. Start timing before the first lazy construction; include construction,
+Text copies, style preparation, and title composition. Exclude the controlled
+state advance from rendering time on both sides. Calculate P95 as the 29th
+value of 30 ascending samples (nearest-rank method). Apply each target
+separately to each state and consumer count. At ten
 consumers, require at least 75% fewer expensive constructions. Require P95
 total title rendering no greater than baseline plus 0.5 ms for one consumer,
 and no greater than baseline for three and ten consumers. Record all samples
@@ -125,10 +131,11 @@ log the traceback under project rules.
 
 ## Open decisions
 
-Recommend approval of the bounded per-instance cache and proposed benchmark
-targets. The exact copy boundary follows the consumer inspection required
-above; the nonmutation requirement is fixed. No new concept clause is
-needed for caching existing appearance within its current owner.
+None. The user approved the bounded per-instance cache and benchmark
+targets on 2026-10-16, subject to review fixes. The copy boundary follows
+the required consumer inspection; the nonmutation requirement is fixed.
+No new concept clause is needed for caching existing appearance within
+its current owner.
 
 ## Change control
 

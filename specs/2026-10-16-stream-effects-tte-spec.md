@@ -1,6 +1,6 @@
 # Streaming effects: TerminalTextEffects producer retirement
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-16
@@ -20,8 +20,11 @@ until its producer finishes restoration.
 ## Scope and owners
 
 `TTEWidget` owns inline playback identity and its UI frame. `IOService`
-owns suspend serialization and caller cancellation. `tte_runner` owns frame
-iteration and direct terminal writes. Each path receives a cooperative
+owns suspend serialization, caller cancellation, and the shutdown drain.
+`HermesApp` orders that drain before terminal-driver teardown.
+`tte_runner` owns frame iteration and its terminal writes; `_run_effect_sync`
+owns wrapper output and suspended producer-exit acknowledgement.
+Each path receives a cooperative
 stop token. No third-party TTE internals, animation-worker deployment,
 or banner cache format changes belong here. The
 [index](2026-10-16-streaming-text-effects-plan.md) owns execution.
@@ -114,27 +117,46 @@ still writes animation frames to the same terminal.
 `hermes_cli/tui/services/io.py:381–438` awaits a runner in an executor.
 Cancelling the await or timing out its blocking wrapper does not stop the
 executor. `tte_runner.py:369` checks no stop token before `terminal.print`.
+`app_utils.py:83` adds wrapper writes after the runner returns. Textual's
+`App.suspend` resumes its driver only after normal context exit; exceptions
+through its yield skip resume. Its message-loop teardown cancels workers
+without awaiting their executor cleanup. `HermesApp.shutdown_services:1407`
+runs synchronously after driver teardown, so it cannot order restoration.
 
 ### Fix
 
-Add an optional keyword-only stop token to the owned runner boundary and
-thread it through IO's executor call. Preserve existing callers that omit
-it. Check before iterator advancement, after advancement, and immediately
-before every terminal write. The runner's `finally` closes its terminal
-output context, restores terminal state, and signals producer exit.
+Add an optional keyword-only stop token to `_run_effect_sync` and
+`run_effect`, and thread it through IO's executor call. Preserve callers
+that omit it. Check before iterator advancement, after advancement, and
+immediately before every terminal write. The runner's `finally` closes its
+terminal output context and restores terminal state. `_run_effect_sync`
+signals producer exit in its own `finally`, after runner cleanup and all
+wrapper output. Suppress its decorative newline writes after stop; no
+wrapper write can follow producer-exit acknowledgement.
 One terminal write already in progress can finish after a stop request.
 After the runner observes the stop token, no new animation write begins;
 terminal-restoration writes still run during cleanup.
 
 Retain `_suspend_lock` and the Textual suspend context while awaiting a
-shielded executor result. If the caller cancels or its blocking timeout
-cancels the coroutine, set the stop token. Continue asynchronous cleanup
-waiting for the actual executor result; repeated cancellation must not
-release terminal ownership early. Only after runner restoration finishes
-can IO clear `_suspend_busy`, release the lock, resume Textual, and propagate
-cancellation. A blocking caller can return timeout earlier, but a replacement
-playback remains busy until cleanup completes. Check shutdown cancellation
-through this same path, without joining a thread on the UI loop.
+shielded executor result. Capture cancellation and runner failures inside
+that context. On cancellation, set the stop token and await the actual
+executor result; repeated cancellation must not release ownership early.
+After wrapper exit, leave the suspend context normally so Textual resumes
+its driver exactly once. Then clear `_suspend_busy`, release the lock, and
+propagate cancellation or return the existing failure result with a
+traceback log. Cancellation takes precedence over a concurrent runner
+failure; log that failure before propagating cancellation. A blocking
+caller can return timeout earlier, but replacement remains busy until
+cleanup completes.
+
+Add a `HermesApp._process_messages_loop` wrapper that awaits the inherited
+loop and drains IO in `finally`, before returning to Textual's worker
+cancellation and driver teardown. IO's drain first closes playback admission,
+then sets the active stop token and awaits playback cleanup through driver
+resume and lock release. Repeated cancellation cannot bypass this drain.
+Keep the event loop running; do not join an executor thread on the UI loop.
+The synchronous `shutdown_services` and `on_unmount` paths are too late to
+own this barrier. A blocked `next` delays graceful app exit until it returns.
 
 Do not invent a finite deadline for a third-party iterator blocked inside
 `next`. If a synthetic or real iterator blocks, retain suspended ownership
@@ -151,10 +173,14 @@ the runner observes stop; allow the in-progress write and restoration.
 Replacement calls remain rejected until executor
 restoration completes. After releasing a blocked `next`, require completion
 within 100 ms for the synthetic runner and propagation of cancellation.
-Verify normal completion, repeated cancellation, runner exceptions, and
-shutdown through the same lock/context assertions. Then run a real-terminal
-cancel/play cycle at both SEA-3 sizes and verify cursor/input restoration
-and no late ANSI writes. Record terminal type, OS, timestamps, and measured
+Verify normal completion, repeated cancellation, and runner exceptions.
+Assert driver resume occurs once before cancellation propagates or failure
+returns, and no wrapper output follows producer-exit acknowledgement.
+Exit a mounted app with a blocked runner; assert admission closes and
+driver teardown waits for restoration, resume, and lock release after the
+runner is released. Then run real-terminal cancel/play and runner-failure
+cycles at both SEA-3 sizes; verify cursor/input restoration and no late ANSI
+writes. Record terminal type, OS, timestamps, and measured
 exit/restoration times in `stream-effects-verification/tte.md`.
 
 ### Tests (3)
@@ -166,7 +192,8 @@ These tests use runner barriers and observable terminal writes.
 - `test_set_blocking_timeout_keeps_replacement_busy_until_exit` — prevents
   overlapping terminal writers, including blocked `next`.
 - `test_set_suspended_failure_and_shutdown_restore_terminal` — checks normal
-  and failure completion; its companion PTY procedure verifies real input.
+  and failure completion, one driver resume, and the mounted app's shutdown
+  barrier; its companion PTY procedure verifies real input.
 
 ## Implementation order
 
@@ -199,11 +226,10 @@ the widget alone. No code here force-kills a thread.
 
 ## Open decisions
 
-Recommend approval of separate caller-complete and producer-exited states,
-the one-slot publication bound, and retained suspension during a blocked
-iterator. Guaranteed exit of a permanently blocked third-party iterator
-remains outside scope and unverified. If that guarantee is required, add
-a separately approved process-isolation scope before approval.
+None. The user approved the proposed design choices on 2026-10-16,
+subject to review fixes. Guaranteed exit of a permanently blocked
+third-party iterator remains outside scope and unverified. Graceful shutdown
+waits for that iterator; process isolation requires a separate scope.
 
 ## Change control
 
