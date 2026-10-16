@@ -1228,7 +1228,7 @@ DEFAULT_CONFIG = {
             "total_duration_s": 5.0,
         },
         "nameplate_effects": True,           # master switch for AssistantNameplate animations
-        "nameplate_idle_effect": "shimmer",  # idle animation: auto | pulse | shimmer | decrypt (owner: AssistantNameplate._pick_beat_type)
+        "nameplate_idle_effect": "shimmer",  # idle animation: none | auto | pulse | breathe (= pulse) | shimmer | decrypt (owner: AssistantNameplate)
         "nameplate_morph_speed": 1.0,        # morph transition speed multiplier
         "nameplate_glitch": True,            # glitch spike on tool-call transitions
         "nameplate_name": "Ciri",          # display name
