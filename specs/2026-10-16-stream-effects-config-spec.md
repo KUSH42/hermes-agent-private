@@ -25,8 +25,9 @@ and constructors.
 `hermes_cli/stream_effects.py` owns effect registration and the proposed
 parameter schema. `_stream_effect_cfg` owns config and skin reading only.
 Constructors and the factory share the schema's normalization function.
-SER-3 owns how values become time. This spec adds no dependency and no
-configuration key; "Rollout and recovery" lists its visible changes.
+SER-3 owns how values become time. This spec adds no dependency. It adds
+`DEFAULT_CONFIG` entries for table keys, as AGENTS.md "Adding
+Configuration" requires; "Rollout and recovery" lists its visible changes.
 The [index](2026-10-16-streaming-text-effects-plan.md) owns execution.
 
 ## SEC-1 — Normalize all supported parameters once
@@ -48,9 +49,9 @@ Define a schema beside `_EFFECT_MAP` and one idempotent function,
 Each entry declares public key, internal key, consuming effects, type,
 bounds, and default. The internal key is `stream_effect_` plus the public
 key; the schema stores it as one full string literal. Move constructor
-defaults into the schema. The reader, the factory, and every constructor
-call this function; none implements a second coercion rule. Defaults match
-current constructors.
+defaults into the schema. The reader, the factory, and
+`StreamEffectRenderer.__init__` call this function; none implements a
+second coercion rule. Defaults match current constructors.
 
 | Public key | Consumed by | Default | Inclusive range |
 | --- | --- | ---: | --- |
@@ -74,14 +75,11 @@ The function applies these rules:
 
 - **Input forms.** It accepts public keys with `enabled` as the name key,
   and flattened keys with `stream_effect` as the name key. For one field in
-  both forms, the public value is the only candidate; the flattened value
-  is ignored without a warning.
-- **Name.** The effect name is the first present value of `effect`,
-  `enabled`, and `stream_effect`; else `none`. A value is present when it
-  is not `None`. A name that is not a key of
-  `_EFFECT_MAP`, including a non-string name, resolves to `none`. Each
-  constructor passes its registered name as `effect`, so
-  `NierEffect({"stream_effect": "decrypt"})` uses Nier defaults.
+  both forms, the public value, including `None`, is the only candidate;
+  the flattened value is ignored without a warning.
+- **Name.** The effect name is the first value of `effect`, `enabled`,
+  and `stream_effect` that is not `None`; else `none`. A name that is not
+  a key of `_EFFECT_MAP`, including a non-string name, resolves to `none`.
 - **Output.** It returns `stream_effect` and internal keys from the table
   only. It drops other keys, such as `color`, `speed`, and misspellings.
 - **Field set.** It forwards every supplied table field, whether or not the
@@ -90,14 +88,14 @@ The function applies these rules:
   `length`, `settle_frames`, and `scramble_frames` for every effect, and
   for each field the selected effect consumes. A field that the selected
   effect does not consume uses the first default in the table.
-- **Types.** Every field rejects booleans, containers, `None`, nonfinite
-  numbers, and out-of-range values. Integer fields accept integers,
-  integral floats such as `16.0`, and strings that fully match
-  `[+-]?[0-9]+` after ASCII whitespace is stripped. `period` accepts finite
-  numbers and strings that fully match `[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)`
-  after the same strip. Integer fields output `int`; `period` outputs
+- **Types.** Each field rejects every value outside its accepted forms and
+  range. Integer fields accept integers, integral floats such as `16.0`,
+  and strings that fully match `[+-]?[0-9]+` after ASCII whitespace is
+  stripped. `period` accepts finite integers and floats, and strings that
+  fully match `[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)` after the same strip.
+  Booleans are rejected. Integer fields output `int`; `period` outputs
   `float`. A rejected field takes the default that the field-set rule
-  gives. The function raises for no input value.
+  gives. The function does not raise for any key or value in `cfg`.
 - **Generator pair.** After per-field checks, compare `gen_min_steps` with
   `gen_max_steps`, using the schema default for a missing key. If the
   minimum is greater, each supplied key of the pair takes its default.
@@ -107,27 +105,36 @@ The function applies these rules:
   input logs nothing, so normalizing output again is silent.
 
 The factory normalizes its input, selects the class from the output name,
-and passes the output to the constructor. `VALID_EFFECTS` becomes
+and passes the output to the constructor. Only
+`StreamEffectRenderer.__init__` normalizes during construction. It passes the `_EFFECT_MAP` key whose
+class is `type(self)` as `effect`, or `None` for an unregistered class,
+and stores the output; subclasses read their fields from that output. One
+construction therefore logs at most one warning, and
+`NierEffect({"stream_effect": "decrypt"})` uses Nier defaults. `VALID_EFFECTS` becomes
 `list(_EFFECT_MAP)`, defined after the map; the current lists have equal
 names and order. Replace the five-name comment at `hermes_cli/config.py:686`
 with a pointer to `_EFFECT_MAP`.
 
-`DEFAULT_CONFIG` keeps its literal defaults, because `hermes_cli/config.py`
+`DEFAULT_CONFIG` keeps literal defaults, because `hermes_cli/config.py`
 serves non-TUI callers and `stream_effects.py` imports
-`hermes_cli.tui.animation`. `test_sec_factory_and_direct_constructors_share_schema`
-compares each table key present in `DEFAULT_CONFIG` with the first table
-default. `enabled`, `color`, and `speed` are outside that comparison.
+`hermes_cli.tui.animation`. Add the seven table keys that it lacks, with
+the first table default. `test_sec_factory_and_direct_constructors_share_schema`
+compares each table key in `DEFAULT_CONFIG` with the first table default.
+`enabled`, `color`, and `speed` are outside that comparison.
 
 ### Reader merge and errors
 
 `_stream_effect_cfg` merges `terminal.stream_effect` first, then the
-selected skin, and returns the normalizer's output for the merged public
-mapping. In a skin, a present `x-hermes.stream_effect` replaces top-level
+selected skin, and returns the normalizer's output for the merged mapping.
+From each config or skin mapping, the reader takes only `enabled` and the
+table's public keys. In a skin, an `x-hermes` mapping that has a
+`stream_effect` key, even with a null value, replaces top-level
 `stream_effect` wholesale, as the current reader does.
 `skin_engine.load_design_md_payload` at `hermes_cli/skin_engine.py:1241–1246`
-repeats this precedence rule. SEC follows the reader as owner, reports
-that copy, and leaves it unchanged. A string changes only the effect name. A mapping overrides its specified fields and name;
-omitted fields retain config values. A config or skin value that is neither
+repeats this precedence rule. SEC follows the reader as owner, reports that
+copy, and leaves it unchanged. A string changes only the effect name. A
+mapping overrides its specified keys, including keys with a `None` value;
+omitted keys retain config values. A config or skin value that is neither
 a string nor a mapping contributes nothing.
 
 A config read failure uses defaults. A skin-name resolution failure or an
@@ -154,10 +161,11 @@ SEC-1-AC2: Load synthetic config and skin fixtures through the actual
 reader. Exercise string, mapping, extension precedence, invalid shape,
 unknown and non-string names, unreadable skin, skin-name resolution
 failure, and config read failure. Assert the merge rules, factory fallback,
-and a logged traceback for each failure. Assert that config-selected Nier
-without `scramble_frames` resolves to 12. Each supported parameter reaches
-its selected effect. The invariant gate passes before and after the
-change, with the IL-8 baseline entry removed.
+and a logged traceback for each failure. Assert that Nier selected by
+config or by skin, without `scramble_frames`, resolves to 12. Each
+supported parameter reaches its selected effect. The invariant gate passes
+at baseline with the IL-8 baseline entry present, and after the change
+with the entry removed.
 
 Record resolved values and warnings for both criteria in
 `stream-effects-verification/config.md`, without user config or secrets.
@@ -243,10 +251,12 @@ No config migration or file rewrite occurs. These changes are visible:
 
 - Table fields other than length, settle, scramble, and cascade now reach
   their effect from config and skins. The reader drops them today,
-  including `period` from `DEFAULT_CONFIG`.
-- An out-of-range or malformed value now takes its default with one
-  warning. Today an out-of-range value such as `length: 1000` applies, and
-  a malformed value raises during reading.
+  including a `period` saved in config.yaml.
+- An invalid value now takes its default with one warning. Today the
+  reader applies `int()` to length, settle, scramble, and cascade. For
+  these four fields, an out-of-range value such as `length: 1000` applies,
+  `16.5` becomes 16, `true` becomes 1, and a non-numeric string raises
+  during reading.
 - Nier selected by config or skin, such as the bundled
   `hermes_cli/skins/tokyo-night/DESIGN.md`, changes from 14 scramble frames
   to 12 when neither the raw config nor the skin sets `scramble_frames`.
@@ -265,9 +275,9 @@ They define behavior across multiple consumers. Recommend an authorized
 motion-concept STREAM owner update naming the registry schema. The STREAM
 row at `docs/motion-concept.md:75` also copies the five-name list and cites
 config line 695; the entry starts at line 685. Its line 104 lists `flash`
-among effects bounded by `length` or a frame field, but `FlashEffect`
-reads no field. No concept change or
-shared-contract approval occurs during drafting.
+among effects bounded by `length` or a frame field, but `FlashEffect` reads
+no field. No concept change or shared-contract approval occurs during
+drafting. Recommend approval of the seven new `DEFAULT_CONFIG` entries.
 
 ## Change control
 

@@ -281,7 +281,8 @@ SET and SEN remain unreviewed.
 | --- | --- | --- | --- | --- |
 | 1 | `37d980f59e8` | 4 HIGH, 6 MEDIUM, 3 LOW; all fixed; none rejected | 193 reviewed; 214 after fixes | Fixes are unverified by a fresh reviewer. SEC stays DRAFT; its open decisions need user approval. |
 | 2 | `f02bd1e69f9` | 1 HIGH, 13 MEDIUM, 5 LOW; all fixed; none rejected | 214 reviewed; 251 after fixes | Start pass 3. |
-| 3 | `967bb179eef` | 0 HIGH, 9 MEDIUM, 7 LOW; 15 fixed; 1 rejected | 251 reviewed; 279 after fixes | 16 ≥ pass 1's 13: pass 4 reviews the pass 3 fix diff plus shared contracts; stop at no HIGH or MEDIUM. |
+| 3 | `967bb179eef` | 0 HIGH, 9 MEDIUM, 7 LOW; 15 fixed; 1 rejected | 251 reviewed; 277 after fixes | 16 ≥ pass 1's 13: pass 4 reviews the pass 3 fix diff plus shared contracts; stop at no HIGH or MEDIUM. |
+| 4 | `53d9154b778`, scoped | 1 HIGH, 8 MEDIUM, 3 LOW; all fixed; none rejected | 277 reviewed; 288 after fixes | Pass 5 reviews the pass 4 fix diff plus shared contracts. |
 
 Pass 1 findings: (H) G3 and G4 pass a file path to `_resolve_skin_path`,
 which resolves names only; a scratch probe with repaired imports gave
@@ -321,3 +322,13 @@ of the `x-hermes` precedence rule. (L) Header test files. (L) Module
 logger. (L) Bounded-command wording. (L) Revert trigger and owner. (L)
 Rejected: the stale branch-base header, because it pairs with the drafting
 source revision that the index owns.
+
+Pass 4 findings: (H) The reader could forward flattened keys from config
+and skins, so a config value could beat a skin override. (M) Two senses of
+"present". (M) `None` values during the merge and as public fields. (M)
+"Raises for no input value" was ambiguous. (M) Accepted forms were not
+exhaustive. (M) Base and subclass constructors could each normalize and
+warn. (M) "Today" claims covered fields the reader does not convert. (M)
+New config keys versus AGENTS.md "Adding Configuration". (M) Invariant
+gate baseline wording. (L) `period` does not come from `DEFAULT_CONFIG`.
+(L) Skin-selected Nier missing from SEC-1-AC2. (L) Line wrapping.
