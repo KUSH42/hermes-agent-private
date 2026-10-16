@@ -84,7 +84,7 @@ STE-T3. Group B review and other implementation remain outside that request.
 | --- | --- | --- | --- | --- | --- | --- |
 | STE-D1 | Audit F1–F10; child map above | None | Draft the index and six children. | complete | Each finding has one owner and named acceptance checks. | Source trace at `5a098579d6c`; unrelated checkout changes remain outside this task. |
 | STE-D2 | Document structure and links | STE-D1 | Check links, IDs, coverage, and whitespace. | complete | Static document checks and `git diff --check` pass. | Six child schemas, F1–F10 ownership, 19 criterion/evidence pairs, 48 test names, and 37 links checked. No runtime acceptance claim. |
-| STE-R1 | Group B open decisions: SEC, SET, SEN | STE-D2, STE-R1B | Review group B and resolve its shared-contract approval. | blocked | No unresolved behavior, ownership, or approval dependency remains. | Group B has no review pass. The SER/SEC parameter boundary is unreviewed. Next: review SEC first. |
+| STE-R1 | Group B open decisions: SEC, SET, SEN | STE-D2, STE-R1B | Review group B and resolve its shared-contract approval. | blocked | No unresolved behavior, ownership, or approval dependency remains. | SEC pass 1 complete; see the group B review record. SET and SEN are unreviewed. Next: user decision on a verification pass and SEC approval. |
 | STE-R1B | Group A open decisions: SEA, SEP, SER | STE-R1A | Record user approvals and motion-concept amendments. | complete | Group A specs are APPROVED; concept v0.2 names their contracts. | User approval 2026-10-16. `docs/motion-concept.md` v0.2: M-6, STREAM owners, archive group, M-8. Zalgo fallback and SEA-3 results are deferred to SEA-3. |
 | STE-R1A | Group A review: SEA, SEP, SER | STE-D2 | Review and fix the first three-spec group. | complete | Fresh pass 3 returns 0 HIGH, 0 MEDIUM, 0 LOW. | Pass counts: 7 → 2 → 0. Source trace only; runtime acceptance remains unverified. User prohibits pass 4. |
 | STE-T1 | SEC-1-AC1, SEC-1-AC2, SEC-2-AC1 | STE-R1 | Repair config test imports, then centralize parameter validation. | pending | Run SEC commands; all eight named tests pass, including restored F9 assertions. | Record a fresh targeted baseline before test or code changes. |
@@ -160,8 +160,8 @@ scope. The reviewer returns findings only. The current session applies fixes
 in severity order. A later pass needs a fresh reviewer; do not reuse the
 same agent across passes. Review shared contracts across both groups before
 approval. Follow AGENTS.md pass limits if a loop is explicitly requested.
-The group A review record below tracks the requested loop. Group B has no
-review pass.
+The group A review record below tracks the requested loop. The group B
+review record tracks SEC's single review.
 
 ## Evidence and verification limits
 
@@ -268,3 +268,26 @@ The procedure uses `pathlib`/`re` for document checks and `rg` for target
 headings; `git diff --check --` with the three changed paths passes. The
 subsequent plan-only edits record these results and implementation model
 guidance; they change no child behavior or runtime acceptance.
+
+## Group B review record
+
+The user requested a single SEC review on 2026-10-16, including SEC's shared
+contract with SER and SEA, and stopped after this pass. SET and SEN remain
+unreviewed. The current session reviewed and fixed; no subagent ran.
+
+| Pass | Reviewed revision or change set | Findings and disposition | SEC line count | Result and next action |
+| --- | --- | --- | --- | --- |
+| 1 | `37d980f59e8` | 4 HIGH, 6 MEDIUM, 3 LOW; all fixed; none rejected | 193 reviewed; 214 after fixes | Fixes are unverified by a fresh reviewer. SEC stays DRAFT; its open decisions need user approval. |
+
+Pass 1 findings: (H) G3 and G4 pass a file path to `_resolve_skin_path`,
+which resolves names only; a scratch probe with repaired imports gave
+"2 failed, 2 passed". (H) Forwarding only supported fields contradicted the
+existing `cascade_ticks` assertion for Decrypt. (H) Effect-name validity was
+undefined for unknown and non-string skin names. (H) The default for an
+unconsumed `scramble_frames` was undefined. (M) Type rules for booleans in
+`period`, integral floats, and integer strings. (M) Generator pair check
+order. (M) `x-hermes` merge versus replacement and malformed config values.
+(M) Normalizer output key form. (M) SEC endpoint tests versus SER-3 duration
+ownership and its two-second cap. (M) `DEFAULT_CONFIG` copies four defaults
+and a five-name list. (L) Stale line citation. (L) `color` and `speed` keys
+outside the schema. (L) Skin-name resolution failure logging.

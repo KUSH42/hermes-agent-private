@@ -33,8 +33,8 @@ preserves effect-specific defaults instead of copying defaults into callers.
 
 ### Problem
 
-`hermes_cli/tui/widgets/_stream_effect.py:71` forwards only length, settle,
-scramble, and optional cascade values. Numeric conversion occurs outside
+`hermes_cli/tui/widgets/_stream_effect.py:62–69` forwards only length,
+settle, scramble, and optional cascade values. Numeric conversion occurs outside
 its load-error handlers. `BreatheEffect` at
 `hermes_cli/stream_effects.py:445` also accepts a zero period directly.
 
@@ -44,7 +44,10 @@ Define a schema beside `_EFFECT_MAP` and one idempotent function named
 `normalize_stream_effect_config`. Each entry declares public key, existing
 internal key, supported effects, type, bounds, and default. Move constructor
 defaults into that schema. Readers, direct constructors, and the factory
-call the same function; none implements a second coercion rule.
+call the same function; none implements a second coercion rule. Its output
+uses the `stream_effect` name key and the internal `stream_effect_*` keys
+that constructors and the Group G tests read. The `color` and `speed`
+config keys have no effect consumer and stay outside the schema.
 
 Use the following proposed bounds. They are acceptance choices, not measured
 safe maxima. Defaults match current effect constructors; Nier's default
@@ -64,35 +67,43 @@ scramble duration remains distinct from Decrypt's default.
 | `gen_max_steps` | `gen_max_steps` | 8 | Integer 0–120 |
 | `gen_stagger` | `gen_stagger` | 1 | Integer 0–120 |
 
-Accept integers and base-10 integer strings for integer fields. Reject
-booleans, fractional numbers, containers, and nonfinite numbers. For
-`period`, accept finite numeric values and numeric strings. Reject values
-outside the range; use the selected effect's default and log a warning
-once per normalized configuration. If `gen_min_steps > gen_max_steps`,
-replace both with their defaults and report that field pair. Zero frames
-or steps means immediate final text; zero stagger means simultaneous start.
+For every field, reject booleans, containers, nonfinite numbers, and
+out-of-range values. Integer fields accept integers, integral floats such
+as `16.0`, and strings that match `[+-]?[0-9]+` after ASCII whitespace is
+stripped. `period` accepts finite numbers and numeric strings. A rejected
+value uses the selected effect's default; log one warning per normalized
+configuration. After per-field validation, if `gen_min_steps >
+gen_max_steps`, replace both with their defaults and report that pair.
 
 Normalize existing flattened internal keys for direct constructor callers.
 For conflicting public and flattened keys in the same mapping, the public
 key wins. Config and skin loaders produce public-key input, not mixed input.
-Retain the reader's existing common length, settle, and scramble keys for
-every effect, including `none` and Flash. Preserve supplied common values
-even when the selected effect does not consume them. Obtain unused-field
-defaults from the same schema; keep all four repaired Group G assertions.
-Forward other fields only when the selected effect supports them.
+Forward every supplied schema field after normalization, whether or not the
+selected effect consumes it; this retains the existing `cascade_ticks`
+assertion in `test_skin_override_survives_markdown_body`. Add defaults only
+for the common length, settle, and scramble keys, for every effect, and for
+fields the selected effect consumes. A field that the selected effect does
+not consume uses the first default in the table: Decrypt's 14 for
+`scramble_frames`. Keep all four repaired Group G assertions.
 Direct constructors supply their registered effect identity to the
 normalizer, so an omitted name cannot select another class's defaults.
-Unknown effect names
-resolve to `none`, matching the factory's current fallback. Preserve all
-13 names from `_EFFECT_MAP`; do not maintain another effect-name list.
+Preserve all 13 names from `_EFFECT_MAP`; do not maintain another
+effect-name list. Replace the five-name comment at `hermes_cli/config.py:686`
+with a pointer to `_EFFECT_MAP`. `DEFAULT_CONFIG` keeps its written
+defaults; `test_sec_factory_and_direct_constructors_share_schema` compares
+them with the schema.
 
 Merge `terminal.stream_effect` first, then the selected skin. In a skin,
-`x-hermes.stream_effect` takes precedence over top-level `stream_effect`.
-A valid string changes only the effect name. A mapping overrides its
-specified fields and name; omitted fields retain config values. A malformed
-skin object contributes no override. Invalid specified fields use schema
-defaults after merging. An unreadable skin retains the config fallback and
-logs a traceback. A config read failure uses defaults and logs a traceback.
+a present `x-hermes.stream_effect` replaces top-level `stream_effect`
+wholesale, as the current reader does. A string changes only the effect
+name. A mapping overrides its specified fields and name; omitted fields
+retain config values. A config or skin value that is neither a string nor
+a mapping contributes nothing. After merging, a name that is not a key of
+`_EFFECT_MAP`, including a non-string name, resolves to `none` with one
+warning; the reader returns the resolved name. Invalid specified fields
+use schema defaults after merging. An unreadable skin or a skin-name
+resolution failure retains the config fallback and logs a traceback.
+A config read failure uses defaults and logs a traceback.
 Normalization never disables required text delivery or bypasses MotionService.
 
 ### Acceptance criteria
@@ -101,7 +112,8 @@ SEC-1-AC1: Through `_stream_effect_cfg`, `make_stream_effect`, and direct
 constructors, exercise all fields in the table, both endpoints, defaults,
 and invalid values. Assert identical normalized values across entry points.
 Assert a zero Breathe period resolves to its default, with no render error.
-Assert zero-step effects settle immediately. Verify with the four new tests
+Assert normalized values, not durations; SER-3 owns duration conversion.
+Verify with the four new tests
 below; record resolved values and warnings in
 `stream-effects-verification/config.md`, without user config or secrets.
 
@@ -132,14 +144,19 @@ reader's actual owner.
 The four Group G tests at `tests/tui/test_stream_effects.py:322–440` import
 `_stream_effect_cfg` from `hermes_cli.tui.widgets`. The application caller
 already imports `hermes_cli.tui.widgets._stream_effect`. Change those tests
-to the latter owner. Preserve their assertions. Search remaining callers
-before editing; this spec does not add an unused compatibility export.
+to the latter owner. Do not add a compatibility export:
+`tests/tui/test_hygiene_iv.py` requires the package to refuse that name.
+
+G3 and G4 also put a temporary file path in `display.skin`.
+`_resolve_skin_path` at `hermes_cli/skin_engine.py:695` resolves names only,
+so those skins never load. Patch it to return the synthetic file, as
+`tests/tui/test_stream_effect_config.py` does. Preserve all assertions.
 
 ### Acceptance criteria
 
 SEC-2-AC1: Run the four existing tests through pytest after changing only
-their imports. Each reaches its config assertions and passes before SEC-1
-changes behavior. Then rerun them after SEC-1. Record both phases in
+their imports and skin-path resolution. Each reaches its config assertions
+and passes before SEC-1 changes behavior. Then rerun them after SEC-1. Record both phases in
 `stream-effects-verification/config.md`. Classify any assertion failure
 separately from the audit's four pre-existing ImportErrors.
 
@@ -191,3 +208,7 @@ change or shared-contract approval occurs during drafting.
 
 Follow the [index change control](2026-10-16-streaming-text-effects-plan.md#hygiene-and-change-control).
 SER owns duration conversion; this schema owns parameter values only.
+SER-3 converts frame and step counts at its 12-Hz reference and caps finite
+completion at two seconds. Values above 24 frames remain valid inputs but
+cannot extend completion past that cap. Zero means immediate final text;
+zero stagger means simultaneous start.
