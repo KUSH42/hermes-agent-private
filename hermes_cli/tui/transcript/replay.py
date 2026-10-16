@@ -296,9 +296,12 @@ def projected_widget_count(descriptor, segments, *, header=True, controller=True
     if controller and segments:
         count += int(segments[0]["segment_seq"] > 0)
         count += int(segments[-1]["segment_seq"] + 1 < descriptor.get("segment_count", len(segments)))
+    previous_fallback = False
     for segment in segments:
         count += 1 + int(bool(segment.get("recovery")))
-        count += int(bool(segment.get("continuation", {}).get("formatting_fallback")))
+        fallback = bool(segment.get("continuation", {}).get("formatting_fallback"))
+        count += int(fallback and not previous_fallback)
+        previous_fallback = fallback
     return count
 
 
@@ -486,9 +489,12 @@ class HistoricalEntry(Vertical):
         if self.controller is not None and self.segments and self.segments[0]["segment_seq"] > 0:
             position = self.segments[0]["segment_seq"]
             yield BodyRangeSpacer(self.controller, self.descriptor["entry_id"], position, "backward", position * average)
+        previous_fallback = False
         for segment in self.segments:
-            if segment.get("continuation", {}).get("formatting_fallback"):
+            fallback = bool(segment.get("continuation", {}).get("formatting_fallback"))
+            if fallback and not previous_fallback:
                 yield Static("Formatting fallback · plain text", markup=False)
+            previous_fallback = fallback
             if segment.get("recovery"):
                 yield Static("Recovered source · display incomplete", markup=False)
             yield HistoricalSegment(segment, metadata, controller=self.controller)

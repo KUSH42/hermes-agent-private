@@ -60,6 +60,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-16: Transcript plain fallback (`parser.py` `_buffer_plain`) joins
+  stream pieces and projects at a newline or `PLAIN_FLUSH_BYTES`. One piece per
+  segment showed one row and one "Formatting fallback" label per token.
+  `replay.py` shows the label once per run of fallback segments. Fallback text
+  now appears in bursts of up to 256 bytes. A single line over about 8 KB
+  triggers the fallback.
 - 2026-10-16: `CharacterPacer` (SEP-1) subscribes to `AnimationClock` as a
   projection with no interval, so it drains on every policy frame (30 Hz).
   A callback emits `1 + floor(elapsed / interval)` units; overdue time clamps

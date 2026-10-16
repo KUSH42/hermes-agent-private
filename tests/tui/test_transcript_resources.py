@@ -785,3 +785,25 @@ def test_regression_bullet_list_keeps_formatting_without_plain_fallback(tmp_path
         assert "• one" in "".join(s["text"] for s in segments)
     finally:
         finish(db, service)
+
+
+def test_regression_plain_fallback_joins_stream_tokens_into_few_segments(tmp_path):
+    """Token-sized fallback segments render one per row with a repeated label: the answer becomes unreadable."""
+    db, service = make_capture(tmp_path)
+    try:
+        text = "".join(f"tok{i}, " for i in range(800))
+        service.begin_turn("synthetic question")
+        for start in range(0, len(text), 5):
+            service.write_assistant(text[start:start + 5])
+        service.flush_assistant()
+        segments = []
+        for descriptor in entries(service):
+            if descriptor["kind"] != "prose":
+                continue
+            segments.extend(service.store.read_segments(descriptor["entry_id"],
+                descriptor["current_revision"], None, POLICY.read_page_bytes).records)
+        assert any(s["continuation"].get("formatting_fallback") for s in segments)
+        assert len(segments) < len(text) // 200
+        assert "".join(s["text"] for s in segments) == text
+    finally:
+        finish(db, service)

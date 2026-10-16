@@ -9,6 +9,8 @@ from .policy import SOURCE_BYTE_MAP, encoded_size, encoded_size_up_to, projectio
 from ..ansi import _ANSI_RE  # il-arc-3-exempt: The canonical ANSI utility owns escape matching.
 from .resources import PAGED_CAPTION
 
+PLAIN_FLUSH_BYTES = 256  # Fallback text projects at a newline or at this size.
+
 
 def semantic_annotations(text):
     """Persist semantic Rich attributes and links; theme colors remain display-owned."""
@@ -140,6 +142,7 @@ class ArchiveParser(ResponseFlowEngine):
         self.keys = []
         self.policy = service.store.policy
         self._plain_fallback = None
+        self._plain_buf = ""
         self._pending_source = ""
         self._map_cursor = 0
         self._preview_consumed_offset = 0
@@ -308,7 +311,7 @@ class ArchiveParser(ResponseFlowEngine):
             position += len(chunk)
             for part in chunk.splitlines(keepends=True):
                 if self._plain_fallback is not None:
-                    self._project_plain(part)
+                    self._buffer_plain(part)
                     continue
                 self.tail += part
                 self._pending_source += part
@@ -398,6 +401,17 @@ class ArchiveParser(ResponseFlowEngine):
         self.offset = start
         self._project_plain(pending)
 
+    def _buffer_plain(self, text):
+        """Join fallback pieces so one stream token does not become one segment."""
+        self._plain_buf += text
+        if self._plain_buf.endswith("\n") or len(self._plain_buf.encode("utf-8")) >= PLAIN_FLUSH_BYTES:
+            self._flush_plain()
+
+    def _flush_plain(self):
+        text, self._plain_buf = self._plain_buf, ""
+        if text:
+            self._project_plain(text)
+
     def _project_plain(self, text):
         start = self.offset
         self.offset += len(text.encode("utf-8"))
@@ -432,6 +446,7 @@ class ArchiveParser(ResponseFlowEngine):
 
     def finish(self):
         if self._plain_fallback is not None:
+            self._flush_plain()
             self.project(self._plain_fallback, "", sealed=True)
             self._advance_projection()
             return
