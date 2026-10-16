@@ -51,13 +51,14 @@ bounds, and default. The internal key is `stream_effect_` plus the public
 key; the schema stores it as one full string literal. Move constructor
 defaults into the schema. The reader, the factory, and
 `StreamEffectRenderer.__init__` call this function; none implements a
-second coercion rule. Defaults match current constructors.
+second coercion rule. Defaults match the constructors at `7ef51079450`,
+which match `DEFAULT_CONFIG` by user decision on 2026-10-16.
 
 | Public key | Consumed by | Default | Inclusive range |
 | --- | --- | ---: | --- |
 | `length` | `gradient_tail` | 16 | Integer 0–256 |
-| `settle_frames` | `glow_settle` | 6 | Integer 0–120 |
-| `scramble_frames` | `decrypt`, `nier` | Decrypt 14; Nier 12 | Integer 0–120 |
+| `settle_frames` | `glow_settle` | 12 | Integer 0–120 |
+| `scramble_frames` | `decrypt`, `nier` | Decrypt 24; Nier 12 | Integer 0–120 |
 | `period` | `breathe` | 0.75 seconds | Finite number 1/60–60 seconds |
 | `morph_steps` | `glitch_morph` | 10 | Integer 0–120 |
 | `cascade_ticks` | `cascade` | 2 | Integer 0–120 |
@@ -74,9 +75,10 @@ active-state bound limits active records independently of this range.
 The function applies these rules:
 
 - **Input forms.** It accepts public keys with `enabled` as the name key,
-  and flattened keys with `stream_effect` as the name key. For one field in
-  both forms, the public value, including `None`, is the only candidate;
-  the flattened value is ignored without a warning.
+  and flattened keys with `stream_effect` as the name key. For one table
+  field in both forms, the public value, including `None`, is the only
+  candidate; the flattened value is ignored without a warning. The name
+  rule alone resolves the name keys.
 - **Name.** The effect name is the first value of `effect`, `enabled`,
   and `stream_effect` that is not `None`; else `none`. A name that is not
   a key of `_EFFECT_MAP`, including a non-string name, resolves to `none`.
@@ -106,14 +108,16 @@ The function applies these rules:
 
 The factory normalizes its input, selects the class from the output name,
 and passes the output to the constructor. Only
-`StreamEffectRenderer.__init__` normalizes during construction. It passes the `_EFFECT_MAP` key whose
-class is `type(self)` as `effect`, or `None` for an unregistered class,
-and stores the output; subclasses read their fields from that output. One
-construction therefore logs at most one warning, and
-`NierEffect({"stream_effect": "decrypt"})` uses Nier defaults. `VALID_EFFECTS` becomes
-`list(_EFFECT_MAP)`, defined after the map; the current lists have equal
-names and order. Replace the five-name comment at `hermes_cli/config.py:686`
-with a pointer to `_EFFECT_MAP`.
+`StreamEffectRenderer.__init__` normalizes during construction. As
+`effect`, it passes the `_EFFECT_MAP` key of the first class in
+`type(self).__mro__` that is a value of `_EFFECT_MAP`, or `None` if no
+class is. It stores the output; subclasses read their fields from that
+output. One construction therefore logs at most one warning, and
+`NierEffect({"stream_effect": "decrypt"})` uses Nier defaults.
+
+`VALID_EFFECTS` becomes `list(_EFFECT_MAP)`, defined after the map; the
+current lists have equal names and order. Replace the effect-name comment
+at `hermes_cli/config.py:686` with a pointer to `_EFFECT_MAP`.
 
 `DEFAULT_CONFIG` keeps literal defaults, because `hermes_cli/config.py`
 serves non-TUI callers and `stream_effects.py` imports
@@ -204,8 +208,8 @@ so those skins never load. At `f02bd1e69f9`, `TestO4` fails with
 
 ### Acceptance criteria
 
-SEC-2-AC1: Run the bounded command, which includes the five tests, after changing
-only their imports and skin-path resolution. Each reaches its config
+SEC-2-AC1: Run the bounded command, which includes the five tests, after
+changing only their imports and skin-path resolution. Each reaches its config
 assertions and passes before SEC-1 changes behavior. Then rerun them after
 SEC-1. Record both phases in `stream-effects-verification/config.md`.
 Classify any assertion failure separately from the audit's four
@@ -247,7 +251,11 @@ The audit's four import failures are historical baseline evidence only.
 
 ## Rollout and recovery
 
-No config migration or file rewrite occurs. These changes are visible:
+SEC adds no config version bump. After the seven `DEFAULT_CONFIG` keys
+land, `hermes update` reports them as new options, and `migrate_config`
+can write them into config.yaml. A revert leaves written keys in place.
+The pre-SEC reader ignores them, except `cascade_ticks`, whose written
+default equals Cascade's default. These changes are visible:
 
 - Table fields other than length, settle, scramble, and cascade now reach
   their effect from config and skins. The reader drops them today,
@@ -258,8 +266,9 @@ No config migration or file rewrite occurs. These changes are visible:
   `16.5` becomes 16, `true` becomes 1, and a non-numeric string raises
   during reading.
 - Nier selected by config or skin, such as the bundled
-  `hermes_cli/skins/tokyo-night/DESIGN.md`, changes from 14 scramble frames
+  `hermes_cli/skins/tokyo-night/DESIGN.md`, changes from 24 scramble frames
   to 12 when neither the raw config nor the skin sets `scramble_frames`.
+  The reader supplies Decrypt's 24 to every effect today.
 
 Revert reader and schema changes together if a SEC-1-AC2 precedence
 assertion fails. Keep the repaired tests while
