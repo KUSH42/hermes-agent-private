@@ -192,9 +192,9 @@ def iter_frames(effect_name: str, text: str, skin=None, params: dict[str, object
             _apply_skin_gradient(cfg, gradient, color_cls)
         tc = getattr(effect, "terminal_config", None)
         if tc:
-            # _frame_rate > 0 causes TTE to skip identical ticks, yielding only
-            # visually distinct frames.  Required for effects like matrix whose
-            # frame_rate=0 path emits 100k+ near-identical ticks.
+            # frame_rate > 0 makes TTE sleep in Terminal.enforce_framerate;
+            # it drops no ticks. The 15 fps floor bounds effects that read wall
+            # time, such as matrix, which emit 100k+ ticks at frame_rate=0.
             if _tc_fr <= 0:
                 _tc_fr = 15
                 _log.warning("tte_runner.iter_frames: frame_rate=0; flooring to 15 fps")

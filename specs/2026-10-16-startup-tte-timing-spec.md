@@ -1,8 +1,8 @@
 # Startup Banner — TTE Timing and Completion Spec
 
-**Status:** APPROVED
-**Implementation:** not started <!-- not started | partial | complete -->
-**Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
+**Status:** IMPLEMENTED
+**Implementation:** complete <!-- not started | partial | complete -->
+**Acceptance:** failed <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-16
 **Branch base:** `dev`
 **Source revision:** `8ea7a46a813`
@@ -570,29 +570,29 @@ STT-2 is independent of STT-1 in code, but STT-3-AC3 reads its log line.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| STT-1-T1 | STT-1-AC1 to AC5 | None | `_with_startup_rate`, resolver clamp, playback rate, logo alignment at two sites, `matrix` skin keys, cache key, comment; the five existing test updates in STT-1 | pending | `scripts/run_tests.sh tests/tui/test_startup_tte_timing.py -k stt1`; 7 pass. `scripts/run_tests.sh tests/tui/test_skin_animation_v.py -k test_frame_rate_included`; 1 pass | Not run; implement after approval. |
-| STT-1-T2 | `docs/motion-concept.md` M-3, D-10 | STT-1-T1 | Factual corrections: remove the "until … STT-1 lands" clause from M-3; in D-10, state that playback runs at the rate `_get_startup_text_effect_config` returns, not at `display.startup_text_effect.fps` | pending | `grep -n "STT-1 lands" docs/motion-concept.md` prints nothing; D-10 names the resolver | Not run; after STT-1-T1 merges. |
-| STT-2-T1 | STT-2-AC1 to AC4 | None | Stop reasons, WARNING, write-back guard, INFO line in both producers and `_tick` | pending | `scripts/run_tests.sh tests/tui/test_startup_tte_timing.py -k stt2`; 6 pass | Not run; implement after approval. |
-| STT-3-T1 | STT-3-AC1, AC2 | STT-1-T1 | Hermes `total_glitch_time`, tick helper, known-overrun set | pending | `scripts/run_tests.sh tests/tui/test_startup_tte_timing.py -k stt3`; 2 pass | Not run; implement after approval. |
-| STT-3-T2 | STT-3-AC3 | STT-1-T1, STT-2-T1, STT-3-T1 | Live tmux check, no code | pending | Procedure in STT-3-AC3; both starts within range | Not run; needs the implemented change. |
-| STT-3-T3 | All criteria | STT-1-T1, STT-2-T1, STT-3-T1 | Targeted regression set, no code | pending | `scripts/run_tests.sh` on `test_tte_runner.py`, `test_per_skin_startup_tte.py`, `test_startup_tte_pipeline.py`, `test_startup_tte_config.py`, `test_startup_prelaunch.py`, `test_tte_cache.py`, `test_tte_banner_race.py`, `test_logo_tte.py`, `test_startup_banner_polish.py`, `test_startup_geo_cache.py`, `test_startup_parallel_tte.py`, `test_tte_settle_direction.py`, `test_perf_and_io.py`, `test_skin_animation_v.py`, `test_bundled_skin_tte_stops.py`, `test_design_md_skin.py`, `test_skin_correctness.py`, `test_invariants.py`, and `tests/cli/test_startup_text_effect.py`; no failure that is new against a baseline run | Not run; record the baseline first. |
+| STT-1-T1 | STT-1-AC1 to AC5 | None | `_with_startup_rate`, resolver clamp, playback rate, logo alignment at two sites, `matrix` skin keys, cache key, comment; the five existing test updates in STT-1 | complete | `scripts/run_tests.sh tests/tui/test_startup_tte_timing.py -k stt1`; 7 pass. `scripts/run_tests.sh tests/tui/test_skin_animation_v.py -k test_frame_rate_included`; 1 pass | See [verification summary](startup-tte-verification/SUMMARY.md). Automated checks pass with no new regression failures. |
+| STT-1-T2 | `docs/motion-concept.md` M-3, D-10 | STT-1-T1 | Factual corrections: remove the "until … STT-1 lands" clause from M-3; in D-10, state that playback runs at the rate `_get_startup_text_effect_config` returns, not at `display.startup_text_effect.fps` | complete | `grep -n "STT-1 lands" docs/motion-concept.md` prints nothing; D-10 names the resolver | See [verification summary](startup-tte-verification/SUMMARY.md). Automated checks pass with no new regression failures. |
+| STT-2-T1 | STT-2-AC1 to AC4 | None | Stop reasons, WARNING, write-back guard, INFO line in both producers and `_tick` | complete | `scripts/run_tests.sh tests/tui/test_startup_tte_timing.py -k stt2`; 6 pass | See [verification summary](startup-tte-verification/SUMMARY.md). Automated checks pass with no new regression failures. |
+| STT-3-T1 | STT-3-AC1, AC2 | STT-1-T1 | Hermes `total_glitch_time`, tick helper, known-overrun set | complete | `scripts/run_tests.sh tests/tui/test_startup_tte_timing.py -k stt3`; 2 pass | See [verification summary](startup-tte-verification/SUMMARY.md). Automated checks pass with no new regression failures. |
+| STT-3-T2 | STT-3-AC3 | STT-1-T1, STT-2-T1, STT-3-T1 | Live tmux check, no code | complete | Procedure in STT-3-AC3; both starts within range | See [verification summary](startup-tte-verification/SUMMARY.md). Live check fails: both starts hit max_wall_s; D-1 timing decision needs follow-up. |
+| STT-3-T3 | All criteria | STT-1-T1, STT-2-T1, STT-3-T1 | Targeted regression set, no code | complete | `scripts/run_tests.sh` on `test_tte_runner.py`, `test_per_skin_startup_tte.py`, `test_startup_tte_pipeline.py`, `test_startup_tte_config.py`, `test_startup_prelaunch.py`, `test_tte_cache.py`, `test_tte_banner_race.py`, `test_logo_tte.py`, `test_startup_banner_polish.py`, `test_startup_geo_cache.py`, `test_startup_parallel_tte.py`, `test_tte_settle_direction.py`, `test_perf_and_io.py`, `test_skin_animation_v.py`, `test_bundled_skin_tte_stops.py`, `test_design_md_skin.py`, `test_skin_correctness.py`, `test_invariants.py`, and `tests/cli/test_startup_text_effect.py`; no failure that is new against a baseline run | See [verification summary](startup-tte-verification/SUMMARY.md). Automated checks pass with no new regression failures. |
 
 ## Verification evidence
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| STT-1-AC1 | unverified | Not run | Not recorded | STT-1-T1 | No evidence yet. | Implement STT-1. |
-| STT-1-AC2 | unverified | Not run | Not recorded | STT-1-T1 | No evidence yet. | Implement STT-1. |
-| STT-1-AC3 | unverified | Not run | Not recorded | STT-1-T1 | No evidence yet. | Implement STT-1. |
-| STT-1-AC4 | unverified | Not run | Not recorded | STT-1-T1 | No evidence yet. | Implement STT-1. |
-| STT-1-AC5 | unverified | Not run | Not recorded | STT-1-T1 | No evidence yet. | Implement STT-1. |
-| STT-2-AC1 | unverified | Not run | Not recorded | STT-2-T1 | No evidence yet. | Implement STT-2. |
-| STT-2-AC2 | unverified | Not run | Not recorded | STT-2-T1 | No evidence yet. | Implement STT-2. |
-| STT-2-AC3 | unverified | Not run | Not recorded | STT-2-T1 | No evidence yet. | Implement STT-2. |
-| STT-2-AC4 | unverified | Not run | Not recorded | STT-2-T1 | No evidence yet. | Implement STT-2. |
-| STT-3-AC1 | unverified | Not run | Not recorded | STT-3-T1 | No evidence yet. | Implement STT-3. |
-| STT-3-AC2 | unverified | Not run | Not recorded | STT-3-T1 | No evidence yet. | Implement STT-3. |
-| STT-3-AC3 | unverified | Not run | Not recorded | STT-3-T2 | No evidence yet. | Run the tmux check after STT-3-T1. |
+| STT-1-AC1 | passed | dd5d6df1f25 + implementation diff | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 gate / 0.14.2 terminal | STT-1-T1 | [Verification summary](startup-tte-verification/SUMMARY.md): 17 acceptance cases pass; no new regression failures. | No criterion check skipped. |
+| STT-1-AC2 | passed | dd5d6df1f25 + implementation diff | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 gate / 0.14.2 terminal | STT-1-T1 | [Verification summary](startup-tte-verification/SUMMARY.md): 17 acceptance cases pass; no new regression failures. | No criterion check skipped. |
+| STT-1-AC3 | passed | dd5d6df1f25 + implementation diff | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 gate / 0.14.2 terminal | STT-1-T1 | [Verification summary](startup-tte-verification/SUMMARY.md): 17 acceptance cases pass; no new regression failures. | No criterion check skipped. |
+| STT-1-AC4 | passed | dd5d6df1f25 + implementation diff | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 gate / 0.14.2 terminal | STT-1-T1 | [Verification summary](startup-tte-verification/SUMMARY.md): 17 acceptance cases pass; no new regression failures. | No criterion check skipped. |
+| STT-1-AC5 | passed | dd5d6df1f25 + implementation diff | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 gate / 0.14.2 terminal | STT-1-T1 | [Verification summary](startup-tte-verification/SUMMARY.md): 17 acceptance cases pass; no new regression failures. | No criterion check skipped. |
+| STT-2-AC1 | passed | dd5d6df1f25 + implementation diff | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 gate / 0.14.2 terminal | STT-2-T1 | [Verification summary](startup-tte-verification/SUMMARY.md): 17 acceptance cases pass; no new regression failures. | No criterion check skipped. |
+| STT-2-AC2 | passed | dd5d6df1f25 + implementation diff | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 gate / 0.14.2 terminal | STT-2-T1 | [Verification summary](startup-tte-verification/SUMMARY.md): 17 acceptance cases pass; no new regression failures. | No criterion check skipped. |
+| STT-2-AC3 | passed | dd5d6df1f25 + implementation diff | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 gate / 0.14.2 terminal | STT-2-T1 | [Verification summary](startup-tte-verification/SUMMARY.md): 17 acceptance cases pass; no new regression failures. | No criterion check skipped. |
+| STT-2-AC4 | passed | dd5d6df1f25 + implementation diff | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 gate / 0.14.2 terminal | STT-2-T1 | [Verification summary](startup-tte-verification/SUMMARY.md): 17 acceptance cases pass; no new regression failures. | No criterion check skipped. |
+| STT-3-AC1 | passed | dd5d6df1f25 + implementation diff | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 gate / 0.14.2 terminal | STT-3-T1 | [Verification summary](startup-tte-verification/SUMMARY.md): 17 acceptance cases pass; no new regression failures. | No criterion check skipped. |
+| STT-3-AC2 | passed | dd5d6df1f25 + implementation diff | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 gate / 0.14.2 terminal | STT-3-T1 | [Verification summary](startup-tte-verification/SUMMARY.md): 17 acceptance cases pass; no new regression failures. | No criterion check skipped. |
+| STT-3-AC3 | failed | dd5d6df1f25 + implementation diff | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 gate / 0.14.2 terminal | STT-3-T2 | [Verification summary](startup-tte-verification/SUMMARY.md): 7.25 s / 7.20 s; both max_wall_s; no cached second run. | Revise D-1 or measure composition cost; acceptance stays failed. |
 
 ## Rollout and recovery
 

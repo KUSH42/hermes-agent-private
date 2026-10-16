@@ -707,7 +707,10 @@ class TestPrelaunchLogo:
                 },
             },
         }
-        cli._get_startup_text_effect_config = MagicMock(return_value=None)
+        cli._get_startup_text_effect_config = MagicMock(return_value=cli_mod._StartupTteConfig(
+            effect_name="print", params={"_frame_rate": 60},
+            max_wall_s=7.0, max_frames=360, fps=60,
+        ))
         if logo_enabled:
             logo_cfg = cli_mod._StartupTteConfig(
                 effect_name="highlight", params={}, max_wall_s=5.0, max_frames=300, fps=60

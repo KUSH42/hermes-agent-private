@@ -515,3 +515,4 @@ Memory index links use canonical absolute targets under `~/.hermes` when availab
 - [Linked skill editing constraints](/home/xush/.codex/memories/hermes-agent/project_linked_skill_editing.md) — Migration handover records hardlink and file-symlink editor constraints.
 - [Windowed transcript open items](/home/xush/.claude/projects/-home-xush--hermes-hermes-agent/memory/project_stream_reasoning_open_items.md): order-3 scoped acceptance passes; slow page mount and real-provider evidence remain open.
 - Incremental test evidence: `~/.codex/memories/hermes-agent/feedback_incremental_test_evidence.md`.
+- [Startup TTE live timing gap](/home/xush/.codex/memories/hermes-agent/project_startup_tte_live_timing.md) — STT automated acceptance passes; real terminal completion fails; D-1 owns the next timing decision.

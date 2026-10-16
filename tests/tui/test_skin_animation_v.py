@@ -578,13 +578,13 @@ class TestTteCacheKeyPostFadeExclusion:
         k2 = tte_cache_key("beams", "HERMES", 80, colors, {"_post_fade_frames": 10})
         assert k1 == k2, "_post_fade_frames should not affect cache key"
 
-    def test_frame_rate_excluded(self):
+    def test_frame_rate_included(self):
         from hermes_cli.tui._tte_cache import tte_cache_key
 
         colors = ("#FFD700", "#FFBF00", "#CD7F32")
         k1 = tte_cache_key("beams", "HERMES", 80, colors, {"_frame_rate": 15})
         k2 = tte_cache_key("beams", "HERMES", 80, colors, {"_frame_rate": 30})
-        assert k1 == k2, "_frame_rate should not affect cache key"
+        assert k1 != k2, "Rate-dependent effects must not replay frames made at another rate"
 
     def test_effect_params_still_included(self):
         from hermes_cli.tui._tte_cache import tte_cache_key

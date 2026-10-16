@@ -60,6 +60,19 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-16: Startup TTE timing uses the hero resolver's rate, clamped to
+  Textual `MAX_FPS`. `_with_startup_rate` aligns hero, logo, and prelaunch
+  params; `_frame_rate` now participates in the frame cache key. A producer
+  cut by `max_wall_s` warns and skips cache write-back; a `max_frames` cut
+  warns and remains cacheable. The playback completion log counts normal
+  `set_frame` calls, including post-fade frames, with monotonic elapsed time.
+  Startup tests that patch the skin must also supply plain logo assets;
+  a `MagicMock` logo can disable the logo cache key and hide cache assertions.
+  Join producer threads before cache writers while cache mocks stay active.
+  The startup budget probe uses TTE 0.14.0 from the lockfile; local 0.14.2
+  must not replace that gate. See
+  [startup timing evidence](../../specs/startup-tte-verification/SUMMARY.md).
+
 - 2026-10-16: SER-1 compaction in `hermes_cli/stream_effects.py`:
   `register_token_tui` creates records only for the last
   `STREAM_EFFECT_POLICY.active_clusters` (256) non-space clusters; a larger

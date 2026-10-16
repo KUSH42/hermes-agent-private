@@ -34,7 +34,7 @@ from urllib.parse import unquote, urlparse
 from contextlib import contextmanager
 from pathlib import Path
 from datetime import datetime
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import List, Dict, Any, Optional, Literal
 
 from tools.output_interceptor_config import INTERCEPTOR_ENV_MAP
@@ -198,12 +198,35 @@ class _StartupTteConfig:
     fps: int
 
 
+_warned_startup_rate_overrides: set[tuple[str, str]] = set()
+
+
+def _with_startup_rate(cfg: _StartupTteConfig, fps: int, label: str) -> _StartupTteConfig:
+    """Keep producer and playback rates equal so cached playback preserves speed."""
+    if "_frame_rate" in cfg.params:
+        value = cfg.params["_frame_rate"]
+        try:
+            conflicts = int(value) != fps
+        except (TypeError, ValueError, OverflowError):
+            # Invalid overrides use the resolver's rate and warning below.
+            conflicts = True
+        key = (label, repr(value))
+        if conflicts and key not in _warned_startup_rate_overrides:
+            logger.warning(
+                "startup_tte: %s _frame_rate=%r ignored; startup rate is fps=%d",
+                label, value, fps,
+            )
+            _warned_startup_rate_overrides.add(key)
+    return replace(cfg, fps=fps, params={**cfg.params, "_frame_rate": fps})
+
+
 _warned_unknown_skin_effects: set[tuple[str, str]] = set()
 
 
 def _reset_for_tests() -> None:
     """Test-only resetter for the per-skin startup-TTE warning latch."""
     _warned_unknown_skin_effects.clear()
+    _warned_startup_rate_overrides.clear()
 
 
 _LOOP_TEARDOWN_RUNTIME_ERRORS = (
@@ -5368,13 +5391,24 @@ class HermesCLI:
         raw_wall_s = _coerce_float(_wall_default, 30.0, "max_wall_s")
         raw_frames = _coerce_int(_frames_default, 3000, "max_frames")
         raw_fps = _coerce_int(_fps_default, 60, "fps")
-        return _StartupTteConfig(
+        from textual.constants import MAX_FPS
+        clamped_fps = int(_clamp(raw_fps, 1, 240, "fps"))
+        fps = min(MAX_FPS, clamped_fps)
+        key = ("fps", repr(clamped_fps))
+        if clamped_fps > MAX_FPS and key not in _warned_startup_rate_overrides:
+            logger.warning(
+                "startup_tte: fps=%d exceeds Textual MAX_FPS=%d; using %d",
+                clamped_fps, MAX_FPS, fps,
+            )
+            _warned_startup_rate_overrides.add(key)
+        startup_cfg = _StartupTteConfig(
             effect_name=effect_name,
             params=dict(params),
             max_wall_s=float(_clamp(raw_wall_s, 1.0, 600.0, "max_wall_s")),
             max_frames=int(_clamp(raw_frames, 100, 100_000, "max_frames")),
-            fps=int(_clamp(raw_fps, 1, 240, "fps")),
+            fps=fps,
         )
+        return _with_startup_rate(startup_cfg, fps, "hero")
 
     def _get_startup_logo_tte_config(self) -> _StartupTteConfig | None:
         """Return configured startup logo text effect, or None when disabled/invalid."""
@@ -5513,6 +5547,8 @@ class HermesCLI:
 
         if tui:
             logo_tte_cfg = self._get_startup_logo_tte_config()
+            if isinstance(logo_tte_cfg, _StartupTteConfig):
+                logo_tte_cfg = _with_startup_rate(logo_tte_cfg, effect_cfg.fps, "logo")
             try:
                 return self._play_tte_in_output_panel(effect_cfg, plain_hero, logo_cfg=logo_tte_cfg)
             finally:
@@ -6045,10 +6081,9 @@ class HermesCLI:
             logger.warning("TTE: OutputPanel width not ready within 2s; using terminal width")
 
         from hermes_cli.tui.tte_runner import iter_frames
-        from textual import constants as _tc
         MAX_FRAMES = cfg.max_frames
         MAX_WALL_S = cfg.max_wall_s
-        DISPLAY_FPS = min(_tc.MAX_FPS, max(1, cfg.fps))
+        DISPLAY_FPS = cfg.fps
         # max(2, ...) guarantees at least a start frame + full-brightness frame on any FPS.
         # _post_fade_frames=0 in skin params skips the ramp for effects (e.g. matrix)
         # that include their own native resolve/settle phase.
@@ -6274,15 +6309,19 @@ class HermesCLI:
 
         _logo_produce_raised: list[bool] = [False]
         _logo_app_stopped_early: list[bool] = [False]
+        _hero_stop_reason: list[str] = ["cache" if _cache_hit else "exhausted"]
 
         def _produce_logo() -> None:
             """Logo frame producer — mirrors hero _produce(). Deferred start."""
             if logo_cfg is None:
                 return
+            stop_reason = "exhausted"
             try:
                 if _logo_cached_ansi is not None:
+                    stop_reason = "cache"
                     for raw in _logo_cached_ansi[:logo_cfg.max_frames]:
                         if STARTUP_TTE_SKIP.is_set():
+                            stop_reason = "skip"
                             break
                         _logo_raw_frames.append(raw)
                     return
@@ -6298,12 +6337,16 @@ class HermesCLI:
                     i = _logo_prelaunch_start_i + j
                     if not getattr(app, "is_running", True):
                         _logo_app_stopped_early[0] = True
+                        stop_reason = "app_stopped"
                         break
                     if STARTUP_TTE_SKIP.is_set():
+                        stop_reason = "skip"
                         break
                     if i >= logo_cfg.max_frames:
+                        stop_reason = "max_frames"
                         break
                     if time.monotonic() - t0 > logo_cfg.max_wall_s:
+                        stop_reason = "max_wall_s"
                         break
                     _logo_raw_frames.append(raw)
                     _logo_raw_ansi.append(raw)
@@ -6313,6 +6356,7 @@ class HermesCLI:
                     and not STARTUP_TTE_SKIP.is_set()
                     and not _logo_app_stopped_early[0]
                     and not _logo_produce_raised[0]
+                    and stop_reason != "max_wall_s"
                 ):
                     def _write_logo() -> None:
                         try:
@@ -6324,9 +6368,15 @@ class HermesCLI:
                         target=_write_logo, daemon=True, name="hermes-logo-tte-cache"
                     ).start()
             except Exception:
+                stop_reason = "error"
                 _logo_produce_raised[0] = True
                 logger.warning("Logo TTE producer error", exc_info=True)
             finally:
+                if stop_reason in ("max_frames", "max_wall_s"):
+                    logger.warning(
+                        "Logo TTE: effect=%s stopped by %s after %d frames before completion",
+                        logo_cfg.effect_name, stop_reason, len(_logo_raw_frames),
+                    )
                 _logo_done.set()
 
         # Outer slots populated below if a prelaunch-pre-produced generator is
@@ -6347,10 +6397,16 @@ class HermesCLI:
                     i = _prelaunch_start_i + j
                     if not getattr(app, "is_running", True):
                         _app_stopped_early = True
+                        _hero_stop_reason[0] = "app_stopped"
                         break
                     if STARTUP_TTE_SKIP.is_set():
+                        _hero_stop_reason[0] = "skip"
                         break
-                    if i >= MAX_FRAMES or (time.monotonic() - _pre_start) >= MAX_WALL_S:
+                    if i >= MAX_FRAMES:
+                        _hero_stop_reason[0] = "max_frames"
+                        break
+                    if (time.monotonic() - _pre_start) >= MAX_WALL_S:
+                        _hero_stop_reason[0] = "max_wall_s"
                         break
                     raw_frame = _strip_ansi_bg(raw_frame)
                     _raw_for_cache.append(raw_frame)
@@ -6413,9 +6469,15 @@ class HermesCLI:
                     if len(anim_frames) == _PREFETCH_FRAMES:
                         prefetch_ready.set()
             except Exception as exc:
+                _hero_stop_reason[0] = "error"
                 _produce_raised = True  # set before _handle_tte_producer_exc in case it re-raises later
                 self._handle_tte_producer_exc(exc)
             finally:
+                if _hero_stop_reason[0] in ("max_frames", "max_wall_s"):
+                    logger.warning(
+                        "TTE: effect=%s stopped by %s after %d frames before completion",
+                        cfg.effect_name, _hero_stop_reason[0], len(_raw_for_cache),
+                    )
                 # Append a settle frame using the same gradient stops TTE used, so the
                 # settle frame is visually identical to TTE's final frame and no color snap
                 # occurs.  Destructive effects (burn, crumble) whose last TTE frame shows
@@ -6442,7 +6504,8 @@ class HermesCLI:
                         and _cache_key is not None
                         and not STARTUP_TTE_SKIP.is_set()
                         and not _app_stopped_early
-                        and not _produce_raised):
+                        and not _produce_raised
+                        and _hero_stop_reason[0] != "max_wall_s"):
                     def _write_and_gc() -> None:
                         save_tte_frames(_cache_key, _raw_for_cache)
                         gc_tte_cache()   # runs after write so the new file is counted in the cap
@@ -6655,6 +6718,7 @@ class HermesCLI:
                 _, _, _, _pre_raw, _pre_gen = _ps
                 for raw_frame in _pre_raw:
                     if (time.monotonic() - _pre_start) >= MAX_WALL_S:
+                        _hero_stop_reason[0] = "max_wall_s"
                         break
                     raw_frame = _strip_ansi_bg(raw_frame)
                     _raw_for_cache.append(raw_frame)
@@ -6752,12 +6816,16 @@ class HermesCLI:
         # frames concurrently.  When _tick catches up to the producer it yields
         # (no-op tick) rather than stopping, until producer_done is set.
         idx = [0]
+        playback_frames = 0
+        playback_first: float | None = None
+        playback_last: float | None = None
         playback_done = _threading.Event()
         timer_ref: list = []
 
         _widget_cache: list = []  # [0] = cached StartupBannerWidget
 
         def _tick() -> None:
+            nonlocal playback_frames, playback_first, playback_last
             from textual.css.query import NoMatches
             from hermes_cli.tui.widgets import StartupBannerWidget, STARTUP_BANNER_READY
             if not STARTUP_BANNER_READY.is_set():
@@ -6786,6 +6854,16 @@ class HermesCLI:
             if exhausted:
                 if producer_done.is_set():
                     # Producer finished and we've displayed every frame.
+                    if not playback_done.is_set():
+                        elapsed = (
+                            playback_last - playback_first
+                            if playback_first is not None and playback_last is not None
+                            else 0.0
+                        )
+                        logger.info(
+                            "TTE: playback done frames=%d elapsed=%.2fs fps=%d stop=%s",
+                            playback_frames, elapsed, DISPLAY_FPS, _hero_stop_reason[0],
+                        )
                     if timer_ref:
                         timer_ref[0].stop()
                     playback_done.set()
@@ -6800,6 +6878,10 @@ class HermesCLI:
                     widget = app.query_one(StartupBannerWidget)
                     _widget_cache.append(widget)
                 widget.set_frame(frame)
+                playback_last = time.monotonic()
+                if playback_first is None:
+                    playback_first = playback_last
+                playback_frames += 1
             except NoMatches:
                 logger.debug("TTE: StartupBannerWidget vanished mid-tick")
                 if timer_ref:
@@ -6897,6 +6979,7 @@ class HermesCLI:
         to the original cache-miss producer path).
         """
         PRELAUNCH_FRAMES = 4
+        cfg = None
         try:
             cfg = self._get_startup_text_effect_config()
             if cfg is not None:
@@ -6916,10 +6999,13 @@ class HermesCLI:
 
         # Logo TTE pre-produce (L1): mirrors hero pre-produce.
         self._prelaunch_logo_frames = None
+        if cfg is None:
+            return
         try:
             logo_cfg = self._get_startup_logo_tte_config()
             if not isinstance(logo_cfg, _StartupTteConfig):
                 return
+            logo_cfg = _with_startup_rate(logo_cfg, cfg.fps, "logo")
             from hermes_cli.banner import resolve_banner_logo_assets as _rla
             from rich.text import Text as _RichText
             _, _plain_logo_markup = _rla()

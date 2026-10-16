@@ -67,7 +67,7 @@ def tte_cache_key(
 ) -> str:
     # SKN5-12: exclude consumer-only params that don't affect the rendered frames
     # so cache entries are shared across sessions with different post-fade configs.
-    _CONSUMER_ONLY_PARAMS = frozenset({"_post_fade_frames", "_frame_rate"})
+    _CONSUMER_ONLY_PARAMS = frozenset({"_post_fade_frames"})
     filtered_params = {k: v for k, v in params.items() if k not in _CONSUMER_ONLY_PARAMS}
     try:
         params_str = json.dumps(filtered_params, sort_keys=True, separators=(",", ":"), ensure_ascii=True)

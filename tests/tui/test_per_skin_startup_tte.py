@@ -224,7 +224,7 @@ class TestStartupTteResolver:
         cli_obj = _StubCli(effect="burn", params={"a": 1})
         with self._patch_skin({"effect": "burn", "params": {"b": 2}}):
             cfg = _resolve(cli_obj)
-        assert cfg.params == {"b": 2}
+        assert cfg.params == {"b": 2, "_frame_rate": 60}
 
     def test_resolver_no_skin_override_falls_through(self):
         cli_obj = _StubCli(effect="matrix")

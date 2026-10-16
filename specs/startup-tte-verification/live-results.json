@@ -1,0 +1,32 @@
+[
+  {
+    "run": "uncached",
+    "done": [
+      [
+        "336",
+        "7.25",
+        "60",
+        "max_wall_s"
+      ]
+    ],
+    "white_captures": [
+      88
+    ],
+    "cut": true,
+    "captures": 136
+  },
+  {
+    "run": "cached",
+    "done": [
+      [
+        "331",
+        "7.20",
+        "60",
+        "max_wall_s"
+      ]
+    ],
+    "white_captures": [],
+    "cut": true,
+    "captures": 136
+  }
+]

@@ -43,6 +43,7 @@ x-hermes:
     max_wall_s: 7.0
     max_frames: 360
     params:
+      total_glitch_time: 230
       final_gradient_stops:
         - '#FFD700'
         - '#FFBF00'

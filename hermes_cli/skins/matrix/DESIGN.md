@@ -42,9 +42,7 @@ x-hermes:
     effect: matrix
     max_wall_s: 10.0
     max_frames: 700
-    fps: 90
     params:
-      _frame_rate: 90
       _post_fade_frames: 1
       rain_time: 2
       resolve_delay: 1
@@ -71,9 +69,7 @@ x-hermes:
     effect: matrix
     max_wall_s: 6.0
     max_frames: 250
-    fps: 60
     params:
-      _frame_rate: 60
       _post_fade_frames: 1
       rain_time: 1
       resolve_delay: 1

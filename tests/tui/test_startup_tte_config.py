@@ -153,7 +153,7 @@ class TestConfigResolution:
         assert result.fps == 1
         assert "fps=0" in caplog.text
 
-    def test_fps_clamped_above_max_to_240(self, caplog: pytest.LogCaptureFixture):
+    def test_fps_clamped_to_display_limit_preserves_playback_speed(self, caplog: pytest.LogCaptureFixture):
         cli_module = _load_cli_module()
         cli = _bind_cli(cli_module)
         cli.config = {
@@ -171,7 +171,7 @@ class TestConfigResolution:
             result = cli._get_startup_text_effect_config()
 
         assert result is not None
-        assert result.fps == 240
+        assert result.fps == 60
         assert "fps=999" in caplog.text
 
     def test_producer_loop_honours_configured_caps(self):
