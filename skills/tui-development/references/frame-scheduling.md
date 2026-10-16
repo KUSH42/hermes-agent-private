@@ -223,3 +223,25 @@ mount, unmount, resize, and key handlers. The PTY procedure and captures live
 in `specs/stream-effects-verification/tte.md`. Exception gates require the
 inline `il-ex-1-exempt` tag plus a concrete justification; IL-8 also checks
 its recognized vocabulary and explanation length.
+
+## Prepared nameplate appearance (SEN)
+
+`widgets/nameplate.py` owns `_prepared_frame`, `_palette_styles`, and
+`_build_prepared_frame`. `render()` builds lazily and returns a Text copy.
+The first consumer performs expensive appearance construction; other title
+rules reuse that revision. Tick methods, frame initialization, synchronous
+text/state setters, and skin derivation invalidate the frame. Skin changes,
+mount, and unmount also clear palette styles. Keep existing interpolation
+and rounding under motion concept M-7; caching alone grants no color change.
+`TitledRule` composes the returned copy through `append_text`.
+
+The existing `_frame_visible` and compositor traversal remain eligibility
+owners. Mounted tests hide every rule and advance the shared clock to prove
+that a hidden owner performs no periodic preparation. Remount tests clear
+both cached objects. Fixed visual snapshots come from pre-change rendering.
+The paired probe in `specs/stream-effects-verification/nameplate.md` times
+mounted title composition from first lazy construction through consumer
+copies, using matching lightweight counters. Mock call recording inside only
+one variant biases timing and cannot establish performance acceptance.
+`theme_manager._defaults_as_strs` unwraps VarSpec defaults in minimal hosts;
+filter runtime CSS variables before passing those defaults to Textual.

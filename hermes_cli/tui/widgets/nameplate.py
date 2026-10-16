@@ -143,6 +143,8 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
         self._MIN_ANIM_S: float = 5.0
         self._anim_min_end: float = 0.0  # monotonic deadline; 0 = no gate
         self._pending_idle: bool = False
+        self._prepared_frame: Text | None = None
+        self._palette_styles: tuple[Style, Style] | None = None
 
     def _resolve_accent_hex(self, css_vars: dict, tier: "str | None" = None) -> str:
         """Resolve accent in priority order: tier_accents → nameplate-active-color → default."""  # il-glyph-exempt: pre-DSR literal
@@ -157,6 +159,8 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
 
     def _derive_skin_colors(self, css_vars: dict, tier: "str | None" = None) -> None:
         """Recompute all skin-derived color fields from *css_vars*. Safe to call post-mount."""
+        self._prepared_frame = None
+        self._palette_styles = None
         self._accent_hex = self._resolve_accent_hex(css_vars, tier)
         self._text_hex = css_vars.get("foreground", "#cccccc")  # il-tok-1-exempt: foreground CSS fallback; no CVARS equivalent
         self._active_dim_hex = _lerp_hex("#000000", self._accent_hex, 0.30)  # il-tok-1-exempt: lerp base — no skin equivalent
@@ -181,6 +185,8 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
+        self._prepared_frame = None
+        self._palette_styles = None
         try:
             css_vars = self.app.get_css_variables()
             _tier = getattr(self.app, "active_tier", None)
@@ -231,6 +237,8 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
             # Fall through to _DEFAULT_TIER_HEX
 
     def on_unmount(self) -> None:
+        self._prepared_frame = None
+        self._palette_styles = None
         self._stop_all_idle_timers()
         _motion = getattr(getattr(self, "app", None), "motion", None)
         if _motion is not None:
@@ -245,6 +253,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
             parent_fn()
 
     def on_reduced_motion_changed(self, message: ReducedMotionChanged) -> None:
+        self._prepared_frame = None
         from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
         _motion = getattr(getattr(self, "app", None), "motion", None)
         if message.enabled:
@@ -281,6 +290,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
 
     def set_name(self, new_name: str) -> None:
         """Live-update the displayed agent name. Morphs from old name to new."""
+        self._prepared_frame = None
         if new_name == self._target_name:
             return
         old = self._target_name
@@ -298,6 +308,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
         When called from STARTUP, snaps immediately to IDLE first (bypasses
         _MIN_ANIM_S decrypt animation). When tier is provided, updates accent colour.
         """
+        self._prepared_frame = None
         _log.debug(
             "nameplate transition_to_active: prev_state=%s label=%r tier=%r",
             self._state.value, label, tier,
@@ -317,6 +328,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
         self._anim_min_end = time.monotonic() + self._MIN_ANIM_S
 
     def transition_to_idle(self) -> None:
+        self._prepared_frame = None
         _log.debug(
             "nameplate transition_to_idle: prev_state=%s",
             self._state.value,
@@ -345,6 +357,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
         self._set_timer_rate(30)
 
     def glitch(self) -> None:
+        self._prepared_frame = None
         if self._state != _NPState.ACTIVE_IDLE or not self._glitch_enabled:
             return
         self._glitch_from_idle = False
@@ -355,6 +368,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
 
     def glitch_idle(self) -> None:
         """Glitch from IDLE state — corrupts chars in decrypt-green then restores to idle style."""
+        self._prepared_frame = None
         if not self._glitch_enabled:
             return
         if self._state not in (_NPState.IDLE, _NPState.ACTIVE_IDLE):
@@ -377,6 +391,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
         No-op if not in IDLE state or a beat is already running — natural
         throttle for events (e.g. rapid tool calls) that fire frequently.
         """
+        self._prepared_frame = None
         if not self._effects_enabled:
             return
         if self._state != _NPState.IDLE or self._idle_beat_type != _NPIdleBeat.NONE:
@@ -390,6 +405,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
         self._set_timer_rate(30)
 
     def set_active_label(self, label: str) -> None:
+        self._prepared_frame = None
         self._active_label = label
         if self._state == _NPState.ACTIVE_IDLE:
             self._init_frame_for(label, active_style=True)
@@ -400,16 +416,27 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
     # --- render ---
 
     def render(self) -> Text:
+        if self._prepared_frame is None:
+            self._prepared_frame = self._build_prepared_frame()
+        # TitledRule appends the title to its own Text; callers also get isolation.
+        return self._prepared_frame.copy()
+
+    def _build_prepared_frame(self) -> Text:
+        if self._palette_styles is None:
+            self._palette_styles = (
+                Style.parse(self._idle_color_hex),
+                Style.parse(f"bold {self._error_color_hex}"),
+            )
         if not self._effects_enabled:
             return Text(self._target_name)
         if self._state == _NPState.IDLE:
             if self._idle_beat_type != _NPIdleBeat.NONE:
                 return self._render_idle_beat(self._idle_beat_type, self._idle_beat_tick)
-            return Text(self._target_name, style=Style.parse(self._idle_color_hex))
+            return Text(self._target_name, style=self._palette_styles[0])
         if self._state == _NPState.ACTIVE_IDLE:
             return self._render_active_pulse()
         if self._state == _NPState.ERROR_FLASH:
-            return Text(self._target_name, style=Style.parse(f"bold {self._error_color_hex}"))
+            return Text(self._target_name, style=self._palette_styles[1])
         t = Text()
         for ch in self._frame:
             t.append(ch.current, style=ch.style)
@@ -439,6 +466,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
                    for rule in self.app.screen._compositor.visible_widgets if isinstance(rule, TitledRule)) if clock is not None else True
 
     def _advance(self) -> None:
+        self._prepared_frame = None
         self._tick += 1
         # fire pending idle if minimum anim duration has elapsed
         if self._pending_idle and time.monotonic() >= self._anim_min_end:
@@ -484,6 +512,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
             _log.debug("nameplate _advance: TitledRule fan-out refresh failed", exc_info=True)
 
     def _tick_startup(self) -> None:
+        self._prepared_frame = None
         now = time.monotonic()
         elapsed = now - self._startup_t0
         all_locked = True
@@ -512,6 +541,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
             self._enter_idle_timer()
 
     def _tick_idle(self) -> None:
+        self._prepared_frame = None
         if self._idle_beat_type == _NPIdleBeat.NONE:
             return
         self._idle_beat_tick += 1
@@ -522,6 +552,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
             self._schedule_next_beat()
 
     def _tick_active_idle(self) -> None:
+        self._prepared_frame = None
         try:
             _app = getattr(self, "app", None)
             _motion = getattr(_app, "motion", None)
@@ -536,6 +567,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
         self._active_phase += 0.11  # ~1.9 s full cycle @ 30 fps
 
     def _tick_morph(self) -> None:
+        self._prepared_frame = None
         dst_style = self._active_style if self._state == _NPState.MORPH_TO_ACTIVE else Style.parse(self._idle_color_hex)
         done = True
         for i, ch in enumerate(self._frame):
@@ -560,6 +592,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
                 self._enter_idle_timer()
 
     def _tick_glitch(self) -> None:
+        self._prepared_frame = None
         self._glitch_frame += 1
         restore_style = Style.parse(self._idle_color_hex) if self._glitch_from_idle else self._active_style
         if self._glitch_frame <= 2:
@@ -588,6 +621,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
                 self._set_timer_rate(30)
 
     def _tick_error_flash(self) -> None:
+        self._prepared_frame = None
         self._error_frame += 1
         if self._error_frame >= 3:
             # transition directly to MORPH_TO_IDLE without re-entering transition_to_idle
@@ -605,6 +639,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
     _BEAT_CATALOGUE      = [_NPIdleBeat.PULSE, _NPIdleBeat.SHIMMER, _NPIdleBeat.DECRYPT]
 
     def _init_decrypt(self) -> None:
+        self._prepared_frame = None
         self._frame = []
         self._startup_t0 = time.monotonic()
         n = max(1, len(self._target_name))
@@ -626,6 +661,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
         )
 
     def _init_morph(self, src: str, dst: str) -> None:
+        self._prepared_frame = None
         self._morph_src = src
         self._morph_dst = dst
         length = max(len(src), len(dst))
@@ -653,6 +689,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
         self._init_frame_for(self._active_label, active_style=True)
 
     def _init_frame_for(self, text: str, *, active_style: bool = False) -> None:
+        self._prepared_frame = None
         style = self._active_style if active_style else Style.parse(self._idle_color_hex)
         self._frame = [
             _NPChar(target=ch, current=ch, locked=True, lock_at=0, style=style)
@@ -672,6 +709,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
 
     def _enter_idle_timer(self) -> None:
         """Enter static wait; schedule first beat one-shot."""
+        self._prepared_frame = None
         self._stop_timer()
         self._idle_beat_type = _NPIdleBeat.NONE
         if not self._effects_enabled:
@@ -687,6 +725,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
         self._idle_beat_timer = self.set_timer(delay, self._start_idle_beat)  # il-timer-exempt: nameplate manages via _stop_all_idle_timers on_unmount
 
     def _start_idle_beat(self) -> None:
+        self._prepared_frame = None
         self._idle_beat_timer = None
         self._idle_beat_tick = 0
         self._idle_beat_type = self._pick_beat_type()
@@ -695,6 +734,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
 
     def _stop_all_idle_timers(self) -> None:
         """Call before leaving IDLE or on unmount."""
+        self._prepared_frame = None
         self._stop_timer()
         if self._idle_beat_timer is not None:
             self._idle_beat_timer.stop()
@@ -737,6 +777,7 @@ class AssistantNameplate(FrameRefreshMixin, Widget):
         return True
 
     def _tick_beat_decrypt(self, tick: int) -> bool:
+        self._prepared_frame = None
         n = len(self._target_name)
         if tick < 10:
             for ch in self._beat_decrypt_frame:

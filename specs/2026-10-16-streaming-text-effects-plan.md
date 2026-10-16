@@ -102,7 +102,7 @@ this request.
 | STE-T4 | SER-2-AC1, SER-3-AC1, SER-3-AC2 | STE-T1 | Stabilize glyph geometry and elapsed-time/frame-demand behavior. | pending | Run SER correctness tests, including Generator waiting work. | Keep performance changes separate until correctness passes. |
 | STE-T5 | SEA-1-AC1, SEA-1-AC2, SEA-2-AC1 | STE-T1, STE-T3, STE-T4 | Wire archive presentation and repair legacy multiline alignment. | pending | Run SEA functional checks; canonical text, ordering, and source ranges remain exact. SEC's scope (owner) requires the archive controller to build its effect from its own `_stream_effect_cfg()` call: with `gradient_tail` and a non-default `length`, that value reaches the archive effect; record it in `stream-effects-verification/config.md`. | Archive motion ownership resolved in concept v0.2. |
 | STE-T6 | SER-1-AC1, SER-1-AC2 | STE-T4 | Compact settled state and style runs. | pending | Run SER benchmarks against a same-host baseline. | Preserve correctness evidence from STE-T4; renew it after renderer changes. |
-| STE-T7 | SEN-1-AC1, SEN-1-AC2 | STE-R1 | Prepare one nameplate frame for all visible title rules. | in-progress | Run SEN checks; frame construction and cache bounds pass. | Measure fan-out before considering traversal changes. |
+| STE-T7 | SEN-1-AC1, SEN-1-AC2 | STE-R1 | Prepare one nameplate frame for all visible title rules. | complete | Run SEN checks; frame construction and cache bounds pass. | [SEN evidence](stream-effects-verification/nameplate.md): both criteria pass; four mounted tests and all 18 benchmark cells pass. One construction per revision; 90% reduction at ten consumers. Traversal stays unchanged. |
 | STE-T8 | SEA-3-AC1; all child evidence tables | STE-T2, STE-T5, STE-T6, STE-T7 | Run combined terminal acceptance and reconcile every criterion. | pending | Run SEA-3 terminal matrix; all criteria have passing evidence. | Terminal performance and cancellation races remain unverified. |
 
 ## Recommended implementation order
@@ -538,3 +538,17 @@ outside this result. Hygiene: SET skill/reference updates are recorded;
 project, feedback, user, and reference memory writes are skipped because
 versioned source/evidence owns all new facts and no new preference or
 external pointer exists. Existing memory indexes need no synchronization.
+
+SEN completion checkpoint: STE-T7 is complete, with both criteria passed.
+All 18 benchmark cells meet their separate P95 bounds; raw samples and
+pre-change base are in `stream-effects-verification/nameplate-samples.json`.
+The four named mounted checks pass individually and in the final bounded
+run. The child is IMPLEMENTED with complete implementation and passed scoped
+acceptance. SET commit: `b5efdf88aaa`; SEN uses commit subject
+`perf(tui): reuse prepared nameplate frames across title rules`.
+Both remain local on `dev`; no push runs. Skill and frame-scheduling
+references are updated. Memory writes and mirror synchronization are skipped
+because this task adds no fact outside the versioned owners. Handover is
+updated. Next work remains STE-T4, then the dependency order above; combined
+SEA-3 acceptance is still unverified. An unrelated read-body spec edit that
+appears during this task remains outside both commits.

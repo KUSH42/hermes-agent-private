@@ -652,3 +652,215 @@ class TestNA3AutoVariety:
         args = mock_log.warning.call_args[0]
         assert "bogus" in str(args)
         assert result == _NPIdleBeat.PULSE
+
+# SEN uses fixed sampled state so cache checks do not depend on animation timing.
+_SEN_STATES = ("startup", "active", "morph", "glitch", "pulse", "shimmer")
+
+
+def _sen_sample(np, state, revision=0):
+    if not getattr(np, "_sen_palette_set", False):
+        np._derive_skin_colors({
+            "nameplate-active-color": "#7b68ee", "foreground": "#cccccc",
+            "status-error-color": "#ef5350", "nameplate-decrypt-color": "#00ff41",
+        })
+        np._sen_palette_set = True
+    np._effects_enabled = True
+    np._target_name = "Agent"
+    np._active_label = "Working"
+    np._init_frame_for("Agent")
+    np._state = _NPState.STARTUP
+    np._idle_beat_type = _NPIdleBeat.NONE
+    np._tick = revision
+    if state == "active":
+        np._state = _NPState.ACTIVE_IDLE
+        np._init_frame_for("Working", active_style=True)
+        np._active_phase = .375 + revision / 100
+    elif state == "morph":
+        np._state = _NPState.MORPH_TO_ACTIVE
+        np._frame[0].current = "X"
+    elif state == "glitch":
+        np._state = _NPState.GLITCH
+        np._frame[0].current = "X"
+        np._frame[0].style = np._decrypt_style
+    elif state in ("pulse", "shimmer"):
+        np._state = _NPState.IDLE
+        np._idle_beat_type = _NPIdleBeat.PULSE if state == "pulse" else _NPIdleBeat.SHIMMER
+        np._idle_beat_tick = 10 + revision % 10
+    else:
+        np._frame[0].current = "X"
+
+
+def _sen_signature(text):
+    return (text.plain, [(span.start, span.end, str(span.style)) for span in text.spans])
+
+
+def _sen_host(count):
+    from textual.app import App
+    from hermes_cli.tui.animation import AnimationClock
+    from hermes_cli.tui.frame_screen import _HermesScreen
+    from hermes_cli.tui.theme_manager import _defaults_as_strs, is_runtime_css_var
+    from hermes_cli.tui.widgets.renderers import TitledRule
+
+    class Host(App):
+        CSS = "AssistantNameplate { display: none; }"
+
+        def __init__(self):
+            super().__init__()
+            self.now = 0.0
+            self._anim_clock = AnimationClock(app=self, clock=lambda: self.now)
+            self.hooks = MagicMock()
+
+        def get_default_screen(self):
+            return _HermesScreen()
+
+        def get_css_variables(self):
+            return {**super().get_css_variables(), **{k: v for k, v in _defaults_as_strs().items() if not is_runtime_css_var(k)}}
+
+        def _sync_frame_status(self):
+            pass
+
+        def compose(self):
+            yield AssistantNameplate(name="Agent", effects_enabled=False)
+            for _ in range(count):
+                yield TitledRule()
+
+    return Host()
+
+
+@pytest.mark.asyncio
+async def test_sen_visible_rules_share_one_prepared_revision():
+    """One, three, and ten rules must share construction and retain exact spans."""
+    from hermes_cli.tui.widgets.renderers import TitledRule
+    for count in (1, 3, 10):
+        async with _sen_host(count).run_test() as pilot:
+            np = pilot.app.query_one(AssistantNameplate)
+            rules = list(pilot.app.query(TitledRule))
+            for rule in rules:
+                rule._nameplate = np
+            await pilot.pause()
+            for state in _SEN_STATES:
+                _sen_sample(np, state)
+                with patch.object(np, "_build_prepared_frame", wraps=np._build_prepared_frame) as build, patch.object(np, "render", wraps=np.render) as render:
+                    outputs = [rule.render() for rule in rules]
+                    assert build.call_count == 1 and render.call_count == count
+                    assert _sen_signature(np.render()) == _SEN_EXPECTED[state]
+                    assert all("Agent" in out.plain or "Xgent" in out.plain or "Working" in out.plain for out in outputs)
+                np._advance()
+                with patch.object(np, "_build_prepared_frame", wraps=np._build_prepared_frame) as build:
+                    for rule in rules:
+                        rule.render()
+                    assert build.call_count == 1
+
+
+@pytest.mark.asyncio
+async def test_sen_skin_and_text_changes_invalidate_without_tick():
+    """Synchronous skin and label changes must appear before the next clock tick."""
+    async with _sen_host(1).run_test() as pilot:
+        np = pilot.app.query_one(AssistantNameplate)
+        _sen_sample(np, "active")
+        original = _sen_signature(np.render())
+        tick = np._tick
+        np._derive_skin_colors({"nameplate-active-color": "#123456", "foreground": "#abcdef"})
+        assert _sen_signature(np.render()) != original and np._tick == tick
+        np.set_active_label("Ready")
+        assert np.render().plain == "Ready" and np._tick == tick
+        np._state = _NPState.IDLE
+        np._effects_enabled = False
+        np.set_name("Helper")
+        assert np.render().plain == "Helper" and np._tick == tick
+        np._stop_all_idle_timers()
+
+
+@pytest.mark.asyncio
+async def test_sen_consumer_mutation_cannot_change_shared_frame():
+    """Each rule and caller must receive content isolated from the cached title."""
+    from hermes_cli.tui.widgets.renderers import TitledRule
+    async with _sen_host(3).run_test() as pilot:
+        np = pilot.app.query_one(AssistantNameplate)
+        rules = list(pilot.app.query(TitledRule))
+        for rule in rules:
+            rule._nameplate = np
+        _sen_sample(np, "active")
+        expected = _sen_signature(np.render())
+        first = np.render()
+        first.append(" changed", style="red")
+        first.stylize("underline")
+        rules[0].render().append(" changed", style="red")
+        assert _sen_signature(np.render()) == expected
+        assert all("changed" not in rule.render().plain for rule in rules[1:])
+        assert _sen_signature(np._prepared_frame) == expected
+
+
+@pytest.mark.asyncio
+async def test_sen_hidden_and_remounted_owners_release_preparation():
+    """An owner without visible consumers must do no periodic preparation or retain old palette state."""
+    from hermes_cli.tui.animation import frame_interval
+    from hermes_cli.tui.widgets.renderers import TitledRule
+    async with _sen_host(3).run_test() as pilot:
+        app = pilot.app
+        np = app.query_one(AssistantNameplate)
+        rules = list(app.query(TitledRule))
+        for rule in rules:
+            rule._nameplate = np
+        _sen_sample(np, "active")
+        np.render()
+        np._timer = frame_interval(np, 1 / 30, np._advance, visible=np._frame_visible)
+        for rule in rules:
+            rule.display = False
+        await pilot.pause()
+        app._anim_clock.visibility_changed()
+        tick = np._tick
+        with patch.object(np, "_build_prepared_frame", wraps=np._build_prepared_frame) as build:
+            for _ in range(10):
+                app.now += 1 / 30
+                app._anim_clock.frame()
+            assert np._tick == tick and build.call_count == 0
+        await np.remove()
+        assert np._prepared_frame is None and np._palette_styles is None
+        np._effects_enabled = False
+        await app.mount(np)
+        assert np._prepared_frame is None and np._palette_styles is None
+        rules[0].display = True
+        rules[0]._nameplate = np
+        _sen_sample(np, "active")
+        assert "Working" in rules[0].render().plain
+
+
+_SEN_EXPECTED = {'startup': ('Xgent',
+             [(0, 1, '#b7b3d4'),
+              (1, 2, '#b7b3d4'),
+              (2, 3, '#b7b3d4'),
+              (3, 4, '#b7b3d4'),
+              (4, 5, '#b7b3d4')]),
+ 'active': ('Working',
+            [(0, 1, 'bold #5f50b9'),
+             (1, 2, 'bold #4c4094'),
+             (2, 3, 'bold #393170'),
+             (3, 4, 'bold #2b2555'),
+             (4, 5, 'bold #241f47'),
+             (5, 6, 'bold #25204a'),
+             (6, 7, 'bold #2f285d')]),
+ 'morph': ('Xgent',
+           [(0, 1, '#b7b3d4'),
+            (1, 2, '#b7b3d4'),
+            (2, 3, '#b7b3d4'),
+            (3, 4, '#b7b3d4'),
+            (4, 5, '#b7b3d4')]),
+ 'glitch': ('Xgent',
+            [(0, 1, 'bold #00ff41'),
+             (1, 2, '#b7b3d4'),
+             (2, 3, '#b7b3d4'),
+             (3, 4, '#b7b3d4'),
+             (4, 5, '#b7b3d4')]),
+ 'pulse': ('Agent',
+           [(0, 1, '#7f6dec'),
+            (1, 2, '#7b68ed'),
+            (2, 3, '#8271ea'),
+            (3, 4, '#9285e3'),
+            (4, 5, '#a59cdb')]),
+ 'shimmer': ('Agent',
+             [(0, 1, '#a39adc'),
+              (1, 2, '#7b68ee'),
+              (2, 3, '#a39adc'),
+              (3, 4, '#b7b3d4'),
+              (4, 5, '#b7b3d4')])}

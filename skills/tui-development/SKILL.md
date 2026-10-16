@@ -60,6 +60,10 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-16: SEN adds one prepared nameplate frame per sampled revision and
+  isolated consumer copies. See [frame scheduling](references/frame-scheduling.md)
+  for invalidation owners, palette lifetime, and paired benchmark details.
+
 - 2026-10-16: SET adds identity-scoped inline retirement, cooperative runner
   stop, and IO's pre-driver shutdown drain. See the producer-retirement
   section in [frame scheduling](references/frame-scheduling.md) for ownership,

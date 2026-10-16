@@ -1,0 +1,5610 @@
+{
+  "timestamp": "2026-10-16T03:08:38.789593Z",
+  "base": "bc67931a571",
+  "python": "3.11.13",
+  "os": "Linux",
+  "samples_per_pair": 30,
+  "warmups": 1,
+  "p95_rank": 29,
+  "rows": [
+    {
+      "state": "startup",
+      "consumers": 1,
+      "pairs": [
+        {
+          "after": {
+            "ms": 1.032567,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.913015,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.812747,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.748163,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.688314,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.631594,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.606673,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.617951,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.662693,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.737975,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.544247,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.54346,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.536913,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.532034,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.525513,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.542507,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.527958,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.520679,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.520776,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.524867,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.530021,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.537263,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.521831,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.544442,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.519006,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.52142,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.525617,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.533648,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.523486,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.521104,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.516177,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.526499,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.51309,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.528786,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.52299,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.554029,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.614219,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.562655,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.53166,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.526383,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.520214,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.521517,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.522472,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.523406,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.529588,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.53197,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.532111,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.531873,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.550171,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.556048,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.521824,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.523595,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.52037,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.538633,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.519756,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.546707,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.545684,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.529441,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.51909,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.521792,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 0.812747,
+      "p95_after_ms": 0.748163,
+      "p95_pass": true,
+      "construction_reduction": 0.0,
+      "construction_pass": true
+    },
+    {
+      "state": "active",
+      "consumers": 1,
+      "pairs": [
+        {
+          "after": {
+            "ms": 0.541842,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.535553,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.560534,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.548249,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.64597,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.543492,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.550967,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.529659,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.542263,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.540481,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.54589,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.542398,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.559861,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.567133,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.567569,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.537563,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.558842,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.537028,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.570056,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.539377,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.562838,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.53423,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.540112,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.54809,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.564759,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.55392,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.560606,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.529634,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.547573,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.526471,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.531222,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.59321,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.591815,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.549767,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.577828,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.543341,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.556011,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.524721,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.546186,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.537493,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.554755,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.542223,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.548304,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.545586,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.555902,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.572793,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.574627,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.532914,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.54855,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.5342,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.550284,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.529532,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.561021,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.539737,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.557955,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.540091,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.54938,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.530735,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.549492,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.524795,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 0.574627,
+      "p95_after_ms": 0.59321,
+      "p95_pass": true,
+      "construction_reduction": 0.0,
+      "construction_pass": true
+    },
+    {
+      "state": "morph",
+      "consumers": 1,
+      "pairs": [
+        {
+          "after": {
+            "ms": 0.563219,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.65674,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.553357,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.546054,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.531552,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.532063,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.534886,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.530611,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.526859,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.533157,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.529415,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.534768,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.528853,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.542098,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.523635,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.540474,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.533086,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.520075,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.525192,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.540943,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.522744,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.541441,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.526724,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.535014,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.516124,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.534199,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.522198,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.524634,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.52377,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.537959,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.537876,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.545208,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.560117,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.5521,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.529763,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.536509,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.528766,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.533199,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.532008,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.545869,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.528262,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.527258,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.524055,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.535927,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.531555,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.537866,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.532784,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.536977,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.528411,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.539026,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.525566,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.536046,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.533301,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.540845,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.524375,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.535284,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.53011,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.518727,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.523088,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.540723,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 0.553357,
+      "p95_after_ms": 0.560117,
+      "p95_pass": true,
+      "construction_reduction": 0.0,
+      "construction_pass": true
+    },
+    {
+      "state": "glitch",
+      "consumers": 1,
+      "pairs": [
+        {
+          "after": {
+            "ms": 0.533978,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.527536,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.593316,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.544477,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.529442,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.532991,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.517571,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.528857,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.521227,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.536363,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.524988,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.533773,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.520258,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.525439,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.524127,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.525342,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.519801,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.542336,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.532554,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.561289,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.539703,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.535042,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.541552,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.539871,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.526792,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.545861,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.512833,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.533089,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.517438,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.52961,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.527774,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.563023,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.7452,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.549395,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.524809,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.525461,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.521046,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.523317,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.523292,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.540116,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.526665,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.528716,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.523905,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.531073,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.517618,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.526447,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.518168,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.525016,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.514484,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.535484,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.521124,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.535136,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.523226,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.531884,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.523047,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.571169,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.538651,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.523658,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.520974,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.53891,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 0.549395,
+      "p95_after_ms": 0.571169,
+      "p95_pass": true,
+      "construction_reduction": 0.0,
+      "construction_pass": true
+    },
+    {
+      "state": "pulse",
+      "consumers": 1,
+      "pairs": [
+        {
+          "after": {
+            "ms": 0.640992,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.544653,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.544734,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.560486,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.551451,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.534164,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.525075,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.526728,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.525048,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.544988,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.545072,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.535227,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.529942,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.546495,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.53178,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.531829,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.526225,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.538905,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.527478,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.528512,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.527823,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.537808,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.523936,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.534737,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.521644,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.531123,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.522005,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.53786,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.539052,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.634965,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.551395,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.562441,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.536606,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.534626,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.529883,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.531581,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.540097,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.525747,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.532254,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.549465,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.533459,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.543009,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.525787,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.522289,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.528189,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.523027,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.524338,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.537854,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.543852,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.535286,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.537309,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.552179,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.537666,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.532427,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.540855,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.539831,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.53687,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.5509,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.541378,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.544777,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 0.551395,
+      "p95_after_ms": 0.562441,
+      "p95_pass": true,
+      "construction_reduction": 0.0,
+      "construction_pass": true
+    },
+    {
+      "state": "shimmer",
+      "consumers": 1,
+      "pairs": [
+        {
+          "after": {
+            "ms": 0.610009,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.54569,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.559875,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.543405,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.551838,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.53685,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.56061,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.555665,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.544578,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.544015,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.547205,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.54968,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.533151,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.539481,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.541785,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.536654,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.543849,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.537938,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.52472,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.541571,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.533261,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.539615,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.534707,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.533653,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.524773,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.530441,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.535383,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.5509,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.539551,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.540156,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.539062,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.631445,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.543366,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.55312,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.550623,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.541475,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.553856,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.553183,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.547924,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.547092,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.545858,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.54996,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.527389,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.526322,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.527358,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.542741,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.541954,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.544152,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.527185,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.53966,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.535862,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.541811,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.541028,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.54298,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.527094,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.546597,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 0.545593,
+            "builds": 1
+          },
+          "before": {
+            "ms": 0.548481,
+            "builds": 1
+          }
+        },
+        {
+          "before": {
+            "ms": 0.53743,
+            "builds": 1
+          },
+          "after": {
+            "ms": 0.559085,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 0.559875,
+      "p95_after_ms": 0.610009,
+      "p95_pass": true,
+      "construction_reduction": 0.0,
+      "construction_pass": true
+    },
+    {
+      "state": "startup",
+      "consumers": 3,
+      "pairs": [
+        {
+          "after": {
+            "ms": 4.004682,
+            "builds": 1
+          },
+          "before": {
+            "ms": 2.845462,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 2.06682,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.604567,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.592276,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.592161,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.609311,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.660148,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.693009,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.592867,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.579416,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.559823,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.603184,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.592472,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.591099,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.586442,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.614,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.607472,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.633591,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.567053,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.592495,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.598847,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.628602,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.625837,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.600563,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.564227,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.603985,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.612561,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.656038,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.606841,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.57652,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.587085,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.570284,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.581989,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.593303,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.560566,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.570376,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.618297,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.62415,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.606966,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.592909,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.563292,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.582374,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.565809,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.572864,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.591548,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.586407,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.607212,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.626241,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.668816,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.611592,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.54983,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.620371,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.595248,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.597212,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.571345,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.567666,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.605668,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.622821,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.6491,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 2.06682,
+      "p95_after_ms": 1.693009,
+      "p95_pass": true,
+      "construction_reduction": 0.6666666666666667,
+      "construction_pass": true
+    },
+    {
+      "state": "active",
+      "consumers": 3,
+      "pairs": [
+        {
+          "after": {
+            "ms": 1.579257,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.639993,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.638601,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.585474,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.58719,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.615337,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.63092,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.690139,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.613333,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.603544,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.631011,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.594318,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.576032,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.726126,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.615278,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.587791,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.627061,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.642175,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.61131,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.577595,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.585059,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.612458,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.583963,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.573152,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.557523,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.60333,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.606448,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.621238,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.598233,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.634424,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.619845,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.618508,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.571638,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.61534,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.629654,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.584467,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.59804,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.63211,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.611349,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.593037,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.596535,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.649692,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.59341,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.607418,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.585946,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.596019,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.629297,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.606347,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.601932,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.628443,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.621692,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.581308,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.596813,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.620912,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.612762,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.5758,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.603664,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.638425,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.625741,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.571878,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 1.649692,
+      "p95_after_ms": 1.627061,
+      "p95_pass": true,
+      "construction_reduction": 0.6666666666666667,
+      "construction_pass": true
+    },
+    {
+      "state": "morph",
+      "consumers": 3,
+      "pairs": [
+        {
+          "after": {
+            "ms": 1.594623,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.595176,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.571544,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.574836,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.585433,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.569012,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.638649,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.60425,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.574764,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.551869,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.574354,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.575248,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.57948,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.574298,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.637382,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.578661,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.570701,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.586246,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.581828,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.564051,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.571911,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.556007,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.578863,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.580148,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.584024,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.579393,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.605277,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.598419,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.563474,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.603416,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.57664,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.575869,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.588396,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.589728,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.582753,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.581496,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.598481,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.603111,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.580811,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.616946,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.575219,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.600494,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.567224,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.579396,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.590139,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.563825,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.577777,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.614284,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.587536,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.588442,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.600359,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.57235,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.588111,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.610671,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.587578,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.575752,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.57077,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.58932,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.616718,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.584943,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 1.637382,
+      "p95_after_ms": 1.614284,
+      "p95_pass": true,
+      "construction_reduction": 0.6666666666666667,
+      "construction_pass": true
+    },
+    {
+      "state": "glitch",
+      "consumers": 3,
+      "pairs": [
+        {
+          "after": {
+            "ms": 1.575589,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.585969,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.631608,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.594535,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.574676,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.595827,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.617371,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.592892,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.589801,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.576067,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.591409,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.577271,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.567554,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.58301,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.570094,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.582708,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.54904,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.564812,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.581727,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.590599,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.588041,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.557832,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.566747,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.58128,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.592639,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.59021,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.608512,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.614002,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.577992,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.582583,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.586347,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.604244,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.57536,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.590876,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.583075,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.563434,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.621358,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.584965,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.560099,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.576481,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.6105,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.600138,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.564052,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.589375,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.599166,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.602843,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.56654,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.602822,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.592688,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.60495,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.602603,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.598932,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.585874,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.589631,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.577756,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.592433,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.581954,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.57781,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.560472,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.574938,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 1.617371,
+      "p95_after_ms": 1.614002,
+      "p95_pass": true,
+      "construction_reduction": 0.6666666666666667,
+      "construction_pass": true
+    },
+    {
+      "state": "pulse",
+      "consumers": 3,
+      "pairs": [
+        {
+          "after": {
+            "ms": 1.593158,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.591633,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.620597,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.599609,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.5777,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.617689,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.68527,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.615947,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.620384,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.611312,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.605952,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.581143,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.58222,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.592144,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.585259,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.594046,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.598254,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.662436,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.634266,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.5971,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.606886,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.590305,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.596848,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.636539,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.559975,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.613948,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.700827,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.579313,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.589016,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.613269,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.623402,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.566595,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.567988,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.579933,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.596526,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.589711,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.61738,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.61708,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.618968,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.591628,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.59435,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.603413,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.594458,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.565273,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.614137,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.623959,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.625841,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.615982,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.613559,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.593907,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.58828,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.559446,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.584198,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.605779,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.604468,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.608242,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.608963,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.604607,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.608671,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.573092,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 1.68527,
+      "p95_after_ms": 1.620384,
+      "p95_pass": true,
+      "construction_reduction": 0.6666666666666667,
+      "construction_pass": true
+    },
+    {
+      "state": "shimmer",
+      "consumers": 3,
+      "pairs": [
+        {
+          "after": {
+            "ms": 1.56641,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.619984,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.603932,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.586622,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.606461,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.639967,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.636179,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.584701,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.605828,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.611402,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.613904,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.60579,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.586921,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.588907,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.609497,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.601739,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.592139,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.594789,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.600526,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.594785,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.589843,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.59559,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.635231,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.579035,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.60429,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.651849,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.621146,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.586664,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.583408,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.61217,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.59254,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.57923,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.577212,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.636847,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.625116,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.6607,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.618501,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.591066,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.603993,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.569031,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.596814,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.618869,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.590888,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.568677,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.621444,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.652554,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.620645,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.615125,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.574005,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.623453,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.634886,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.594723,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.573474,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.589449,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.613724,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.592268,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 1.604612,
+            "builds": 1
+          },
+          "before": {
+            "ms": 1.589685,
+            "builds": 3
+          }
+        },
+        {
+          "before": {
+            "ms": 1.604766,
+            "builds": 3
+          },
+          "after": {
+            "ms": 1.574516,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 1.651849,
+      "p95_after_ms": 1.621444,
+      "p95_pass": true,
+      "construction_reduction": 0.6666666666666667,
+      "construction_pass": true
+    },
+    {
+      "state": "startup",
+      "consumers": 10,
+      "pairs": [
+        {
+          "after": {
+            "ms": 5.46166,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.546591,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.479684,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.477535,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.429287,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.608026,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 16.38874,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.474766,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.500944,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.652676,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.739264,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.497329,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.494903,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.576821,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.585756,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.512194,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.546318,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.535311,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.496154,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.668012,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.499399,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.575129,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.552849,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.584925,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.63691,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.559356,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.514694,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.507363,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.612614,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.585216,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.448902,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.620132,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.491155,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.507743,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.597408,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.562608,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.493591,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.645231,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.533321,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.605873,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.466044,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.524808,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.521078,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.759455,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.483143,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.553728,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.503619,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.53858,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.569097,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.581179,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.506218,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.615873,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.46398,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.604215,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.619063,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.607078,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.571257,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.606443,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 15.393991,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.564384,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 15.393991,
+      "p95_after_ms": 5.668012,
+      "p95_pass": true,
+      "construction_reduction": 0.9,
+      "construction_pass": true
+    },
+    {
+      "state": "active",
+      "consumers": 10,
+      "pairs": [
+        {
+          "after": {
+            "ms": 5.514368,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.699989,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.728885,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.497268,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.583107,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.728098,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.555351,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.53754,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.696632,
+            "builds": 1
+          },
+          "before": {
+            "ms": 6.284142,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 6.417062,
+            "builds": 10
+          },
+          "after": {
+            "ms": 6.084991,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.490343,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.566767,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.68242,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.52959,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.46767,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.635319,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.622078,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.612034,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.469041,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.654245,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.625558,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.49971,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.464219,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.726732,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.546131,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.534138,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.535476,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.580533,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.577334,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.589128,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.436129,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.676745,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.589217,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.50748,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.452368,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.744387,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.640749,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.484772,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.485534,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.629318,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.673949,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.59505,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.435696,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.617195,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.592617,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.511327,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 15.758943,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.538478,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.532668,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.46376,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.45834,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.631505,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.534614,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.574497,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.521541,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.508611,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.549922,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.619696,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 6.284142,
+      "p95_after_ms": 6.084991,
+      "p95_pass": true,
+      "construction_reduction": 0.9,
+      "construction_pass": true
+    },
+    {
+      "state": "morph",
+      "consumers": 10,
+      "pairs": [
+        {
+          "after": {
+            "ms": 5.385028,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.498739,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.420487,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.56326,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.489382,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.525524,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.554022,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.453277,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.529301,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.582762,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.48837,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.623396,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.376216,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.526466,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.517779,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.447118,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.446881,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.537209,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.561703,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.481012,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.429908,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.505397,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.472528,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.617148,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.400758,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.539794,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.540615,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.479691,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.457861,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.46011,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.430165,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.425864,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.551636,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.559841,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.481915,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.551416,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.38222,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.609789,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 15.359246,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.470114,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.361583,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.656245,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.538921,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.534822,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.478959,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.581398,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.48779,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.499644,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.488037,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.556122,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.509453,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.61144,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.484447,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.503089,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.479497,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.53444,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.531143,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.689573,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.564858,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.504534,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 5.689573,
+      "p95_after_ms": 5.617148,
+      "p95_pass": true,
+      "construction_reduction": 0.9,
+      "construction_pass": true
+    },
+    {
+      "state": "glitch",
+      "consumers": 10,
+      "pairs": [
+        {
+          "after": {
+            "ms": 5.433673,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.497845,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.39488,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.619342,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.50847,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.508996,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.460848,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.53171,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.476163,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.540802,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.458434,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.513765,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.574932,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.68039,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.492045,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.554223,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.485757,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.54521,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.546796,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.450046,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.448642,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.539482,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.498005,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.487864,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.596735,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.533936,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.492396,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.529412,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 15.080766,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.467635,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.467026,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.441892,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.379457,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.440336,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.640721,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.616558,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.443316,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.492084,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.524301,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.512175,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.599319,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.57334,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.481104,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.53781,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.405821,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.502968,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.507131,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.453702,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.424149,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.665816,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.473085,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.517283,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.43358,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.511971,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.544964,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.616997,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.452318,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.465894,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.467601,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.597467,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 5.665816,
+      "p95_after_ms": 5.619342,
+      "p95_pass": true,
+      "construction_reduction": 0.9,
+      "construction_pass": true
+    },
+    {
+      "state": "pulse",
+      "consumers": 10,
+      "pairs": [
+        {
+          "after": {
+            "ms": 5.450412,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.633822,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.629808,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.632156,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.452048,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.637093,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.581787,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.510927,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.513897,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.53989,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.523191,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.554741,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.472956,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.695071,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.655274,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.586131,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.514961,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.713974,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 15.964473,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.437225,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.37865,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.60642,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.567246,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.513903,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.49483,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.563992,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.628344,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.478026,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.461306,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.56998,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.526331,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.499049,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.401398,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.638487,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.565215,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.462604,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.487684,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.540979,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.587005,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.505297,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.417515,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.675057,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.519697,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.517849,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.491279,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.623854,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.565241,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.553454,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.452241,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.673333,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.658982,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.476394,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.499942,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.68795,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.51232,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.649775,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.499494,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.645487,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.588602,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.517019,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 5.713974,
+      "p95_after_ms": 5.632156,
+      "p95_pass": true,
+      "construction_reduction": 0.9,
+      "construction_pass": true
+    },
+    {
+      "state": "shimmer",
+      "consumers": 10,
+      "pairs": [
+        {
+          "after": {
+            "ms": 5.491307,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.609943,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.548995,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.576476,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.420849,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.622441,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.662846,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.48517,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 15.429148,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.668906,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.545575,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.485915,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.471992,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.58106,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.603002,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.522958,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.574155,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.568081,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.706747,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.476184,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.424082,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.798504,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.500429,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.479807,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.574749,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.634445,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.59014,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.462367,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.368145,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.557975,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.583901,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.453961,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.391912,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.707249,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.522044,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.478409,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.574875,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.512933,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.570108,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.561669,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.493573,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.601025,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.642395,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.509166,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.501613,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.7382,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.51648,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.464303,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.44362,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.592842,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.706564,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.620827,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.45045,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.684443,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.575322,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.519272,
+            "builds": 1
+          }
+        },
+        {
+          "after": {
+            "ms": 5.399354,
+            "builds": 1
+          },
+          "before": {
+            "ms": 5.651226,
+            "builds": 10
+          }
+        },
+        {
+          "before": {
+            "ms": 5.474878,
+            "builds": 10
+          },
+          "after": {
+            "ms": 5.527367,
+            "builds": 1
+          }
+        }
+      ],
+      "p95_before_ms": 5.7382,
+      "p95_after_ms": 5.620827,
+      "p95_pass": true,
+      "construction_reduction": 0.9,
+      "construction_pass": true
+    }
+  ],
+  "passed": true
+}

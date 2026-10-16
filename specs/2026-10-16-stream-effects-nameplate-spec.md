@@ -1,8 +1,8 @@
 # Streaming effects: one prepared nameplate frame
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-16
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `5a098579d6c`
@@ -114,12 +114,12 @@ scripts/run_tests.sh tests/tui/test_nameplate.py tests/tui/test_frame_scheduler.
 
 ## Verification evidence
 
-No mounted construction or fan-out measurement exists for this change yet.
+Mounted functional checks and the paired benchmark now verify both criteria.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SEN-1-AC1 | unverified | Not implemented | Mounted Textual; controlled sampled state | Four tests above | `stream-effects-verification/nameplate.md`, not created | Inspect consumer mutation and count construction |
-| SEN-1-AC2 | unverified | Not implemented | Paired same-host benchmark | 1/3/10 consumers and six states | Same planned evidence | Measure fan-out before wider changes |
+| SEN-1-AC1 | passed | `bc67931a571` plus SEN task diff | Linux; Python 3.11.13; mounted Textual | Four named SEN checks, individually and in final bounded run | [SEN evidence](stream-effects-verification/nameplate.md): six states, 1/3/10 rules, snapshots, setters, mutation, hidden and remounted owners pass | Full default suite excluded; SEA-3 remains separate |
+| SEN-1-AC2 | passed | Same base plus SEN task diff | Same host and interpreter; mounted consumers | One warm-up and 30 alternating pairs per cell | [Raw samples](stream-effects-verification/nameplate-samples.json): all 18 cells meet P95 bounds; ten consumers use 90% fewer constructions | Combined live CPU remains SEA-3 acceptance |
 
 ## Rollout and recovery
 
