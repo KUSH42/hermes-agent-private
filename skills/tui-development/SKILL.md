@@ -165,6 +165,16 @@ Quick facts for TUI work:
   completed reports after a process timeout; a missing finish event marks an
   unfinished run. See the FRI evidence for the verified timeout procedure.
 
+- 2026-10-16: `scripts/demo_stream_effects.py` drives real renderers outside
+  `HermesApp`: pass `clock=` to `make_stream_effect`, call
+  `register_token_tui`, `advance_tui(now)`, then `render_tui(buf, accent, text)`.
+  Panes rebuilt with `remove_children()` + `mount_all()` must not reuse widget
+  IDs, because removal finishes later (`DuplicateIds`). Set `propagate=False`
+  on the `hermes_cli.stream_effects` logger in a standalone app, or the
+  normalize warning reaches stderr under the TUI. The config `color` key is
+  not read by `_stream_effect_cfg`; `_NIER_CHARS` is unused (nier samples
+  `_SCRAMBLE_CHARS`).
+
 - 2026-10-16: Trace assistant animation through archive IO before tuning
   `LiveLineWidget`; the archive preview currently bypasses its pacer and
   stream effects. Effect `tick_tui()` returning False can still leave future
