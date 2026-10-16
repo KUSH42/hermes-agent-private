@@ -84,8 +84,8 @@ baseline and invariant run before test or code changes, then SEC-2 before
 SEC-1. The user requested the SET/SEN review-fix loop on 2026-10-16.
 The user authorizes SET and SEN implementation on 2026-10-16. STE-T7 now
 follows STE-R1 directly: the bounded cache retains existing renderer behavior
-and has no production dependency on STE-T4. Other pending tasks stay outside
-this request.
+and has no production dependency on STE-T4. On 2026-10-16 the user requests continuation through the remaining plan
+and handover. STE-T4 through STE-T6 and STE-T8 are now authorized.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -99,7 +99,7 @@ this request.
 | STE-T1 | SEC-1-AC1, SEC-1-AC2, SEC-2-AC1 | STE-R1C | Repair config test imports, then centralize parameter validation. | complete | Run SEC commands; all nine named tests pass, including restored F9 assertions, with the invariant gate before and after. | [config.md](stream-effects-verification/config.md): baseline 183 passed / 11 failed; SEC-2 repair 188 passed / 6 unchanged failures; final 212 passed / the same 6 failures. Invariants 247 passed before and after. All SEC criteria pass; archive delivery remains STE-T5's check. |
 | STE-T2 | SET-1-AC1, SET-1-AC2, SET-2-AC1 | STE-R1 | Retire inline and suspended playback producers. | complete | Run SET commands and terminal cancellation procedure. | [SET evidence](stream-effects-verification/tte.md): all three criteria pass, including 100 cycles and real PTY restoration at both sizes. Nine baseline failures remain; three new annotation failures pass focused corrections. |
 | STE-T3 | SEP-1-AC1, SEP-1-AC2 | STE-R1B | Correct pacer deadline accounting and bounded catch-up. | complete | Run SEP commands; fake-time rate and stall bounds pass. | [pacing.md](stream-effects-verification/pacing.md): baseline 55 passed / 1 failed, final 66 passed; invariants 247 passed. Terminal results deferred to SEA-3. |
-| STE-T4 | SER-2-AC1, SER-3-AC1, SER-3-AC2 | STE-T1 | Stabilize glyph geometry and elapsed-time/frame-demand behavior. | pending | Run SER correctness tests, including Generator waiting work. | Keep performance changes separate until correctness passes. |
+| STE-T4 | SER-2-AC1, SER-3-AC1, SER-3-AC2 | STE-T1 | Stabilize glyph geometry and elapsed-time/frame-demand behavior. | complete | Run SER correctness tests, including Generator waiting work. | [Rendering evidence](stream-effects-verification/rendering.md): 394 baseline passes / 4 failures; final 468 passes / 8 failures. Four IDs match baseline; four new failures pass focused corrections. New headless contracts pass. Terminal geometry remains STE-T8. |
 | STE-T5 | SEA-1-AC1, SEA-1-AC2, SEA-2-AC1 | STE-T1, STE-T3, STE-T4 | Wire archive presentation and repair legacy multiline alignment. | pending | Run SEA functional checks; canonical text, ordering, and source ranges remain exact. SEC's scope (owner) requires the archive controller to build its effect from its own `_stream_effect_cfg()` call: with `gradient_tail` and a non-default `length`, that value reaches the archive effect; record it in `stream-effects-verification/config.md`. | Archive motion ownership resolved in concept v0.2. |
 | STE-T6 | SER-1-AC1, SER-1-AC2 | STE-T4 | Compact settled state and style runs. | pending | Run SER benchmarks against a same-host baseline. | Preserve correctness evidence from STE-T4; renew it after renderer changes. |
 | STE-T7 | SEN-1-AC1, SEN-1-AC2 | STE-R1 | Prepare one nameplate frame for all visible title rules. | complete | Run SEN checks; frame construction and cache bounds pass. | [SEN evidence](stream-effects-verification/nameplate.md): both criteria pass; four mounted tests and all 18 benchmark cells pass. One construction per revision; 90% reduction at ten consumers. Traversal stays unchanged. |
@@ -110,7 +110,7 @@ this request.
 STE-T1 and STE-T3 are complete. SET and SEN are approved; the current
 request authorizes STE-T2 and STE-T7. Run their bounded baseline together,
 implement lifecycle retirement before frame preparation, then run focused
-checks and one final bounded verification. STE-T4 remains pending. Producer retirement must precede combined acceptance because
+checks and one final bounded verification. The continuation completes STE-T4 headless checks. The user requests the full SEA-3 matrix (at least 10 hours 24 minutes of samples). Producer retirement must precede combined acceptance because
 stale work can corrupt replacement playback and terminal ownership. Complete
 renderer geometry/time (STE-T4) before archive presentation (STE-T5).
 

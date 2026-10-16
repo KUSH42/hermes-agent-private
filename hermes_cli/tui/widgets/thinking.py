@@ -81,7 +81,6 @@ _DEFAULT_EFFECT = "breathe"
 # _normalize_engine_pool() will filter against the mode whitelist at activate time.
 _DEFAULT_ENGINE_POOL: list[str] = sorted(_WHITELIST_DEEP_INTENSE)
 _DEFAULT_EFFECT_POOL: list[str] = sorted(_WHITELIST_EFFECT - {"flash"})  # flash draws one static frame on a label
-_LABEL_SETTLE_TICKS = 64  # bound on ticks that bring a re-registered label effect to rest
 
 # ── Hex-color validation ───────────────────────────────────────────────────────
 
@@ -421,17 +420,22 @@ _LabelLine {
         effect = self._effect
         fresh = effect is not self._fed_effect
         # A reveal in progress keeps its text; a restart per text change never settles.
-        if not fresh and (label_text == self._fed_text or self._effect_moving):
+        if not fresh and (label_text == self._fed_text or (self._effect_moving and not effect.continuous_tui)):
             return
-        effect.clear_tui()
-        effect.register_token_tui(label_text)
+        effect.clear_tui(preserve_phase=not fresh and effect.continuous_tui)
+        from hermes_cli.tui.ansi import StreamPresentationInput
+        assembler = StreamPresentationInput()
+        try:
+            from rich.text import Text
+            units = assembler.feed(label_text) + assembler.finish()
+            effect.register_token_tui(Text().join(unit.text for unit in units))
+        finally:
+            assembler.close()
         self._fed_effect = effect
         self._fed_text = label_text
         if not fresh:
             # Only a new effect plays its reveal; a later text change shows settled.
-            for _ in range(_LABEL_SETTLE_TICKS):
-                if not effect.tick_tui():
-                    break
+            effect.settle_tui()
 
     def tick_label(self, label_text: str, accent_hex: str, text_hex: str) -> None:
         """Called from ThinkingWidget._tick. Renders updated Rich Text."""
@@ -441,8 +445,9 @@ _LabelLine {
             return
         try:
             self._feed_effect(label_text)
-            self._effect_moving = bool(self._effect.tick_tui())
-            rich_text = self._effect.render_tui(label_text, accent_hex, text_hex)
+            self._effect.tick_tui()
+            self._effect_moving = self._effect.needs_frame_tui()
+            rich_text = self._effect.render_tui(self._effect._source.plain, accent_hex, text_hex)
             self.update(rich_text)
         except Exception:
             logger.debug("ThinkingWidget: effect render failed", exc_info=True)
@@ -939,7 +944,7 @@ _LabelLine   { height: 1;   width: 1fr; }
                 self, interval, self._tick_state, kind='projection',
                 visible=lambda: self._substate is not None))
             self._anim_timer = self._register_timer(frame_interval(self, interval, self._tick_braille))
-            self._label_timer = self._register_timer(frame_interval(self, interval, self._tick_label))
+            self._label_timer = None
 
     def deactivate(self) -> None:
         """Stop animation timer immediately; schedule 150ms visual fade-out."""
@@ -1157,6 +1162,35 @@ _LabelLine   { height: 1;   width: 1fr; }
             label_text = self._get_label_text(elapsed)
             if label_text != self._label_line._shown_text:
                 self._label_line.update_static(label_text)
+        self._sync_label_timer()
+
+    def _sync_label_timer(self) -> None:
+        if not getattr(self, "_is_mounted", False):
+            return
+        label = self._label_line
+        if label is None or label._effect is None:
+            return
+        from hermes_cli.tui.animation import FRAME_POLICY, widget_clock
+        from hermes_cli.tui.services.motion import Channel, Tier
+        motion = getattr(self.app, "motion", None)
+        clock = widget_clock(self)
+        allowed = (self.is_attached and self.display
+                   and not getattr(self.app, "_reduced_motion", False)
+                   and (motion is None or motion.should_animate(Channel.SHIMMER, Tier.EXPRESSIVE))
+                   and (clock is None or clock.owner_visible(self)))
+        text = self._get_label_text(self.elapsed_s())
+        if allowed and (label._effect is not label._fed_effect or
+                        (not label._effect_moving and text != label._fed_text)):
+            label.tick_label(text, self._accent_hex, self._text_hex)
+        wanted = allowed and label._effect.needs_frame_tui()
+        if wanted and self._label_timer is None:
+            self._label_timer = self._register_timer(frame_interval(
+                self, 1 / FRAME_POLICY.hz, self._tick_label))
+        elif not wanted and self._label_timer is not None:
+            self._label_timer.stop()
+            self._label_timer = None
+        if not allowed:
+            label.update_static(text)
 
     def _tick_decoration(self) -> None:
         self._tick_braille()
@@ -1190,3 +1224,4 @@ _LabelLine   { height: 1;   width: 1fr; }
         if self._label_line is not None:
             # ABOUT_TO_STREAM: label line still ticks during fade
             self._label_line.tick_label(self._get_label_text(self.elapsed_s()), self._accent_hex, self._text_hex)
+        self._sync_label_timer()

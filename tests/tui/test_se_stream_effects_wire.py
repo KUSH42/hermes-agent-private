@@ -45,6 +45,7 @@ def _make_widget(se_effect=None):
     w._managed_timers = []
     w._managed_pacers = []
     _mock_app = MagicMock()
+    _mock_app._reduced_motion = False
     _mock_app.get_css_variables = MagicMock(return_value={
         "accent": "#00d7ff",
         "text": "#ffffff",
@@ -143,15 +144,15 @@ class TestSE2TokenRegistration:
         w._tw_pacer = MagicMock()
         w._tw_pacer._buf = collections.deque()
         w._reveal_chars("hello")
-        effect.register_token_tui.assert_called_once_with("hello")
+        assert "".join(c.args[0].plain for c in effect.register_token_tui.call_args_list) == "hello"
 
     def test_se2_register_called_on_append(self):
-        """append() calls effect.register_token_tui."""
+        """append holds the provisional final cluster before registering visible text."""
         effect = _make_effect()
         w = _make_widget(se_effect=effect)
         with patch.object(w, "_commit_lines"):
             w.append("world")
-        effect.register_token_tui.assert_called_once_with("world")
+        assert "".join(c.args[0].plain for c in effect.register_token_tui.call_args_list) == "worl"
 
     def test_se2_no_error_when_effect_none(self):
         """No AttributeError when _se_effect is None."""
@@ -262,6 +263,7 @@ class TestSE4RenderIntegration:
         effect = _make_effect()
         w = _make_widget(se_effect=effect)
         mock_app = MagicMock()
+        mock_app._reduced_motion = False
         mock_app.get_css_variables.return_value = {"accent": "#ff0000", "text": "#aaaaaa"}
         object.__setattr__(w, "_buf", "x")
         object.__setattr__(w, "_animating", False)
@@ -277,6 +279,7 @@ class TestSE4RenderIntegration:
         effect = _make_effect()
         w = _make_widget(se_effect=effect)
         mock_app = MagicMock()
+        mock_app._reduced_motion = False
         mock_app.get_css_variables.return_value = {"accent": "auto 87%", "text": "auto 87%"}
         object.__setattr__(w, "_buf", "x")
         object.__setattr__(w, "_animating", False)
@@ -294,12 +297,12 @@ class TestSE4RenderIntegration:
 class TestSE5ClearOnCommit:
 
     def test_se5_clear_called_on_flush(self):
-        """flush() calls effect.clear_tui() after draining."""
+        """Flush settles finite decoration so accepted text remains visible."""
         effect = _make_effect()
         w = _make_widget(se_effect=effect)
         w._tw_enabled = False  # no pacer
         w.flush()
-        effect.clear_tui.assert_called_once()
+        effect.settle_tui.assert_called_once()
 
     def test_se5_no_error_when_effect_none_on_flush(self):
         """flush() with _se_effect=None does not raise."""
@@ -319,6 +322,7 @@ class TestSE5ClearOnCommit:
         mock_panel = MagicMock()
         mock_panel.current_message = mock_msg
         mock_app = MagicMock()
+        mock_app._reduced_motion = False
         mock_app.query_one.return_value = mock_panel
         with patch.object(type(w), "app", new_callable=PropertyMock, return_value=mock_app):
             with patch("hermes_cli.tui.widgets.renderers.OutputPanel", create=True):

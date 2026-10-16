@@ -860,7 +860,11 @@ def test_label_effect_settles_on_the_label_text(effect_key: str) -> None:
     Every effect the label may select must show the full label once it settles.
     """
     line, updates = _bare_label_line(effect_key)
-    for _ in range(40):
+    now = [0.0]
+    line._effect._clock = lambda: now[0]
+    line._effect.clear_tui()
+    for frame in range(40):
+        now[0] = frame / 12
         line.tick_label("Thinking…", "#00d7ff", "#cccccc")
     assert str(updates[-1]) == "Thinking…"
 
@@ -868,7 +872,11 @@ def test_label_effect_settles_on_the_label_text(effect_key: str) -> None:
 def test_label_effect_follows_text_change_without_replaying_reveal() -> None:
     """The elapsed counter changes every tick; a reveal restart per change is unreadable."""
     line, updates = _bare_label_line("nier")
-    for _ in range(40):
+    now = [0.0]
+    line._effect._clock = lambda: now[0]
+    line._effect.clear_tui()
+    for frame in range(40):
+        now[0] = frame / 12
         line.tick_label("Thinking… · 8.0s", "#00d7ff", "#cccccc")
     line.tick_label("Thinking… · 8.1s", "#00d7ff", "#cccccc")
     assert str(updates[-1]) == "Thinking… · 8.1s"

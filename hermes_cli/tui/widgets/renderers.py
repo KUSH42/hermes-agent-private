@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from hermes_cli.tui.animation import FrameRefreshMixin
 
-from hermes_cli.tui.animation import frame_interval
+from hermes_cli.tui.animation import FRAME_POLICY, frame_interval
 
 import os
 import re
@@ -575,6 +575,9 @@ class LiveLineWidget(FrameRefreshMixin, ManagedTimerMixin, Widget):
                     owner_widget=self,
                 )
             )
+        self._se_timer = None
+        self._presentation_input = None
+        self._pacing_units = []
         # Stream effects
         from hermes_cli.tui.widgets._stream_effect import _stream_effect_cfg
         se_cfg = _stream_effect_cfg()
@@ -584,8 +587,7 @@ class LiveLineWidget(FrameRefreshMixin, ManagedTimerMixin, Widget):
             try:
                 from hermes_cli.stream_effects import make_stream_effect
                 self._se_effect = make_stream_effect(se_cfg, self._se_lock)
-                hz = 12
-                self._register_timer(frame_interval(self, 1 / hz, self._se_tick))
+                self._se_timer = None
             except Exception:
                 _log.warning("LiveLineWidget: failed to load stream effect; disabling", exc_info=True)
                 self._se_effect = None
@@ -603,7 +605,12 @@ class LiveLineWidget(FrameRefreshMixin, ManagedTimerMixin, Widget):
             self._blink_enabled = False
 
     def on_reduced_motion_changed(self, message: ReducedMotionChanged) -> None:
+        self._se_suppressed = message.enabled
         if message.enabled:
+            self._stop_effect_timer()
+            pacer = getattr(self, "_tw_pacer", None)
+            if pacer is not None:
+                pacer.flush()
             self._blink_enabled = False
             if getattr(self, "_blink_timer", None) is not None:
                 self._blink_timer.stop()
@@ -611,8 +618,28 @@ class LiveLineWidget(FrameRefreshMixin, ManagedTimerMixin, Widget):
         else:
             self._blink_enabled = _cursor_blink_enabled()
 
+    def _stop_effect_timer(self) -> None:
+        timer = getattr(self, "_se_timer", None)
+        if timer is not None:
+            timer.stop()
+            self._se_timer = None
+
+    def on_hide(self) -> None:
+        self._stop_effect_timer()
+
+    def on_show(self) -> None:
+        se = getattr(self, "_se_effect", None)
+        if se is not None:
+            se.tick_tui()
+        self._sync_effect_timer()
+
     def on_unmount(self) -> None:
         self._animating = False
+        assembler = getattr(self, "_presentation_input", None)
+        if assembler is not None:
+            assembler.close()
+            self._presentation_input = None
+        self._pacing_units = []
         super().on_unmount()  # ManagedTimerMixin.on_unmount → _stop_all_managed
 
     def get_content_height(self, container, viewport, width: int) -> int:
@@ -629,7 +656,7 @@ class LiveLineWidget(FrameRefreshMixin, ManagedTimerMixin, Widget):
             _log.debug("stripped %d orphaned CSI sequences from chunk", _n)
         # Stream effect path — takes priority over apply_block_line when active.
         se = getattr(self, "_se_effect", None)
-        if se is not None and buf:
+        if se is not None and buf and not getattr(self, "_se_retired", False) and not getattr(self, "_se_suppressed", False):
             accent_hex = "#00d7ff"  # il-hex-1-exempt: safe fallback default — overwritten by CSS var
             text_hex = "#ffffff"    # il-hex-1-exempt: safe fallback default — overwritten by CSS var
             try:
@@ -643,7 +670,7 @@ class LiveLineWidget(FrameRefreshMixin, ManagedTimerMixin, Widget):
             except Exception:  # il-ex-1-exempt: swallow — best-effort CSS var lookup; widget may be detached
                 pass
             with self._se_lock:
-                effect_text = se.render_tui(buf, accent_hex, text_hex)
+                effect_text = se.render_tui(se._source.plain, accent_hex, text_hex)
             if self._animating and getattr(self, "_tw_cursor", True):
                 effect_text.append("▌", style="blink")
             return effect_text
@@ -752,37 +779,95 @@ class LiveLineWidget(FrameRefreshMixin, ManagedTimerMixin, Widget):
             _log.debug("LiveLineWidget._commit_lines: detached during commit; safe to skip")
         self._buf = lines[-1]
 
-    def append(self, chunk: str) -> None:
-        """Append *chunk* directly; commit complete lines to the MessagePanel's RichLog."""
-        self._buf += chunk
-        if "\n" in self._buf:
-            self._commit_lines()
+    def _input(self):
+        from hermes_cli.tui.ansi import StreamPresentationInput
+        if getattr(self, "_presentation_input", None) is None:
+            self._presentation_input = StreamPresentationInput()
+            self._pacing_units = []
+        return self._presentation_input
+
+    def _accept_units(self, units) -> None:
+        """Register decoded units on the current raw line before committing it."""
         se = getattr(self, "_se_effect", None)
-        if se is not None:
-            with self._se_lock:
-                se.register_token_tui(chunk)
+        if units:
+            self._se_retired = False
+        for unit in units:
+            self._buf += unit.raw
+            if se is not None:
+                with self._se_lock:
+                    se.register_token_tui(unit.text)
+            if "\n" in unit.raw:
+                self._commit_lines()
+        self._sync_effect_timer()
+
+    def _assemble(self, chunk):
+        from hermes_cli.tui.transcript.resources import CapacityError
+        assembler = self._input()
+        pending = assembler.pending_raw
+        try:
+            return assembler.feed(chunk)
+        except CapacityError:
+            _log.debug("LiveLine assembly promotes to immediate text", exc_info=True)
+            pacer = getattr(self, "_tw_pacer", None)
+            if pacer is not None:
+                pacer.flush()
+            assembler.close()
+            self._presentation_input = None
+            self._presentation_plain = True
+            self._se_retired = True
+            self._stop_effect_timer()
+            self._buf += pending + chunk
+            self._commit_lines()
+            return []
+
+    def append(self, chunk: str) -> None:
+        """Assemble complete controls and clusters before immediate presentation."""
+        if getattr(self, "_presentation_plain", False):
+            self._buf += chunk
+            self._commit_lines()
+            return
+        self._accept_units(self._assemble(chunk))
 
     def _reveal_chars(self, chars: str) -> None:
-        """CharacterPacer on_reveal callback — appends paced chars to live buf."""
-        self._buf += chars
-        if "\n" in self._buf:
-            self._commit_lines()
-        se = getattr(self, "_se_effect", None)
-        if se is not None:
-            with self._se_lock:
-                se.register_token_tui(chars)
-        # Flip _animating off when pacer drains; reactive repaint collapses height.
+        """Consume finalized pacing units without decoding source a second time."""
+        units = []
+        count = 0
+        pending = getattr(self, "_pacing_units", [])
+        while pending and count < len(chars):
+            unit = pending.pop(0)
+            units.append(unit)
+            count += len(unit.raw)
+        if not units:
+            # Direct legacy callers supply a complete reveal batch.
+            assembler = self._input()
+            units = assembler.feed(chars) + assembler.finish()
+        self._accept_units(units)
         self._animating = bool(getattr(self, "_tw_pacer", None) and self._tw_pacer._buf)
 
+    def _sync_effect_timer(self) -> None:
+        if not getattr(self, "_is_mounted", False):
+            return
+        se = getattr(self, "_se_effect", None)
+        wanted = (se is not None and bool(self._buf) and se.needs_frame_tui()
+                  and not getattr(self.app, "_reduced_motion", False))
+        timer = getattr(self, "_se_timer", None)
+        if wanted and timer is None and self.is_attached:
+            self._se_timer = self._register_timer(frame_interval(
+                self, 1 / FRAME_POLICY.hz, self._se_tick))
+        elif not wanted and timer is not None:
+            timer.stop()
+            self._se_timer = None
+
     def _se_tick(self) -> None:
-        """Stream effect animation tick — called at 12 Hz when an effect is active."""
+        """Keep pending stagger work subscribed even when this frame is unchanged."""
         se = getattr(self, "_se_effect", None)
         if se is None:
             return
         with self._se_lock:
-            needs_repaint = se.tick_tui()
-        if needs_repaint and self._buf:
+            changed = se.tick_tui()
+        if changed and self._buf:
             self.refresh()
+        self._sync_effect_timer()
 
     def _toggle_blink(self) -> None:
         """Blink timer callback — plain def required (no await)."""
@@ -795,6 +880,9 @@ class LiveLineWidget(FrameRefreshMixin, ManagedTimerMixin, Widget):
         ANSI escape sequences are enqueued as atomic items so _buf never contains
         a partial escape code between render frames.  Must be called from the event loop.
         """
+        if getattr(self, "_presentation_plain", False):
+            self.append(chunk)
+            return
         if not getattr(self, "_tw_enabled", False):
             # Non-typewriter path: start blink timer on first chunk (if enabled)
             if (
@@ -811,14 +899,12 @@ class LiveLineWidget(FrameRefreshMixin, ManagedTimerMixin, Widget):
             self.append(chunk)
             return
         pacer = self._tw_pacer
-        pos = 0
-        for m in _ANSI_SEQ_RE.finditer(chunk):
-            for ch in chunk[pos:m.start()]:
-                pacer.feed(ch)
-            pacer.feed_atomic(m.group(0))
-            pos = m.end()
-        for ch in chunk[pos:]:
-            pacer.feed(ch)
+        for unit in self._assemble(chunk):
+            self._pacing_units.append(unit)
+            if unit.text.plain:
+                pacer.feed_atomic(unit.raw)
+            else:
+                self._reveal_chars(unit.raw)
         # Show cursor immediately when chars are buffered (timer mode).
         # Pass-through mode (no app) has already revealed chars; _reveal_chars sets _animating.
         if pacer._buf:
@@ -831,6 +917,15 @@ class LiveLineWidget(FrameRefreshMixin, ManagedTimerMixin, Widget):
         sentinel arrives.  Safe because asyncio is single-threaded.
         Also stops the non-typewriter blink timer.
         """
+        assembler = getattr(self, "_presentation_input", None)
+        if assembler is not None:
+            units = assembler.finish()
+            if getattr(self, "_tw_enabled", False):
+                for unit in units:
+                    self._pacing_units.append(unit)
+                    self._tw_pacer.feed_atomic(unit.raw)
+            else:
+                self._accept_units(units)
         # Stop non-typewriter blink timer
         if getattr(self, "_blink_timer", None) is not None:
             self._blink_timer.stop()
@@ -845,7 +940,11 @@ class LiveLineWidget(FrameRefreshMixin, ManagedTimerMixin, Widget):
         se = getattr(self, "_se_effect", None)
         if se is not None:
             with self._se_lock:
-                se.clear_tui()
+                se.settle_tui()
+                if se.continuous_tui:
+                    se.clear_tui()
+        self._se_retired = True
+        self._sync_effect_timer()
 
 
 

@@ -60,6 +60,10 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-16: SER adds sampled-time effects and one incremental presentation
+  input owner. See [frame scheduling](references/frame-scheduling.md) for
+  APIs, grapheme/control boundaries, and consumer timer retirement.
+
 - 2026-10-16: `ReadFileRenderer` owns completed built-in `read_file` bodies.
   Run `classify_tool_failure` before `read_file_content`, and decode only the
   outer envelope. Use a renderer-local `ToolPayload` copy so base clamping,

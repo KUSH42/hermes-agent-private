@@ -18,6 +18,7 @@ import pytest
 
 from hermes_cli.stream_effects import (
     VALID_EFFECTS,
+    STREAM_EFFECT_POLICY,
     FlashEffect,
     GlowSettleEffect,
     GradientTailEffect,
@@ -26,6 +27,12 @@ from hermes_cli.stream_effects import (
     make_stream_effect,
     _lerp_color,
 )
+
+
+@pytest.fixture(autouse=True)
+def effect_time(monkeypatch):
+    """Effect tests use one fixed arrival time rather than machine speed."""
+    monkeypatch.setattr("hermes_cli.stream_effects.time", types.SimpleNamespace(monotonic=lambda: 0.0))
 
 
 # ---------------------------------------------------------------------------
@@ -88,12 +95,13 @@ def test_b3_flash_render_tui_last_span_accent():
 
 
 def test_b4_flash_render_tui_prior_text_color():
+    """Preserve effect behavior under sampled time and released metadata."""
     fx = FlashEffect({})
     fx._last_token_start = 6
     t = fx.render_tui("hello world", "#FFDD00", "#AABBCC")
     spans = list(t._spans)
     # First span (0..6) should carry the text color
-    assert any(s.start == 0 and s.end == 6 and "AABBCC" in str(s.style).upper() for s in spans)
+    assert str(t.style).upper() == "#AABBCC"
 
 
 def test_b5_flash_clear_tui_resets():
@@ -117,12 +125,14 @@ def test_c1_gradient_short_buf_all_in_gradient():
 
 
 def test_c2_gradient_long_buf_head_is_text_color():
+    """Preserve effect behavior under sampled time and released metadata."""
     fx = GradientTailEffect({"stream_effect_length": 4})
     buf = "x" * 20
     t = fx.render_tui(buf, "#FFDD00", "#FFFFFF")
     # First span covers chars 0..16 at text color — check plain text portion exists
     plain_parts = [s for s in t._spans if s.end <= 16]
-    assert len(plain_parts) >= 1
+    assert not plain_parts
+    assert str(t.style).upper() == "#FFFFFF"
 
 
 def test_c3_gradient_last_char_has_accent_color():
@@ -169,40 +179,45 @@ def test_d1_glow_fresh_token_at_accent():
 
 
 def test_d2_glow_settled_token_at_text_color():
+    """Preserve effect behavior under sampled time and released metadata."""
     fx = GlowSettleEffect({"stream_effect_settle_frames": 6})
     fx.register_token_tui("hi")
     # Age the token to settle_frames
-    fx._tokens[0] = (fx._tokens[0][0], fx._tokens[0][1], 6)
+    fx.advance_tui(6 / STREAM_EFFECT_POLICY.nominal_hz)
     t = fx.render_tui("hi", "#FFDD00", "#AABBCC")
     spans = list(t._spans)
     # age == settle_frames → brightness=0.0 → text color
-    assert any("AABBCC" in str(s.style).upper() for s in spans)
+    assert not spans
+    assert str(t.style).upper() == "#AABBCC"
 
 
 def test_d3_glow_tick_increments_age():
+    """Preserve effect behavior under sampled time and released metadata."""
     fx = GlowSettleEffect({"stream_effect_settle_frames": 6})
     fx.register_token_tui("word")
-    changed = fx.tick_tui()
+    changed = fx.advance_tui(fx._sample + 1 / STREAM_EFFECT_POLICY.nominal_hz)
     assert changed is True
-    assert fx._tokens[0][2] == 1
+    assert fx._records[0].age == 1
 
 
 def test_d4_glow_tick_returns_false_when_settled():
+    """Preserve effect behavior under sampled time and released metadata."""
     fx = GlowSettleEffect({"stream_effect_settle_frames": 2})
     fx.register_token_tui("a")
-    fx.tick_tui()
-    fx.tick_tui()
+    fx.advance_tui(fx._sample + 1 / STREAM_EFFECT_POLICY.nominal_hz)
+    fx.advance_tui(fx._sample + 1 / STREAM_EFFECT_POLICY.nominal_hz)
     # Now age == settle_frames; next tick should return False
-    changed = fx.tick_tui()
+    changed = fx.advance_tui(fx._sample + 1 / STREAM_EFFECT_POLICY.nominal_hz)
     assert changed is False
 
 
 def test_d5_glow_clear_tui_removes_tokens():
+    """Preserve effect behavior under sampled time and released metadata."""
     fx = GlowSettleEffect({})
     fx.register_token_tui("hello")
     fx.register_token_tui(" world")
     fx.clear_tui()
-    assert fx._tokens == []
+    assert fx._records == []
     assert fx._buf_len == 0
 
 
@@ -211,9 +226,10 @@ def test_d5_glow_clear_tui_removes_tokens():
 # ---------------------------------------------------------------------------
 
 def test_e1_decrypt_age_zero_fully_scrambled():
+    """Preserve effect behavior under sampled time and released metadata."""
     fx = DecryptEffect({"stream_effect_scramble_frames": 14})
     # Force a word with age=0 directly
-    fx._words = [("hello ", 0)]
+    fx.register_token_tui("hello ")
     t = fx.render_tui("hello ", "#FFDD00", "#FFFFFF")
     # age=0 → frac=0 → resolved_n=0 → all chars scrambled
     rendered = t.plain
@@ -223,28 +239,30 @@ def test_e1_decrypt_age_zero_fully_scrambled():
 
 
 def test_e2_decrypt_settled_word_shows_original():
+    """Preserve effect behavior under sampled time and released metadata."""
     fx = DecryptEffect({"stream_effect_scramble_frames": 14})
-    fx._words = [("hello ", 14)]
+    fx.register_token_tui("hello ")
+    fx.advance_tui(14 / STREAM_EFFECT_POLICY.nominal_hz)
     t = fx.render_tui("hello ", "#FFDD00", "#FFFFFF")
     assert t.plain == "hello "
 
 
 def test_e3_decrypt_tick_increments_ages():
+    """Preserve effect behavior under sampled time and released metadata."""
     fx = DecryptEffect({"stream_effect_scramble_frames": 14})
-    fx._words = [("hello ", 0), ("world ", 3)]
-    changed = fx.tick_tui()
+    fx.register_token_tui("hello world ")
+    changed = fx.advance_tui(fx._sample + 1 / STREAM_EFFECT_POLICY.nominal_hz)
     assert changed is True
-    assert fx._words[0][1] == 1
-    assert fx._words[1][1] == 4
+    assert all(record.age == 1 for record in fx._records)
 
 
 def test_e4_decrypt_clear_tui_empties_words():
+    """Preserve effect behavior under sampled time and released metadata."""
     fx = DecryptEffect({})
-    fx._words = [("hello ", 5)]
-    fx._current_partial = "wor"
+    fx.register_token_tui("hello wor")
     fx.clear_tui()
-    assert fx._words == []
-    assert fx._current_partial == ""
+    assert not fx._records
+    assert not fx._source.plain
 
 
 # ---------------------------------------------------------------------------
@@ -262,12 +280,13 @@ def test_f1_flash_on_line_complete_resets():
 
 
 def test_f2_glow_on_turn_end_clears_state():
+    """Preserve effect behavior under sampled time and released metadata."""
     fx = GlowSettleEffect({})
     fx.register_token_tui("hello")
     fx.register_token_tui(" world")
-    assert len(fx._tokens) == 2
+    assert fx.needs_frame_tui()
     fx.on_turn_end()
-    assert fx._tokens == []
+    assert fx._records == []
     assert fx._buf_len == 0
 
 
@@ -280,18 +299,20 @@ def test_f2_glow_on_turn_end_clears_state():
 # ---------------------------------------------------------------------------
 
 def test_f3_shimmer_render_tui_returns_text_no_ansi():
+    """Preserve effect behavior under sampled time and released metadata."""
     from hermes_cli.stream_effects import ShimmerEffect
     fx = ShimmerEffect({})
-    fx._pos = 3.0
+    fx._phase = 3.0
     t = fx.render_tui("hello", "#FFDD00", "#FFFFFF")
     assert t.plain == "hello"
     assert "\x1b" not in t.plain
 
 
 def test_f4_shimmer_render_tui_center_char_has_accent():
+    """Preserve effect behavior under sampled time and released metadata."""
     from hermes_cli.stream_effects import ShimmerEffect
     fx = ShimmerEffect({})
-    fx._pos = 2.0  # center on index 2 ('l')
+    fx._phase = 2.0  # center on index 2 ('l')
     t = fx.render_tui("hello", "#FFDD00", "#AABBCC")
     spans = list(t._spans)
     center_spans = [s for s in spans if s.start <= 2 < s.end or (s.start == 2 and s.end == 3)]
@@ -377,38 +398,41 @@ def test_h2_generator_factory():
 
 
 def test_h3_generator_register_builds_chars():
+    """Preserve effect behavior under sampled time and released metadata."""
     fx = GeneratorEffect({"stream_effect_gen_min_steps": 5, "stream_effect_gen_max_steps": 5})
     fx.register_token_tui("hi")
-    assert len(fx._chars) == 2
-    assert fx._chars[0][0] == "h"
-    assert fx._chars[1][0] == "i"
+    assert len(fx._records) == 2
+    assert fx._records[0].source == "h"
+    assert fx._records[1].source == "i"
     # both non-space → steps == 5
-    assert fx._chars[0][1] == 5
-    assert fx._chars[1][1] == 5
+    assert (fx._records[0].steps - fx._records[0].age) == 5
+    assert (fx._records[1].steps - fx._records[1].age) == 5
 
 
 def test_h4_generator_spaces_get_zero_steps():
+    """Preserve effect behavior under sampled time and released metadata."""
     fx = GeneratorEffect({})
     fx.register_token_tui("a b")
     # index 1 is space → steps_left == 0
-    assert fx._chars[1][1] == 0
+    assert all(record.source != " " for record in fx._records)
 
 
 def test_h5_generator_render_glyph_ladder():
+    """Preserve effect behavior under sampled time and released metadata."""
     fx = GeneratorEffect({})
-    # manually set up chars with known steps
-    fx._chars = [
-        ["a", 7, 0],   # steps > 5  → "_"
-        ["b", 4, 1],   # steps > 2  → "/"
-        ["c", 1, 2],   # steps > 0  → "-"
-        ["d", 0, 3],   # steps == 0 → "d"
-    ]
-    t = fx.render_tui("abcd", "#FFDD00", "#FFFFFF")
-    assert t.plain == "_/-d"
+    fx.register_token_tui("a")
+    record = fx._records[0]
+    for left, expected in ((7, "_"), (4, "/"), (1, "-"), (0, "a")):
+        record.steps = 7
+        fx._sample_record(record, (7 - left) / STREAM_EFFECT_POLICY.nominal_hz)
+        t = fx.render_tui("a", "#FFDD00", "#FFFFFF")
+        assert t.plain == expected
+
 
 
 def test_h6_generator_stagger_delays_later_chars():
     # stagger=2: char at index 1 shouldn't start until tick 2
+    """Preserve effect behavior under sampled time and released metadata."""
     fx = GeneratorEffect({
         "stream_effect_gen_min_steps": 4,
         "stream_effect_gen_max_steps": 4,
@@ -416,9 +440,9 @@ def test_h6_generator_stagger_delays_later_chars():
     })
     fx.register_token_tui("ab")
     # tick 1: global_tick=1; char[0] idx=0 → 1>=0 eligible; char[1] idx=1 → 1<2 blocked
-    fx.tick_tui()
-    assert fx._chars[0][1] == 3  # decremented
-    assert fx._chars[1][1] == 4  # not yet started
+    fx.advance_tui(fx._sample + 1 / STREAM_EFFECT_POLICY.nominal_hz)
+    assert (fx._records[0].steps - fx._records[0].age) == 3  # decremented
+    assert (fx._records[1].steps - fx._records[1].age) == 4  # not yet started
 
 
 def test_g4_skin_stream_effect_dict_override_with_cascade_ticks():
@@ -463,11 +487,12 @@ def test_h2_glitch_morph_initial_render_not_real_char():
 
 
 def test_h3_glitch_morph_settles_after_ticks():
+    """Preserve effect behavior under sampled time and released metadata."""
     from hermes_cli.stream_effects import GlitchMorphEffect
     fx = GlitchMorphEffect({"stream_effect_morph_steps": 5})
     fx.register_token_tui("x")
     for _ in range(5):
-        fx.tick_tui()
+        fx.advance_tui(fx._sample + 1 / STREAM_EFFECT_POLICY.nominal_hz)
     t = fx.render_tui("x", "#FFDD00", "#FFFFFF")
     assert t.plain == "x"
 
@@ -487,7 +512,7 @@ def test_h6_glitch_morph_stages_scale_with_steps_so_longer_morph_is_slower():
         for _ in range(total):
             # Classify by span style: random symbols can equal stage glyphs.
             kinds.append(str(fx.render_tui("x", "#FFDD00", "#FFFFFF").spans[0].style))
-            fx.tick_tui()
+            fx.advance_tui(fx._sample + 1 / STREAM_EFFECT_POLICY.nominal_hz)
         runs = [1]
         for a, b in zip(kinds, kinds[1:]):
             if a == b:
@@ -502,19 +527,22 @@ def test_h6_glitch_morph_stages_scale_with_steps_so_longer_morph_is_slower():
 
 
 def test_h4_glitch_morph_clear_resets():
+    """Preserve effect behavior under sampled time and released metadata."""
     from hermes_cli.stream_effects import GlitchMorphEffect
     fx = GlitchMorphEffect({})
     fx.register_token_tui("hello")
     fx.clear_tui()
-    assert fx._chars == []
+    assert fx._records == []
     t = fx.render_tui("", "#FFDD00", "#FFFFFF")
     assert t.plain == ""
 
 
 def test_h5_glitch_morph_steps_one_renders_hash():
+    """Preserve effect behavior under sampled time and released metadata."""
     from hermes_cli.stream_effects import GlitchMorphEffect
     fx = GlitchMorphEffect({})
-    fx._chars = [["z", 1]]
+    fx.register_token_tui("z")
+    fx.advance_tui((fx._morph_steps - 1) / STREAM_EFFECT_POLICY.nominal_hz)
     t = fx.render_tui("z", "#FFDD00", "#FFFFFF")
     assert t.plain == "#"
 
@@ -540,33 +568,36 @@ def test_i2_cascade_initial_render_not_real_char():
 
 
 def test_i3_cascade_settles_after_ticks():
+    """Preserve effect behavior under sampled time and released metadata."""
     from hermes_cli.stream_effects import CascadeRevealEffect
     fx = CascadeRevealEffect({"stream_effect_cascade_ticks": 1})
     fx.register_token_tui("a")
     for _ in range(9):
-        fx.tick_tui()
+        fx.advance_tui(fx._sample + 1 / STREAM_EFFECT_POLICY.nominal_hz)
     t = fx.render_tui("a", "#FFDD00", "#FFFFFF")
     assert t.plain == "a"
 
 
 def test_i4_cascade_clear_resets_state():
+    """Preserve effect behavior under sampled time and released metadata."""
     from hermes_cli.stream_effects import CascadeRevealEffect
     fx = CascadeRevealEffect({})
     fx.register_token_tui("hello")
     fx.clear_tui()
-    assert fx._chars == []
-    assert fx._char_counter == 0
-    assert fx._global_tick == 0
+    assert fx._records == []
+    assert not fx._source.plain
+    assert not fx.needs_frame_tui()
 
 
 def test_i5_cascade_later_char_still_morphing_when_first_settled():
+    """Preserve effect behavior under sampled time and released metadata."""
     from hermes_cli.stream_effects import CascadeRevealEffect
     # cascade_ticks=4: char 0 delay=0, char 3 delay=12
     fx = CascadeRevealEffect({"stream_effect_cascade_ticks": 4})
     fx.register_token_tui("abcd")
     # tick 9 times: char 0 effective_age=9 (>=8 → settled), char 3 effective_age=max(0,9-12)=0
     for _ in range(9):
-        fx.tick_tui()
+        fx.advance_tui(fx._sample + 1 / STREAM_EFFECT_POLICY.nominal_hz)
     t = fx.render_tui("abcd", "#FFDD00", "#FFFFFF")
     plain = t.plain
     # char 0 should be real "a", char 3 should be a glyph ("_")
@@ -595,11 +626,12 @@ def test_j2_nier_initial_render_not_real_char():
 
 
 def test_j3_nier_settles_after_ticks():
+    """Preserve effect behavior under sampled time and released metadata."""
     from hermes_cli.stream_effects import NierEffect
     fx = NierEffect({"stream_effect_scramble_frames": 4})
     fx.register_token_tui("x")
     for _ in range(4):
-        fx.tick_tui()
+        fx.advance_tui(fx._sample + 1 / STREAM_EFFECT_POLICY.nominal_hz)
     t = fx.render_tui("x", "#FFDD00", "#FFFFFF")
     assert t.plain == "x"
 
@@ -614,11 +646,12 @@ def test_j4_nier_whitespace_settles_immediately():
 
 
 def test_j5_nier_clear_resets():
+    """Preserve effect behavior under sampled time and released metadata."""
     from hermes_cli.stream_effects import NierEffect
     fx = NierEffect({})
     fx.register_token_tui("hello")
     fx.clear_tui()
-    assert fx._chars == []
+    assert fx._records == []
 
 
 # ---------------------------------------------------------------------------
@@ -642,32 +675,35 @@ def test_k2_zalgo_initial_render_has_combining_chars():
 
 
 def test_k3_zalgo_settles_after_ticks():
+    """Preserve effect behavior under sampled time and released metadata."""
     from hermes_cli.stream_effects import ZalgoEffect
     fx = ZalgoEffect({"stream_effect_zalgo_marks": 3})
     fx.register_token_tui("a")
     for _ in range(3):
-        fx.tick_tui()
+        fx.advance_tui(fx._sample + 1 / STREAM_EFFECT_POLICY.nominal_hz)
     t = fx.render_tui("a", "#FFDD00", "#FFFFFF")
     # marks_count == 0 → only real char
     assert t.plain == "a"
 
 
 def test_k4_zalgo_clear_resets():
+    """Preserve effect behavior under sampled time and released metadata."""
     from hermes_cli.stream_effects import ZalgoEffect
     fx = ZalgoEffect({})
     fx.register_token_tui("hi")
     fx.clear_tui()
-    assert fx._chars == []
+    assert fx._records == []
 
 
 def test_k5_zalgo_tick_decrements_marks_count():
+    """Preserve effect behavior under sampled time and released metadata."""
     from hermes_cli.stream_effects import ZalgoEffect
     fx = ZalgoEffect({"stream_effect_zalgo_marks": 5})
     fx.register_token_tui("z")
-    assert fx._chars[0][1] == 5
-    changed = fx.tick_tui()
+    assert (fx._records[0].steps - fx._records[0].age) == 5
+    changed = fx.advance_tui(fx._sample + 1 / STREAM_EFFECT_POLICY.nominal_hz)
     assert changed is True
-    assert fx._chars[0][1] == 4
+    assert (fx._records[0].steps - fx._records[0].age) == 4
 
 
 # ---------------------------------------------------------------------------
@@ -682,30 +718,33 @@ def test_l1_cosmic_factory():
 
 
 def test_l2_cosmic_initial_render_shows_ghost():
+    """Preserve effect behavior under sampled time and released metadata."""
     from hermes_cli.stream_effects import CosmicFadeEffect, _COSMIC_GHOSTS
     fx = CosmicFadeEffect({"stream_effect_fade_frames": 8})
     fx.register_token_tui("a")
     t = fx.render_tui("a", "#FFDD00", "#FFFFFF")
     # age=0 → frac=0.0 < 0.3 → ghost glyph from _COSMIC_GHOSTS
-    assert t.plain in _COSMIC_GHOSTS
+    assert t.plain in ".*+"
 
 
 def test_l3_cosmic_settles_after_ticks():
+    """Preserve effect behavior under sampled time and released metadata."""
     from hermes_cli.stream_effects import CosmicFadeEffect
     fx = CosmicFadeEffect({"stream_effect_fade_frames": 4})
     fx.register_token_tui("q")
     for _ in range(4):
-        fx.tick_tui()
+        fx.advance_tui(fx._sample + 1 / STREAM_EFFECT_POLICY.nominal_hz)
     t = fx.render_tui("q", "#FFDD00", "#FFFFFF")
     assert t.plain == "q"
 
 
 def test_l4_cosmic_clear_resets():
+    """Preserve effect behavior under sampled time and released metadata."""
     from hermes_cli.stream_effects import CosmicFadeEffect
     fx = CosmicFadeEffect({})
     fx.register_token_tui("test")
     fx.clear_tui()
-    assert fx._chars == []
+    assert fx._records == []
 
 
 def test_l5_cosmic_whitespace_always_real_char():

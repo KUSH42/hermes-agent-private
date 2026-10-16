@@ -1,0 +1,299 @@
+"""SER contracts preserve source, geometry, sampled state, and future work."""
+from dataclasses import replace
+import random
+
+import pytest
+from rich.cells import cell_len
+from rich.console import Console
+from rich.text import Text
+
+from hermes_cli.stream_effects import (
+    STREAM_EFFECT_POLICY, VALID_EFFECTS, make_stream_effect,
+)
+from hermes_cli.tui.ansi import StreamPresentationInput
+from hermes_cli.tui.transcript.policy import POLICY
+from hermes_cli.tui.transcript.resources import CapacityError, ResidentLedger
+
+
+class Clock:
+    def __init__(self):
+        self.now = 0.0
+
+    def __call__(self):
+        return self.now
+
+
+def feed(effect, raw, pieces=None):
+    assembler = StreamPresentationInput()
+    units = []
+    try:
+        for piece in pieces or [raw]:
+            units.extend(assembler.feed(piece))
+        units.extend(assembler.finish())
+        for unit in units:
+            effect.register_token_tui(unit.text)
+    finally:
+        assembler.close()
+    return units
+
+
+def snapshot(effect, source):
+    text = effect.render_tui(source, "#abcdef", "#123456")
+    return text.plain, text.spans, text.style
+
+
+@pytest.mark.parametrize("kind", VALID_EFFECTS)
+def test_ser_same_sample_renders_identical_text_and_styles(kind):
+    """Extra compositor paints must not choose a different glyph or color."""
+    clock = Clock()
+    effect = make_stream_effect({"stream_effect": kind}, clock=clock)
+    feed(effect, "Hello world")
+    for instant in (0, 0.1, 0.3, 1, 2.1):
+        clock.now = instant
+        effect.advance_tui(instant)
+        before = snapshot(effect, "Hello world")
+        for _ in range(3):
+            assert snapshot(effect, "Hello world") == before
+        assert not effect.tick_tui()
+
+
+@pytest.mark.parametrize("kind", VALID_EFFECTS)
+def test_ser_scramble_preserves_whitespace_and_cluster_width(kind):
+    """Substitution must preserve whitespace and every non-ASCII cluster."""
+    clock = Clock()
+    effect = make_stream_effect({"stream_effect": kind}, clock=clock)
+    raw = "a b\tc\n界 e\u0301 👩\u200d💻 ❤️"
+    feed(effect, raw)
+    for instant in (0, 0.2, 0.6, 1.5, 2.1):
+        effect.advance_tui(instant)
+        value = effect.render_tui(raw, "#abcdef", "#123456").plain
+        assert cell_len(value) == cell_len(raw)
+        assert [c for c in value if c.isspace()] == [c for c in raw if c.isspace()]
+        for cluster in ("界", "e\u0301", "👩\u200d💻", "❤️"):
+            assert cluster in value
+    assert not effect.needs_frame_tui() or kind in {"shimmer", "breathe"}
+
+
+@pytest.mark.parametrize("kind", VALID_EFFECTS)
+def test_ser_cluster_boundaries_survive_fragmented_feeds(kind):
+    """Split controls and joiners must never reveal partial escapes or clusters."""
+    assembler = StreamPresentationInput()
+    units = []
+    pieces = ["\x1b[3", "1me", "\u0301", " ", "👩", "\u200d", "💻", "\x1b]8;;https://example.invalid", "\x1b", "\\L", "\x1b]8;;\x07", "\n", "tail", "\x1b["]
+    for index, piece in enumerate(pieces):
+        emitted = assembler.feed(piece)
+        if index in (0, 1, 2, 4, 5, 6, 7, 8):
+            assert not emitted or all(u.text.plain not in {"e", "👩", "\u200d", "💻"} for u in emitted)
+        units.extend(emitted)
+    units.extend(assembler.finish())
+    assert "".join(u.raw for u in units) == "".join(pieces)
+    visible = Text().join(u.text for u in units)
+    assert visible.plain == "e\u0301 👩\u200d💻L\ntail"
+    assert any(u.text.plain == "e\u0301" for u in units)
+    assert any(u.text.plain == "👩\u200d💻" for u in units)
+    assert visible.get_style_at_offset(Console(), 0).color.name == "color(1)"
+    assert visible.get_style_at_offset(Console(), 6).link == "https://example.invalid"
+    effect = make_stream_effect({"stream_effect": kind}, clock=lambda: 0)
+    for unit in units:
+        effect.register_token_tui(unit.text)
+    effect.settle_tui()
+    assert effect.render_tui(visible.plain, "#abcdef", "#123456").plain == visible.plain
+    assembler.close()
+    ledger = ResidentLedger(replace(POLICY, resident_payload_bytes=POLICY.projection_workspace_bytes(1)))
+    occupied = ledger.reserve("occupied", ledger.available_bytes - 64)
+    refused = StreamPresentationInput(ledger)
+    with pytest.raises(CapacityError):
+        refused.feed("\x1b]" + "x" * 10)
+    refused.close()
+    occupied.release()
+    assert ledger.payload_bytes == ledger.metadata == 0
+
+
+@pytest.mark.parametrize("kind", VALID_EFFECTS)
+def test_ser_wrap_geometry_and_copy_use_canonical_source(kind):
+    """Animated text must occupy the same rows before following source text."""
+    raw = "Hello 界 e\u0301 👩\u200d💻 " * 8
+    effect = make_stream_effect({"stream_effect": kind}, clock=lambda: 0)
+    units = feed(effect, raw)
+    for width in (20, 80):
+        rendered = effect.render_tui(raw, "#abcdef", "#123456")
+        console = Console(width=width)
+        assert len(rendered.wrap(console, width)) == len(Text(raw).wrap(console, width))
+    assert "".join(unit.raw for unit in units) == raw
+
+
+@pytest.mark.parametrize("kind", ["cascade", "generator"])
+def test_ser_idle_arrival_has_bounded_relative_reveal(kind):
+    """Idle ticks must not consume the reveal time of later arrivals."""
+    clock = Clock()
+    effect = make_stream_effect({"stream_effect": kind}, clock=clock)
+    clock.now = 100 / STREAM_EFFECT_POLICY.nominal_hz
+    effect.advance_tui(clock.now)
+    effect.register_token_tui("hello")
+    assert effect.render_tui("hello", "#abcdef", "#123456").plain != "hello"
+    assert effect.needs_frame_tui()
+    effect.advance_tui(clock.now + STREAM_EFFECT_POLICY.max_duration_s)
+    assert effect.render_tui("hello", "#abcdef", "#123456").plain == "hello"
+    assert not effect.needs_frame_tui()
+
+
+@pytest.mark.parametrize("kind", VALID_EFFECTS)
+def test_ser_equal_elapsed_time_survives_jitter(kind):
+    """Equal elapsed time must reach identical states through different schedules."""
+    values = []
+    for schedule in ([0.1, 0.2, 0.3, 0.5], [0.03, 0.41, 0.5]):
+        random.seed(7)
+        effect = make_stream_effect({"stream_effect": kind}, clock=lambda: 0)
+        effect.register_token_tui("abcdef")
+        for instant in schedule:
+            effect.advance_tui(instant)
+        values.append(snapshot(effect, "abcdef"))
+    assert values[0] == values[1]
+
+
+def test_ser_pending_generator_survives_unchanged_advance():
+    """Future stagger deadlines must survive an unchanged intermediate frame."""
+    effect = make_stream_effect({"stream_effect": "generator", "gen_stagger": 12,
+                                 "gen_min_steps": 1, "gen_max_steps": 1}, clock=lambda: 0)
+    effect.register_token_tui("ab")
+    assert effect.advance_tui(1 / 12)
+    assert not effect.advance_tui(2 / 12)
+    assert effect.needs_frame_tui()
+    effect.advance_tui(2)
+    assert not effect.needs_frame_tui()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["breathe", "shimmer", "flash", "gradient_tail", "generator"])
+async def test_ser_consumers_follow_frame_demand_and_motion_policy(kind, monkeypatch):
+    """Mounted owners must release finite work and keep continuous labels live."""
+    from textual.app import App
+    from hermes_cli.tui.animation import AnimationClock
+    from hermes_cli.tui.frame_screen import _HermesScreen
+    from hermes_cli.tui.services.motion import MotionService
+    from hermes_cli.tui.theme_manager import _defaults_as_strs, is_runtime_css_var
+    from hermes_cli.tui.widgets.renderers import LiveLineWidget
+    from hermes_cli.tui.widgets.thinking import _LabelLine
+
+    monkeypatch.setattr("hermes_cli.tui.widgets._stream_effect._stream_effect_cfg",
+                        lambda: {"stream_effect": kind})
+    monkeypatch.setattr("hermes_cli.tui.widgets._typewriter_enabled", lambda: False)
+    monkeypatch.setattr("hermes_cli.tui.widgets.renderers._cursor_blink_enabled", lambda: False)
+
+    class Host(App):
+        def __init__(self):
+            super().__init__()
+            self.now = 0.0
+            self._reduced_motion = False
+            self._anim_clock = AnimationClock(app=self, clock=lambda: self.now)
+            self.motion = MotionService(self)
+
+        def get_default_screen(self):
+            return _HermesScreen()
+
+        def get_css_variables(self):
+            return {**super().get_css_variables(), **{k: v for k, v in _defaults_as_strs().items() if not is_runtime_css_var(k)}}
+
+        def _sync_frame_status(self):
+            pass
+
+        def compose(self):
+            yield LiveLineWidget()
+            yield _LabelLine(kind)
+
+    async with Host().run_test() as pilot:
+        app = pilot.app
+        live = app.query_one(LiveLineWidget)
+        label = app.query_one(_LabelLine)
+        live._se_effect = make_stream_effect({"stream_effect": kind}, clock=lambda: app.now)
+        label._effect = make_stream_effect({"stream_effect": kind}, clock=lambda: app.now)
+        live.append("hello ")
+        label.tick_label("hello", "#abcdef", "#123456")
+        assert live._se_effect.needs_frame_tui() == (kind not in {"flash", "gradient_tail"})
+        assert (live._se_timer is not None) == (kind not in {"flash", "gradient_tail"})
+        initial = snapshot(live._se_effect, "hello")
+        app.now = 0.25
+        live._se_tick()
+        if kind == "breathe":
+            assert snapshot(live._se_effect, "hello") != initial
+        label.tick_label("changed", "#abcdef", "#123456")
+        if kind in {"breathe", "shimmer"}:
+            assert label._effect._source.plain == "changed"
+            assert label._effect._origin == 0.0
+            assert label._effect.needs_frame_tui()
+        app.now = 3.0
+        label.tick_label("latest", "#abcdef", "#123456")
+        label.tick_label("latest", "#abcdef", "#123456")
+        assert label._effect._source.plain == "latest"
+        if kind not in {"breathe", "shimmer"}:
+            assert not label._effect.needs_frame_tui()
+        live.flush()
+        assert live._buf == "hello "
+        assert live._se_timer is None
+        from hermes_cli.tui.messages import ReducedMotionChanged
+        app._reduced_motion = True
+        live.on_reduced_motion_changed(ReducedMotionChanged(True))
+        assert live._se_timer is None
+        await live.remove()
+        assert live._presentation_input is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["breathe", "shimmer", "flash", "gradient_tail", "generator"])
+async def test_ser_thinking_owner_releases_label_subscriptions(kind, monkeypatch):
+    """The real thinking owner must stop label callbacks on denial and retirement."""
+    from unittest.mock import MagicMock
+    from textual.app import App
+    from hermes_cli.tui.animation import AnimationClock
+    from hermes_cli.tui.frame_screen import _HermesScreen
+    from hermes_cli.tui.theme_manager import _defaults_as_strs, is_runtime_css_var
+    from hermes_cli.tui.widgets.thinking import ThinkingWidget, ThinkingMode
+
+    class Host(App):
+        def __init__(self):
+            super().__init__()
+            self._reduced_motion = False
+            self.now = 0.0
+            self._anim_clock = AnimationClock(app=self, clock=lambda: self.now)
+            self.hooks = MagicMock()
+
+        def get_default_screen(self):
+            return _HermesScreen()
+
+        def get_css_variables(self):
+            return {**super().get_css_variables(), **{k: v for k, v in _defaults_as_strs().items() if not is_runtime_css_var(k)}}
+
+        def _sync_frame_status(self):
+            pass
+
+        def compose(self):
+            yield ThinkingWidget()
+
+    async with Host().run_test() as pilot:
+        app = pilot.app
+        owner = app.query_one(ThinkingWidget)
+        owner.activate(mode=ThinkingMode.LINE)
+        await pilot.pause()
+        label = owner._label_line
+        label._effect = make_stream_effect({"stream_effect": kind}, clock=lambda: app.now)
+        owner._get_label_text = lambda _elapsed: "hello"
+        owner._sync_label_timer()
+        assert (owner._label_timer is not None) == (kind not in {"flash", "gradient_tail"})
+        first = owner._label_timer
+        owner._sync_label_timer()
+        assert owner._label_timer is first
+        app._reduced_motion = True
+        owner._tick_state()
+        assert owner._label_timer is None
+        assert label._shown_text == "hello"
+        app.now = 4.0
+        app._reduced_motion = False
+        owner._tick_state()
+        owner._tick_label()
+        if kind not in {"breathe", "shimmer"}:
+            assert owner._label_timer is None
+        owner.display = False
+        owner._tick_state()
+        assert owner._label_timer is None
+        owner.deactivate()
+        assert owner._label_timer is None or not owner._label_timer.eligible

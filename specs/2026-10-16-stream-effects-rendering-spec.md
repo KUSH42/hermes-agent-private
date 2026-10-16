@@ -1,8 +1,8 @@
 # Streaming effects: bounded rendering, geometry, and time
 
 **Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Implementation:** partial
+**Acceptance:** partial
 **Date:** 2026-10-16
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `5a098579d6c`
@@ -341,9 +341,9 @@ The audit probe is baseline evidence, not acceptance of this draft.
 | --- | --- | --- | --- | --- | --- | --- |
 | SER-1-AC1 | unverified | Not implemented | Registry effects; synthetic corpus | Four compaction tests | `stream-effects-verification/rendering.md`, not created | Assert bounded metadata and spans |
 | SER-1-AC2 | unverified | Not implemented | Same-host paired benchmark | Audit probe plus companion matrix | Same planned evidence | Measure render, tick, and allocation separately |
-| SER-2-AC1 | unverified | Not implemented | Headless plus SEA terminal matrix | Corpus, wrapping, copy, screenshots | Same planned evidence | Verify Zalgo terminal appearance |
-| SER-3-AC1 | unverified | Not implemented | Fake monotonic time | Arrival, jitter, and future-work cases | Same planned evidence | Implement elapsed-time contract |
-| SER-3-AC2 | unverified | Not implemented | Mounted Textual consumers | Policy and subscription checks | Same planned evidence | Verify both existing adapters |
+| SER-2-AC1 | partial | STE-T4 diff from `99d80d78f1d` | Mounted Textual and Rich | Contract tests, individually and bounded | [Rendering evidence](stream-effects-verification/rendering.md): 13 effects pass headless geometry and fragmented-input checks | Real terminal appearance remains SEA-3 |
+| SER-3-AC1 | passed | Same STE-T4 diff | Injected monotonic time | Arrival, jitter, and future-work tests | [Rendering evidence](stream-effects-verification/rendering.md): regular and jittered schedules agree; pending Generator work survives | SEA-3 owns real timing |
+| SER-3-AC2 | passed | Same STE-T4 diff | Mounted LiveLine, label, and ThinkingWidget | Five-effect mounted checks and focused existing test corrections | [Rendering evidence](stream-effects-verification/rendering.md): tested label and effect handles retire | Default full suite excluded; bounded run retains four baseline IDs and four corrected failures |
 
 ## Rollout and recovery
 

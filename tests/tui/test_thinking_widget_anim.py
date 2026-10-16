@@ -191,17 +191,18 @@ class TestTWC_EffectProgression:
         assert "shimmer" in _WHITELIST_EFFECT
 
     def test_shimmer_tick_tui_advances_pos(self) -> None:
-        fx = ShimmerEffect({})
-        before = fx._pos
-        fx.tick_tui()
-        assert fx._pos == pytest.approx(before + _SHIMMER_ADVANCE_PER_TICK)
+        """Elapsed time moves the wave without relying on repeated paints."""
+        fx = ShimmerEffect({}, clock=lambda: 0)
+        fx.register_token_tui("hello")
+        fx.advance_tui(1 / 12)
+        assert fx._phase == pytest.approx(-8 + _SHIMMER_ADVANCE_PER_TICK)
 
     def test_shimmer_tick_tui_wraps(self) -> None:
-        fx = ShimmerEffect({})
-        # tick 31 times: tick 30 → _pos=28.0 (NOT >28, no wrap); tick 31 → _pos=29.2>28, wraps
-        for _ in range(31):
-            fx.tick_tui()
-        assert fx._pos == pytest.approx(-8.0)
+        """A late frame computes the wrapped wave directly."""
+        fx = ShimmerEffect({}, clock=lambda: 0)
+        fx.register_token_tui("hello")
+        fx.advance_tui(30 / 12)
+        assert fx._phase == pytest.approx(-8.0)
 
     def test_long_wait_effect_swap(self) -> None:
         import time

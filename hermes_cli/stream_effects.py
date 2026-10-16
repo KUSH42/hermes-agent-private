@@ -19,9 +19,13 @@ import random
 import re
 import sys
 import threading
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+
+from rich.cells import split_graphemes
+from rich.text import Text
 
 if TYPE_CHECKING:
     from rich.text import Text
@@ -55,13 +59,44 @@ def _get_accent_hex() -> str:
 # Base class
 # ---------------------------------------------------------------------------
 
+@dataclass(frozen=True)
+class _StreamEffectPolicy:
+    nominal_hz: int = 12
+    max_duration_s: float = 2.0
+    active_clusters: int = 256
+
+
+STREAM_EFFECT_POLICY = _StreamEffectPolicy()
+_FINITE_EFFECTS = frozenset(("glow_settle", "decrypt", "glitch_morph", "cascade", "nier", "zalgo", "cosmic", "generator"))
+_CONTINUOUS_EFFECTS = frozenset(("breathe", "shimmer"))
+_STEP_PARAMETERS = {
+    "glow_settle": "settle_frames", "decrypt": "scramble_frames",
+    "nier": "scramble_frames", "glitch_morph": "morph_steps",
+    "zalgo": "zalgo_marks", "cosmic": "fade_frames",
+    "generator": "gen_max_steps",
+}
+
+
+@dataclass
+class _EffectCluster:
+    start: int
+    end: int
+    source: str
+    arrival: float
+    steps: int
+    delay: int
+    seed: int
+    age: int = 0
+    glyph: str = ""
+
+
 class StreamEffectRenderer:
     """Protocol base for all stream effect renderers."""
 
     active: bool = True
     needs_clock: bool = False
 
-    def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
+    def __init__(self, cfg: dict, lock: threading.Lock | None = None, *, clock=None) -> None:
         self._lock = lock
         effect = next(
             (name for cls in type(self).__mro__
@@ -69,6 +104,13 @@ class StreamEffectRenderer:
             None,
         )
         self._cfg = normalize_stream_effect_config(cfg, effect=effect)
+        self._kind = effect
+        self._clock = clock or time.monotonic
+        self._origin = self._sample = self._clock()
+        self._source = Text()
+        self._records: list[_EffectCluster] = []
+        self._last_token_start = 0
+        self._phase = 0.0
 
     # -- Terminal mode -------------------------------------------------------
 
@@ -101,20 +143,145 @@ class StreamEffectRenderer:
 
     # -- TUI mode ------------------------------------------------------------
 
-    def register_token_tui(self, token: str) -> None:
-        """Called by LiveLineWidget when a new token arrives."""
+    def register_token_tui(self, token: str | Text) -> None:
+        """Accept decoded clusters and source styles from StreamPresentationInput."""
+        source = token if isinstance(token, Text) else Text(token)
+        start = len(self._source)
+        self._last_token_start = start
+        self._source.append_text(source)
+        now = self._clock()
+        if self._kind not in _FINITE_EFFECTS:
+            return
+        steps = self._steps()
+        for index, (left, right, _width) in enumerate(split_graphemes(source.plain)[0]):
+            cluster = source.plain[left:right]
+            if cluster.isspace() or not steps:
+                continue
+            count = random.randint(self._min_steps, self._max_steps) if self._kind == "generator" else steps
+            delay = index * (self._cascade_ticks if self._kind == "cascade" else
+                             self._stagger if self._kind == "generator" else 0)
+            record = _EffectCluster(start + left, start + right, cluster, now,
+                                    count, delay, random.randrange(2**31))
+            self._sample_record(record, now)
+            self._records.append(record)
 
-    def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> "Text":
-        """Return Rich Text for LiveLineWidget.render()."""
-        from rich.text import Text
-        return Text.from_ansi(buf)
+    def _steps(self) -> int:
+        if self._kind == "cascade":
+            return 8
+        parameter = _STEP_PARAMETERS[self._kind]
+        return self._cfg[STREAM_EFFECT_SCHEMA[parameter].internal_key]
+
+    def _sample_record(self, record, now) -> None:
+        elapsed = max(0.0, now - record.arrival)
+        age = max(0, int(elapsed * STREAM_EFFECT_POLICY.nominal_hz + 1e-9) - record.delay)
+        if elapsed >= STREAM_EFFECT_POLICY.max_duration_s:
+            age = record.steps
+        record.age = min(record.steps, age)
+        record.glyph = record.source
+        left = record.steps - record.age
+        ascii_cell = len(record.source) == 1 and "!" <= record.source <= "~"
+        if not left or not ascii_cell:
+            return
+        if self._kind in ("decrypt", "nier"):
+            record.glyph = _SCRAMBLE_CHARS[(record.seed + age) % len(_SCRAMBLE_CHARS)]
+        elif self._kind == "glitch_morph":
+            record.glyph = ("_" if left * 10 > record.steps * 7 else
+                            _SCRAMBLE_CHARS[(record.seed + age) % len(_SCRAMBLE_CHARS)]
+                            if left * 10 > record.steps * 4 else
+                            "\\" if left * 10 > record.steps else "#")
+        elif self._kind == "cascade":
+            record.glyph = "_" if age < 2 else "\\" if age < 5 else "#"
+        elif self._kind == "generator":
+            record.glyph = "_" if left > 5 else "/" if left > 2 else "-"
+        elif self._kind == "cosmic" and age / record.steps < 0.3:
+            record.glyph = ".*+"[(record.seed + age) % 3]
+        elif self._kind == "zalgo":
+            record.glyph += "".join(_ZALGO_MARKS[(record.seed + i) % len(_ZALGO_MARKS)] for i in range(left))
+
+    def advance_tui(self, now: float) -> bool:
+        """Sample monotonic time; a False result does not end future work."""
+        changed = False
+        for record in self._records:
+            before = (record.age, record.glyph)
+            self._sample_record(record, now)
+            changed |= before != (record.age, record.glyph)
+        self._records[:] = [record for record in self._records if record.age < record.steps]
+        if self._source and self._kind in _CONTINUOUS_EFFECTS:
+            elapsed = max(0.0, now - self._origin)
+            phase = ((math.sin(2 * math.pi * elapsed / self._period) + 1) / 2
+                     if self._kind == "breathe" else
+                     (elapsed * STREAM_EFFECT_POLICY.nominal_hz * _SHIMMER_ADVANCE_PER_TICK)
+                     % (max(len(self._source), 20) + 2 * self._window) - self._window)
+            changed |= phase != self._phase
+            self._phase = phase
+        self._sample = now
+        return changed
 
     def tick_tui(self) -> bool:
-        """Called at 15 Hz from AnimationClock. Return True if repaint needed."""
-        return False
+        """Keep the legacy signature without synthesizing elapsed time."""
+        return self.advance_tui(self._clock())
 
-    def clear_tui(self) -> None:
-        """Called when a line commits — reset per-line state."""
+    @property
+    def continuous_tui(self) -> bool:
+        return self._kind in _CONTINUOUS_EFFECTS
+
+    def needs_frame_tui(self) -> bool:
+        return bool(self._records or (self._source and self._kind in _CONTINUOUS_EFFECTS))
+
+    def settle_tui(self) -> None:
+        """Release finite decoration without writing or changing source text."""
+        self._records.clear()
+
+    def clear_tui(self, *, preserve_phase: bool = False) -> None:
+        self._source = Text()
+        self._records.clear()
+        self._last_token_start = 0
+        if not preserve_phase:
+            self._origin = self._sample = self._clock()
+            self._phase = 0.0
+
+    def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> "Text":
+        """Paint the sampled state without random draws, clock reads, or mutation."""
+        source = self._source if self._source.plain == buf else Text.from_ansi(buf)
+        result = source.copy()
+        result.style = text_hex
+        kind = self._kind
+        if kind == "flash":
+            result.stylize(f"bold {accent_hex}", self._last_token_start)
+        elif kind == "gradient_tail":
+            start = max(0, len(result) - self._length)
+            for i in range(start, len(result)):
+                result.stylize(_lerp_color(text_hex, accent_hex, (i - start + 1) / max(1, len(result) - start)), i, i + 1)
+        elif kind == "breathe":
+            result.stylize(_lerp_color(text_hex, accent_hex, 0.15 + self._phase * 0.85))
+        elif kind == "shimmer":
+            for i in range(max(0, int(self._phase - self._window)), min(len(result), int(self._phase + self._window) + 1)):
+                frac = max(0.0, 1.0 - abs(i - self._phase) / self._window)
+                if frac > 0.001:
+                    result.stylize(f"bold {_lerp_color(text_hex, accent_hex, frac)}", i, i + 1)
+        elif self._records:
+            parts = Text(style=text_hex)
+            offset = 0
+            for record in self._records:
+                parts.append_text(source[offset:record.start])
+                piece = source[record.start:record.end]
+                if record.glyph != record.source:
+                    piece = Text(record.glyph, spans=piece.spans)
+                frac = 1.0 - record.age / max(record.steps, 1)
+                if kind == "glitch_morph":
+                    left = record.steps - record.age
+                    style = (_lerp_color(text_hex, accent_hex, 0.3) if left * 10 > record.steps * 7 else
+                             accent_hex if left * 10 > record.steps * 4 else
+                             _lerp_color(text_hex, accent_hex, 0.7) if left * 10 > record.steps else
+                             f"bold {accent_hex}")
+                else:
+                    style = _lerp_color(text_hex, accent_hex, frac)
+                piece.stylize(style)
+                parts.append_text(piece)
+                offset = record.end
+            parts.append_text(source[offset:])
+            return parts
+        return result
 
 
 # ---------------------------------------------------------------------------
@@ -136,8 +303,8 @@ class FlashEffect(StreamEffectRenderer):
     active = True
     needs_clock = False
 
-    def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
-        super().__init__(cfg, lock)
+    def __init__(self, cfg: dict, lock: threading.Lock | None = None, *, clock=None) -> None:
+        super().__init__(cfg, lock, clock=clock)
         self._last_token_start: int = 0
         self._buf_len: int = 0
 
@@ -154,6 +321,7 @@ class FlashEffect(StreamEffectRenderer):
         )
 
     def on_line_complete(self) -> None:
+        self.clear_tui()
         self._last_token_start = 0
         self._buf_len = 0
 
@@ -161,21 +329,6 @@ class FlashEffect(StreamEffectRenderer):
         self.on_line_complete()
 
     # TUI ----------------------------------------------------------------
-
-    def register_token_tui(self, token: str) -> None:
-        self._last_token_start = self._buf_len
-        self._buf_len += len(token)
-
-    def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> "Text":
-        from rich.text import Text
-        t = Text()
-        t.append(buf[:self._last_token_start], style=text_hex)
-        t.append(buf[self._last_token_start:], style=f"bold {accent_hex}")
-        return t
-
-    def clear_tui(self) -> None:
-        self._last_token_start = 0
-        self._buf_len = 0
 
 
 # ---------------------------------------------------------------------------
@@ -188,8 +341,8 @@ class GradientTailEffect(StreamEffectRenderer):
     active = True
     needs_clock = False
 
-    def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
-        super().__init__(cfg, lock)
+    def __init__(self, cfg: dict, lock: threading.Lock | None = None, *, clock=None) -> None:
+        super().__init__(cfg, lock, clock=clock)
         self._length: int = self._cfg[STREAM_EFFECT_SCHEMA["length"].internal_key]
 
     def _build_ansi_line(self, full_text: str, text_ansi: str) -> str:
@@ -207,20 +360,6 @@ class GradientTailEffect(StreamEffectRenderer):
 
     # TUI ----------------------------------------------------------------
 
-    def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> "Text":
-        from rich.text import Text
-        length = self._length
-        t = Text()
-        tail_start = max(0, len(buf) - length)
-        t.append(buf[:tail_start], style=text_hex)
-        tail = buf[tail_start:]
-        n = max(len(tail), 1)
-        for i, ch in enumerate(tail):
-            frac = (i + 1) / n
-            color = _lerp_color(text_hex, accent_hex, frac)
-            t.append(ch, style=color)
-        return t
-
 
 # ---------------------------------------------------------------------------
 # GlowSettleEffect
@@ -232,10 +371,9 @@ class GlowSettleEffect(StreamEffectRenderer):
     active = True
     needs_clock = True
 
-    def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
-        super().__init__(cfg, lock)
+    def __init__(self, cfg: dict, lock: threading.Lock | None = None, *, clock=None) -> None:
+        super().__init__(cfg, lock, clock=clock)
         self._settle_frames: int = self._cfg[STREAM_EFFECT_SCHEMA["settle_frames"].internal_key]
-        self._tokens: list[tuple[int, int, int]] = []  # (start, end, age)
         self._buf_len: int = 0
 
     def _register_terminal(self, token: str, raw_buf: str) -> None:
@@ -246,39 +384,12 @@ class GlowSettleEffect(StreamEffectRenderer):
         return f"{text_ansi}{full_text}\033[0m"
 
     def on_line_complete(self) -> None:
-        self._tokens.clear()
-        self._buf_len = 0
+        self.clear_tui()
 
     def on_turn_end(self) -> None:
         self.on_line_complete()
 
     # TUI ----------------------------------------------------------------
-
-    def register_token_tui(self, token: str) -> None:
-        start = self._buf_len
-        self._buf_len += len(token)
-        self._tokens.append((start, self._buf_len, 0))
-
-    def tick_tui(self) -> bool:
-        changed = False
-        for i, (s, e, age) in enumerate(self._tokens):
-            if age < self._settle_frames:
-                self._tokens[i] = (s, e, age + 1)
-                changed = True
-        return changed
-
-    def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> "Text":
-        from rich.text import Text
-        t = Text(buf, style=text_hex)
-        for start, end, age in self._tokens:
-            brightness = max(0.0, 1.0 - age / max(self._settle_frames, 1))
-            color = _lerp_color(text_hex, accent_hex, brightness)
-            t.stylize(color, start, end)
-        return t
-
-    def clear_tui(self) -> None:
-        self._tokens.clear()
-        self._buf_len = 0
 
 
 # ---------------------------------------------------------------------------
@@ -294,63 +405,20 @@ class DecryptEffect(StreamEffectRenderer):
     active = True
     needs_clock = True
 
-    def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
-        super().__init__(cfg, lock)
+    def __init__(self, cfg: dict, lock: threading.Lock | None = None, *, clock=None) -> None:
+        super().__init__(cfg, lock, clock=clock)
         self._scramble_frames: int = self._cfg[STREAM_EFFECT_SCHEMA["scramble_frames"].internal_key]
-        self._words: list[tuple[str, int]] = []  # (original_text, age)
-        self._current_partial: str = ""
 
     def _build_ansi_line(self, full_text: str, text_ansi: str) -> str:
         return f"{text_ansi}{full_text}\033[0m"
 
     def on_line_complete(self) -> None:
-        self._words.clear()
-        self._current_partial = ""
+        self.clear_tui()
 
     def on_turn_end(self) -> None:
         self.on_line_complete()
 
     # TUI ----------------------------------------------------------------
-
-    def register_token_tui(self, token: str) -> None:
-        self._current_partial += token
-        while " " in self._current_partial:
-            idx = self._current_partial.index(" ")
-            word = self._current_partial[:idx + 1]  # include trailing space
-            self._words.append((word, 0))
-            self._current_partial = self._current_partial[idx + 1:]
-
-    def tick_tui(self) -> bool:
-        changed = False
-        for i, (text, age) in enumerate(self._words):
-            if age < self._scramble_frames:
-                self._words[i] = (text, age + 1)
-                changed = True
-        return changed
-
-    def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> "Text":
-        from rich.text import Text
-        t = Text()
-        for original, age in self._words:
-            if age < self._scramble_frames:
-                frac = age / self._scramble_frames
-                resolved_n = int(len(original) * frac)
-                word_text = original[:resolved_n]
-                word_text += "".join(
-                    random.choice(_SCRAMBLE_CHARS)
-                    for _ in range(len(original) - resolved_n)
-                )
-                color = _lerp_color(text_hex, accent_hex, 1.0 - frac)
-                t.append(word_text, style=color)
-            else:
-                t.append(original, style=text_hex)
-        if self._current_partial:
-            t.append(self._current_partial, style=f"bold {accent_hex}")
-        return t
-
-    def clear_tui(self) -> None:
-        self._words.clear()
-        self._current_partial = ""
 
 
 # ---------------------------------------------------------------------------
@@ -366,8 +434,8 @@ class ShimmerEffect(StreamEffectRenderer):
     active = True
     needs_clock = True
 
-    def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
-        super().__init__(cfg, lock)
+    def __init__(self, cfg: dict, lock: threading.Lock | None = None, *, clock=None) -> None:
+        super().__init__(cfg, lock, clock=clock)
         self._pos: float = -8.0
         self._window: int = 8
         self._buf_len: int = 0  # tracks streaming text length for wrap reset
@@ -392,40 +460,13 @@ class ShimmerEffect(StreamEffectRenderer):
                 parts.append(f"{text_ansi}{ch}\033[0m")
         return "".join(parts)
 
-    def register_token_tui(self, token: str) -> None:
-        self._buf_len += len(token)
-
-    def clear_tui(self) -> None:
-        self._pos = -float(self._window)
-        self._buf_len = 0
 
     def on_line_complete(self) -> None:
+        self.clear_tui()
         self._pos = -float(self._window)
 
     def on_turn_end(self) -> None:
         self.on_line_complete()
-
-    def tick_tui(self) -> bool:
-        # For ThinkingWidget labels (_buf_len==0): falls back to 20-char ceiling.
-        # For streaming text: covers full line width.
-        label_len = max(self._buf_len, 20)
-        self._pos += _SHIMMER_ADVANCE_PER_TICK
-        if self._pos > label_len + self._window:
-            self._pos = -float(self._window)
-        return True
-
-    def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> "Text":
-        from rich.text import Text
-        t = Text()
-        window = max(self._window, 1)
-        for i, ch in enumerate(buf):
-            dist = abs(i - self._pos)
-            frac = max(0.0, 1.0 - dist / window)
-            if frac > 0.001:
-                t.append(ch, style=f"bold {_lerp_color(text_hex, accent_hex, frac)}")
-            else:
-                t.append(ch, style=text_hex)
-        return t
 
 
 # ---------------------------------------------------------------------------
@@ -436,10 +477,10 @@ class BreatheEffect(StreamEffectRenderer):
     """Text pulses between text and accent color."""
 
     active = True
-    needs_clock = False
+    needs_clock = True
 
-    def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
-        super().__init__(cfg, lock)
+    def __init__(self, cfg: dict, lock: threading.Lock | None = None, *, clock=None) -> None:
+        super().__init__(cfg, lock, clock=clock)
         import time
         self._t0: float = time.monotonic()
         self._period: float = self._cfg[STREAM_EFFECT_SCHEMA["period"].internal_key]
@@ -459,15 +500,7 @@ class BreatheEffect(StreamEffectRenderer):
         pass
 
     def on_turn_end(self) -> None:
-        pass
-
-    def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> "Text":
-        import time
-        from rich.text import Text
-        elapsed = time.monotonic() - self._t0
-        frac = (math.sin(2 * math.pi * elapsed / self._period) + 1) / 2
-        frac = 0.15 + frac * 0.85
-        return Text(buf, style=_lerp_color(text_hex, accent_hex, frac))
+        self.clear_tui()
 
 
 # ---------------------------------------------------------------------------
@@ -483,48 +516,10 @@ class GlitchMorphEffect(StreamEffectRenderer):
     active = True
     needs_clock = True
 
-    def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
-        super().__init__(cfg, lock)
+    def __init__(self, cfg: dict, lock: threading.Lock | None = None, *, clock=None) -> None:
+        super().__init__(cfg, lock, clock=clock)
         self._morph_steps: int = self._cfg[STREAM_EFFECT_SCHEMA["morph_steps"].internal_key]
-        self._chars: list[list] = []  # [real_char, steps_left]
 
-    def register_token_tui(self, token: str) -> None:
-        for ch in token:
-            self._chars.append([ch, self._morph_steps])
-
-    def tick_tui(self) -> bool:
-        changed = False
-        for entry in self._chars:
-            if entry[1] > 0:
-                entry[1] -= 1
-                changed = True
-        return changed
-
-    def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> "Text":
-        from rich.text import Text
-        t = Text()
-        dim_accent = _lerp_color(text_hex, accent_hex, 0.3)
-        mid_accent = _lerp_color(text_hex, accent_hex, 0.7)
-        n = min(len(buf), len(self._chars))
-        total = self._morph_steps
-        for i in range(n):
-            real_char, steps = self._chars[i]
-            # Stage bounds scale with total steps (70% / 40% / 10%), so a
-            # longer morph slows every stage; at 10 steps they are 7 / 4 / 1.
-            if steps == 0:
-                t.append(real_char, style=text_hex)
-            elif steps * 10 > total * 7:
-                t.append("_", style=dim_accent)
-            elif steps * 10 > total * 4:
-                t.append(random.choice(_NEO_SYMBOLS), style=accent_hex)
-            elif steps * 10 > total:
-                t.append("\\", style=mid_accent)
-            else:
-                t.append("#", style=f"bold {accent_hex}")
-        return t
-
-    def clear_tui(self) -> None:
-        self._chars.clear()
 
     def on_turn_end(self) -> None:
         self.clear_tui()
@@ -540,49 +535,10 @@ class CascadeRevealEffect(StreamEffectRenderer):
     active = True
     needs_clock = True
 
-    def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
-        super().__init__(cfg, lock)
+    def __init__(self, cfg: dict, lock: threading.Lock | None = None, *, clock=None) -> None:
+        super().__init__(cfg, lock, clock=clock)
         self._cascade_ticks: int = self._cfg[STREAM_EFFECT_SCHEMA["cascade_ticks"].internal_key]
-        self._global_tick: int = 0
-        self._chars: list[tuple[str, int]] = []  # (real_char, char_index)
-        self._char_counter: int = 0
 
-    def register_token_tui(self, token: str) -> None:
-        for ch in token:
-            self._chars.append((ch, self._char_counter))
-            self._char_counter += 1
-
-    def tick_tui(self) -> bool:
-        self._global_tick += 1
-        if not self._chars:
-            return False
-        last_idx = self._chars[-1][1]
-        return self._global_tick <= last_idx * self._cascade_ticks + 8
-
-    def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> "Text":
-        from rich.text import Text
-        t = Text()
-        dim = _lerp_color(text_hex, accent_hex, 0.25)
-        mid = _lerp_color(text_hex, accent_hex, 0.6)
-        n = min(len(buf), len(self._chars))
-        for i in range(n):
-            real_char, idx = self._chars[i]
-            delay = idx * self._cascade_ticks
-            effective_age = max(0, self._global_tick - delay)
-            if effective_age >= 8:
-                t.append(real_char, style=text_hex)
-            elif effective_age < 2:
-                t.append("_", style=dim)
-            elif effective_age < 5:
-                t.append("\\", style=mid)
-            else:
-                t.append("#", style=f"bold {accent_hex}")
-        return t
-
-    def clear_tui(self) -> None:
-        self._chars.clear()
-        self._char_counter = 0
-        self._global_tick = 0
 
     def on_turn_end(self) -> None:
         self.clear_tui()
@@ -601,41 +557,10 @@ class NierEffect(StreamEffectRenderer):
     active = True
     needs_clock = True
 
-    def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
-        super().__init__(cfg, lock)
+    def __init__(self, cfg: dict, lock: threading.Lock | None = None, *, clock=None) -> None:
+        super().__init__(cfg, lock, clock=clock)
         self._scramble_frames: int = self._cfg[STREAM_EFFECT_SCHEMA["scramble_frames"].internal_key]
-        self._chars: list[list] = []  # [real_char, age]
 
-    def register_token_tui(self, token: str) -> None:
-        for ch in token:
-            age = self._scramble_frames if ch.isspace() else 0
-            self._chars.append([ch, age])
-
-    def tick_tui(self) -> bool:
-        changed = False
-        for entry in self._chars:
-            if entry[1] < self._scramble_frames:
-                entry[1] += 1
-                changed = True
-        return changed
-
-    def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> "Text":
-        from rich.text import Text
-        t = Text()
-        n = min(len(buf), len(self._chars))
-        for i in range(n):
-            real_char, age = self._chars[i]
-            if age >= self._scramble_frames:
-                t.append(real_char, style=text_hex)
-            else:
-                glyph = random.choice(_NIER_CHARS) if real_char.isalpha() else real_char
-                frac = 1.0 - age / self._scramble_frames
-                color = _lerp_color(text_hex, accent_hex, frac * 0.8)
-                t.append(glyph, style=color)
-        return t
-
-    def clear_tui(self) -> None:
-        self._chars.clear()
 
     def on_turn_end(self) -> None:
         self.clear_tui()
@@ -654,42 +579,10 @@ class ZalgoEffect(StreamEffectRenderer):
     active = True
     needs_clock = True
 
-    def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
-        super().__init__(cfg, lock)
+    def __init__(self, cfg: dict, lock: threading.Lock | None = None, *, clock=None) -> None:
+        super().__init__(cfg, lock, clock=clock)
         self._max_marks: int = self._cfg[STREAM_EFFECT_SCHEMA["zalgo_marks"].internal_key]
-        self._chars: list[list] = []  # [real_char, marks_count]
 
-    def register_token_tui(self, token: str) -> None:
-        for ch in token:
-            marks = 0 if ch.isspace() else self._max_marks
-            self._chars.append([ch, marks])
-
-    def tick_tui(self) -> bool:
-        changed = False
-        for entry in self._chars:
-            if entry[1] > 0:
-                entry[1] -= 1
-                changed = True
-        return changed
-
-    def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> "Text":
-        from rich.text import Text
-        t = Text()
-        n = min(len(buf), len(self._chars))
-        for i in range(n):
-            real_char, marks_count = self._chars[i]
-            combining = "".join(random.choice(_ZALGO_MARKS) for _ in range(marks_count))
-            glyph = real_char + combining
-            if marks_count > 0:
-                frac = marks_count / max(self._max_marks, 1)
-                color = _lerp_color(text_hex, accent_hex, frac)
-            else:
-                color = text_hex
-            t.append(glyph, style=color)
-        return t
-
-    def clear_tui(self) -> None:
-        self._chars.clear()
 
     def on_turn_end(self) -> None:
         self.clear_tui()
@@ -708,47 +601,10 @@ class CosmicFadeEffect(StreamEffectRenderer):
     active = True
     needs_clock = True
 
-    def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
-        super().__init__(cfg, lock)
+    def __init__(self, cfg: dict, lock: threading.Lock | None = None, *, clock=None) -> None:
+        super().__init__(cfg, lock, clock=clock)
         self._fade_frames: int = self._cfg[STREAM_EFFECT_SCHEMA["fade_frames"].internal_key]
-        self._chars: list[list] = []  # [real_char, age]
 
-    def register_token_tui(self, token: str) -> None:
-        for ch in token:
-            self._chars.append([ch, 0])
-
-    def tick_tui(self) -> bool:
-        changed = False
-        for entry in self._chars:
-            if entry[1] < self._fade_frames:
-                entry[1] += 1
-                changed = True
-        return changed
-
-    def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> "Text":
-        from rich.text import Text
-        t = Text()
-        n = min(len(buf), len(self._chars))
-        frames = max(self._fade_frames, 1)
-        for i in range(n):
-            real_char, age = self._chars[i]
-            if real_char.isspace():
-                t.append(real_char, style=text_hex)
-                continue
-            frac = age / frames
-            if frac >= 1.0:
-                t.append(real_char, style=text_hex)
-            elif frac < 0.3:
-                glyph = random.choice(_COSMIC_GHOSTS)
-                color = _lerp_color("#111111", accent_hex, frac / 0.3)
-                t.append(glyph, style=color)
-            else:
-                color = _lerp_color(accent_hex, text_hex, (frac - 0.3) / 0.7)
-                t.append(real_char, style=color)
-        return t
-
-    def clear_tui(self) -> None:
-        self._chars.clear()
 
     def on_turn_end(self) -> None:
         self.clear_tui()
@@ -770,55 +626,12 @@ class GeneratorEffect(StreamEffectRenderer):
     active = True
     needs_clock = True
 
-    def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
-        super().__init__(cfg, lock)
+    def __init__(self, cfg: dict, lock: threading.Lock | None = None, *, clock=None) -> None:
+        super().__init__(cfg, lock, clock=clock)
         self._min_steps: int = self._cfg[STREAM_EFFECT_SCHEMA["gen_min_steps"].internal_key]
         self._max_steps: int = self._cfg[STREAM_EFFECT_SCHEMA["gen_max_steps"].internal_key]
         self._stagger: int = self._cfg[STREAM_EFFECT_SCHEMA["gen_stagger"].internal_key]
-        self._global_tick: int = 0
-        # [real_char, steps_left, char_index]
-        self._chars: list[list] = []
-        self._char_counter: int = 0
 
-    def register_token_tui(self, token: str) -> None:
-        for ch in token:
-            steps = 0 if ch.isspace() else random.randint(self._min_steps, self._max_steps)
-            self._chars.append([ch, steps, self._char_counter])
-            self._char_counter += 1
-
-    def tick_tui(self) -> bool:
-        self._global_tick += 1
-        changed = False
-        for entry in self._chars:
-            _, steps, idx = entry
-            if steps > 0 and self._global_tick >= idx * self._stagger:
-                entry[1] -= 1
-                changed = True
-        return changed
-
-    def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> "Text":
-        from rich.text import Text
-        t = Text()
-        dim = _lerp_color(text_hex, accent_hex, 0.25)
-        mid = _lerp_color(text_hex, accent_hex, 0.6)
-        near = _lerp_color(text_hex, accent_hex, 0.85)
-        n = min(len(buf), len(self._chars))
-        for i in range(n):
-            real_char, steps, idx = self._chars[i]
-            if steps == 0:
-                t.append(real_char, style=text_hex)
-            elif steps > 5:
-                t.append("_", style=dim)
-            elif steps > 2:
-                t.append("/", style=mid)
-            else:
-                t.append("-", style=near)
-        return t
-
-    def clear_tui(self) -> None:
-        self._chars.clear()
-        self._char_counter = 0
-        self._global_tick = 0
 
     def on_turn_end(self) -> None:
         self.clear_tui()
@@ -950,11 +763,12 @@ def normalize_stream_effect_config(
 def make_stream_effect(
     cfg: dict,
     lock: threading.Lock | None = None,
+    *, clock=None,
 ) -> StreamEffectRenderer:
     """Return a StreamEffectRenderer for the given config dict."""
     normalized = normalize_stream_effect_config(cfg)
     cls = _EFFECT_MAP[normalized["stream_effect"]]
-    return cls(normalized, lock)
+    return cls(normalized, lock, clock=clock)
 
 
 # ---------------------------------------------------------------------------

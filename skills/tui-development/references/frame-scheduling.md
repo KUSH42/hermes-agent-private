@@ -245,3 +245,30 @@ copies, using matching lightweight counters. Mock call recording inside only
 one variant biases timing and cannot establish performance acceptance.
 `theme_manager._defaults_as_strs` unwraps VarSpec defaults in minimal hosts;
 filter runtime CSS variables before passing those defaults to Textual.
+
+
+## Sampled stream effects (SER)
+
+`StreamEffectRenderer.advance_tui(now)` reports visible change.
+`needs_frame_tui()` reports pending work; an unchanged Generator frame can
+still need a later stagger deadline. `tick_tui()` uses the same monotonic
+source. Inject `clock=` through the factory or constructor in tests.
+`settle_tui()` releases finite decoration without emitting content;
+continuous effects retain frame demand until their owner clears them.
+`STREAM_EFFECT_POLICY` owns nominal step frequency, deadline cap, and the
+active-cluster bound. Classic ANSI methods remain separate.
+
+`ansi.py:StreamPresentationInput` uses Rich's decoder and grapheme splitter.
+Hold OSC prefixes through BEL/ST: the canonical escape pattern also matches
+bare ESC-plus-`]` as a short Fe control. Treat raw newlines separately before
+Rich segmentation; Rich otherwise attaches zero-cell newlines to a preceding
+cluster. Each emitted `PresentationCluster` carries decoded Text, original
+raw text, and half-open UTF-8 offsets. `finish()` consumes incomplete escapes
+without displaying them. Release the adapter after capacity refusal.
+
+LiveLine registers decoded units before committing raw complete lines.
+Thinking labels use settlement after their initial reveal instead of forced
+tick loops. The parent owns one label decoration handle only while frame
+demand exists. Its required state projection remains separate. Detached stubs
+must not enter label subscription synchronization. See
+`specs/stream-effects-verification/rendering.md` for checks and limitations.
