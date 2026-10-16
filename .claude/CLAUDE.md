@@ -23,7 +23,7 @@
 
 ## Concept docs (multiple — do not assume `concept.md` is the only one)
 
-The owner of the concept-doc list is the "Concept docs" table in `AGENTS.md`. Read it and the matching doc before working on a surface. Add new docs there, not here. Locally added: `docs/prompt-manager-concept.md` (DRAFT, product direction only), `docs/motion-concept.md` (DRAFT v0.3, animation frame; read before touching `anim_engines/`, `drawbraille_overlay.py`, `character_pacer.py`, `tte_runner.py`, `services/motion.py`, or chrome animations).
+The owner of the concept-doc list is the "Concept docs" table in `AGENTS.md`. Read it and the matching doc before working on a surface. Add new docs there, not here. Locally added: `docs/prompt-manager-concept.md` (DRAFT, product direction only), `docs/motion-concept.md` (DRAFT, version in the `AGENTS.md` row; animation frame; read before touching `anim_engines/`, `drawbraille_overlay.py`, `character_pacer.py`, `tte_runner.py`, `services/motion.py`, or chrome animations).
 
 Audits, specs, and reviews must cite the **specific** concept doc whose clause is in play — quote the file, not a frame name.
 
