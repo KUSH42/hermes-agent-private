@@ -13,6 +13,7 @@ Public API (matches demo_stream_effects.py imports):
 """
 from __future__ import annotations
 
+import bisect
 import logging
 import math
 import random
@@ -25,7 +26,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from rich.cells import split_graphemes
-from rich.text import Text
+from rich.text import Span, Text
 
 if TYPE_CHECKING:
     from rich.text import Text
@@ -148,15 +149,18 @@ class StreamEffectRenderer:
         source = token if isinstance(token, Text) else Text(token)
         start = len(self._source)
         self._last_token_start = start
-        self._source.append_text(source)
+        self._append_source(source)
         now = self._clock()
         if self._kind not in _FINITE_EFFECTS:
             return
         steps = self._steps()
-        for index, (left, right, _width) in enumerate(split_graphemes(source.plain)[0]):
-            cluster = source.plain[left:right]
-            if cluster.isspace() or not steps:
-                continue
+        bound = STREAM_EFFECT_POLICY.active_clusters
+        plain = source.plain
+        clusters = [(index, left, right) for index, (left, right, _width)
+                    in enumerate(split_graphemes(plain)[0]) if not plain[left:right].isspace()]
+        # A large arrival settles its prefix at once; only the tail animates.
+        for index, left, right in clusters[-bound:] if steps else ():
+            cluster = plain[left:right]
             count = random.randint(self._min_steps, self._max_steps) if self._kind == "generator" else steps
             delay = index * (self._cascade_ticks if self._kind == "cascade" else
                              self._stagger if self._kind == "generator" else 0)
@@ -164,6 +168,17 @@ class StreamEffectRenderer:
                                     count, delay, random.randrange(2**31))
             self._sample_record(record, now)
             self._records.append(record)
+        del self._records[:-bound]
+
+    def _append_source(self, source: Text) -> None:
+        """Append decoded source; extend the previous style run when it continues."""
+        spans = self._source._spans
+        count = len(spans)
+        self._source.append_text(source)
+        if count and len(spans) > count:
+            last, first = spans[count - 1], spans[count]
+            if last.end == first.start and last.style == first.style:
+                spans[count - 1:count + 1] = [Span(last.start, first.end, last.style)]
 
     def _steps(self) -> int:
         if self._kind == "cascade":
@@ -253,9 +268,11 @@ class StreamEffectRenderer:
     def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> "Text":
         """Paint the sampled state without random draws, clock reads, or mutation."""
         source = self._source if self._source.plain == buf else Text.from_ansi(buf)
+        kind = self._kind
+        if self._records and kind not in _CONTINUOUS_EFFECTS:
+            return self._render_records(source, accent_hex, text_hex)
         result = source.copy()
         result.style = text_hex
-        kind = self._kind
         if kind == "flash":
             result.stylize(f"bold {accent_hex}", self._last_token_start)
         elif kind == "gradient_tail":
@@ -269,29 +286,46 @@ class StreamEffectRenderer:
                 frac = max(0.0, 1.0 - abs(i - self._phase) / self._window)
                 if frac > 0.001:
                     result.stylize(f"bold {_lerp_color(text_hex, accent_hex, frac)}", i, i + 1)
-        elif self._records:
-            parts = Text(style=text_hex)
-            offset = 0
-            for record in self._records:
-                parts.append_text(source[offset:record.start])
-                piece = source[record.start:record.end]
-                if record.glyph != record.source:
-                    piece = Text(record.glyph, spans=piece.spans)
-                frac = 1.0 - record.age / max(record.steps, 1)
-                if kind == "glitch_morph":
-                    left = record.steps - record.age
-                    style = (_lerp_color(text_hex, accent_hex, 0.3) if left * 10 > record.steps * 7 else
-                             accent_hex if left * 10 > record.steps * 4 else
-                             _lerp_color(text_hex, accent_hex, 0.7) if left * 10 > record.steps else
-                             f"bold {accent_hex}")
-                else:
-                    style = _lerp_color(text_hex, accent_hex, frac)
-                piece.stylize(style)
-                parts.append_text(piece)
-                offset = record.end
-            parts.append_text(source[offset:])
-            return parts
         return result
+
+    def _render_records(self, source: Text, accent_hex: str, text_hex: str) -> Text:
+        """Copy settled text once; restyle only the bounded active tail."""
+        plain = source.plain
+        offset = self._records[0].start
+        pieces = [plain[:offset]]
+        effect_spans = []
+        ends, shifts = [], []
+        shift = 0
+        styles = {}
+        for record in self._records:
+            pieces.append(plain[offset:record.start])
+            pieces.append(record.glyph)
+            start = record.start + shift
+            shift += len(record.glyph) - (record.end - record.start)
+            if shift != (shifts[-1] if shifts else 0):
+                ends.append(record.end)
+                shifts.append(shift)
+            key = (record.age, record.steps)
+            if key not in styles:
+                frac = 1.0 - record.age / max(record.steps, 1)
+                left = record.steps - record.age
+                styles[key] = (
+                    _lerp_color(text_hex, accent_hex, frac) if self._kind != "glitch_morph" else
+                    _lerp_color(text_hex, accent_hex, 0.3) if left * 10 > record.steps * 7 else
+                    accent_hex if left * 10 > record.steps * 4 else
+                    _lerp_color(text_hex, accent_hex, 0.7) if left * 10 > record.steps else
+                    f"bold {accent_hex}")
+            effect_spans.append(Span(start, record.end + shift, styles[key]))
+            offset = record.end
+        pieces.append(plain[offset:])
+        spans = source._spans
+        if ends:
+            # Combining-mark glyphs lengthen clusters; move later source positions with them.
+            def move(position: int) -> int:
+                index = bisect.bisect_right(ends, position)
+                return position + (shifts[index - 1] if index else 0)
+            spans = [Span(move(span.start), move(span.end), span.style) for span in spans]
+        return Text("".join(pieces), style=text_hex, spans=[*spans, *effect_spans])
 
 
 # ---------------------------------------------------------------------------

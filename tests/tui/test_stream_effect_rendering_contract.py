@@ -8,7 +8,8 @@ from rich.console import Console
 from rich.text import Text
 
 from hermes_cli.stream_effects import (
-    STREAM_EFFECT_POLICY, VALID_EFFECTS, make_stream_effect,
+    _CONTINUOUS_EFFECTS, _FINITE_EFFECTS, STREAM_EFFECT_POLICY, VALID_EFFECTS,
+    make_stream_effect,
 )
 from hermes_cli.tui.ansi import StreamPresentationInput
 from hermes_cli.tui.transcript.policy import POLICY
@@ -162,6 +163,92 @@ def test_ser_pending_generator_survives_unchanged_advance():
     effect.advance_tui(2)
     assert not effect.needs_frame_tui()
 
+
+SER_CORPUS = "the quick brown fox jumps over a lazy dog, then returns home. "
+
+
+def ser_text(size):
+    return (SER_CORPUS * (size // len(SER_CORPUS) + 1))[:size]
+
+
+def style_runs(text, console):
+    return [text.get_style_at_offset(console, index) for index in range(len(text))]
+
+
+@pytest.mark.parametrize("kind", sorted(_FINITE_EFFECTS))
+@pytest.mark.parametrize("size", [80, 1024, 8192])
+@pytest.mark.parametrize("shape", ["one", "chars"])
+def test_ser_settled_effects_release_character_and_token_metadata(kind, size, shape):
+    """Settled history must cost one plain run, not one record or span per token."""
+    clock = Clock()
+    effect = make_stream_effect({"stream_effect": kind}, clock=clock)
+    raw = ser_text(size)
+    for token in [raw] if shape == "one" else raw:
+        effect.register_token_tui(token)
+        assert len(effect._records) <= STREAM_EFFECT_POLICY.active_clusters
+    clock.now = STREAM_EFFECT_POLICY.max_duration_s + 1
+    effect.advance_tui(clock.now)
+    rendered = effect.render_tui(raw, "#abcdef", "#123456")
+    assert rendered.plain == raw
+    assert effect._records == [] and not effect.needs_frame_tui()
+    assert len(rendered.spans) <= 1
+    styled = "".join(f"\x1b[3{index % 7 + 1}m{char}" for index, char in enumerate("colors")) + \
+        "\x1b[0m \x1b]8;;https://example.invalid\x1b\\li\x1b]8;;\x1b\\nk"
+    styled_effect = make_stream_effect({"stream_effect": kind}, clock=clock)
+    units = feed(styled_effect, styled, list(styled))
+    styled_effect.advance_tui(clock.now + STREAM_EFFECT_POLICY.max_duration_s + 1)
+    expected = Text().join(unit.text for unit in units)
+    expected.style = "#123456"
+    assert expected.get_style_at_offset(Console(), 8).link == "https://example.invalid"
+    settled = styled_effect.render_tui(expected.plain, "#abcdef", "#123456")
+    console = Console()
+    assert settled.plain == expected.plain
+    assert style_runs(settled, console) == style_runs(expected, console)
+    assert settled.spans == styled_effect._source.spans
+
+
+def test_ser_active_tail_bounds_large_arrivals_without_text_loss():
+    """A burst may animate only its tail; the settled prefix must show source text."""
+    bound = STREAM_EFFECT_POLICY.active_clusters
+    raw = ser_text(8192)
+    for kind in sorted(_FINITE_EFFECTS):
+        clock = Clock()
+        effect = make_stream_effect({"stream_effect": kind}, clock=clock)
+        for start in range(0, len(raw), 1000):
+            effect.register_token_tui(raw[start:start + 1000])
+            records = effect._records
+            assert 0 < len(records) <= bound
+            prefix = records[0].start
+            assert prefix >= min(start + 1000, len(raw)) - 2 * bound
+            assert effect.render_tui(raw[:start + 1000], "#abcdef", "#123456").plain[:prefix] == raw[:prefix]
+        effect.advance_tui(STREAM_EFFECT_POLICY.max_duration_s + 1)
+        assert effect.render_tui(raw, "#abcdef", "#123456").plain == raw
+        assert not effect.needs_frame_tui()
+
+
+@pytest.mark.parametrize("kind", sorted(_CONTINUOUS_EFFECTS))
+def test_ser_continuous_effects_bound_spans_and_retire(kind):
+    """Moving and breathing overlays must not grow with history or report settlement."""
+    clock = Clock()
+    effect = make_stream_effect({"stream_effect": kind}, clock=clock)
+    styled = Text()
+    for index, char in enumerate(ser_text(8192)):
+        token = Text(char, style=("red", "green", "bold blue")[index // 50 % 3])
+        styled.append_text(token)
+        effect.register_token_tui(token)
+    source_spans = len(effect._source.spans)
+    assert source_spans == len(range(0, 8192, 50))
+    window = 2 * 8 + 1
+    for instant in (0.1, 1.0, 5.0, 60.0):
+        clock.now = instant
+        effect.advance_tui(instant)
+        rendered = effect.render_tui(styled.plain, "#abcdef", "#123456")
+        assert rendered.plain == styled.plain
+        extra = len(rendered.spans) - source_spans
+        assert extra <= (window + 2 if kind == "shimmer" else 1)
+        assert effect.needs_frame_tui()
+    effect.clear_tui()
+    assert not effect.needs_frame_tui()
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("kind", ["breathe", "shimmer", "flash", "gradient_tail", "generator"])

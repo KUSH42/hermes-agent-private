@@ -1,7 +1,7 @@
 # Streaming effects: bounded rendering, geometry, and time
 
 **Status:** APPROVED
-**Implementation:** partial
+**Implementation:** complete
 **Acceptance:** partial
 **Date:** 2026-10-16
 **Branch base:** `feat/order-2-tool-identity`
@@ -339,8 +339,8 @@ The audit probe is baseline evidence, not acceptance of this draft.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SER-1-AC1 | unverified | Not implemented | Registry effects; synthetic corpus | Four compaction tests | `stream-effects-verification/rendering.md`, not created | Assert bounded metadata and spans |
-| SER-1-AC2 | unverified | Not implemented | Same-host paired benchmark | Audit probe plus companion matrix | Same planned evidence | Measure render, tick, and allocation separately |
+| SER-1-AC1 | passed | STE-T6 diff from `a4a2f3412de` | Real effect API; synthetic and styled corpus | Three new contract functions (51 cases) plus the STE-T4 Generator test | [Rendering evidence](stream-effects-verification/rendering.md#ste-t6-compaction): all pass; 35 cases fail on the STE-T5 renderer | None headless |
+| SER-1-AC2 | passed against `5a098579d6c` | Same STE-T6 diff | Same host, Python 3.11.13, 30 samples | `rendering_probe.py` and `rendering_verdict.py` | [Rendering evidence](stream-effects-verification/rendering.md#paired-benchmark): 34/34 pass; against STE-T5 the 8 unstyled settled ratios are at parity | User decides whether the STE-T5 baseline needs a spec change |
 | SER-2-AC1 | partial | STE-T4 diff from `99d80d78f1d` | Mounted Textual and Rich | Contract tests, individually and bounded | [Rendering evidence](stream-effects-verification/rendering.md): 13 effects pass headless geometry and fragmented-input checks | Real terminal appearance remains SEA-3 |
 | SER-3-AC1 | passed | Same STE-T4 diff | Injected monotonic time | Arrival, jitter, and future-work tests | [Rendering evidence](stream-effects-verification/rendering.md): regular and jittered schedules agree; pending Generator work survives | SEA-3 owns real timing |
 | SER-3-AC2 | passed | Same STE-T4 diff | Mounted LiveLine, label, and ThinkingWidget | Five-effect mounted checks and focused existing test corrections | [Rendering evidence](stream-effects-verification/rendering.md): tested label and effect handles retire | Default full suite excluded; bounded run retains four baseline IDs and four corrected failures |

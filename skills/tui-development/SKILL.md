@@ -60,6 +60,20 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-16: SER-1 compaction in `hermes_cli/stream_effects.py`:
+  `register_token_tui` creates records only for the last
+  `STREAM_EFFECT_POLICY.active_clusters` (256) non-space clusters; a larger
+  arrival settles its prefix at once. `_append_source` merges a style run
+  that continues the previous span, so one-character styled tokens do not
+  keep one span each. `_render_records` builds one plain string plus spans
+  instead of slicing `Text` per record. Gotcha: `Text` slicing calls
+  `divide` over every span, so per-record slicing was quadratic; a fresh
+  8,192-character styled render took 46 s before this change. Gotcha:
+  `Text.from_ansi` drops an OSC 8 link that ends with BEL; build expected
+  styled text from `StreamPresentationInput` units. Consumers append a
+  cursor to the returned `Text`, so `render_tui` must return a new object.
+  Probe: `specs/stream-effects-verification/rendering_probe.py`.
+
 - 2026-10-16: SEA archive presentation lives in
   `transcript/presentation.py` (`ArchivePresentation`, owned by
   `TranscriptWindowController.presentation`). The controller gates each new
