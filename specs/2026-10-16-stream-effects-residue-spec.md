@@ -15,7 +15,7 @@ owner); `specs/2026-10-16-stream-effects-rendering-spec.md` SER-2
 looks the same as `decrypt`
 **Test file:** `tests/tui/test_stream_effect_config.py`,
 `tests/tui/test_stream_effects.py`
-**Estimated tests:** 2 new, 1 changed
+**Estimated tests:** 3 new, 1 changed
 
 ---
 
@@ -26,8 +26,8 @@ looks the same as `decrypt`
 no reader, and two effect docstrings describe glyphs the effects no longer
 draw. `nier` and `decrypt` share one alphabet, default step count, and color
 ladder, so they look the same. This spec removes the unread keys and
-tables, corrects the docstrings, and gives `nier` a distinct alphabet after
-a user decision.
+tables, corrects the docstrings, and gives each scramble effect a list of
+character sets, so `nier` mixes ASCII and half-width Katakana glyphs.
 
 ## Scope and owners
 
@@ -41,9 +41,10 @@ SEC-1 makes `normalize_stream_effect_config` drop `color` and `speed`
 M-5 lets a skin re-tint; the effect accent comes from the `$accent` CSS
 variable (`widgets/renderers.py:660-666`, `widgets/thinking.py:746`).
 
-Option SED-3c changes an `APPROVED` clause of SER-2. That option requires
-explicit user approval and returns SER to `DRAFT` for SER-2 under its
-change control. Options SED-3a and SED-3b change no other spec.
+The half-width Katakana set in SED-3 changes an `APPROVED` clause of
+SER-2. That set requires explicit user approval of the amendment, which
+returns SER to `DRAFT` for SER-2 under its change control. The rest of this
+spec changes no other spec.
 
 Exclusions: classic terminal mode (`_build_ansi_line`) keeps its hard-coded
 colors. User `config.yaml` files that contain `color` or `speed` keep
@@ -71,9 +72,9 @@ lines 691-693 so it no longer implies that other keys exist:
 `# Parameter defaults and bounds: STREAM_EFFECT_SCHEMA in hermes_cli/stream_effects.py.`
 Keep the next two comment lines unchanged.
 
-The alternative, an accent override, needs a SEC-1 change (the normalizer
-would return `color`) and changes in two accent readers. It is listed under
-[Open decisions](#open-decisions).
+The user chose removal on 2026-10-16. The rejected alternative, an accent
+override, needed a SEC-1 change (the normalizer would return `color`) and
+changes in two accent readers; skins already set the accent (M-5).
 
 ### Acceptance criteria
 
@@ -103,13 +104,13 @@ would return `color`) and changes in two accent readers. It is listed under
   ASCII substitutes.
 - `NierEffect`'s docstring (line 599) says "through Katakana". The
   renderer uses `_SCRAMBLE_CHARS` (line 200-201). `_NIER_CHARS` (line 595)
-  has no reader; SED-3 decides its fate.
+  has no reader; SED-3 replaces it.
 
 ### Fix
 
 - Delete `_NEO_SYMBOLS` and `_COSMIC_GHOSTS`.
 - Cosmic docstring: `"""Chars materialise from '.*+' ghosts to real text (one-cell ASCII per SER-2)."""`
-- Nier docstring: set by the chosen SED-3 option (text in SED-3).
+- Nier docstring: SED-3 sets it.
 - In `test_l2_cosmic_initial_render_shows_ghost`
   (`test_stream_effects.py:720-727`), import only `CosmicFadeEffect`, and
   change the comment to `# age=0 → frac=0.0 < 0.3 → ghost glyph from ".*+"`.
@@ -129,7 +130,7 @@ comment, because the import target is deleted.
 
 ---
 
-## SED-3 — Give `nier` a distinct appearance
+## SED-3 — Give scramble effects a list of character sets
 
 ### Problem
 
@@ -138,55 +139,99 @@ comment, because the import target is deleted.
 (schema line 724-725). The two effects differ only by name. The user
 approved "Nier's width-safe alphabet" on 2026-10-16 (SER Open decisions).
 SER-2 states: "For standalone printable ASCII, select only one-cell ASCII
-replacements." The implementation therefore reused the Decrypt alphabet.
+replacements." The implementation therefore reused the Decrypt alphabet,
+and `_NIER_CHARS` (full-width Katakana, two cells each, line 595) has no
+reader.
 
-Fact checked for option c: Rich `cell_len` returns 1 for half-width
-Katakana (`ｱ`, `ｲ`, `ｳ`, `ﾝ`; U+FF66–U+FF9D) and 2 for full-width
-`ア` (U+30A2).
+User decision 2026-10-16: an effect declares several character sets and
+uses them together.
 
-### Fix (one option, chosen by the user)
+Checked facts: Rich `cell_len` returns 1 for each of the 56 half-width
+Katakana U+FF66–U+FF9D (East Asian Width `H`, none combining) and 2 for
+full-width `ア` (U+30A2). Each glyph of `"01<>[]{}|/\\=+-*:;"` has
+`cell_len` 1.
 
-All options keep Nier's step count, color ladder, and SER-2 geometry. The
-`tokyo-night` skin selects `nier` (`hermes_cli/skins/tokyo-night/DESIGN.md:5`);
-options b and c change its streaming appearance.
+### Fix
 
-- **SED-3a — Keep the shared alphabet.** Delete `_NIER_CHARS`. Nier
-  docstring: `"""Chars scramble before revealing; same one-cell ASCII alphabet as decrypt (SER-2)."""`
-- **SED-3b — Distinct one-cell ASCII alphabet.** Replace `_NIER_CHARS`
-  with `_NIER_CHARS = "01<>[]{}|/\\=+-*:;"`. In the ladder (line 200;
-  `self._stage` after the looping spec SEL-1), split the branch:
-  `decrypt` keeps `_SCRAMBLE_CHARS`; `nier` uses
-  `_NIER_CHARS[(record.seed + age) % len(_NIER_CHARS)]`. Nier docstring:
-  `"""Chars scramble through binary and bracket glyphs before revealing."""`
-- **SED-3c — Half-width Katakana.** Same branch split as SED-3b with
-  `_NIER_CHARS = "".join(chr(c) for c in range(0xFF66, 0xFF9E))`. Amend the
-  SER-2 sentence to: "For standalone printable ASCII, select only one-cell
-  replacements: ASCII, or for Nier the half-width Katakana block
-  U+FF66–U+FF9D." Nier docstring:
-  `"""Chars scramble through half-width Katakana before revealing (NieR:Automata style)."""`
-  SEA-3's real-terminal matrix checks glyph coverage per terminal.
+Replace `_NIER_CHARS` with one table that owns the substitute sets of
+every scramble effect. Keep `_SCRAMBLE_CHARS`; `glitch_morph` reads it
+(line 204).
+
+```python
+# Substitute sets per scramble effect. Every glyph must be one printable
+# cell (SER-2); test_sed_every_scramble_glyph_is_one_cell enforces it.
+_SCRAMBLE_CHARSETS: dict[str, tuple[str, ...]] = {
+    "decrypt": (_SCRAMBLE_CHARS,),
+    "nier": ("01<>[]{}|/\\=+-*:;",
+             "".join(chr(c) for c in range(0xFF66, 0xFF9E))),  # half-width Katakana
+}
+```
+
+Replace the `decrypt`/`nier` branch of the ladder (line 200-201; it reads
+`self._stage` after the looping spec SEL-1) with:
+
+```python
+if self._kind in _SCRAMBLE_CHARSETS:
+    charsets = _SCRAMBLE_CHARSETS[self._kind]
+    chars = charsets[record.seed % len(charsets)]
+    record.glyph = chars[(record.seed + age) % len(chars)]
+```
+
+Each cluster keeps one set for its whole reveal, chosen by its seed. One
+frame therefore mixes the sets, and a single cluster does not switch
+script every step. Sets are equally likely regardless of their size.
+`decrypt` has one set and renders exactly as today, because
+`record.seed % 1` is 0. `decrypt_loop` and `nier_loop` from SEL use the
+same table through `self._stage`.
+
+Adding a set or an effect is a one-line change to the table. The table is
+a code constant; config and skins cannot set it (M-5 lets skins select an
+effect, not define glyphs).
+
+Nier docstring:
+`"""Chars scramble through binary, bracket, and half-width Katakana glyphs before revealing."""`
+
+**SER-2 amendment (needs user approval).** The Katakana set conflicts
+with SER-2's "one-cell ASCII replacements". Amend that sentence to:
+"For standalone printable ASCII, select only one-cell replacements from
+the effect's `_SCRAMBLE_CHARSETS` entry; every glyph there has `cell_len`
+1." Under SER change control, this returns SER to `DRAFT` for SER-2.
+Without that approval, implement the table with the ASCII set only for
+`nier` and leave the Katakana line out.
+
+The `tokyo-night` skin selects `nier` (`hermes_cli/skins/tokyo-night/DESIGN.md:5`);
+its streaming appearance changes.
 
 ### Acceptance criteria
 
-- **SED-3-AC1** (options b and c). Precondition:
-  `make_stream_effect({"stream_effect": "nier"}, clock=clock)` and the same
-  for `decrypt`. Action: register `"abcdef"`, then advance both to 0.1 s and
-  render. Result: every substituted Nier cluster is in `_NIER_CHARS`; every
-  substituted Decrypt cluster is in `_SCRAMBLE_CHARS`; `cell_len` of both
-  renders equals 6. Fail: a Nier glyph from `_SCRAMBLE_CHARS`, or a width
-  change. Verification: `test_sed_nier_scrambles_with_its_own_alphabet`.
-- **SED-3-AC2** (option a). Action: `git grep -n "_NIER_CHARS" -- hermes_cli scripts tests`.
-  Result: no match. Verification: command output.
-- **SED-3-AC3** (option c only). Real PTY check of the `nier` pane of
-  `scripts/demo_stream_effects.py` in each SEA-3 terminal. Result: each
-  scramble glyph occupies one cell with no overlap. Verification: record
-  terminal type, size, OS, and font in
+- **SED-3-AC1.** Precondition: none. Action: iterate every glyph of every
+  set in `_SCRAMBLE_CHARSETS`. Result: each glyph has `cell_len` 1, is not
+  whitespace, and has `unicodedata.combining` 0. Fail: any glyph breaks a
+  rule. Verification: `test_sed_every_scramble_glyph_is_one_cell`.
+- **SED-3-AC2.** Precondition: `random.seed(7)`;
+  `make_stream_effect({"stream_effect": "nier"}, clock=clock)`. Action:
+  register 64 ASCII letters, advance to 0.1 s, and render. Result: every
+  substituted cluster belongs to a Nier set; glyphs from both Nier sets
+  occur in the one render; `cell_len` of the render is 64.
+  The same steps for `decrypt` produce glyphs from `_SCRAMBLE_CHARS` only.
+  Fail: any other result. Verification:
+  `test_sed_nier_mixes_its_charsets_in_one_frame`.
+- **SED-3-AC3.** `git grep -n "_NIER_CHARS" -- hermes_cli scripts tests`
+  returns no match. Verification: command output.
+- **SED-3-AC4** (only with the Katakana set). Real PTY check of the
+  `nier` pane of `scripts/demo_stream_effects.py` in each SEA-3 terminal.
+  Result: each scramble glyph occupies one cell with no overlap.
+  Verification: record terminal type, size, OS, and font in
   `specs/stream-effects-verification/residue.md`.
 
-### Tests (1, options b and c)
+### Tests (2)
 
-- `test_sed_nier_scrambles_with_its_own_alphabet` — two effect names that
-  render the same frames give the user a false choice.
+- `test_sed_every_scramble_glyph_is_one_cell` — a wide or combining glyph
+  in any set breaks line geometry (SER-2); this test is the gate for new
+  sets.
+- `test_sed_nier_mixes_its_charsets_in_one_frame` — two effect names that
+  render the same frames give the user a false choice, and an unused set is
+  dead configuration.
 
 The SER contract tests parametrized on `VALID_EFFECTS` (width, whitespace,
 determinism, jitter) also cover the new Nier glyphs.
@@ -195,15 +240,13 @@ determinism, jitter) also cover the new Nier glyphs.
 
 ## Implementation order
 
-SED-3 waits for the user's option choice. SED-1 and SED-2 do not.
-
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | SED-T0 | Baseline | None | None. | pending | Bounded command on the unchanged tree. | Not run. |
 | SED-T1 | SED-1-AC1 | SED-T0 | Two config lines and one comment. | pending | New test passes alone. | Not run. |
 | SED-T2 | SED-2-AC1 | SED-T0 | Two constants, Cosmic docstring, changed test. | pending | Grep empty; changed test passes alone. | Not run. |
-| SED-T3 | SED-3-AC1 or AC2 | SED-T2, user decision | Nier alphabet, branch, docstring; SER-2 amendment for option c. | blocked | Option test or grep. | Blocked on Open decision 2. |
-| SED-T4 | SED-3-AC3 | SED-T3 (option c) | None (verification). | pending | Real PTY check. | Option c only. |
+| SED-T3 | SED-3-AC1 to AC3 | SED-T2; SER-2 amendment approval for the Katakana set | `_SCRAMBLE_CHARSETS`, ladder branch, Nier docstring, SER-2 sentence. | blocked | Two SED-3 tests pass alone; grep empty. | Blocked on Open decision 1; the ASCII-only table can proceed without it. |
+| SED-T4 | SED-3-AC4 | SED-T3 with the Katakana set | None (verification). | pending | Real PTY check. | Katakana set only. |
 
 Bounded test command (baseline and final):
 
@@ -221,9 +264,10 @@ order works; the second change rebases.
 | --- | --- | --- | --- | --- | --- | --- |
 | SED-1-AC1 | unverified | Not run | Not recorded | `test_sed_default_config_lists_only_read_keys` | No evidence yet. | Implement SED-T1. |
 | SED-2-AC1 | unverified | Not run | Not recorded | Grep and bounded run | No evidence yet. | Implement SED-T2. |
-| SED-3-AC1 | unverified | Not run | Not recorded | `test_sed_nier_scrambles_with_its_own_alphabet` | No evidence yet. | User decision. |
-| SED-3-AC2 | unverified | Not run | Not recorded | Grep | No evidence yet. | User decision. |
-| SED-3-AC3 | unverified | Not run | Not recorded | Real PTY demo check | No evidence yet. | Option c only. |
+| SED-3-AC1 | unverified | Not run | Not recorded | `test_sed_every_scramble_glyph_is_one_cell` | No evidence yet. | Implement SED-T3. |
+| SED-3-AC2 | unverified | Not run | Not recorded | `test_sed_nier_mixes_its_charsets_in_one_frame` | No evidence yet. | Implement SED-T3. |
+| SED-3-AC3 | unverified | Not run | Not recorded | Grep | No evidence yet. | Implement SED-T3. |
+| SED-3-AC4 | unverified | Not run | Not recorded | Real PTY demo check | No evidence yet. | Run SED-T4. |
 
 ## Rollout and recovery
 
@@ -232,13 +276,12 @@ keep loading; both keys stay ignored. Each issue reverts independently.
 
 ## Open decisions
 
-1. **`color` key.** Remove the default (SED-1, recommended) or implement an
-   accent override. An override needs a SEC-1 amendment so the normalizer
-   returns `color`, plus changes in the LiveLine and thinking-label accent
-   readers. Skins already set the accent (M-5).
-2. **Nier alphabet.** Choose SED-3a, SED-3b, or SED-3c. Recommendation:
-   SED-3c. It restores the effect's identity and keeps one-cell width, but
-   it reopens SER-2 for review. SED-3b needs no other spec change.
+User decisions on 2026-10-16: remove the `color` and `speed` defaults
+(SED-1); give scramble effects a list of character sets (SED-3).
+
+1. **SER-2 amendment.** Approve the SER-2 sentence change in SED-3, which
+   allows the half-width Katakana set and returns SER to `DRAFT` for SER-2.
+   Without approval, `nier` uses its ASCII set only.
 
 ---
 
@@ -257,6 +300,7 @@ their evidence unverified. Editorial fixes keep approval.
 def test_sed_default_config_lists_only_read_keys(): ...           # 1 test
 
 # tests/tui/test_stream_effects.py
-def test_sed_nier_scrambles_with_its_own_alphabet(): ...          # 1 test (options b, c)
-# Total: 2 new tests, 1 changed
+def test_sed_every_scramble_glyph_is_one_cell(): ...              # 1 test
+def test_sed_nier_mixes_its_charsets_in_one_frame(): ...          # 1 test
+# Total: 3 new tests, 1 changed
 ```

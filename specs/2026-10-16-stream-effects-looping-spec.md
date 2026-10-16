@@ -440,15 +440,12 @@ SEL-1 through SEL-3 together; SEL-4 is independent.
 
 ## Open decisions
 
-1. **Loop form.** This spec uses a moving band (sweep). The alternative
-   replays the full reveal of every cluster every few seconds. The sweep keeps
-   all but `loop_window` clusters readable at each instant, which matches
-   M-6 and the "instrument panel" design voice. A replay hides the whole
-   label for up to 2 s per cycle. Recommendation: sweep. Approval requires
-   the user's choice.
-2. **Default pool.** This spec puts all loop variants except `zalgo_loop` in
-   the default pool, next to `breathe` and `shimmer`. The narrower choice is
-   `[breathe, shimmer]` only. Recommendation: the 9-name pool.
+None. User decisions on 2026-10-16:
+
+1. **Loop form: moving band (sweep).** Rejected: replaying the full reveal
+   every few seconds, which hides the whole label for up to 2 s per cycle.
+2. **Default pool: the 9-name pool** of SEL-3. Rejected:
+   `[breathe, shimmer]` only.
 
 ---
 
