@@ -87,7 +87,7 @@ STE-T3. Group B review and other implementation remain outside that request.
 | STE-R1 | Group B open decisions: SEC, SET, SEN | STE-D2, STE-R1B | Review group B and resolve its shared-contract approval. | blocked | No unresolved behavior, ownership, or approval dependency remains. | SEC review loop in progress; see the group B review record. SET and SEN are unreviewed. Next: next fresh SEC pass, then SEC approval. |
 | STE-R1B | Group A open decisions: SEA, SEP, SER | STE-R1A | Record user approvals and motion-concept amendments. | complete | Group A specs are APPROVED; concept v0.2 names their contracts. | User approval 2026-10-16. `docs/motion-concept.md` v0.2: M-6, STREAM owners, archive group, M-8. Zalgo fallback and SEA-3 results are deferred to SEA-3. |
 | STE-R1A | Group A review: SEA, SEP, SER | STE-D2 | Review and fix the first three-spec group. | complete | Fresh pass 3 returns 0 HIGH, 0 MEDIUM, 0 LOW. | Pass counts: 7 → 2 → 0. Source trace only; runtime acceptance remains unverified. User prohibits pass 4. |
-| STE-T1 | SEC-1-AC1, SEC-1-AC2, SEC-2-AC1 | STE-R1 | Repair config test imports, then centralize parameter validation. | pending | Run SEC commands; all nine named tests pass, including restored F9 assertions, then the invariant gate passes. | Record a fresh targeted baseline before test or code changes. |
+| STE-T1 | SEC-1-AC1, SEC-1-AC2, SEC-2-AC1 | STE-R1 | Repair config test imports, then centralize parameter validation. | pending | Run SEC commands; all nine named tests pass, including restored F9 assertions, with the invariant gate before and after. | Record a fresh targeted baseline before test or code changes. |
 | STE-T2 | SET-1-AC1, SET-1-AC2, SET-2-AC1 | STE-R1 | Retire inline and suspended playback producers. | pending | Run SET commands and terminal cancellation procedure. | Record blocked-iterator evidence and terminal ownership restoration. |
 | STE-T3 | SEP-1-AC1, SEP-1-AC2 | STE-R1B | Correct pacer deadline accounting and bounded catch-up. | complete | Run SEP commands; fake-time rate and stall bounds pass. | [pacing.md](stream-effects-verification/pacing.md): baseline 55 passed / 1 failed, final 66 passed; invariants 247 passed. Terminal results deferred to SEA-3. |
 | STE-T4 | SER-2-AC1, SER-3-AC1, SER-3-AC2 | STE-T1 | Stabilize glyph geometry and elapsed-time/frame-demand behavior. | pending | Run SER correctness tests, including Generator waiting work. | Keep performance changes separate until correctness passes. |
@@ -281,6 +281,7 @@ SET and SEN remain unreviewed.
 | --- | --- | --- | --- | --- |
 | 1 | `37d980f59e8` | 4 HIGH, 6 MEDIUM, 3 LOW; all fixed; none rejected | 193 reviewed; 214 after fixes | Fixes are unverified by a fresh reviewer. SEC stays DRAFT; its open decisions need user approval. |
 | 2 | `f02bd1e69f9` | 1 HIGH, 13 MEDIUM, 5 LOW; all fixed; none rejected | 214 reviewed; 251 after fixes | Start pass 3. |
+| 3 | `967bb179eef` | 0 HIGH, 9 MEDIUM, 7 LOW; 15 fixed; 1 rejected | 251 reviewed; 279 after fixes | 16 ≥ pass 1's 13: pass 4 reviews the pass 3 fix diff plus shared contracts; stop at no HIGH or MEDIUM. |
 
 Pass 1 findings: (H) G3 and G4 pass a file path to `_resolve_skin_path`,
 which resolves names only; a scratch probe with repaired imports gave
@@ -308,3 +309,15 @@ Zero-value owner. (M) `length` maximum versus SER-1's bound. (M)
 silent `_get_accent_hex` catch. (L) Frame counts called durations. (L)
 Concept duplicate name list. (L) New-test file and command name. (L)
 Generator pair with one missing key.
+
+Pass 3 findings: (M) Output value types. (M) Full-match string patterns.
+(M) Rejected public value beside a valid flattened value. (M) `None` name
+values. (M) Registry scan method versus built keys. (M) Constructor
+comparison scope. (M) Thinking-label factory callers missing from the
+bounded command. (M) Invariant gate baseline and evidence row. (M)
+Incomplete list of visible changes, including skin-selected Nier. (L)
+Consumed-by column; concept line 104 lists `flash`. (L) Skin-engine copy
+of the `x-hermes` precedence rule. (L) Header test files. (L) Module
+logger. (L) Bounded-command wording. (L) Revert trigger and owner. (L)
+Rejected: the stale branch-base header, because it pairs with the drafting
+source revision that the index owns.

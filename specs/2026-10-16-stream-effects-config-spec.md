@@ -9,7 +9,8 @@
 **Concept owners:** `docs/motion-concept.md`, M-2 and M-5 (DRAFT)
 **Addresses:** audit F8, F9
 **Test files:** `tests/tui/test_stream_effect_config.py`,
-`tests/tui/test_stream_effects.py`, `tests/tui/test_overlay_anim_audit.py`
+`tests/tui/test_stream_effects.py`, `tests/tui/test_overlay_anim_audit.py`,
+`tests/tui/test_invariants.py`
 **Estimated tests:** 9, including five repaired tests
 
 ## Summary
@@ -24,8 +25,8 @@ and constructors.
 `hermes_cli/stream_effects.py` owns effect registration and the proposed
 parameter schema. `_stream_effect_cfg` owns config and skin reading only.
 Constructors and the factory share the schema's normalization function.
-SER-3 owns how values become time. This spec adds no dependency or
-user-facing configuration key.
+SER-3 owns how values become time. This spec adds no dependency and no
+configuration key; "Rollout and recovery" lists its visible changes.
 The [index](2026-10-16-streaming-text-effects-plan.md) owns execution.
 
 ## SEC-1 — Normalize all supported parameters once
@@ -45,23 +46,25 @@ its load-error handlers. `BreatheEffect` at
 Define a schema beside `_EFFECT_MAP` and one idempotent function,
 `normalize_stream_effect_config(cfg: Mapping, effect: str | None = None) -> dict`.
 Each entry declares public key, internal key, consuming effects, type,
-bounds, and default. Move constructor defaults into the schema. The reader,
-the factory, and every constructor call this function; none implements a
-second coercion rule. Defaults match current constructors.
+bounds, and default. The internal key is `stream_effect_` plus the public
+key; the schema stores it as one full string literal. Move constructor
+defaults into the schema. The reader, the factory, and every constructor
+call this function; none implements a second coercion rule. Defaults match
+current constructors.
 
-| Public key | Internal key suffix after `stream_effect_` | Default | Inclusive range |
+| Public key | Consumed by | Default | Inclusive range |
 | --- | --- | ---: | --- |
-| `length` | `length` | 16 | Integer 0–256 |
-| `settle_frames` | `settle_frames` | 6 | Integer 0–120 |
-| `scramble_frames` | `scramble_frames` | Decrypt 14; Nier 12 | Integer 0–120 |
-| `period` | `period` | 0.75 seconds | Finite number 1/60–60 seconds |
-| `morph_steps` | `morph_steps` | 10 | Integer 0–120 |
-| `cascade_ticks` | `cascade_ticks` | 2 | Integer 0–120 |
-| `zalgo_marks` | `zalgo_marks` | 5 | Integer 0–8 |
-| `fade_frames` | `fade_frames` | 8 | Integer 0–120 |
-| `gen_min_steps` | `gen_min_steps` | 3 | Integer 0–120 |
-| `gen_max_steps` | `gen_max_steps` | 8 | Integer 0–120 |
-| `gen_stagger` | `gen_stagger` | 1 | Integer 0–120 |
+| `length` | `gradient_tail` | 16 | Integer 0–256 |
+| `settle_frames` | `glow_settle` | 6 | Integer 0–120 |
+| `scramble_frames` | `decrypt`, `nier` | Decrypt 14; Nier 12 | Integer 0–120 |
+| `period` | `breathe` | 0.75 seconds | Finite number 1/60–60 seconds |
+| `morph_steps` | `glitch_morph` | 10 | Integer 0–120 |
+| `cascade_ticks` | `cascade` | 2 | Integer 0–120 |
+| `zalgo_marks` | `zalgo` | 5 | Integer 0–8 |
+| `fade_frames` | `cosmic` | 8 | Integer 0–120 |
+| `gen_min_steps` | `generator` | 3 | Integer 0–120 |
+| `gen_max_steps` | `generator` | 8 | Integer 0–120 |
+| `gen_stagger` | `generator` | 1 | Integer 0–120 |
 
 The ranges are proposed acceptance choices, not measured safe maxima.
 `length` 0 keeps GradientTail's current no-tail behavior. SER-1's
@@ -71,9 +74,11 @@ The function applies these rules:
 
 - **Input forms.** It accepts public keys with `enabled` as the name key,
   and flattened keys with `stream_effect` as the name key. For one field in
-  both forms, the public key wins.
+  both forms, the public value is the only candidate; the flattened value
+  is ignored without a warning.
 - **Name.** The effect name is the first present value of `effect`,
-  `enabled`, and `stream_effect`; else `none`. A name that is not a key of
+  `enabled`, and `stream_effect`; else `none`. A value is present when it
+  is not `None`. A name that is not a key of
   `_EFFECT_MAP`, including a non-string name, resolves to `none`. Each
   constructor passes its registered name as `effect`, so
   `NierEffect({"stream_effect": "decrypt"})` uses Nier defaults.
@@ -87,14 +92,17 @@ The function applies these rules:
   effect does not consume uses the first default in the table.
 - **Types.** Every field rejects booleans, containers, `None`, nonfinite
   numbers, and out-of-range values. Integer fields accept integers,
-  integral floats such as `16.0`, and strings that match `[+-]?[0-9]+`
-  after ASCII whitespace is stripped. `period` accepts finite numbers and
-  strings that match `[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)` after the same
-  strip. A rejected field takes the default that the field-set rule gives.
+  integral floats such as `16.0`, and strings that fully match
+  `[+-]?[0-9]+` after ASCII whitespace is stripped. `period` accepts finite
+  numbers and strings that fully match `[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)`
+  after the same strip. Integer fields output `int`; `period` outputs
+  `float`. A rejected field takes the default that the field-set rule
+  gives. The function raises for no input value.
 - **Generator pair.** After per-field checks, compare `gen_min_steps` with
   `gen_max_steps`, using the schema default for a missing key. If the
   minimum is greater, each supplied key of the pair takes its default.
-- **Warnings.** Each call logs at most one warning. The warning lists every
+- **Warnings.** Each call logs at most one warning through a new
+  module-level `_log` in `stream_effects.py`. The warning lists every
   rejected field, a replaced Generator pair, and an unresolved name. Valid
   input logs nothing, so normalizing output again is silent.
 
@@ -115,8 +123,10 @@ default. `enabled`, `color`, and `speed` are outside that comparison.
 `_stream_effect_cfg` merges `terminal.stream_effect` first, then the
 selected skin, and returns the normalizer's output for the merged public
 mapping. In a skin, a present `x-hermes.stream_effect` replaces top-level
-`stream_effect` wholesale, as the current reader does. A string changes
-only the effect name. A mapping overrides its specified fields and name;
+`stream_effect` wholesale, as the current reader does.
+`skin_engine.load_design_md_payload` at `hermes_cli/skin_engine.py:1241–1246`
+repeats this precedence rule. SEC follows the reader as owner, reports
+that copy, and leaves it unchanged. A string changes only the effect name. A mapping overrides its specified fields and name;
 omitted fields retain config values. A config or skin value that is neither
 a string nor a mapping contributes nothing.
 
@@ -133,10 +143,12 @@ SEC-1-AC1: Through `_stream_effect_cfg`, `make_stream_effect`, and direct
 constructors, exercise every table field, both endpoints, defaults, invalid
 values, both input forms and their conflict, dropped keys, constructor
 identity, and the warning limit. Assert identical normalized values across
-entry points. Assert a zero Breathe period resolves to its default, with no
-render error. Assert values, not durations. Scan `stream_effects.py` for
-`stream_effect_` string literals, and assert each is a schema internal key,
-so a new constructor parameter without schema coverage fails.
+entry points; for a constructor, compare only its consumed fields through
+the effect's attributes. Assert a zero Breathe period resolves to its
+default, with no render error. Assert values, not durations. Collect every
+full string constant in `stream_effects.py` that starts with
+`stream_effect_`, and assert each is a schema internal key, so a new
+constructor parameter without schema coverage fails.
 
 SEC-1-AC2: Load synthetic config and skin fixtures through the actual
 reader. Exercise string, mapping, extension precedence, invalid shape,
@@ -144,7 +156,8 @@ unknown and non-string names, unreadable skin, skin-name resolution
 failure, and config read failure. Assert the merge rules, factory fallback,
 and a logged traceback for each failure. Assert that config-selected Nier
 without `scramble_frames` resolves to 12. Each supported parameter reaches
-its selected effect.
+its selected effect. The invariant gate passes before and after the
+change, with the IL-8 baseline entry removed.
 
 Record resolved values and warnings for both criteria in
 `stream-effects-verification/config.md`, without user config or secrets.
@@ -183,7 +196,7 @@ so those skins never load. At `f02bd1e69f9`, `TestO4` fails with
 
 ### Acceptance criteria
 
-SEC-2-AC1: Run the five tests through the bounded command after changing
+SEC-2-AC1: Run the bounded command, which includes the five tests, after changing
 only their imports and skin-path resolution. Each reaches its config
 assertions and passes before SEC-1 changes behavior. Then rerun them after
 SEC-1. Record both phases in `stream-effects-verification/config.md`.
@@ -204,12 +217,13 @@ Preserve these names so baseline and final results remain comparable.
 ## Implementation order
 
 Use [STE-T1](2026-10-16-streaming-text-effects-plan.md#execution-plan).
-Repair SEC-2 before relying on config coverage for SEC-1. Use this bounded
-baseline and final command; run each changed test alone between passes.
-After the final bounded pass, run the invariant gate once.
+Repair SEC-2 before relying on config coverage for SEC-1. Use these two
+bounded commands for the baseline and the final run; run each changed test
+alone between them. The first command includes the factory callers in the
+thinking-label tests.
 
 ```bash
-scripts/run_tests.sh tests/tui/test_stream_effects.py tests/tui/test_stream_effect_config.py tests/tui/test_se_stream_effects_wire.py tests/tui/test_overlay_anim_audit.py -q
+scripts/run_tests.sh tests/tui/test_stream_effects.py tests/tui/test_stream_effect_config.py tests/tui/test_se_stream_effects_wire.py tests/tui/test_overlay_anim_audit.py tests/tui/test_thinking_widget_anim.py tests/tui/test_thinking_widget_v2.py tests/tui/test_nameplate_thinking.py -q
 scripts/run_tests.sh tests/tui/test_invariants.py -q
 ```
 
@@ -220,16 +234,26 @@ The audit's four import failures are historical baseline evidence only.
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | SEC-1-AC1 | unverified | Not implemented | Synthetic config; record dependency versions | Four new tests through bounded command | `stream-effects-verification/config.md`, not created | Build the schema matrix |
-| SEC-1-AC2 | unverified | Not implemented | Temporary synthetic skins | Reader and factory integration | Same planned evidence | Verify precedence and failure logging |
+| SEC-1-AC2 | unverified | Not implemented | Temporary synthetic skins | Reader and factory integration; invariant gate before and after | Same planned evidence | Verify precedence, failure logging, and the IL-8 baseline |
 | SEC-2-AC1 | unverified | Not implemented | Hermetic pytest wrapper | Five repaired tests before and after SEC-1 | Same planned evidence | Replace stale imports and skin paths, preserve assertions |
 
 ## Rollout and recovery
 
-No config migration or file rewrite occurs. One user-visible change
-occurs: config-selected Nier without `scramble_frames` changes from 14
-frames, which the reader supplies today, to Nier's default of 12. Revert
-reader and schema changes together if precedence changes unexpectedly.
-Keep the repaired tests if the public owner remains unchanged.
+No config migration or file rewrite occurs. These changes are visible:
+
+- Table fields other than length, settle, scramble, and cascade now reach
+  their effect from config and skins. The reader drops them today,
+  including `period` from `DEFAULT_CONFIG`.
+- An out-of-range or malformed value now takes its default with one
+  warning. Today an out-of-range value such as `length: 1000` applies, and
+  a malformed value raises during reading.
+- Nier selected by config or skin, such as the bundled
+  `hermes_cli/skins/tokyo-night/DESIGN.md`, changes from 14 scramble frames
+  to 12 when neither the raw config nor the skin sets `scramble_frames`.
+
+Revert reader and schema changes together if a SEC-1-AC2 precedence
+assertion fails. Keep the repaired tests while
+`hermes_cli.tui.widgets._stream_effect` owns the reader.
 
 `_get_accent_hex` at `hermes_cli/stream_effects.py:59–60` has an
 `except Exception: pass`. SEC reports it and leaves it unchanged.
@@ -240,7 +264,9 @@ Recommend approval of the proposed bounds and invalid-value fallback rules.
 They define behavior across multiple consumers. Recommend an authorized
 motion-concept STREAM owner update naming the registry schema. The STREAM
 row at `docs/motion-concept.md:75` also copies the five-name list and cites
-config line 695; the entry starts at line 685. No concept change or
+config line 695; the entry starts at line 685. Its line 104 lists `flash`
+among effects bounded by `length` or a frame field, but `FlashEffect`
+reads no field. No concept change or
 shared-contract approval occurs during drafting.
 
 ## Change control
