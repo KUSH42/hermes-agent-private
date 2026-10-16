@@ -489,7 +489,7 @@ class GlitchMorphEffect(StreamEffectRenderer):
 
     def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
         super().__init__(cfg, lock)
-        self._morph_steps: int = cfg.get("stream_effect_morph_steps", 10)
+        self._morph_steps: int = cfg.get("stream_effect_morph_steps", 20)
         self._chars: list[list] = []  # [real_char, steps_left]
 
     def register_token_tui(self, token: str) -> None:
@@ -510,17 +510,20 @@ class GlitchMorphEffect(StreamEffectRenderer):
         dim_accent = _lerp_color(text_hex, accent_hex, 0.3)
         mid_accent = _lerp_color(text_hex, accent_hex, 0.7)
         n = min(len(buf), len(self._chars))
+        total = self._morph_steps
         for i in range(n):
             real_char, steps = self._chars[i]
+            # Stage bounds scale with total steps (70% / 40% / 10%), so a
+            # longer morph slows every stage; at 10 steps they are 7 / 4 / 1.
             if steps == 0:
                 t.append(real_char, style=text_hex)
-            elif steps > 7:
+            elif steps * 10 > total * 7:
                 t.append("_", style=dim_accent)
-            elif steps > 4:
+            elif steps * 10 > total * 4:
                 t.append(random.choice(_NEO_SYMBOLS), style=accent_hex)
-            elif steps > 1:
+            elif steps * 10 > total:
                 t.append("\\", style=mid_accent)
-            else:  # steps == 1
+            else:
                 t.append("#", style=f"bold {accent_hex}")
         return t
 

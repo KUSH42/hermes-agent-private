@@ -466,6 +466,35 @@ def test_h3_glitch_morph_settles_after_ticks():
     assert t.plain == "x"
 
 
+def test_h6_glitch_morph_stages_scale_with_steps_so_longer_morph_is_slower():
+    """A longer morph must slow every stage, not only the first '_' stage.
+
+    Default is 20 steps by user decision (2026-10-16): each stage lasts twice
+    as many ticks as at 10, so the ladder reads slower end to end.
+    """
+    from hermes_cli.stream_effects import GlitchMorphEffect
+
+    def stage_runs(total: int) -> list[int]:
+        fx = GlitchMorphEffect({"stream_effect_morph_steps": total})
+        fx.register_token_tui("x")
+        kinds = []
+        for _ in range(total):
+            # Classify by span style: random symbols can equal stage glyphs.
+            kinds.append(str(fx.render_tui("x", "#FFDD00", "#FFFFFF").spans[0].style))
+            fx.tick_tui()
+        runs = [1]
+        for a, b in zip(kinds, kinds[1:]):
+            if a == b:
+                runs[-1] += 1
+            else:
+                runs.append(1)
+        return runs
+
+    assert stage_runs(10) == [3, 3, 3, 1]
+    assert stage_runs(20) == [6, 6, 6, 2]
+    assert GlitchMorphEffect({})._morph_steps == 20
+
+
 def test_h4_glitch_morph_clear_resets():
     from hermes_cli.stream_effects import GlitchMorphEffect
     fx = GlitchMorphEffect({})

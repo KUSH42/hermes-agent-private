@@ -693,7 +693,7 @@ DEFAULT_CONFIG = {
             "settle_frames": 12,      # glow_settle: frames to fade to text color
             "scramble_frames": 24,   # decrypt, nier: frames before word resolves
             "period": 0.75,          # breathe: oscillation period in seconds
-            "morph_steps": 10,       # glitch_morph: symbol-ladder steps before a char resolves
+            "morph_steps": 20,       # glitch_morph: symbol-ladder steps before a char resolves
             "cascade_ticks": 2,      # cascade: frame delay between successive chars
             "zalgo_marks": 5,        # zalgo: combining marks stacked on each new char
             "fade_frames": 8,        # cosmic: frames to fade from glyph to text
