@@ -604,7 +604,7 @@ class NierEffect(StreamEffectRenderer):
 
     def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
         super().__init__(cfg, lock)
-        self._scramble_frames: int = cfg.get("stream_effect_scramble_frames", 12)
+        self._scramble_frames: int = cfg.get("stream_effect_scramble_frames", 24)
         self._chars: list[list] = []  # [real_char, age]
 
     def register_token_tui(self, token: str) -> None:

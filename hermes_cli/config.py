@@ -693,6 +693,9 @@ DEFAULT_CONFIG = {
             "settle_frames": 12,      # glow_settle: frames to fade to text color
             "scramble_frames": 24,   # decrypt, nier: frames before word resolves
             "period": 0.75,          # breathe: oscillation period in seconds
+            "gen_min_steps": 3,      # generator: fewest frames before a char resolves
+            "gen_max_steps": 8,      # generator: most frames before a char resolves
+            "gen_stagger": 1,        # generator: frame delay between successive chars
         },
         "typewriter": {
             "enabled": True,           # character-by-character reveal during streaming
