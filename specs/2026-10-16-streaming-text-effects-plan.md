@@ -100,7 +100,7 @@ and handover. STE-T4 through STE-T6 and STE-T8 are now authorized.
 | STE-T2 | SET-1-AC1, SET-1-AC2, SET-2-AC1 | STE-R1 | Retire inline and suspended playback producers. | complete | Run SET commands and terminal cancellation procedure. | [SET evidence](stream-effects-verification/tte.md): all three criteria pass, including 100 cycles and real PTY restoration at both sizes. Nine baseline failures remain; three new annotation failures pass focused corrections. |
 | STE-T3 | SEP-1-AC1, SEP-1-AC2 | STE-R1B | Correct pacer deadline accounting and bounded catch-up. | complete | Run SEP commands; fake-time rate and stall bounds pass. | [pacing.md](stream-effects-verification/pacing.md): baseline 55 passed / 1 failed, final 66 passed; invariants 247 passed. Terminal results deferred to SEA-3. |
 | STE-T4 | SER-2-AC1, SER-3-AC1, SER-3-AC2 | STE-T1 | Stabilize glyph geometry and elapsed-time/frame-demand behavior. | complete | Run SER correctness tests, including Generator waiting work. | [Rendering evidence](stream-effects-verification/rendering.md): 394 baseline passes / 4 failures; final 468 passes / 8 failures. Four IDs match baseline; four new failures pass focused corrections. New headless contracts pass. Terminal geometry remains STE-T8. |
-| STE-T5 | SEA-1-AC1, SEA-1-AC2, SEA-2-AC1 | STE-T1, STE-T3, STE-T4 | Wire archive presentation and repair legacy multiline alignment. | pending | Run SEA functional checks; canonical text, ordering, and source ranges remain exact. SEC's scope (owner) requires the archive controller to build its effect from its own `_stream_effect_cfg()` call: with `gradient_tail` and a non-default `length`, that value reaches the archive effect; record it in `stream-effects-verification/config.md`. | Archive motion ownership resolved in concept v0.2. |
+| STE-T5 | SEA-1-AC1, SEA-1-AC2, SEA-2-AC1 | STE-T1, STE-T3, STE-T4 | Wire archive presentation and repair legacy multiline alignment. | in-progress | Run SEA functional checks; canonical text, ordering, and source ranges remain exact. SEC's scope (owner) requires the archive controller to build its effect from its own `_stream_effect_cfg()` call: with `gradient_tail` and a non-default `length`, that value reaches the archive effect; record it in `stream-effects-verification/config.md`. | Archive motion ownership resolved in concept v0.2. Fresh bounded baseline: 127 passed, zero failures or skips (63.84 s); `/tmp/ste-archive-baseline.log`. Untracked `hermes_cli/tui/transcript/presentation.py` is an unwired draft. Complete integration and tests before claiming acceptance. |
 | STE-T6 | SER-1-AC1, SER-1-AC2 | STE-T4 | Compact settled state and style runs. | pending | Run SER benchmarks against a same-host baseline. | Preserve correctness evidence from STE-T4; renew it after renderer changes. |
 | STE-T7 | SEN-1-AC1, SEN-1-AC2 | STE-R1 | Prepare one nameplate frame for all visible title rules. | complete | Run SEN checks; frame construction and cache bounds pass. | [SEN evidence](stream-effects-verification/nameplate.md): both criteria pass; four mounted tests and all 18 benchmark cells pass. One construction per revision; 90% reduction at ten consumers. Traversal stays unchanged. |
 | STE-T8 | SEA-3-AC1; all child evidence tables | STE-T2, STE-T5, STE-T6, STE-T7 | Run combined terminal acceptance and reconcile every criterion. | pending | Run SEA-3 terminal matrix; all criteria have passing evidence. | Terminal performance and cancellation races remain unverified. |
@@ -552,3 +552,58 @@ because this task adds no fact outside the versioned owners. Handover is
 updated. Next work remains STE-T4, then the dependency order above; combined
 SEA-3 acceptance is still unverified. An unrelated read-body spec edit that
 appears during this task remains outside both commits.
+
+
+## Continuation checkpoint for compaction
+
+The user authorizes the full remaining plan and the full SEA-3 matrix on
+2026-10-16. The user also permits the additional files needed for this plan,
+waiving WR-004.6's 25-file read gate for this scope. Stay on `dev`; no push.
+STE-T4 is committed as `c41ae30e7bc`. Four pre-existing thinking-widget
+stub failures remain in its bounded set; four added failure IDs pass their
+focused corrections. The exact evidence is in
+[rendering.md](stream-effects-verification/rendering.md).
+
+STE-T5 has a clean 127-case baseline, including transcript integration,
+stream wiring, and timer/pacer lifecycle. The new untracked
+`hermes_cli/tui/transcript/presentation.py` is only a draft. No runtime file
+imports it yet. It has no tests and calls the not-yet-added
+`StreamEffectRenderer.drop_prefix_tui`. Do not claim archive implementation.
+
+Resume by checking the draft against SEA-1/SEA-2 and wiring these owners:
+`services/transcript.py:next_display` must admit committed raw source through
+the controller, including complete lines parsed before delivery;
+`transcript/window.py` must gate replacement revisions before dropping old
+views and reconcile preview coverage in `_paint_tail`, its only writer.
+Use `PREVIEW_CONSUMED_RANGES` and raw UTF-8 offsets, not text-prefix matching.
+Add the archive tests named by the approved child. Preserve immediate
+capture, reasoning behavior, copy ownership, tool order, ledger charges,
+and session/generation checks.
+
+Audit draft gaps before wiring: promoted-source records need bounded
+lifetime; a new-source allocation failure must release its input adapter;
+all promoted/closed sources must release the group without stopping another
+active source; view coverage must remove source mappings without replay;
+policy/hidden/scroll/abort/flush cleanup needs real mounted checks. The
+current draft's complete-line preview handoff and close promotion still
+need implementation. It is a starting point, not accepted design evidence.
+
+STE-T6 still owns active-cluster/style compaction and same-host paired
+benchmarks. `STREAM_EFFECT_POLICY` already declares the bound, but STE-T4
+does not enforce it. Keep a pre-change renderer baseline for the required
+13-effect matrix and use real elapsed settlement on the new renderer.
+STE-T8 remains wholly unverified. Its 104 cells require three paired
+60-second runs per cell, at least 10 hours 24 minutes before setup, idle
+checks, and short-label comparisons. The user explicitly chooses the full
+matrix. No matrix process or server is running at this checkpoint. The draft helper
+passes Python compilation only; whitespace checks pass. This checkpoint
+updates the plan and handover; runtime acceptance, new skill facts, memory
+writes, and archival remain open or skipped for the reasons above. The
+checkpoint documentation commit uses subject
+`docs(specs): save stream effects continuation checkpoint`.
+
+No unrelated files remain dirty after concurrent read-file work commits.
+Recheck `git status`; do not alter other work. Temporary focused logs and
+migration scripts remain under `/tmp/ste-*`. The next implementation must
+update this plan, the handover, evidence, and canonical TUI skill references.
+Memory writes remain skipped because versioned owners contain the facts.
