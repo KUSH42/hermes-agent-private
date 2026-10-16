@@ -70,7 +70,7 @@ Quick facts for TUI work:
   literal fallbacks must change with the constructors.
 - 2026-10-16: GlitchMorph defaults to 20 steps, and its render stages scale
   with `_morph_steps` (70% / 40% / 10% bounds; 7 / 4 / 1 at 10 steps), so a
-  longer morph slows every stage. `_NEO_SYMBOLS` contains `_`, `\\`, and `#`, so
+  longer morph slows every stage. `_NEO_SYMBOLS` contains `_`, `\`, and `#`, so
   tests must classify GlitchMorph stages by span style, not by glyph.
   SEC (`specs/2026-10-16-stream-effects-config-spec.md`) plans one schema owner.
 - 2026-10-16: Transcript plain fallback (`parser.py` `_buffer_plain`) joins
