@@ -320,7 +320,7 @@ def test_f6_breathe_render_tui_single_span_whole_buf():
 # ---------------------------------------------------------------------------
 
 def test_g1_stream_effect_cfg_defaults():
-    from hermes_cli.tui.widgets import _stream_effect_cfg
+    from hermes_cli.tui.widgets._stream_effect import _stream_effect_cfg
     with patch("hermes_cli.config.read_raw_config", return_value={}):
         cfg = _stream_effect_cfg()
     assert cfg["stream_effect"] == "none"
@@ -330,7 +330,7 @@ def test_g1_stream_effect_cfg_defaults():
 
 
 def test_g2_stream_effect_cfg_custom_length():
-    from hermes_cli.tui.widgets import _stream_effect_cfg
+    from hermes_cli.tui.widgets._stream_effect import _stream_effect_cfg
     raw = {"terminal": {"stream_effect": {"enabled": "flash", "length": 32}}}
     with patch("hermes_cli.config.read_raw_config", return_value=raw):
         cfg = _stream_effect_cfg()
@@ -341,14 +341,17 @@ def test_g2_stream_effect_cfg_custom_length():
 def test_g3_skin_stream_effect_string_override():
     """Skin stream_effect string shorthand overrides config.yaml value."""
     import tempfile, os, yaml
-    from hermes_cli.tui.widgets import _stream_effect_cfg
+    from pathlib import Path
+    from hermes_cli.tui.widgets._stream_effect import _stream_effect_cfg
     skin = {"name": "test", "stream_effect": "nier"}
     with tempfile.NamedTemporaryFile(suffix=".yaml", mode="w", delete=False) as f:
         yaml.dump(skin, f)
         skin_path = f.name
     try:
         raw = {"display": {"skin": skin_path}, "terminal": {"stream_effect": {"enabled": "flash"}}}
-        with patch("hermes_cli.config.read_raw_config", return_value=raw):
+        with patch("hermes_cli.config.read_raw_config", return_value=raw), patch(
+            "hermes_cli.skin_engine._resolve_skin_path", return_value=Path(skin_path)
+        ):
             cfg = _stream_effect_cfg()
         assert cfg["stream_effect"] == "nier"
     finally:
@@ -421,14 +424,17 @@ def test_h6_generator_stagger_delays_later_chars():
 def test_g4_skin_stream_effect_dict_override_with_cascade_ticks():
     """Skin stream_effect dict sets enabled + effect-specific keys."""
     import tempfile, os, yaml
-    from hermes_cli.tui.widgets import _stream_effect_cfg
+    from pathlib import Path
+    from hermes_cli.tui.widgets._stream_effect import _stream_effect_cfg
     skin = {"name": "test", "stream_effect": {"enabled": "cascade", "cascade_ticks": 5}}
     with tempfile.NamedTemporaryFile(suffix=".yaml", mode="w", delete=False) as f:
         yaml.dump(skin, f)
         skin_path = f.name
     try:
         raw = {"display": {"skin": skin_path}}
-        with patch("hermes_cli.config.read_raw_config", return_value=raw):
+        with patch("hermes_cli.config.read_raw_config", return_value=raw), patch(
+            "hermes_cli.skin_engine._resolve_skin_path", return_value=Path(skin_path)
+        ):
             cfg = _stream_effect_cfg()
         assert cfg["stream_effect"] == "cascade"
         assert cfg["stream_effect_cascade_ticks"] == 5

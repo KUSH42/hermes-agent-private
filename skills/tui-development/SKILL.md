@@ -60,14 +60,22 @@ Quick facts for TUI work:
 
 ## Changelog
 
-- 2026-10-16: Stream effect frame defaults follow `DEFAULT_CONFIG`:
-  GlowSettle `settle_frames` 12 and Decrypt `scramble_frames` 24
-  (`stream_effects.py`), with the same fallbacks in `_stream_effect_cfg`. Nier
-  also defaults to 24 (`eeda1edfd09`). `DEFAULT_CONFIG` holds all 11 effect
-  parameter keys, and its comment lists every `_EFFECT_MAP` name. The reader
-  reads `read_raw_config()`, so `DEFAULT_CONFIG` values never reach it, and it
-  forwards only length, settle, scramble, and cascade until SEC-1 lands; its
-  literal fallbacks must change with the constructors.
+- 2026-10-16: SEC-1 gives effect parameters one owner: `STREAM_EFFECT_SCHEMA`
+  beside `_EFFECT_MAP` in `stream_effects.py`.
+  `normalize_stream_effect_config(cfg, effect=None)` accepts public or
+  flattened fields, returns flattened fields, and logs at most one warning.
+  Readers merge only public fields before normalization; constructors use
+  the first registered class in their method resolution order. Subclasses
+  read normalized `_cfg`, with no copied defaults. `DEFAULT_CONFIG` keeps
+  literal defaults to avoid importing the TUI; SEC tests compare every
+  parameter and the effect-name comment. Restore reader tests by importing
+  `widgets._stream_effect` and patching `_resolve_skin_path` to the fixture.
+  Removing the reader's silent catches also requires removing its exact
+  `_IL8_SPECIFICITY_BASELINE` entry. Timing remains SER-3's scope.
+  For integer strings, remove leading zeros and check significant-digit
+  length against the field's bounds before calling `int()`. Python 3.11's
+  digit limit otherwise rejects valid zero-padded values. Regression tests
+  use explicit expected numbers rather than converting that input again.
 - 2026-10-16: GlitchMorph defaults to 20 steps, and its render stages scale
   with `_morph_steps` (70% / 40% / 10% bounds; 7 / 4 / 1 at 10 steps), so a
   longer morph slows every stage. `_NEO_SYMBOLS` contains `_`, `\`, and `#`, so

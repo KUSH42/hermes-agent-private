@@ -354,17 +354,18 @@ High-signal flow:
   Disk cache: `emojis/.cache/{name}_{cw}x{ch}_{cpw}x{cph}.png`; mtime-guarded; orphan cleanup on load.
 - **`hermes_cli/tui/tte_runner.py`** — TerminalTextEffects frame generation helpers.
 - **`hermes_cli/tui/sdf_morph.py`** / **`hermes_cli/tui/sdf_splash.py`** — SDF baking and splash.
-- **`hermes_cli/stream_effects.py`** — `StreamEffectRenderer` base + 12 effect classes.
-  `make_stream_effect(cfg, lock=None)`, `VALID_EFFECTS`.
-  Effects: `none`, `flash`, `gradient_tail`, `glow_settle`, `decrypt`, `shimmer`, `breathe`,
-  `glitch_morph` (symbol ladder), `cascade` (index-delayed wave), `nier` (Katakana scramble),
-  `zalgo` (decaying combining diacritics), `cosmic` (ghost-glyph fade-in).
-  `LiveLineWidget` wired in `widgets/code_blocks.py` via `_stream_effect_cfg()`.
-  **Skin override**: active skin DESIGN.md can set top-level `stream_effect: <name>` (string) or
-  `stream_effect: {enabled: ..., cascade_ticks: ..., morph_steps: ..., zalgo_marks: ...,
-  fade_frames: ...}` (dict). Skin value takes precedence over `config.yaml`.
-  `_stream_effect_cfg()` reads skin raw YAML via `yaml.safe_load` — runs on first `on_mount`,
-  not hot-reloaded mid-session.
+- **`hermes_cli/stream_effects.py`** — `StreamEffectRenderer`, registered
+  effects in `_EFFECT_MAP`, and `VALID_EFFECTS = list(_EFFECT_MAP)`.
+  `STREAM_EFFECT_SCHEMA` owns parameters, defaults, types, and bounds.
+  `normalize_stream_effect_config(cfg, effect=None)` returns the effect name
+  and flattened parameters. The reader, factory, and base constructor share
+  this function; subclasses read normalized `_cfg`.
+  `LiveLineWidget` in `widgets/renderers.py` calls `_stream_effect_cfg()`
+  from `widgets/_stream_effect.py`. The reader merges config then skin public
+  fields, with `x-hermes.stream_effect` replacing the top-level skin value
+  when present. It parses DESIGN.md frontmatter or legacy YAML. Config,
+  resolution, and skin read failures log tracebacks and retain fallback
+  values. Timing and archive delivery remain SER and SEA responsibilities.
 
 ## Input system
 
@@ -492,7 +493,7 @@ Session bug read order:
 - `app.py` + `test_turn_lifecycle.py` + `test_integration.py` + focused module test
 - `cli.py` + `tests/cli/test_reasoning_tui_bridge.py`
 - `emoji_registry.py` + `response_flow.py §_EMOJI_RE/_extract_emoji_refs/_mount_emoji` + `app.py §_resolve_user_emoji/on_resize` + `cli.py §_emoji_registry` + `test_emoji_registry.py`
-- `stream_effects.py` + `widgets/code_blocks.py §LiveLineWidget` + `test_stream_effects.py`
+- `stream_effects.py` + `widgets/_stream_effect.py` + `widgets/renderers.py §LiveLineWidget` + `test_stream_effects.py` + `test_stream_effect_config.py`
 - `resize_utils.py` + `min_size_overlay.py` + `app.py §on_resize/_flush_resize/_apply_min_size_overlay` + `tool_group.py §on_resize` + `tool_panel/_footer.py §FooterPane.on_resize` + `completion_overlay.py §on_resize` + `drawbraille_overlay.py §on_resize` + `tool_blocks/_shared.py §OmissionBar.on_resize` + `widgets/ §OutputPanel.on_resize/InlineMediaWidget.on_resize/AssistantNameplate.on_resize` + `test_resize_spec.py` + `test_resize_widgets.py` + `test_resize_integration.py`
 - `write_file_block.py` + `test_write_file_block.py`
 - `math_renderer.py` + `response_flow.py` + `widgets/` + `config.py` + `cli.py` + `test_math_renderer.py`

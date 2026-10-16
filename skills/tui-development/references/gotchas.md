@@ -898,9 +898,18 @@ After `anim_engines/` was split from `drawbraille_overlay.py`, engine classes li
 
 ThinkingWidget reads three CSS vars at render time: `--thinking-chroma-a` (start color), `--thinking-chroma-b` (end color), `--thinking-hue-shift-speed` (float, hue rotation degrees per second). All three must be present in `COMPONENT_VAR_DEFAULTS` in `theme_manager.py` and in the skin YAML under `x-hermes`. Missing vars cause silent fallback to defaults but log a WARNING.
 
-## per-skin stream_effect in skin YAML — top-level key, not nested (2026-05-03)
+## Skin stream_effect precedence and parameter validation (2026-10-16)
 
-`stream_effect:` in a skin YAML file is a TOP-LEVEL key (same level as `name`, `palette`, `x-hermes`). It is NOT nested under `x-hermes`. If placed under `x-hermes`, it is silently ignored. Shape: `stream_effect: "cascade"` or `stream_effect: {enabled: true, cascade_ticks: 4}`.
+`widgets/_stream_effect.py` owns the merge: config first, then skin public
+fields. A skin can use top-level `stream_effect` or `x-hermes.stream_effect`.
+When the extension key exists, even with `null`, it replaces the top-level
+skin value. A string changes only the name; a mapping overrides specified
+keys, including `null`. Use an effect name for `enabled`, such as
+`{enabled: cascade, cascade_ticks: 4}`. Boolean names resolve to `none`.
+Flattened parameter keys are valid factory inputs, but the reader ignores
+them in config and skins. `STREAM_EFFECT_SCHEMA` owns accepted types and
+bounds. The normalizer uses defaults for rejected fields, logs one combined
+warning, and silently accepts its own output.
 
 ## ToolGroupState.ERROR is ERR-sticky — terminal-absorbing (2026-05-03)
 

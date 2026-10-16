@@ -1,7 +1,7 @@
 # Handover index
 
-Updated: 2026-10-15 (order 2 scoped acceptance passes; order 3 partial-flush implemented; scoped acceptance passes; order 4 drafted as AOD/PTC/ATM, DRAFT; order 3a FRI code integrated, acceptance failed on the existing read body; real-provider behavior unverified)
-Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `feat/order-2-tool-identity` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
+Updated: 2026-10-16 (STE-T1 configuration implemented; SEC acceptance passes; six unrelated targeted baseline failures remain; archive delivery and terminal acceptance remain unverified)
+Repo: `~/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-16). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
 `fe443235839` on `private/dev`. The cloud spec revisions are authoritative.
@@ -47,6 +47,7 @@ Report in the final message which of these you updated and which you skipped.
 
 | Workstream | Status | Owner document |
 |---|---|---|
+| Streaming text effects | STE-T1 configuration and STE-T3 pacing are complete. SEC: final 212 passed / 6 unchanged baseline failures; invariants 247 passed before and after; no skips. All SEC criteria pass. Next approved implementation: STE-T4. SET/SEN approval remains open; archive delivery and terminal acceptance remain unverified. Local, unpushed; find the SEC commit by subject `fix(tui): centralize stream effect parameter validation`. | [Execution plan](../specs/2026-10-16-streaming-text-effects-plan.md); [SEC evidence](../specs/stream-effects-verification/config.md) |
 | Agentic workflow assessment | Template/workflow review complete: pass 2 reports zero issues after two MEDIUM fixes. Link and catalog checks pass. Other reviews remain stopped. Automated evidence checks, CI alignment, and runtime acceptance remain open | `docs/reports/2026-10-15-agentic-workflow-gaps.md` |
 | Stale TUI test cleanup | Done; detail archived | `archive/2026-10-11-stale-tui-test-cleanup-handover.md` |
 | Markdown branch triage | Done; detail archived | `archive/2026-10-11-markdown-branch-triage-handover.md` |

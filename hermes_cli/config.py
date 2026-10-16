@@ -688,9 +688,12 @@ DEFAULT_CONFIG = {
             # glitch_morph | cascade | nier | zalgo | cosmic | generator
             "enabled": "generator",  # effect name from the list above
             "color": "",             # accent override hex (empty = use skin accent)
+            # Parameter defaults and bounds: STREAM_EFFECT_SCHEMA in
+            # hermes_cli/stream_effects.py. Keep this literal copy so config
+            # callers do not import the TUI; SEC tests compare every default.
             "length": 16,            # gradient_tail: tail length in chars
             "speed": 1.0,            # terminal mode delay multiplier
-            "settle_frames": 12,      # glow_settle: frames to fade to text color
+            "settle_frames": 12,     # glow_settle: frames to fade to text color
             "scramble_frames": 24,   # decrypt, nier: frames before word resolves
             "period": 0.75,          # breathe: oscillation period in seconds
             "morph_steps": 20,       # glitch_morph: symbol-ladder steps before a char resolves

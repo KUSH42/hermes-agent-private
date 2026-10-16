@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
+
+from hermes_cli.stream_effects import STREAM_EFFECT_SCHEMA, normalize_stream_effect_config
 
 _log = logging.getLogger(__name__)
 
@@ -11,16 +14,18 @@ def _stream_effect_cfg() -> dict:
     try:
         from hermes_cli.config import read_raw_config
         raw = read_raw_config()
-    except Exception:  # il-ex-1-exempt: swallow
-        # config dict read failed; use empty defaults
+    except Exception:
+        _log.warning("_stream_effect_cfg: failed to read config; using defaults", exc_info=True)
         raw = {}
     terminal_cfg = raw.get("terminal", {}) if isinstance(raw, dict) else {}
     se_cfg = terminal_cfg.get("stream_effect", {}) if isinstance(terminal_cfg, dict) else {}
+    public_keys = ("enabled", *STREAM_EFFECT_SCHEMA)
     if isinstance(se_cfg, str):
-        effect_name = se_cfg
-        se_cfg = {}
+        merged_se_cfg = {"enabled": se_cfg}
+    elif isinstance(se_cfg, Mapping):
+        merged_se_cfg = {key: se_cfg[key] for key in public_keys if key in se_cfg}
     else:
-        effect_name = se_cfg.get("enabled", "none") if isinstance(se_cfg, dict) else "none"
+        merged_se_cfg = {}
     # Skin overrides — resolve skin name from config to a real file path
     skin_path = None
     try:
@@ -31,10 +36,8 @@ def _stream_effect_cfg() -> dict:
             resolved = _resolve_skin_path(str(skin_name))
             if resolved is not None:
                 skin_path = resolved
-    except Exception:  # il-ex-1-exempt: swallow
-        # skin name resolution failed; skip gracefully
-        pass
-    skin_se_cfg: dict = {}
+    except Exception:
+        _log.warning("_stream_effect_cfg: failed to resolve skin; keeping config", exc_info=True)
     if skin_path:
         try:
             import yaml
@@ -47,27 +50,15 @@ def _stream_effect_cfg() -> dict:
             extensions = skin.get("x-hermes", {})
             se_skin = (
                 extensions.get("stream_effect", skin.get("stream_effect"))
-                if isinstance(extensions, dict) else skin.get("stream_effect")
+                if isinstance(extensions, Mapping) else skin.get("stream_effect")
             )
             if isinstance(se_skin, str):
-                effect_name = se_skin
-            elif isinstance(se_skin, dict):
-                effect_name = se_skin.get("enabled", effect_name)
-                skin_se_cfg = {k: v for k, v in se_skin.items() if k != "enabled"}
-        except Exception:  # il-ex-1-exempt: swallow
-            # Invalid or unreadable skins must preserve the config.yaml fallback.
+                merged_se_cfg["enabled"] = se_skin
+            elif isinstance(se_skin, Mapping):
+                merged_se_cfg.update({key: se_skin[key] for key in public_keys if key in se_skin})
+        except Exception:
             _log.warning("_stream_effect_cfg: failed to load skin from %r", skin_path, exc_info=True)
-            pass
-    merged_se_cfg = {**se_cfg, **skin_se_cfg} if isinstance(se_cfg, dict) else skin_se_cfg
-    result: dict = {
-        "stream_effect": effect_name,
-        "stream_effect_length": int(merged_se_cfg.get("length", 16)),
-        "stream_effect_settle_frames": int(merged_se_cfg.get("settle_frames", 12)),
-        "stream_effect_scramble_frames": int(merged_se_cfg.get("scramble_frames", 24)),
-    }
-    if "cascade_ticks" in merged_se_cfg:
-        result["stream_effect_cascade_ticks"] = int(merged_se_cfg["cascade_ticks"])
-    return result
+    return normalize_stream_effect_config(merged_se_cfg)
 
 
 __all__ = ["_stream_effect_cfg"]

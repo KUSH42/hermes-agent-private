@@ -13,10 +13,14 @@ Public API (matches demo_stream_effects.py imports):
 """
 from __future__ import annotations
 
+import logging
 import math
 import random
+import re
 import sys
 import threading
+from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -30,21 +34,7 @@ from hermes_cli.tui.animation import lerp_color as _lerp_color  # noqa: F401
 
 ERASE_EOL = "\033[K"
 
-VALID_EFFECTS: list[str] = [
-    "none",
-    "flash",
-    "gradient_tail",
-    "glow_settle",
-    "decrypt",
-    "shimmer",
-    "breathe",
-    "glitch_morph",
-    "cascade",
-    "nier",
-    "zalgo",
-    "cosmic",
-    "generator",
-]
+_log = logging.getLogger(__name__)
 
 
 def _get_accent_hex() -> str:
@@ -73,6 +63,12 @@ class StreamEffectRenderer:
 
     def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
         self._lock = lock
+        effect = next(
+            (name for cls in type(self).__mro__
+             for name, registered in _EFFECT_MAP.items() if cls is registered),
+            None,
+        )
+        self._cfg = normalize_stream_effect_config(cfg, effect=effect)
 
     # -- Terminal mode -------------------------------------------------------
 
@@ -194,7 +190,7 @@ class GradientTailEffect(StreamEffectRenderer):
 
     def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
         super().__init__(cfg, lock)
-        self._length: int = cfg.get("stream_effect_length", 16)
+        self._length: int = self._cfg[STREAM_EFFECT_SCHEMA["length"].internal_key]
 
     def _build_ansi_line(self, full_text: str, text_ansi: str) -> str:
         length = self._length
@@ -238,7 +234,7 @@ class GlowSettleEffect(StreamEffectRenderer):
 
     def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
         super().__init__(cfg, lock)
-        self._settle_frames: int = cfg.get("stream_effect_settle_frames", 12)
+        self._settle_frames: int = self._cfg[STREAM_EFFECT_SCHEMA["settle_frames"].internal_key]
         self._tokens: list[tuple[int, int, int]] = []  # (start, end, age)
         self._buf_len: int = 0
 
@@ -300,7 +296,7 @@ class DecryptEffect(StreamEffectRenderer):
 
     def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
         super().__init__(cfg, lock)
-        self._scramble_frames: int = cfg.get("stream_effect_scramble_frames", 24)
+        self._scramble_frames: int = self._cfg[STREAM_EFFECT_SCHEMA["scramble_frames"].internal_key]
         self._words: list[tuple[str, int]] = []  # (original_text, age)
         self._current_partial: str = ""
 
@@ -446,7 +442,7 @@ class BreatheEffect(StreamEffectRenderer):
         super().__init__(cfg, lock)
         import time
         self._t0: float = time.monotonic()
-        self._period: float = cfg.get("stream_effect_period", 0.75)
+        self._period: float = self._cfg[STREAM_EFFECT_SCHEMA["period"].internal_key]
 
     def _build_ansi_line(self, full_text: str, text_ansi: str) -> str:
         import time
@@ -489,7 +485,7 @@ class GlitchMorphEffect(StreamEffectRenderer):
 
     def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
         super().__init__(cfg, lock)
-        self._morph_steps: int = cfg.get("stream_effect_morph_steps", 20)
+        self._morph_steps: int = self._cfg[STREAM_EFFECT_SCHEMA["morph_steps"].internal_key]
         self._chars: list[list] = []  # [real_char, steps_left]
 
     def register_token_tui(self, token: str) -> None:
@@ -546,7 +542,7 @@ class CascadeRevealEffect(StreamEffectRenderer):
 
     def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
         super().__init__(cfg, lock)
-        self._cascade_ticks: int = cfg.get("stream_effect_cascade_ticks", 2)
+        self._cascade_ticks: int = self._cfg[STREAM_EFFECT_SCHEMA["cascade_ticks"].internal_key]
         self._global_tick: int = 0
         self._chars: list[tuple[str, int]] = []  # (real_char, char_index)
         self._char_counter: int = 0
@@ -607,7 +603,7 @@ class NierEffect(StreamEffectRenderer):
 
     def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
         super().__init__(cfg, lock)
-        self._scramble_frames: int = cfg.get("stream_effect_scramble_frames", 24)
+        self._scramble_frames: int = self._cfg[STREAM_EFFECT_SCHEMA["scramble_frames"].internal_key]
         self._chars: list[list] = []  # [real_char, age]
 
     def register_token_tui(self, token: str) -> None:
@@ -660,7 +656,7 @@ class ZalgoEffect(StreamEffectRenderer):
 
     def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
         super().__init__(cfg, lock)
-        self._max_marks: int = cfg.get("stream_effect_zalgo_marks", 5)
+        self._max_marks: int = self._cfg[STREAM_EFFECT_SCHEMA["zalgo_marks"].internal_key]
         self._chars: list[list] = []  # [real_char, marks_count]
 
     def register_token_tui(self, token: str) -> None:
@@ -714,7 +710,7 @@ class CosmicFadeEffect(StreamEffectRenderer):
 
     def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
         super().__init__(cfg, lock)
-        self._fade_frames: int = cfg.get("stream_effect_fade_frames", 8)
+        self._fade_frames: int = self._cfg[STREAM_EFFECT_SCHEMA["fade_frames"].internal_key]
         self._chars: list[list] = []  # [real_char, age]
 
     def register_token_tui(self, token: str) -> None:
@@ -776,9 +772,9 @@ class GeneratorEffect(StreamEffectRenderer):
 
     def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
         super().__init__(cfg, lock)
-        self._min_steps: int = cfg.get("stream_effect_gen_min_steps", 3)
-        self._max_steps: int = cfg.get("stream_effect_gen_max_steps", 8)
-        self._stagger: int = cfg.get("stream_effect_gen_stagger", 1)
+        self._min_steps: int = self._cfg[STREAM_EFFECT_SCHEMA["gen_min_steps"].internal_key]
+        self._max_steps: int = self._cfg[STREAM_EFFECT_SCHEMA["gen_max_steps"].internal_key]
+        self._stagger: int = self._cfg[STREAM_EFFECT_SCHEMA["gen_stagger"].internal_key]
         self._global_tick: int = 0
         # [real_char, steps_left, char_index]
         self._chars: list[list] = []
@@ -848,15 +844,117 @@ _EFFECT_MAP: dict[str, type[StreamEffectRenderer]] = {
     "generator": GeneratorEffect,
 }
 
+VALID_EFFECTS: list[str] = list(_EFFECT_MAP)
+
+
+@dataclass(frozen=True)
+class _StreamEffectParameter:
+    internal_key: str
+    effects: tuple[str, ...]
+    value_type: type
+    minimum: int | float
+    maximum: int | float
+    default: int | float
+    always_default: bool = False
+
+
+# SEC-1 owns parameter values; SER-3 owns their conversion to elapsed time.
+STREAM_EFFECT_SCHEMA: dict[str, _StreamEffectParameter] = {
+    "length": _StreamEffectParameter(
+        "stream_effect_length", ("gradient_tail",), int, 0, 256, 16, True),
+    "settle_frames": _StreamEffectParameter(
+        "stream_effect_settle_frames", ("glow_settle",), int, 0, 120, 12, True),
+    "scramble_frames": _StreamEffectParameter(
+        "stream_effect_scramble_frames", ("decrypt", "nier"), int, 0, 120, 24, True),
+    "period": _StreamEffectParameter(
+        "stream_effect_period", ("breathe",), float, 1 / 60, 60, 0.75),
+    "morph_steps": _StreamEffectParameter(
+        "stream_effect_morph_steps", ("glitch_morph",), int, 0, 120, 20),
+    "cascade_ticks": _StreamEffectParameter(
+        "stream_effect_cascade_ticks", ("cascade",), int, 0, 120, 2),
+    "zalgo_marks": _StreamEffectParameter(
+        "stream_effect_zalgo_marks", ("zalgo",), int, 0, 8, 5),
+    "fade_frames": _StreamEffectParameter(
+        "stream_effect_fade_frames", ("cosmic",), int, 0, 120, 8),
+    "gen_min_steps": _StreamEffectParameter(
+        "stream_effect_gen_min_steps", ("generator",), int, 0, 120, 3),
+    "gen_max_steps": _StreamEffectParameter(
+        "stream_effect_gen_max_steps", ("generator",), int, 0, 120, 8),
+    "gen_stagger": _StreamEffectParameter(
+        "stream_effect_gen_stagger", ("generator",), int, 0, 120, 1),
+}
+
+
+def normalize_stream_effect_config(
+    cfg: Mapping, effect: str | None = None,
+) -> dict:
+    """Resolve names and parameter values once for readers and renderers."""
+    name = next((value for value in
+                 (effect, cfg.get("enabled"), cfg.get("stream_effect"))
+                 if value is not None), "none")
+    rejected = []
+    if not isinstance(name, str) or name not in _EFFECT_MAP:
+        rejected.append("effect name")
+        name = "none"
+    result = {"stream_effect": name}
+    supplied = set()
+    for public_key, field in STREAM_EFFECT_SCHEMA.items():
+        key = public_key if public_key in cfg else field.internal_key
+        if key not in cfg:
+            if field.always_default or name in field.effects:
+                result[field.internal_key] = field.default
+            continue
+        supplied.add(public_key)
+        value = cfg[key]
+        parsed = None
+        if not isinstance(value, bool):
+            if isinstance(value, int):
+                parsed = value
+            elif isinstance(value, float):
+                if math.isfinite(value) and (field.value_type is float or value.is_integer()):
+                    parsed = value
+            elif isinstance(value, str):
+                value = value.strip(" \t\n\r\v\f")
+                pattern = (r"[+-]?[0-9]+" if field.value_type is int else
+                           r"[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)")
+                if re.fullmatch(pattern, value):
+                    try:
+                        if field.value_type is int:
+                            digits = value.lstrip("+-").lstrip("0") or "0"
+                            bound = max(abs(field.minimum), abs(field.maximum))
+                            if len(digits) <= len(str(bound)):
+                                sign = "-" if value.startswith("-") else ""
+                                parsed = int(sign + digits)
+                        else:
+                            parsed = float(value)
+                    except (ValueError, OverflowError):
+                        # Failed numeric conversions use defaults and join the warning below.
+                        parsed = None
+        if parsed is None or not field.minimum <= parsed <= field.maximum:
+            rejected.append(public_key)
+            parsed = field.default
+        result[field.internal_key] = field.value_type(parsed)
+
+    minimum = STREAM_EFFECT_SCHEMA["gen_min_steps"]
+    maximum = STREAM_EFFECT_SCHEMA["gen_max_steps"]
+    if result.get(minimum.internal_key, minimum.default) > result.get(maximum.internal_key, maximum.default):
+        rejected.append("Generator pair (gen_min_steps, gen_max_steps)")
+        for public_key, field in (("gen_min_steps", minimum), ("gen_max_steps", maximum)):
+            if public_key in supplied:
+                result[field.internal_key] = field.default
+    if rejected:
+        _log.warning("Stream effect config rejected: %s; using defaults", ", ".join(rejected))
+    return result
+
 
 def make_stream_effect(
     cfg: dict,
     lock: threading.Lock | None = None,
 ) -> StreamEffectRenderer:
     """Return a StreamEffectRenderer for the given config dict."""
-    name = cfg.get("stream_effect", "none")
-    cls = _EFFECT_MAP.get(name, NoneEffect)
-    return cls(cfg, lock)
+    normalized = normalize_stream_effect_config(cfg)
+    cls = _EFFECT_MAP[normalized["stream_effect"]]
+    return cls(normalized, lock)
 
 
 # ---------------------------------------------------------------------------

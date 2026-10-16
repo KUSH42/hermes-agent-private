@@ -79,7 +79,9 @@ adapters, start that workstream, or add compiled dependencies.
 This is the only execution task list for the six children. The user requested
 a review-fix loop for group A on 2026-10-16. On 2026-10-16 the user approved
 group A's decisions and the motion-concept v0.2 amendments, and authorized
-STE-T3. Group B review and other implementation remain outside that request.
+STE-T3. On 2026-10-16 the user also authorized STE-T1, with a fresh targeted
+baseline and invariant run before test or code changes, then SEC-2 before
+SEC-1. Group B review and other implementation remain outside that request.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -90,7 +92,7 @@ STE-T3. Group B review and other implementation remain outside that request.
 | STE-R1C | Group B SEC review and approval | STE-D2, STE-R1B | Review SEC, record user approval and the motion-concept amendment. | complete | SEC is APPROVED; concept v0.3 names its owners. | Loop stopped by the user after pass 8; see the group B review record. User approval 2026-10-16. `docs/motion-concept.md` v0.3: STREAM owners, M-6. |
 | STE-R1B | Group A open decisions: SEA, SEP, SER | STE-R1A | Record user approvals and motion-concept amendments. | complete | Group A specs are APPROVED; concept v0.2 names their contracts. | User approval 2026-10-16. `docs/motion-concept.md` v0.2: M-6, STREAM owners, archive group, M-8. Zalgo fallback and SEA-3 results are deferred to SEA-3. |
 | STE-R1A | Group A review: SEA, SEP, SER | STE-D2 | Review and fix the first three-spec group. | complete | Fresh pass 3 returns 0 HIGH, 0 MEDIUM, 0 LOW. | Pass counts: 7 → 2 → 0. Source trace only; runtime acceptance remains unverified. User prohibits pass 4. |
-| STE-T1 | SEC-1-AC1, SEC-1-AC2, SEC-2-AC1 | STE-R1C | Repair config test imports, then centralize parameter validation. | pending | Run SEC commands; all nine named tests pass, including restored F9 assertions, with the invariant gate before and after. | Record a fresh targeted baseline before test or code changes. |
+| STE-T1 | SEC-1-AC1, SEC-1-AC2, SEC-2-AC1 | STE-R1C | Repair config test imports, then centralize parameter validation. | complete | Run SEC commands; all nine named tests pass, including restored F9 assertions, with the invariant gate before and after. | [config.md](stream-effects-verification/config.md): baseline 183 passed / 11 failed; SEC-2 repair 188 passed / 6 unchanged failures; final 212 passed / the same 6 failures. Invariants 247 passed before and after. All SEC criteria pass; archive delivery remains STE-T5's check. |
 | STE-T2 | SET-1-AC1, SET-1-AC2, SET-2-AC1 | STE-R1 | Retire inline and suspended playback producers. | pending | Run SET commands and terminal cancellation procedure. | Record blocked-iterator evidence and terminal ownership restoration. |
 | STE-T3 | SEP-1-AC1, SEP-1-AC2 | STE-R1B | Correct pacer deadline accounting and bounded catch-up. | complete | Run SEP commands; fake-time rate and stall bounds pass. | [pacing.md](stream-effects-verification/pacing.md): baseline 55 passed / 1 failed, final 66 passed; invariants 247 passed. Terminal results deferred to SEA-3. |
 | STE-T4 | SER-2-AC1, SER-3-AC1, SER-3-AC2 | STE-T1 | Stabilize glyph geometry and elapsed-time/frame-demand behavior. | pending | Run SER correctness tests, including Generator waiting work. | Keep performance changes separate until correctness passes. |
@@ -101,11 +103,11 @@ STE-T3. Group B review and other implementation remain outside that request.
 
 ## Recommended implementation order
 
-Use STE-T1 first: restore F9 assertions before changing F8 configuration.
-Address F2 producer retirement in STE-T2 next because stale work can corrupt
-replacement playback and terminal ownership. Then fix pacing (STE-T3) and
-renderer geometry/time (STE-T4) before wiring archive presentation (STE-T5).
-This order gives the supported archive path verified dependencies.
+STE-T1 and STE-T3 are complete. STE-T4 is the next approved implementation;
+its schema dependency now passes. STE-T2 still needs SET review and approval
+through STE-R1. Producer retirement must precede combined acceptance because
+stale work can corrupt replacement playback and terminal ownership. Complete
+renderer geometry/time (STE-T4) before archive presentation (STE-T5).
 
 Optimize settled renderer work in STE-T6 after its behavior is stable.
 Prepare shared nameplate frames in STE-T7 after measuring fan-out.

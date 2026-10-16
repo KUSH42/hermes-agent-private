@@ -91,8 +91,11 @@ class TestO4_StreamEffectLogs:
     def test_stream_effect_skin_load_failures_logged(self):
         """When yaml.safe_load raises, _log.warning must be called."""
         import hermes_cli.tui.widgets._stream_effect as se_mod
+        from pathlib import Path
 
         with patch.object(se_mod, "_log") as mock_log, \
+             patch("hermes_cli.skin_engine._resolve_skin_path",
+                   return_value=Path("/fake/skin.yaml")), \
              patch("hermes_cli.tui.widgets._stream_effect.open",
                    create=True, return_value=MagicMock().__enter__.return_value):
             # Patch open to return a context manager; yaml.safe_load will raise

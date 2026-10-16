@@ -1,8 +1,8 @@
 # Streaming effects: configuration ownership and coverage
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-16
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `5a098579d6c`
@@ -253,9 +253,9 @@ The audit's four import failures are historical baseline evidence only.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SEC-1-AC1 | unverified | Not implemented | Synthetic config; record dependency versions | Four new tests through bounded command | `stream-effects-verification/config.md`, not created | Build the schema matrix |
-| SEC-1-AC2 | unverified | Not implemented | Temporary synthetic skins | Reader and factory integration; invariant gate before and after | Same planned evidence | Verify precedence, failure logging, and the IL-8 baseline |
-| SEC-2-AC1 | unverified | Not implemented | Hermetic pytest wrapper | Five repaired tests before and after SEC-1 | Same planned evidence | Replace stale imports and skin paths, preserve assertions |
+| SEC-1-AC1 | passed | `f48d6c70608` plus STE-T1 changes | Python 3.11.13; dependency versions in report | Four new functions, 24 cases, individually and through bounded command | [config.md](stream-effects-verification/config.md): values, endpoints, types, defaults, identity, coverage, and warning limits pass | No SEC check skipped; timing belongs to SER-3 |
+| SEC-1-AC2 | passed | Same STE-T1 changes | Synthetic config and temporary skins | Reader/factory integration; invariant gate before and after | [config.md](stream-effects-verification/config.md): precedence and traceback checks pass; invariants 247 passed before and after | Archive parameter delivery remains STE-T5's check |
+| SEC-2-AC1 | passed | Test repairs first; then STE-T1 changes | Hermetic pytest wrapper | Five repaired tests individually, bounded before SEC-1, and bounded after SEC-1 | [config.md](stream-effects-verification/config.md): all five pass in both phases; final 212 passed / 6 unchanged failures | Six unrelated baseline failures remain; no new failure or skip |
 
 ## Rollout and recovery
 
