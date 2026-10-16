@@ -30,6 +30,9 @@ no lifecycle state.
 
 | Source file | First source status header |
 | --- | --- |
+| [2026-10-16-startup-optimization-plan.md](../specs/2026-10-16-startup-optimization-plan.md) | DRAFT |
+| [2026-10-16-startup-banner-composition-spec.md](../specs/2026-10-16-startup-banner-composition-spec.md) | DRAFT |
+| [2026-10-16-startup-launch-latency-spec.md](../specs/2026-10-16-startup-launch-latency-spec.md) | DRAFT |
 | [2026-10-16-startup-tte-performance-spec.md](../specs/2026-10-16-startup-tte-performance-spec.md) | IMPLEMENTED |
 | [2026-10-16-startup-tte-timing-spec.md](../specs/2026-10-16-startup-tte-timing-spec.md) | IMPLEMENTED |
 | [startup-tte-verification/SUMMARY.md](../specs/startup-tte-verification/SUMMARY.md) | No status header |
