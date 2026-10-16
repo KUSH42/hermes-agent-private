@@ -63,8 +63,11 @@ Quick facts for TUI work:
 - 2026-10-16: Stream effect frame defaults follow `DEFAULT_CONFIG`:
   GlowSettle `settle_frames` 12 and Decrypt `scramble_frames` 24
   (`stream_effects.py`), with the same fallbacks in `_stream_effect_cfg`. Nier
-  keeps 12. The reader reads `read_raw_config()`, so `DEFAULT_CONFIG` values
-  never reach it; its literal fallbacks must change with the constructors.
+  also defaults to 24 (`eeda1edfd09`). `DEFAULT_CONFIG` holds all 11 effect
+  parameter keys, and its comment lists every `_EFFECT_MAP` name. The reader
+  reads `read_raw_config()`, so `DEFAULT_CONFIG` values never reach it, and it
+  forwards only length, settle, scramble, and cascade until SEC-1 lands; its
+  literal fallbacks must change with the constructors.
   SEC (`specs/2026-10-16-stream-effects-config-spec.md`) plans one schema owner.
 - 2026-10-16: Transcript plain fallback (`parser.py` `_buffer_plain`) joins
   stream pieces and projects at a newline or `PLAIN_FLUSH_BYTES`. One piece per
