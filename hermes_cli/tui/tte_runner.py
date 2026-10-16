@@ -366,7 +366,8 @@ def get_effect_gradient_direction(
         return "DIAGONAL"
 
 
-def run_effect(effect_name: str, text: str, skin=None, params: dict[str, object] | None = None) -> bool:
+def run_effect(effect_name: str, text: str, skin=None, params: dict[str, object] | None = None,
+               *, stop_token=None) -> bool:
     """Run a TTE effect synchronously.
 
     The caller is responsible for having suspended the Textual TUI first
@@ -379,19 +380,25 @@ def run_effect(effect_name: str, text: str, skin=None, params: dict[str, object]
               When *None*, the active skin is loaded automatically.
         params: Optional validated startup-effect config overrides.
     """
+    if stop_token is not None and stop_token.is_set():
+        return False
     spec = resolve_effect(effect_name)
     if spec is None:
         available = ", ".join(sorted(EFFECT_MAP))
-        print(f"  Unknown effect: {effect_name!r}")
-        print(f"  Available: {available}")
+        if stop_token is None or not stop_token.is_set():
+            print(f"  Unknown effect: {effect_name!r}")
+        if stop_token is None or not stop_token.is_set():
+            print(f"  Available: {available}")
         return False
 
     try:
         mod = _get_tte_module(spec[0])
         cls = getattr(mod, spec[1])
     except (ImportError, AttributeError):  # il-ex-1-exempt: swallow
-        print("  TerminalTextEffects is not installed.")
-        print('  Install it with: pip install "hermes-agent[fun]"')
+        if stop_token is None or not stop_token.is_set():
+            print("  TerminalTextEffects is not installed.")
+        if stop_token is None or not stop_token.is_set():
+            print('  Install it with: pip install "hermes-agent[fun]"')
         return False
 
     effect = cls(text)
@@ -440,7 +447,18 @@ def run_effect(effect_name: str, text: str, skin=None, params: dict[str, object]
         # Skin regression most likely; see feedback_skin_design_md_overrides_tcss.md
         _log.warning("tte_runner.run_effect_inline: skin/gradient apply failed", exc_info=True)
 
-    with effect.terminal_output() as terminal:
-        for frame in effect:
-            terminal.print(frame)
+    iterator = iter(effect)
+    try:
+        with effect.terminal_output() as terminal:
+            while stop_token is None or not stop_token.is_set():
+                try:
+                    frame = next(iterator)
+                except StopIteration:  # il-ex-1-exempt: expected iterator exhaustion completes playback without an error
+                    break
+                if stop_token is not None and stop_token.is_set():
+                    break
+                terminal.print(frame)
+    finally:
+        if hasattr(iterator, "close"):
+            iterator.close()
     return True

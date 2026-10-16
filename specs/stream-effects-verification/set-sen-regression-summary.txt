@@ -1,0 +1,23 @@
+/tmp/set-sen-final.log:FAILED tests/tui/test_tte_runner.py::TestRunEffectSkinGradient::test_effect_specific_params_are_applied
+/tmp/set-sen-final.log:FAILED tests/tui/test_tte_runner.py::TestRunEffectSkinGradient::test_unknown_params_are_ignored_with_warning
+/tmp/set-sen-final.log:FAILED tests/tui/test_tte_runner.py::TestRunEffectSkinGradient::test_skin_failure_does_not_crash
+/tmp/set-sen-final.log:FAILED tests/tui/test_startup_tte_pipeline.py::test_output_panel_width_event_lifecycle
+/tmp/set-sen-final.log:FAILED tests/tui/test_startup_tte_pipeline.py::test_play_tte_uses_splice_for_preflight_and_post_static
+/tmp/set-sen-final.log:FAILED tests/tui/test_startup_tte_pipeline.py::test_width_timeout_logs_warning_and_uses_terminal_fallback
+/tmp/set-sen-final.log:FAILED tests/tui/test_startup_tte_pipeline.py::test_skip_queues_final_static_frame
+/tmp/set-sen-final.log:FAILED tests/tui/test_startup_tte_pipeline.py::test_producer_breaks_when_app_not_running
+/tmp/set-sen-final.log:FAILED tests/tui/test_startup_tte_pipeline.py::test_show_banner_with_startup_effect_clears_banner_cache_before_play
+/tmp/set-sen-final.log:FAILED tests/tui/test_invariants.py::TestIL8ExceptHandling::test_no_silent_swallows_in_owner_paths
+/tmp/set-sen-final.log:FAILED tests/tui/test_invariants.py::TestILEX1::test_il_ex_1_no_silent_swallow
+/tmp/set-sen-final.log:FAILED tests/tui/test_invariants.py::test_ilex_2_no_untagged_swallows - Asser...
+/tmp/set-sen-final.log:12 failed, 376 passed in 15.53s
+/tmp/set-sen-baseline.log:FAILED tests/tui/test_tte_runner.py::TestRunEffectSkinGradient::test_effect_specific_params_are_applied
+/tmp/set-sen-baseline.log:FAILED tests/tui/test_tte_runner.py::TestRunEffectSkinGradient::test_unknown_params_are_ignored_with_warning
+/tmp/set-sen-baseline.log:FAILED tests/tui/test_tte_runner.py::TestRunEffectSkinGradient::test_skin_failure_does_not_crash
+/tmp/set-sen-baseline.log:FAILED tests/tui/test_startup_tte_pipeline.py::test_play_tte_uses_splice_for_preflight_and_post_static
+/tmp/set-sen-baseline.log:FAILED tests/tui/test_startup_tte_pipeline.py::test_width_timeout_logs_warning_and_uses_terminal_fallback
+/tmp/set-sen-baseline.log:FAILED tests/tui/test_startup_tte_pipeline.py::test_skip_queues_final_static_frame
+/tmp/set-sen-baseline.log:FAILED tests/tui/test_startup_tte_pipeline.py::test_producer_breaks_when_app_not_running
+/tmp/set-sen-baseline.log:FAILED tests/tui/test_startup_tte_pipeline.py::test_output_panel_width_event_lifecycle
+/tmp/set-sen-baseline.log:FAILED tests/tui/test_startup_tte_pipeline.py::test_show_banner_with_startup_effect_clears_banner_cache_before_play
+/tmp/set-sen-baseline.log:9 failed, 117 passed in 4.27s

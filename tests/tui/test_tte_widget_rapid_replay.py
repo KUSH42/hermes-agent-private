@@ -6,7 +6,6 @@ shared-state race between play() and stop().
 from __future__ import annotations
 
 import threading
-import types
 from unittest.mock import MagicMock, patch
 
 
@@ -30,9 +29,7 @@ class TestTTEWidgetRapidReplay:
         run_animation_calls = []
         done_event = threading.Event()
 
-        stub = types.SimpleNamespace(
-            _done_event=None,
-        )
+        stub = TTEWidget()
 
         def fake_stop():
             pass
@@ -40,7 +37,7 @@ class TestTTEWidgetRapidReplay:
         def fake_add_class(cls):
             pass
 
-        def fake_run_animation(effect_name, text, params, done_event_arg):
+        def fake_run_animation(effect_name, text, params, done_event_arg, playback):
             run_animation_calls.append(done_event_arg)
 
         stub.stop = fake_stop
@@ -61,9 +58,8 @@ class TestTTEWidgetRapidReplay:
         e1 = threading.Event()
         e2 = threading.Event()
 
-        stub = types.SimpleNamespace(
-            _done_event=e1,
-        )
+        stub = TTEWidget()
+        stub._done_event = e1
 
         def fake_stop():
             # Simulate stop() setting and clearing the old event
@@ -74,7 +70,7 @@ class TestTTEWidgetRapidReplay:
         def fake_add_class(cls):
             pass
 
-        def fake_run_animation(effect_name, text, params, done_event_arg):
+        def fake_run_animation(effect_name, text, params, done_event_arg, playback):
             pass
 
         stub.stop = fake_stop

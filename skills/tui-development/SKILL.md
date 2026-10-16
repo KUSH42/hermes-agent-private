@@ -60,6 +60,11 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-16: SET adds identity-scoped inline retirement, cooperative runner
+  stop, and IO's pre-driver shutdown drain. See the producer-retirement
+  section in [frame scheduling](references/frame-scheduling.md) for ownership,
+  cancellation, thread-start behavior, and the mounted/PTY test procedure.
+
 - 2026-10-16: SEC-1 gives effect parameters one owner: `STREAM_EFFECT_SCHEMA`
   beside `_EFFECT_MAP` in `stream_effects.py`.
   `normalize_stream_effect_config(cfg, effect=None)` accepts public or

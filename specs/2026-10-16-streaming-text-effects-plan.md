@@ -82,31 +82,35 @@ group A's decisions and the motion-concept v0.2 amendments, and authorized
 STE-T3. On 2026-10-16 the user also authorized STE-T1, with a fresh targeted
 baseline and invariant run before test or code changes, then SEC-2 before
 SEC-1. The user requested the SET/SEN review-fix loop on 2026-10-16.
-Implementation of SET and SEN remains outside this request.
+The user authorizes SET and SEN implementation on 2026-10-16. STE-T7 now
+follows STE-R1 directly: the bounded cache retains existing renderer behavior
+and has no production dependency on STE-T4. Other pending tasks stay outside
+this request.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | STE-D1 | Audit F1–F10; child map above | None | Draft the index and six children. | complete | Each finding has one owner and named acceptance checks. | Source trace at `5a098579d6c`; unrelated checkout changes remain outside this task. |
 | STE-D2 | Document structure and links | STE-D1 | Check links, IDs, coverage, and whitespace. | complete | Static document checks and `git diff --check` pass. | Six child schemas, F1–F10 ownership, 19 criterion/evidence pairs, 48 test names, and 37 links checked. No runtime acceptance claim. |
 | STE-R1D | Motion concept scope that SET and SEN cite: BANNER, CHROME, TIER table, M-1 to M-3, M-5, M-7, drift | STE-R1C | Scoped review-fix loop on `docs/motion-concept.md` with user fix authority (2026-10-16). | complete | A fresh scoped pass returns zero findings; the trend rule permits stopping at no HIGH or MEDIUM after fixing LOW findings. | Pass 4 returns 0 HIGH, 0 MEDIUM, 0 LOW; see the motion concept review record. Concept v0.4 is DRAFT (REVIEWED). D-6, D-8 to D-10 remain SET/SEN approval inputs. |
-| STE-R1 | Group B open decisions: SET, SEN | STE-D2, STE-R1C, STE-R1D | Review SET and SEN and resolve their approval. | complete | No unresolved behavior, ownership, or approval dependency remains. | SET and SEN are APPROVED: user approves design choices on 2026-10-16; fresh pass 2 returns 0 HIGH, 0 MEDIUM, 0 LOW. See the SET/SEN review record. Implementation remains unauthorized; acceptance remains unverified. |
+| STE-R1 | Group B open decisions: SET, SEN | STE-D2, STE-R1C, STE-R1D | Review SET and SEN and resolve their approval. | complete | No unresolved behavior, ownership, or approval dependency remains. | SET and SEN are APPROVED: user approves design choices on 2026-10-16; fresh pass 2 returns 0 HIGH, 0 MEDIUM, 0 LOW. See the SET/SEN review record. Implementation authorized on 2026-10-16; acceptance remains unverified. |
 | STE-R1C | Group B SEC review and approval | STE-D2, STE-R1B | Review SEC, record user approval and the motion-concept amendment. | complete | SEC is APPROVED; concept v0.3 names its owners. | Loop stopped by the user after pass 8; see the group B review record. User approval 2026-10-16. `docs/motion-concept.md` v0.3: STREAM owners, M-6. |
 | STE-R1B | Group A open decisions: SEA, SEP, SER | STE-R1A | Record user approvals and motion-concept amendments. | complete | Group A specs are APPROVED; concept v0.2 names their contracts. | User approval 2026-10-16. `docs/motion-concept.md` v0.2: M-6, STREAM owners, archive group, M-8. Zalgo fallback and SEA-3 results are deferred to SEA-3. |
 | STE-R1A | Group A review: SEA, SEP, SER | STE-D2 | Review and fix the first three-spec group. | complete | Fresh pass 3 returns 0 HIGH, 0 MEDIUM, 0 LOW. | Pass counts: 7 → 2 → 0. Source trace only; runtime acceptance remains unverified. User prohibits pass 4. |
 | STE-T1 | SEC-1-AC1, SEC-1-AC2, SEC-2-AC1 | STE-R1C | Repair config test imports, then centralize parameter validation. | complete | Run SEC commands; all nine named tests pass, including restored F9 assertions, with the invariant gate before and after. | [config.md](stream-effects-verification/config.md): baseline 183 passed / 11 failed; SEC-2 repair 188 passed / 6 unchanged failures; final 212 passed / the same 6 failures. Invariants 247 passed before and after. All SEC criteria pass; archive delivery remains STE-T5's check. |
-| STE-T2 | SET-1-AC1, SET-1-AC2, SET-2-AC1 | STE-R1 | Retire inline and suspended playback producers. | pending | Run SET commands and terminal cancellation procedure. | Record blocked-iterator evidence and terminal ownership restoration. |
+| STE-T2 | SET-1-AC1, SET-1-AC2, SET-2-AC1 | STE-R1 | Retire inline and suspended playback producers. | complete | Run SET commands and terminal cancellation procedure. | [SET evidence](stream-effects-verification/tte.md): all three criteria pass, including 100 cycles and real PTY restoration at both sizes. Nine baseline failures remain; three new annotation failures pass focused corrections. |
 | STE-T3 | SEP-1-AC1, SEP-1-AC2 | STE-R1B | Correct pacer deadline accounting and bounded catch-up. | complete | Run SEP commands; fake-time rate and stall bounds pass. | [pacing.md](stream-effects-verification/pacing.md): baseline 55 passed / 1 failed, final 66 passed; invariants 247 passed. Terminal results deferred to SEA-3. |
 | STE-T4 | SER-2-AC1, SER-3-AC1, SER-3-AC2 | STE-T1 | Stabilize glyph geometry and elapsed-time/frame-demand behavior. | pending | Run SER correctness tests, including Generator waiting work. | Keep performance changes separate until correctness passes. |
 | STE-T5 | SEA-1-AC1, SEA-1-AC2, SEA-2-AC1 | STE-T1, STE-T3, STE-T4 | Wire archive presentation and repair legacy multiline alignment. | pending | Run SEA functional checks; canonical text, ordering, and source ranges remain exact. SEC's scope (owner) requires the archive controller to build its effect from its own `_stream_effect_cfg()` call: with `gradient_tail` and a non-default `length`, that value reaches the archive effect; record it in `stream-effects-verification/config.md`. | Archive motion ownership resolved in concept v0.2. |
 | STE-T6 | SER-1-AC1, SER-1-AC2 | STE-T4 | Compact settled state and style runs. | pending | Run SER benchmarks against a same-host baseline. | Preserve correctness evidence from STE-T4; renew it after renderer changes. |
-| STE-T7 | SEN-1-AC1, SEN-1-AC2 | STE-T4 | Prepare one nameplate frame for all visible title rules. | pending | Run SEN checks; frame construction and cache bounds pass. | Measure fan-out before considering traversal changes. |
+| STE-T7 | SEN-1-AC1, SEN-1-AC2 | STE-R1 | Prepare one nameplate frame for all visible title rules. | in-progress | Run SEN checks; frame construction and cache bounds pass. | Measure fan-out before considering traversal changes. |
 | STE-T8 | SEA-3-AC1; all child evidence tables | STE-T2, STE-T5, STE-T6, STE-T7 | Run combined terminal acceptance and reconcile every criterion. | pending | Run SEA-3 terminal matrix; all criteria have passing evidence. | Terminal performance and cancellation races remain unverified. |
 
 ## Recommended implementation order
 
-STE-T1 and STE-T3 are complete. STE-T4 is the next approved implementation;
-its schema dependency now passes. STE-T2 still needs SET review and approval
-through STE-R1. Producer retirement must precede combined acceptance because
+STE-T1 and STE-T3 are complete. SET and SEN are approved; the current
+request authorizes STE-T2 and STE-T7. Run their bounded baseline together,
+implement lifecycle retirement before frame preparation, then run focused
+checks and one final bounded verification. STE-T4 remains pending. Producer retirement must precede combined acceptance because
 stale work can corrupt replacement playback and terminal ownership. Complete
 renderer geometry/time (STE-T4) before archive presentation (STE-T5).
 
@@ -500,3 +504,37 @@ Concurrent SEC work was committed separately as `000ea216434` during this
 review. Its changes remain intact. This commit contains only the two
 reviewed specs and their SET/SEN tracking edits. The reviewed diff and
 commit message contain no added credentials or personal data.
+
+## SET/SEN implementation record
+
+2026-10-16: current branch `dev`, clean starting worktree. Success criteria
+remain in the two approved child specs. Baseline runs the SET command plus
+rapid replay and the SEN command together; console evidence starts at
+`/tmp/set-sen-baseline.log`. The full default suite is excluded because it
+includes the prohibited whole TUI suite. No dependency or durable data
+changes occur. STE-T2 is in progress; STE-T7 follows its functional checks.
+
+Implementation checkpoint: SET uses explicit daemon threads for inline
+producers because Textual can cancel a queued worker before its body starts;
+that worker cannot acknowledge producer exit. The 100-cycle stop/unmount
+check now passes. IO retains shielded executor ownership and the suspend
+context until cleanup completes; mounted HermesApp shutdown passes. SEN's
+four mounted checks pass individually. The 30-pair benchmark passes all 18
+state/consumer cells, with one construction per revision (90% fewer at ten
+consumers). The discarded diagnostic included Mock call-recording overhead;
+the recorded benchmark uses matching lightweight counters. Evidence owners
+are `stream-effects-verification/tte.md` and `nameplate.md`. Real PTY checks
+and final bounded regression verification are in progress. This checkpoint
+supersedes earlier source-only evidence for these checks.
+
+SET verification checkpoint: the bounded run reports 376 passed / 12 failed,
+with no skips. Nine failures match baseline. Three new exception-annotation
+failures are corrected and pass focused checks; specificity also passes.
+The full bounded set is not rerun a third time. PTY cancellation, replacement,
+failure, cursor, input, and terminal flags pass both required sizes. STE-T2
+is complete. Its child is IMPLEMENTED with passed scoped acceptance. SEA-3
+and a finite deadline for arbitrary blocked third-party iterators remain
+outside this result. Hygiene: SET skill/reference updates are recorded;
+project, feedback, user, and reference memory writes are skipped because
+versioned source/evidence owns all new facts and no new preference or
+external pointer exists. Existing memory indexes need no synchronization.

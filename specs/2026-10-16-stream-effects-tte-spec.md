@@ -1,8 +1,8 @@
 # Streaming effects: TerminalTextEffects producer retirement
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-16
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `5a098579d6c`
@@ -208,13 +208,13 @@ scripts/run_tests.sh tests/tui/test_tte_runner.py tests/tui/test_tte_banner_race
 
 ## Verification evidence
 
-The audit's race findings remain source-based until these checks run.
+Implementation evidence replaces the source-only audit findings below.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SET-1-AC1 | unverified | Not implemented | Mounted widget and controlled threads | A/B barrier tests | `stream-effects-verification/tte.md`, not created | Reproduce old-frame and cleanup races |
-| SET-1-AC2 | unverified | Not implemented | Monotonic exit timing; synthetic iterator | Stop, unmount, mailbox, 100 cycles | Same planned evidence | Measure hiding separately from producer exit |
-| SET-2-AC1 | unverified | Not implemented | Async runner harness and real PTY | Cancellation, timeout, restoration procedure | Same planned evidence | Verify terminal ownership before acceptance |
+| SET-1-AC1 | passed | `bc67931a571` plus SET task diff | Linux; Python 3.11.13; mounted Textual and real PTY | See linked commands and procedure | [SET evidence](stream-effects-verification/tte.md): Mounted replacement, stale drain, setup failure; five inline checks pass | Full default suite excluded; arbitrary blocked iterator termination stays outside scope |
+| SET-1-AC2 | passed | `bc67931a571` plus SET task diff | Linux; Python 3.11.13; mounted Textual and real PTY | See linked commands and procedure | [SET evidence](stream-effects-verification/tte.md): 100-cycle retention, pacing stop, unmount, and thread baseline pass | Full default suite excluded; arbitrary blocked iterator termination stays outside scope |
+| SET-2-AC1 | passed | `bc67931a571` plus SET task diff | Linux; Python 3.11.13; mounted Textual and real PTY | See linked commands and procedure | [SET evidence](stream-effects-verification/tte.md): Cancellation, timeout, shutdown, runner checkpoints, and both real PTY sizes pass | Full default suite excluded; arbitrary blocked iterator termination stays outside scope |
 
 ## Rollout and recovery
 

@@ -192,3 +192,34 @@ with partial implementation; C2 remains separate. See
   exposes budget suspension; the state callback replaces an over-budget
   braille engine with `_DEFAULT_ENGINE` through `_replace_timer`. Verify
   mounting and reconciliation completion before checking live visibility.
+
+## TTE producer retirement (SET)
+
+`widgets/tte_widget.py` owns `_Playback`, its stop event, caller completion,
+and producer-exit acknowledgement. Caller completion means the playback is
+inactive; only `producer_exited` proves cleanup returned. `_latest_frame` and
+`_drain_identity` bound publication. A drain carries its playback identity;
+replacement cleanup cannot remove the new playback's `active` class.
+`_run_animation` starts an explicit thread. Textual can cancel a queued
+`@work(thread=True)` worker before its body starts, preventing that body's
+`finally` from acknowledging exit. Stop-aware pacing uses the captured event.
+
+`tte_runner.run_effect(..., stop_token=...)` guards frame iteration and
+writes. `app_utils._run_effect_sync` owns wrapper output and signals its
+`producer_exited` event after restoration and wrapper writes.
+`IOService.play_effects_async` captures cancellation inside `App.suspend`:
+Textual resumes only when that context exits normally. Shield each executor
+await, retain the lock through repeated cancellation, then propagate the
+cancellation. `drain_effects` closes admission and awaits cleanup.
+`HermesApp._process_messages_loop` invokes that barrier before Textual's
+worker cancellation and driver teardown. Unmount and synchronous service
+teardown occur too late to own it. A permanently blocked third-party `next`
+can delay graceful shutdown; thread hiding cannot terminate that iterator.
+
+`test_tte_playback_lifecycle.py` uses mounted widgets, iterator barriers,
+caller/producer events, and a minimal HermesApp subclass. Textual dispatches
+base event handlers too: use `event.prevent_default()` in that subclass's
+mount, unmount, resize, and key handlers. The PTY procedure and captures live
+in `specs/stream-effects-verification/tte.md`. Exception gates require the
+inline `il-ex-1-exempt` tag plus a concrete justification; IL-8 also checks
+its recognized vocabulary and explanation length.

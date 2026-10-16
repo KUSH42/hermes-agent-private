@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import enum
+from functools import partial
 import threading
 import time
 from pathlib import Path
@@ -60,6 +61,10 @@ class IOService(AppService):
 
     def __init__(self, app: "HermesApp") -> None:
         super().__init__(app)
+        self._effects_closed = False
+        self._effect_task: asyncio.Task | None = None
+        self._effect_stop: threading.Event | None = None
+        self._effect_exited: threading.Event | None = None
 
     # --- Output consumer body (called by @work wrapper on App mixin) ---
 
@@ -388,25 +393,67 @@ class IOService(AppService):
 
         Returns True if the effect played successfully, False if busy or failed.
         """
-        # H-ST-4: check-and-set is not atomic; two coroutines can both see False before either
-        # writes True.  Use asyncio.Lock to serialise callers.  The non-blocking acquire pattern
-        # (locked() check + acquire()) keeps the fast-reject path allocation-free.
-        if self.app._suspend_busy or self.app._suspend_lock.locked():
+        app = self.app
+        if self._effects_closed or app._suspend_busy or app._suspend_lock.locked():
             return False
-        async with self.app._suspend_lock:
-            if self.app._suspend_busy:
+        async with app._suspend_lock:
+            if self._effects_closed or app._suspend_busy:
                 return False
+            app._suspend_busy = True
+            self._effect_task = asyncio.current_task()
+            stop = self._effect_stop = threading.Event()
+            exited = self._effect_exited = threading.Event()
+            cancelled = None
+            rendered = False
             try:
-                self.app._suspend_busy = True
-                loop = asyncio.get_running_loop()
-                with self.app.suspend():
-                    await loop.run_in_executor(None, _run_effect_sync, effect_name, text, params)
-                return True
+                with app.suspend():
+                    # Catch inside suspend: Textual resumes only on normal exit.
+                    try:
+                        future = asyncio.get_running_loop().run_in_executor(
+                            None, partial(_run_effect_sync, effect_name, text, params,
+                                          stop_token=stop, producer_exited=exited),
+                        )
+                        while True:
+                            try:
+                                rendered = await asyncio.shield(future)
+                                break
+                            except asyncio.CancelledError as exc:  # il-ex-1-exempt: expected caller cancellation waits for complete terminal ownership restoration
+                                # Cancellation retires writes, then waits for restoration.
+                                cancelled = exc
+                                stop.set()
+                    except Exception:
+                        _log.exception("play_effects_async: effect %r failed", effect_name)
             except Exception:
-                logger.debug("play_effects_async: effect %r failed", effect_name, exc_info=True)
-                return False
+                _log.exception("play_effects_async: suspend failed for %r", effect_name)
             finally:
-                self.app._suspend_busy = False
+                app._suspend_busy = False
+                self._effect_stop = None
+                self._effect_exited = None
+                self._effect_task = None
+            if cancelled is not None:
+                raise cancelled
+            return bool(rendered)
+
+    async def drain_effects(self) -> None:
+        """Close admission and retain the driver until active playback restores it."""
+        self._effects_closed = True
+        if self._effect_stop is not None:
+            self._effect_stop.set()
+        task = self._effect_task
+        cancelled = None
+        if task is not None:
+            while not task.done():
+                try:
+                    await asyncio.shield(task)
+                except asyncio.CancelledError as exc:  # il-ex-1-exempt: expected caller cancellation waits for complete terminal ownership restoration
+                    # The playback can report cancellation after releasing ownership.
+                    if not task.done():
+                        cancelled = exc
+                except Exception:
+                    _log.exception("drain_effects: playback cleanup failed")
+                    break
+        if cancelled is not None:
+            raise cancelled
 
     def play_effects_blocking(
         self,

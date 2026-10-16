@@ -72,15 +72,20 @@ def _animations_enabled_check() -> bool:
     return True
 
 
-def _run_effect_sync(effect_name: str, text: str, params: dict | None = None) -> bool:
-    """Run a TTE animation synchronously.
-
-    Must be called after the Textual TUI has been suspended (i.e. inside
-    ``App.suspend()``).  Runs in a thread-pool executor so it does not
-    block the event loop.
-    """
-    from hermes_cli.tui.tte_runner import run_effect
-    print()
-    rendered = run_effect(effect_name, text, params=params)
-    print()
-    return rendered
+def _run_effect_sync(
+    effect_name: str, text: str, params: dict | None = None, *,
+    stop_token: threading.Event | None = None,
+    producer_exited: threading.Event | None = None,
+) -> bool:
+    """Own wrapper output and acknowledge exit after terminal restoration."""
+    try:
+        from hermes_cli.tui.tte_runner import run_effect
+        if stop_token is None or not stop_token.is_set():
+            print()
+        rendered = run_effect(effect_name, text, params=params, stop_token=stop_token)
+        if stop_token is None or not stop_token.is_set():
+            print()
+        return rendered
+    finally:
+        if producer_exited is not None:
+            producer_exited.set()

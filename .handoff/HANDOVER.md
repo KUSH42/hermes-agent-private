@@ -1,6 +1,6 @@
 # Handover index
 
-Updated: 2026-10-16 (STE-T1 configuration implemented; SEC acceptance passes; six unrelated targeted baseline failures remain; archive delivery and terminal acceptance remain unverified)
+Updated: 2026-10-16 (SET implemented with passed scoped acceptance; SEN cache checks and benchmark pass, completion tracking in progress)
 Repo: `~/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-16). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
@@ -47,7 +47,7 @@ Report in the final message which of these you updated and which you skipped.
 
 | Workstream | Status | Owner document |
 |---|---|---|
-| Streaming text effects | STE-T1 configuration and STE-T3 pacing are complete. SEC: final 212 passed / 6 unchanged baseline failures; invariants 247 passed before and after; no skips. All SEC criteria pass. Next approved implementation: STE-T4. SET/SEN approval remains open; archive delivery and terminal acceptance remain unverified. Local, unpushed; find the SEC commit by subject `fix(tui): centralize stream effect parameter validation`. | [Execution plan](../specs/2026-10-16-streaming-text-effects-plan.md); [SEC evidence](../specs/stream-effects-verification/config.md) |
+| Streaming text effects | STE-T1 configuration, STE-T2 TTE retirement, and STE-T3 pacing are complete. SET is IMPLEMENTED with passed scoped acceptance, including both real PTY sizes. STE-T7 SEN completion tracking remains in progress; its mounted checks and 18 benchmark cells pass. Bounded run: 376 passed / 12 failed; nine match baseline, three new annotation failures pass focused corrections; no skips. Next unrelated implementation: STE-T4. Local, unpushed SET commit subject: `fix(tui): retire TTE producers before releasing terminal ownership`. | [Execution plan](../specs/2026-10-16-streaming-text-effects-plan.md); [SET evidence](../specs/stream-effects-verification/tte.md); [SEN spec](../specs/2026-10-16-stream-effects-nameplate-spec.md) |
 | Agentic workflow assessment | Template/workflow review complete: pass 2 reports zero issues after two MEDIUM fixes. Link and catalog checks pass. Other reviews remain stopped. Automated evidence checks, CI alignment, and runtime acceptance remain open | `docs/reports/2026-10-15-agentic-workflow-gaps.md` |
 | Stale TUI test cleanup | Done; detail archived | `archive/2026-10-11-stale-tui-test-cleanup-handover.md` |
 | Markdown branch triage | Done; detail archived | `archive/2026-10-11-markdown-branch-triage-handover.md` |
