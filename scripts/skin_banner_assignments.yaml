@@ -16,7 +16,7 @@
 #       - <#RRGGBB>             # matrix). Exactly 2 elements [brightest,
 #                               # dimmest]. Mutually exclusive with source_stops.
 hermes:
-  word: HERMES
+  word: shitFUCK
   font: ansi_shadow
   source_stops: ['#FFD700', '#FFBF00', '#E0A810', '#CD7F32', '#B8860B', '#8B6914']
 ares:
