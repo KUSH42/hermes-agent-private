@@ -1,0 +1,459 @@
+#!/usr/bin/env python3
+"""Textual showcase for the stream effects in hermes_cli/stream_effects.py.
+
+Every pane drives a real StreamEffectRenderer through the TUI API
+(register_token_tui, advance_tui, render_tui) with a shared, scalable clock.
+The sidebar edits every terminal.stream_effect option; values go through
+normalize_stream_effect_config, so rejections show the real warning.
+
+Usage examples:
+  python scripts/demo_stream_effects.py
+  python scripts/demo_stream_effects.py --effects glitch_morph,nier,zalgo,generator
+  python scripts/demo_stream_effects.py --text-file README.md --tps 60
+
+Keys: space pause, r restart, b burst arrival, a all effects, g glitch set,
+s solo target, c copy target YAML, q quit. Click a pane to make it the target.
+"""
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import logging
+import re
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from rich.text import Text
+from textual import on
+from textual.app import App, ComposeResult
+from textual.binding import Binding
+from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
+from textual.widgets import Checkbox, Footer, Input, Label, Select, Static
+
+from hermes_cli import stream_effects as se_mod
+from hermes_cli.stream_effects import (
+    STREAM_EFFECT_SCHEMA,
+    VALID_EFFECTS,
+    make_stream_effect,
+    normalize_stream_effect_config,
+)
+
+_FINITE = se_mod._FINITE_EFFECTS
+_CONTINUOUS = se_mod._CONTINUOUS_EFFECTS
+_GLITCH_SET = ("glitch_morph", "nier", "zalgo", "generator")
+_HEX = re.compile(r"#[0-9a-fA-F]{6}")
+
+PRESETS = {
+    "Uplink log": (
+        "[00:00:00.000] uplink: handshake with relay node 7 ... OK\n"
+        "[00:00:00.412] memory: 2,048 fragments recovered, 13 corrupted\n"
+        "[00:00:01.006] unit status: combat ready. emotions: suppressed.\n\n"
+        "The machines in the factory sing a hymn they do not understand,\n"
+        "and the hymn is about building more machines. Signal is weak.\n"
+        "Signal is enough."
+    ),
+    "Agent reply": (
+        "Found the bug. `advance_tui()` keeps records until `age >= steps`,\n"
+        "so the render path only pays for the active tail:\n\n"
+        "    for record in self._records:\n"
+        "        self._sample_record(record, now)\n\n"
+        "Run `pytest tests/tui/test_stream_effects.py`. 3 passed in 0.41s."
+    ),
+    "Unicode stress": (
+        "ASCII cells scramble; other clusters only change color.\n"
+        "naïve café — Straße — 東京タワー — 👩‍💻 + 🧪 = ✅\n"
+        "Zalgo marks stack on ASCII only: H E R M E S\n"
+        "Tabs\tand   spaces   are   never   animated."
+    ),
+}
+
+
+class _WarningCapture(logging.Handler):
+    """Collect normalize_stream_effect_config warnings for the sidebar."""
+
+    def __init__(self) -> None:
+        super().__init__(logging.WARNING)
+        self.messages: list[str] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        message = record.getMessage()
+        if message not in self.messages:
+            self.messages.append(message)
+
+
+def tokenize(text: str, mode: str, rng) -> list[str]:
+    """Split text into LLM-like pieces, single characters, or lines."""
+    if mode == "line":
+        return text.splitlines(keepends=True)
+    if mode == "char":
+        return list(text)
+    pieces: list[str] = []
+    for match in re.finditer(r"[ \t]*\S+|\s+", text):
+        word = match.group(0)
+        while word:
+            cut = rng.randint(1, 4) + (len(word) - len(word.lstrip(" \t")))
+            pieces.append(word[:cut])
+            word = word[cut:]
+    return pieces
+
+
+class EffectPane(VerticalScroll):
+    """One renderer and its live line."""
+
+    DEFAULT_CSS = """
+    EffectPane { height: 1fr; min-height: 6; border: round $panel-lighten-2; padding: 0 1; }
+    EffectPane.target { border: round $accent; }
+    EffectPane > Static { width: 1fr; height: auto; }
+    """
+
+    def __init__(self, effect: str, cfg: dict, clock) -> None:
+        super().__init__()
+        self.effect = effect
+        self.renderer = make_stream_effect({**cfg, "enabled": effect}, clock=clock)
+        self.buf = ""
+        kind = "finite" if effect in _FINITE else "continuous" if effect in _CONTINUOUS else "static"
+        self.border_title = f"{effect} · {kind}"
+        self.body = Static()
+
+    def compose(self) -> ComposeResult:
+        yield self.body
+
+    def feed(self, token: str) -> None:
+        self.buf += token
+        self.renderer.register_token_tui(token)
+
+    def paint(self, now: float, accent: str, text: str, force: bool) -> None:
+        changed = self.renderer.advance_tui(now)
+        if changed or force:
+            self.body.update(self.renderer.render_tui(self.buf, accent, text))
+        records = len(self.renderer._records)
+        self.border_subtitle = (f"{records} active" if self.effect in _FINITE else
+                                f"φ {self.renderer._phase:.2f}" if self.effect in _CONTINUOUS else
+                                f"{len(self.buf)} chars")
+
+    def on_click(self) -> None:
+        self.app.set_target(self.effect)
+
+
+class StreamEffectsDemo(App):
+    CSS = """
+    Screen { layout: horizontal; }
+    #sidebar { width: 44; border-right: solid $panel-lighten-2; padding: 0 1; }
+    #sidebar Label.section { color: $accent; text-style: bold; margin-top: 1; }
+    #sidebar Checkbox { border: none; padding: 0; height: 1; }
+    #sidebar .row { height: 1; }
+    #sidebar .row Label { width: 18; }
+    #sidebar .row Input { width: 1fr; height: 1; border: none; padding: 0 1; background: $boost; }
+    #sidebar .row Input:focus { background: $accent 30%; }
+    #sidebar .hint { color: $text-muted; }
+    #warn { color: $error; }
+    #yaml { border: round $panel-lighten-2; padding: 0 1; }
+    #main { width: 1fr; }
+    #status { height: 1; padding: 0 1; background: $panel; }
+    #grid { grid-size: 3; grid-gutter: 0 1; height: 1fr; }
+    #grid.cols-1 { grid-size: 1; }
+    #grid.cols-2 { grid-size: 2; }
+    """
+
+    BINDINGS = [
+        Binding("space", "pause", "Pause"),
+        Binding("r", "restart", "Restart"),
+        Binding("b", "burst", "Burst"),
+        Binding("a", "all", "All"),
+        Binding("g", "glitch", "Glitch set"),
+        Binding("s", "solo", "Solo target"),
+        Binding("c", "copy_yaml", "Copy YAML"),
+        Binding("q", "quit", "Quit"),
+    ]
+
+    def __init__(self, effects: list[str], text: str, tps: float) -> None:
+        super().__init__()
+        self.enabled = [name for name in VALID_EFFECTS if name in effects]
+        self.target = "generator" if "generator" in self.enabled else self.enabled[0]
+        self.source = text
+        self.capture = _WarningCapture()
+        logger = logging.getLogger(se_mod.__name__)
+        logger.addHandler(self.capture)
+        logger.propagate = False  # Rejection warnings show in the sidebar, not on the TUI's stderr.
+        self.raw: dict[str, str] = {key: str(field.default) for key, field in STREAM_EFFECT_SCHEMA.items()}
+        self.cfg: dict = {}
+        self.speed = 1.0
+        self.tps = tps
+        self.scale = 1.0
+        self.accent = "#ffd700"
+        self.text_hex = "#d8d1b8"
+        self.mode = "word"
+        self.loop = True
+        self.paused = False
+        self.now = 0.0
+        self.tokens: list[str] = []
+        self.index = 0
+        self.next_at = 0.0
+        self.done_at: float | None = None
+        self.burst = False
+        self._last = time.monotonic()
+        import random
+        self.rng = random.Random()
+
+    # -- layout --------------------------------------------------------------
+
+    def _row(self, key: str, label: str, value: str, kind: str) -> Horizontal:
+        return Horizontal(Label(label), Input(value, id=f"in-{key}", type=kind), classes="row")
+
+    def compose(self) -> ComposeResult:
+        with VerticalScroll(id="sidebar"):
+            yield Label("Effects", classes="section")
+            for name in VALID_EFFECTS:
+                yield Checkbox(name, name in self.enabled, id=f"cb-{name}")
+            yield Label("Effect parameters", classes="section")
+            for key, field in STREAM_EFFECT_SCHEMA.items():
+                kind = "integer" if field.value_type is int else "number"
+                yield self._row(key, key, str(field.default), kind)
+                yield Static(f"{', '.join(field.effects)} · {field.minimum:g}–{field.maximum:g}", classes="hint")
+            yield Static("", id="warn")
+            yield Label("Stream", classes="section")
+            yield self._row("speed", "speed", "1.0", "number")
+            yield Static("terminal-mode delay multiplier; scales arrivals here", classes="hint")
+            yield self._row("tps", "tokens/s", f"{self.tps:g}", "number")
+            yield self._row("scale", "clock scale", "1.0", "number")
+            yield Select([("LLM-like pieces", "word"), ("one char", "char"), ("one line", "line")],
+                         value="word", allow_blank=False, id="mode")
+            yield Select([(name, name) for name in PRESETS], prompt="Text preset", id="preset")
+            yield Checkbox("Loop after settle", True, id="loop")
+            yield Label("Colors", classes="section")
+            yield self._row("accent", "accent", self.accent, "text")
+            yield self._row("text", "text", self.text_hex, "text")
+            yield Static("The widget reads $accent and $text CSS vars; "
+                         "the config `color` key is not read by the TUI path.", classes="hint")
+            yield Label("Policy constants", classes="section")
+            policy = se_mod.STREAM_EFFECT_POLICY
+            yield self._row("nominal_hz", "nominal_hz", str(policy.nominal_hz), "integer")
+            yield self._row("max_duration_s", "max_duration_s", str(policy.max_duration_s), "number")
+            yield self._row("active_clusters", "active_clusters", str(policy.active_clusters), "integer")
+            yield Static("Frozen in STREAM_EFFECT_POLICY; the demo replaces it.", classes="hint")
+            yield Label("Config for target", classes="section")
+            yield Static("", id="yaml")
+        with Vertical(id="main"):
+            yield Static("", id="status")
+            yield Grid(id="grid")
+        yield Footer()
+
+    def on_mount(self) -> None:
+        self.title = "Hermes stream effects"
+        self.apply_config()
+        self.set_interval(1 / 30, self.frame)
+
+    # -- config --------------------------------------------------------------
+
+    def apply_config(self) -> None:
+        """Validate the raw inputs once and rebuild every pane."""
+        self.capture.messages.clear()
+        self.cfg = normalize_stream_effect_config({**self.raw, "enabled": self.target})
+        self.query_one("#warn", Static).update("\n".join(self.capture.messages))
+        self.rebuild()
+
+    def rebuild(self) -> None:
+        grid = self.query_one("#grid", Grid)
+        grid.remove_children()
+        count = len(self.enabled)
+        grid.set_class(count == 1, "cols-1")
+        grid.set_class(count in (2, 4), "cols-2")
+        self.panes = [EffectPane(name, self.raw, self.clock) for name in self.enabled]
+        for pane in self.panes:
+            pane.set_class(pane.effect == self.target, "target")
+        grid.mount_all(self.panes)
+        self.capture.messages.clear()  # Pane construction repeats the warnings shown above.
+        self.restart()
+        self.render_yaml()
+
+    def clock(self) -> float:
+        return self.now
+
+    def render_yaml(self) -> None:
+        lines = ["terminal:", "  stream_effect:", f"    enabled: {self.target}", f"    speed: {self.speed:g}"]
+        for key, field in STREAM_EFFECT_SCHEMA.items():
+            if self.target in field.effects:
+                lines.append(f"    {key}: {self.cfg.get(field.internal_key, field.default):g}")
+        self.yaml_text = "\n".join(lines)
+        self.query_one("#yaml", Static).update(self.yaml_text)
+
+    def set_target(self, name: str) -> None:
+        self.target = name
+        for pane in self.panes:
+            pane.set_class(pane.effect == name, "target")
+        self.cfg = normalize_stream_effect_config({**self.raw, "enabled": name})
+        self.render_yaml()
+
+    def set_enabled(self, names) -> None:
+        self.enabled = [name for name in VALID_EFFECTS if name in names] or [self.target]
+        if self.target not in self.enabled:
+            self.target = self.enabled[0]
+        with self.prevent(Checkbox.Changed):
+            for name in VALID_EFFECTS:
+                self.query_one(f"#cb-{name}", Checkbox).value = name in self.enabled
+        self.apply_config()
+
+    @on(Checkbox.Changed)
+    def _checkbox(self, event: Checkbox.Changed) -> None:
+        cb_id = event.checkbox.id or ""
+        if cb_id == "loop":
+            self.loop = event.value
+            return
+        name = cb_id.removeprefix("cb-")
+        names = set(self.enabled)
+        names.add(name) if event.value else names.discard(name)
+        self.set_enabled(names)
+
+    @on(Input.Submitted)
+    @on(Input.Blurred)
+    def _input(self, event) -> None:
+        key = (event.input.id or "").removeprefix("in-")
+        value = event.input.value.strip()
+        if key in STREAM_EFFECT_SCHEMA:
+            if self.raw[key] != value:
+                self.raw[key] = value
+                self.apply_config()
+            return
+        if key == "accent" and _HEX.fullmatch(value):
+            self.accent = value
+        elif key == "text" and _HEX.fullmatch(value):
+            self.text_hex = value
+        elif key in ("nominal_hz", "max_duration_s", "active_clusters"):
+            try:
+                number = int(value) if key != "max_duration_s" else float(value)
+            except ValueError:
+                self.notify(f"{key}: {value!r} is not a number", severity="error")
+                return
+            if number <= 0:
+                self.notify(f"{key} must be positive", severity="error")
+                return
+            se_mod.STREAM_EFFECT_POLICY = dataclasses.replace(se_mod.STREAM_EFFECT_POLICY, **{key: number})
+            self.restart()
+        elif key in ("speed", "tps", "scale"):
+            try:
+                number = float(value)
+            except ValueError:
+                self.notify(f"{key}: {value!r} is not a number", severity="error")
+                return
+            if number <= 0:
+                self.notify(f"{key} must be positive", severity="error")
+                return
+            setattr(self, key, number)
+            self.render_yaml()
+
+    @on(Select.Changed)
+    def _select(self, event: Select.Changed) -> None:
+        if event.select.id == "mode":
+            self.mode = str(event.value)
+        elif event.select.id == "preset" and event.value in PRESETS:
+            self.source = PRESETS[event.value]
+        self.restart()
+
+    # -- stream --------------------------------------------------------------
+
+    def restart(self) -> None:
+        self.tokens = tokenize(self.source, self.mode, self.rng)
+        self.index = 0
+        self.next_at = self.now + 0.25
+        self.done_at = None
+        self.burst = False
+        for pane in getattr(self, "panes", []):
+            pane.buf = ""
+            pane.renderer.clear_tui()
+            pane.body.update("")
+
+    def frame(self) -> None:
+        current = time.monotonic()
+        delta = min(0.1, current - self._last)
+        self._last = current
+        arrived = False
+        if not self.paused:
+            self.now += delta * self.scale
+            if self.burst and self.index < len(self.tokens):
+                chunk = "".join(self.tokens[self.index:])
+                self.index = len(self.tokens)
+                for pane in self.panes:
+                    pane.feed(chunk)
+                arrived = True
+            self.burst = False
+            interval = self.speed / self.tps
+            while self.index < len(self.tokens) and self.now >= self.next_at:
+                token = self.tokens[self.index]
+                self.index += 1
+                self.next_at += interval
+                for pane in self.panes:
+                    pane.feed(token)
+                arrived = True
+        busy = False
+        for pane in self.panes:
+            pane.paint(self.now, self.accent, self.text_hex, arrived)
+            busy = busy or pane.renderer.needs_frame_tui() and pane.effect in _FINITE
+            if arrived:
+                pane.scroll_end(animate=False)
+        streaming = self.index < len(self.tokens)
+        if not streaming and not busy:
+            if self.done_at is None:
+                self.done_at = self.now
+            elif self.loop and not self.paused and self.now - self.done_at > 2.5:
+                self.restart()
+        policy = se_mod.STREAM_EFFECT_POLICY
+        state = ("paused" if self.paused else "streaming" if streaming else
+                 "settling" if busy else "settled")
+        status = Text.assemble(
+            ("tokens ", "dim"), f"{self.index}/{len(self.tokens)}   ",
+            ("clock ", "dim"), f"{self.now:6.2f}s   ",
+            ("tick ", "dim"), f"{int(self.now * policy.nominal_hz)} @ {policy.nominal_hz} Hz   ",
+            ("state ", "dim"), (state, "bold"),
+        )
+        self.query_one("#status", Static).update(status)
+
+    # -- actions -------------------------------------------------------------
+
+    def action_pause(self) -> None:
+        self.paused = not self.paused
+
+    def action_restart(self) -> None:
+        self.restart()
+
+    def action_burst(self) -> None:
+        if self.index >= len(self.tokens):
+            self.restart()
+            self.next_at = self.now
+        self.burst = True
+
+    def action_all(self) -> None:
+        self.set_enabled(VALID_EFFECTS)
+
+    def action_glitch(self) -> None:
+        if self.target not in _GLITCH_SET:
+            self.target = "glitch_morph"
+        self.set_enabled(_GLITCH_SET)
+
+    def action_solo(self) -> None:
+        self.set_enabled([self.target])
+
+    def action_copy_yaml(self) -> None:
+        self.copy_to_clipboard(self.yaml_text)
+        self.notify("Target YAML copied (OSC 52)")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--effects", default=",".join(_GLITCH_SET + ("decrypt", "cascade")),
+                        help=f"comma list from: {', '.join(VALID_EFFECTS)}")
+    parser.add_argument("--text-file", type=Path, help="stream this file instead of the preset")
+    parser.add_argument("--tps", type=float, default=30.0, help="token arrivals per second")
+    args = parser.parse_args()
+    effects = [name.strip() for name in args.effects.split(",") if name.strip()]
+    unknown = [name for name in effects if name not in VALID_EFFECTS]
+    if unknown or not effects:
+        parser.error(f"unknown effects: {', '.join(unknown) or '(none)'}")
+    text = args.text_file.read_text(encoding="utf-8") if args.text_file else PRESETS["Uplink log"]
+    StreamEffectsDemo(effects, text, args.tps).run()
+
+
+if __name__ == "__main__":
+    main()
