@@ -1,6 +1,6 @@
 # Startup banner — prepare static strips once
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-16
@@ -107,8 +107,11 @@ responsibilities after selection:
    frame ordering and source selection. Remove repeated production conversion
    blocks only when parity tests cover their paths.
 6. Keep `.plain` available without constructing a whole styled `Content` per
-   frame. Derive plain output from assembled strips on demand. Verify its exact
-   value against the reference, including blank rows and final newlines.
+   frame. Retain unformatted plain row fragments separately from display strips.
+   Assemble them on demand using the reference row order, splice results, and
+   newline rule. Display strips contain width-dependent folding, tab expansion,
+   and padding; they cannot reconstruct the reference's original plain text.
+   Verify tabs, trailing spaces, blank rows, folding, and final newlines.
 
 The constructor takes the resolved template, positive render width, and current
 Textual base style. Its `compose(hero_ansi, logo_ansi=None)` returns a visual.
@@ -121,8 +124,12 @@ reuse or a second persistent cache key. Build a fresh instance for a later
 startup or changed template, width, or style. During an active playback, retain
 the existing resize behavior; general animation reflow is excluded.
 
-If geometry is invalid, unavailable, overlapping on a row, or unsafe to split
-through a wide glyph, use the current reference composition for that frame.
+Reference template offsets index Rich text characters, while strips index
+terminal cells. Map each reference slice boundary to its cell position using
+that row's text before splitting strips. If geometry is invalid, unavailable,
+overlapping on a row, or has no equivalent safe cell boundary, use the current
+reference composition for that frame. This includes boundaries inside wide
+glyphs or combining clusters and formatting that the candidate cannot reproduce.
 Preserve the current hero-row precedence in overlapping rectangles. The fallback
 also prepares complete strips off the event loop. Log unexpected compositor
 failures with a traceback and use the reference for that frame. If the reference
@@ -163,10 +170,16 @@ The isolated paired benchmark proves composition cost only.
   segments for comparison; do not compare Rich object identity. Include
   narrow, wide, short-terminal, logo-disabled, wide-glyph, and combining-mark
   fixtures. After one warmup, perform five alternating-order paired trials
-  without TTE sleep or terminal IO. Candidate median composition wall time
-  must be at most 70% of reference; median process CPU time and peak traced
-  allocation must not increase. Measure timing without allocation tracing;
-  trace allocation in a separate paired pass. Record actual inputs, counts,
+  without TTE sleep or terminal IO. Each trial starts before fresh reference
+  or candidate preparation and ends after composing the complete ordered raw
+  sequence. Include static preparation, fallback work, and all frame conversion;
+  retain the resulting visuals until the trial ends, as playback buffering does.
+  Reuse no prepared instance or converted frame between trials. Keep captured
+  inputs and parity inspection outside timing. Candidate median composition
+  wall time must be at most 70% of reference; median process CPU time and peak
+  traced allocation must not increase. Measure timing without allocation tracing;
+  trace allocation in a separate paired pass over the same preparation,
+  composition, and retained-visual lifetime. Record actual inputs, counts,
   widths, versions, trial values, and environment in the same evidence folder.
   The 30% reduction is a proposed selection target, not an observed result.
 - **SBC-1-AC3 — Integrated acceptance.** On the selected production candidate,
@@ -186,11 +199,11 @@ Extend the existing startup harness. Invoke the public startup entry point,
 substitute deterministic raw frame iterators, wait for producers and cache
 writers, and inspect submitted prepared visuals. Add these named cases:
 
-- `test_prepared_static_rows_match_reference_to_preserve_banner` — compare cells and styles across layout fixtures.
+- `test_prepared_static_rows_match_reference_to_preserve_banner` — compare cells, styles, and original `.plain` across layout fixtures, including tabs, trailing spaces, blank rows, and folded lines.
 - `test_prepared_dynamic_rows_match_reference_to_preserve_tte` — compare every selected hero/logo frame.
 - `test_static_rows_convert_once_to_bound_startup_work` — count conversion work outside animated rectangles.
 - `test_settled_logo_reuses_strips_to_avoid_repeated_conversion` — repeat one logo with changing hero frames.
-- `test_cell_crops_preserve_wide_and_combining_text` — verify geometry and required reference fallback.
+- `test_cell_crops_preserve_wide_and_combining_text` — verify reference offsets after wide or combining text and fallback at unsafe boundaries.
 - `test_disabled_logo_preserves_static_wordmark` — verify no placeholder escapes.
 - `test_adopted_prelaunch_frames_keep_order_with_prepared_composition` — preserve all adopted frames.
 - `test_cached_raw_frames_use_prepared_composition_without_generation` — assert the raw-cache path bypasses TTE generation.
@@ -228,8 +241,10 @@ states. Scratch benchmark data is the only new durable data in this scope.
 ## Open decisions
 
 The candidate has no profile or passing paired benchmark yet. Production
-selection is blocked until SBC-1-AC1 and SBC-1-AC2 pass. If the proposed 30%
-target or exact output parity cannot pass, revise this draft before selecting
+selection is blocked until SBC-1-AC1 and SBC-1-AC2 pass. Document approval
+covers the candidate contract and selection procedure, not a production
+selection or permission to run measurements or write code. If the proposed 30%
+target or exact output parity cannot pass, revise this spec before selecting
 another implementation. Callback-stall causation and terminal paint rate stay
 unverified until direct evidence resolves them. No concept change is requested.
 

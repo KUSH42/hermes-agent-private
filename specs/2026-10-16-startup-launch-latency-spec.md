@@ -1,12 +1,13 @@
 # Startup launch — measure and remove terminal takeover delay
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-16
 **Branch base:** `dev`
 **Source revision:** `28aa05f02738`
-**Concept owners:** `docs/motion-concept.md`: BANNER, M-3, M-5, and D-10
+**Concept owners:** `docs/motion-concept.md`: BANNER, M-3, M-5, and D-10;
+`docs/composer-concept.md`: MODE and "Keys by state"
 **Addresses:** user-reported delay before Textual replaces the shell display
 **Test file:** `tests/tui/test_app_startup_thread.py` (extend after selection)
 **Estimated tests:** 4 minimum; revise after selecting the measured fix
@@ -21,6 +22,11 @@ composition as proof of faster terminal takeover.
 ## Scope and owners
 
 The [execution index](2026-10-16-startup-optimization-plan.md) owns execution.
+Document approval covers the SLL-1 measurement procedure and the SLL-2
+selection and acceptance contract. It selects no production change and permits
+no code or measurement run. SOP-T4 must fill in the measured production
+proposal, return this spec to DRAFT, and obtain fresh review before SOP-T5.
+Unmeasured facts block production selection, not approval of this procedure.
 `hermes_cli.main.main` owns public dispatch; `cmd_chat` calls `cli.main`.
 `cli.main` constructs `HermesCLI`; `HermesCLI.run` constructs and runs
 `HermesApp`. `HermesApp.compose`, `on_mount`, and `_run_startup` own widget
@@ -33,9 +39,13 @@ checks, and cache rules remain owned by the
 of those requirements. Gateway and Ink paths remain excluded.
 
 The BANNER owner and M-3/M-5/D-10 fit measurement without a concept amendment.
+`docs/composer-concept.md` owns MODE and "Keys by state"; readiness observes
+normal typing and Ctrl+U without changing composer behavior. Printable input
+sets `STARTUP_TTE_SKIP` at `input/widget.py:728-737`. The harness must retain
+that behavior and separate readiness from uninterrupted animation trials.
 A measured fix that moves initialization between owners needs a concept-fit
-assessment in SLL-2 before approval. Propose a concept only if that fix adds
-shared readiness, lifecycle, or ownership rules; a missing concept alone does
+assessment in SLL-2 before production selection. Propose a concept only if that
+fix adds shared readiness, lifecycle, or ownership rules; a missing concept alone does
 not block the measurement. Never serialize live Textual widget trees.
 
 ## SLL-1 — Locate the delay before the first usable frame
@@ -67,6 +77,7 @@ environment flag, wrapper, import hook, synchronous frame log, or profile file.
 Use a pseudoterminal (PTY) recorder that timestamps output bytes at receipt.
 Use monotonic time for all durations, UTC RFC 3339 with `Z` for metadata, and
 correlate child markers with the parent clock using a recorded handshake.
+Send markers through a separate pipe, outside the recorded terminal stream.
 
 Record these milestones separately. Nested stages and threads can overlap.
 
@@ -78,17 +89,25 @@ Record these milestones separately. Nested stages and threads can overlap.
 | Application setup | Entry of `HermesCLI.run`; before and after `HermesApp` construction; before `HermesApp.run`. |
 | Widget composition and mount | Entry and exit of `compose`, including generator consumption; entry and exit of `on_mount`. |
 | Terminal takeover | First received terminal-control bytes that switch to the alternate screen. Report absent alternate-screen use explicitly. |
-| First application paint | First completed Textual screen update observed by the PTY parser. A screen switch alone does not count. |
+| First application paint | Earliest received byte offset whose parsed screen contains the composer and output-pane borders in a fixed Hermes-skin fixture. Record exact glyph and coordinate predicates before trials. This measures visible application content, not a Textual flush boundary or physical paint. |
 | Input ready | Inject synthetic `startup-ready-check` and observe it intact in the composer before clearing it. Send no Enter and make no model request. |
 | Banner progress | First startup banner frame and the existing completion log. Keep these separate from takeover and input readiness. |
 
-Send the readiness text once, immediately after the first application paint.
-Timestamp its first intact appearance in the focused composer, then clear it
-with Ctrl+U. If it disappears or never appears, record input loss. Stop the
-harness after 30 seconds if required milestones never arrive; record missing
-milestones and no invented duration. Otherwise wait for banner completion and
-cache writers before ending the process. This timeout belongs to the harness,
-not production startup.
+Use two trial types because readiness input deliberately skips the banner:
+
+- **Readiness trial:** send the text once, immediately after first application
+  paint. Timestamp its first intact appearance in the composer. Clear it with
+  Ctrl+U and verify the composer is empty. Record disappearance or absence as
+  input loss. Record the normal skip outcome; require no banner-completion log
+  or cache write from this trial. Never send Enter or make a model request.
+- **Completion pair:** send no input. Wait for banner completion and cache
+  writers before the second start. Use only these trials for full-animation
+  logs, actual hero/logo cache outcomes, and the existing STT terminal gate.
+
+Apply a 30-second deadline from spawn to each trial. If a required observation
+is missing, record its name without inventing a duration. At the deadline, stop
+only harness-owned processes, preserve partial evidence, and mark the affected
+gate unverified. A normal readiness skip is not a missing completion event.
 
 Use the supported public Textual dispatch and synthetic loopback provider setup
 from the STP summary. Verify that no Ink flag or environment selection changes
@@ -96,12 +115,28 @@ dispatch. Record OS, CPU, Python, Textual, TTE, terminal type, 140-by-45 termina
 size, profile, cache classification, revision, sampler, and loaded module paths.
 Redact machine paths that identify users and never dump credentials.
 
-For the baseline and candidate, run three sequences of empty-cache first and
-preserved-cache second starts. Join cache writers before second starts. Keep
-OS filesystem caches uncontrolled and state that limitation; do not call a
-fresh process a cold machine. Use the same machine and config without
-concurrent tests or benchmarks. Alternate baseline/candidate execution order
-by sequence. Preserve raw PTY events and per-run milestone offsets.
+For each revision and observation mode, run three sequences. Each sequence
+contains a no-input completion pair plus two independent readiness trials:
+
+1. Start the completion pair with an empty scratch cache root. Preserve that
+   root for its second start after producers and cache writers finish.
+2. Give the first-state readiness trial its own empty scratch cache root.
+3. Give the second-state readiness trial a disposable copy of the cache root
+   after step 1. Record its actual lookups; a prior write does not prove a hit.
+
+A sequence has four starts. Thus each revision and mode has twelve starts:
+six completion starts and six readiness starts. Hooked and unhooked baseline
+modes total twenty-four starts. Candidate comparisons use twelve unhooked
+starts per revision and TTE version. Use readiness trials for takeover,
+first-paint, and input-ready comparisons; use completion pairs for cache and
+animation claims. Preserve trial type, sequence, cache lineage, raw PTY events,
+and per-run milestone offsets. Never pool trial types in launch medians.
+
+Keep OS filesystem caches uncontrolled and state that limitation; do not call
+a fresh process a cold machine. Use the same machine and config without
+concurrent tests or benchmarks. When comparing revisions, alternate
+baseline/candidate sequence order. When checking hook overhead, alternate
+hooked/control sequence order. All scratch cache roots remain independent.
 
 Use the locked TTE 0.14.0 for initial attribution. Use separate unhooked
 controls and profiled runs to bound harness effects. The shared all-thread
@@ -114,12 +149,14 @@ hotspot. State missing coverage. Do not add overlapping spans as elapsed time.
 The measurement gate establishes what is known before choosing a change.
 
 - **SLL-1-AC1 — Reproduction and attribution.** With the scratch setup above,
-  execute six hooked starts and six unhooked controls through the public
-  dispatcher. Record every milestone or a specific missing-observation reason.
-  Controls retain PTY takeover, first-paint, and input-ready times. Report first
-  and second cache states separately. Compare median takeover and input-ready
-  durations; if hooked/control differences exceed 10% of the corresponding
-  control median, reduce hooks or use sampling before selecting a fix. Publish
+  execute the twenty-four baseline starts defined above through the public
+  dispatcher. Record every applicable milestone or a missing-observation reason;
+  mark completion logs in readiness trials and input-ready in completion trials
+  inapplicable. Controls retain PTY observations without child hooks. Report
+  first and second cache states separately within each trial type. Compare
+  median takeover and input-ready durations. If hooked/control differences
+  exceed 10% of the corresponding control median, reduce hooks or use sampling
+  before selecting a fix. Publish
   raw events, exact procedure, coverage, and attributed critical path in
   `specs/startup-launch-verification/SUMMARY.md`. A material missing milestone
   leaves the gate unverified; an unreproduced user delay must be reported and
@@ -141,7 +178,7 @@ changes, or removal of diagnostics now requires a guess.
 
 ### Fix-selection contract
 
-Before approval for production implementation, amend this section with the
+Before selecting a production change, amend this section with the
 following evidence-backed decisions. This list is a selection gate, not
 permission for arbitrary changes.
 
@@ -179,23 +216,28 @@ The following criteria remain unverified until the production diff is selected.
 - **SLL-2-AC1 — Implementable decision.** Given passing SLL-1 evidence, amend
   this section with all six decisions and named tests. Check them against
   source owners and shared concepts. Missing behavior, ownership, test scope,
-  or rollback blocks approval. Store the decision here and link its supporting
-  evidence; do not duplicate it in memory or a second plan.
+  or rollback blocks production selection. Store the decision here and link
+  its supporting evidence; do not duplicate it in memory or a second plan.
 - **SLL-2-AC2 — Launch improvement and preserved readiness.** With the selected
   baseline/candidate revisions, repeat SLL-1's paired procedure without child
-  hooks or profilers. In both first-start and second-start groups, candidate
+  hooks or profilers. Use readiness trials for the launch medians. In both
+  first-state and second-state readiness groups, candidate
   median spawn-to-takeover must be at most 70% of baseline. Candidate median
   spawn-to-input-ready and spawn-to-first-paint must not increase; each
-  candidate run must pass the composer text check. Repeat the comparison with
-  local TTE 0.14.2 without changing tracked dependencies. Run the selected
-  focused tests and repeat STT-3-AC3 on the combined accepted revision. Missing
-  cache proof, changed animation parameters, input loss, or shifted readiness
+  candidate readiness trial must pass the composer text check. Repeat the
+  comparison with local TTE 0.14.2 without changing tracked dependencies. Run the selected
+  focused tests and repeat STT-3-AC3 in separate no-input completion pairs on
+  the combined accepted revision. Use the real tmux capture procedure required
+  by STT-3-AC3; the PTY readiness observations do not replace it. Prove cache
+  outcomes from those completion pairs. Missing cache proof, changed animation
+  parameters, input loss, or shifted readiness
   delay fails acceptance. Publish all values and captures. The 30% reduction
   is a proposed relative target; no absolute launch target is established.
 
 ### Tests (4 minimum)
 
-Finalize these tests around the selected production owner before approval.
+Finalize these tests around the selected production owner before production
+selection.
 Use the public app/CLI entry point and a mounted app where input is involved.
 
 - `test_startup_preserves_input_before_initialization_finishes` — early typed text survives the selected change.
@@ -227,12 +269,15 @@ The measurement harness stops only its recorded child processes and its own
 terminal sessions. Preserve evidence and remove only disposable scratch data.
 Select no persistent cache or deployment during drafting. The production
 decision must specify a reversible commit and a scratch-profile rollback check
-before approval. Keep its rollback independent of banner composition.
+before production selection. Keep its rollback independent of banner
+composition.
 
 ## Open decisions
 
 The launch-delay cause, exact replacement, affected owner tests, and recovery
-details remain unknown. SLL-1 evidence must resolve them before SLL-2 approval.
+details remain unknown. SLL-1 evidence must resolve them before production
+selection and review of the SOP-T4 amendment. These are investigation outputs;
+document approval covers only how to collect and assess them.
 The 30% relative target is proposed for review; the user has supplied no absolute
 time budget. Terminal paint rate and callback-stall causation remain separate
 unknowns. Normal runtime diagnostics must not be confused with the opt-in STP
