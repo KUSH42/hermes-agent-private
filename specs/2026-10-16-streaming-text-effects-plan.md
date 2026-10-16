@@ -91,7 +91,7 @@ STE-T3. Group B review and other implementation remain outside that request.
 | STE-T2 | SET-1-AC1, SET-1-AC2, SET-2-AC1 | STE-R1 | Retire inline and suspended playback producers. | pending | Run SET commands and terminal cancellation procedure. | Record blocked-iterator evidence and terminal ownership restoration. |
 | STE-T3 | SEP-1-AC1, SEP-1-AC2 | STE-R1B | Correct pacer deadline accounting and bounded catch-up. | complete | Run SEP commands; fake-time rate and stall bounds pass. | [pacing.md](stream-effects-verification/pacing.md): baseline 55 passed / 1 failed, final 66 passed; invariants 247 passed. Terminal results deferred to SEA-3. |
 | STE-T4 | SER-2-AC1, SER-3-AC1, SER-3-AC2 | STE-T1 | Stabilize glyph geometry and elapsed-time/frame-demand behavior. | pending | Run SER correctness tests, including Generator waiting work. | Keep performance changes separate until correctness passes. |
-| STE-T5 | SEA-1-AC1, SEA-1-AC2, SEA-2-AC1 | STE-T1, STE-T3, STE-T4 | Wire archive presentation and repair legacy multiline alignment. | pending | Run SEA functional checks; canonical text, ordering, and source ranges remain exact. | Archive motion ownership resolved in concept v0.2. |
+| STE-T5 | SEA-1-AC1, SEA-1-AC2, SEA-2-AC1 | STE-T1, STE-T3, STE-T4 | Wire archive presentation and repair legacy multiline alignment. | pending | Run SEA functional checks; canonical text, ordering, and source ranges remain exact. A non-default `length` from `_stream_effect_cfg` reaches the archive effect, read where LiveLine reads it (SEC owns the reader). | Archive motion ownership resolved in concept v0.2. |
 | STE-T6 | SER-1-AC1, SER-1-AC2 | STE-T4 | Compact settled state and style runs. | pending | Run SER benchmarks against a same-host baseline. | Preserve correctness evidence from STE-T4; renew it after renderer changes. |
 | STE-T7 | SEN-1-AC1, SEN-1-AC2 | STE-T4 | Prepare one nameplate frame for all visible title rules. | pending | Run SEN checks; frame construction and cache bounds pass. | Measure fan-out before considering traversal changes. |
 | STE-T8 | SEA-3-AC1; all child evidence tables | STE-T2, STE-T5, STE-T6, STE-T7 | Run combined terminal acceptance and reconcile every criterion. | pending | Run SEA-3 terminal matrix; all criteria have passing evidence. | Terminal performance and cancellation races remain unverified. |
@@ -285,6 +285,7 @@ SET and SEN remain unreviewed.
 | 4 | `53d9154b778`, scoped | 1 HIGH, 8 MEDIUM, 3 LOW; all fixed; none rejected | 277 reviewed; 287 after fixes | Pass 5 reviews the pass 4 fix diff plus shared contracts. |
 | 5 | `c49e81134b5`, scoped | 1 HIGH, 3 MEDIUM, 2 LOW; all fixed; none rejected | 287 reviewed; 296 after fixes | User stopped the loop on 2026-10-16, then resumed it. Pass 6 reviews the pass 5 fix diff plus shared contracts. |
 | 6 | `a2be66f5a49`, scoped | 0 HIGH, 3 MEDIUM, 3 LOW; all fixed; none rejected | 296 reviewed; 305 after fixes | Pass 7 reviews the pass 6 fix diff plus shared contracts. |
+| 7 | `60274152e87`, scoped | 0 HIGH, 1 MEDIUM, 2 LOW; all fixed; none rejected | 305 reviewed; 308 after fixes, including the user-requested config comment record | Pass 8 reviews the pass 7 fix diff plus shared contracts. |
 
 Pass 1 findings: (H) G3 and G4 pass a file path to `_resolve_skin_path`,
 which resolves names only; a scratch probe with repaired imports gave
@@ -343,10 +344,16 @@ seven `DEFAULT_CONFIG` keys lets `hermes update` and `migrate_config`
 write them into config.yaml. (M) The both-forms rule versus the name rule.
 (M) Unregistered subclasses. (L) Stale five-name count. (L) Line wrapping.
 
-Pass 6 findings: (M) `hermes update` does not report nested new keys,
+Pass 6 findings: (M) `hermes update` does not report new keys,
 because `load_config` starts from `DEFAULT_CONFIG`. (M) The defaults
 sentence claimed Nier's 12 matches `DEFAULT_CONFIG`; Nier's default is now
 an open decision. (M) No spec named the effect-parameter source for SEA's
 archive controller. (L) Stale "five-name list" pointer. (L) The SER-3 time
 boundary appeared twice in SEC. (L) The pass 5 record and STE-R1 still said
 the loop had stopped.
+
+Pass 7 findings: (M) No check verified that configured parameters reach
+SEA's archive effect; STE-T5's verification now checks it. (L) The pass 6
+record said "nested" new keys. (L) Line wrapping. Separately, the user asked
+on 2026-10-16 that `config.py` list every effect; `9c57253af8f` did that,
+and SEC now records the comment and its test instead of a pointer.

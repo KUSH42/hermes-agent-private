@@ -28,9 +28,9 @@ Constructors and the factory share the schema's normalization function.
 The reader's output is the only source of configured effect parameters.
 LiveLine and SEA's archive controller build their effects from it.
 Thinking-label callers pass only an effect name and get schema defaults.
-This spec adds no dependency. It adds
-`DEFAULT_CONFIG` entries for table keys, as AGENTS.md "Adding
-Configuration" requires; "Rollout and recovery" lists its visible changes.
+This spec adds no dependency. It adds `DEFAULT_CONFIG` entries for table
+keys, as AGENTS.md "Adding Configuration" requires; "Rollout and recovery"
+lists its visible changes.
 The [index](2026-10-16-streaming-text-effects-plan.md) owns execution.
 
 ## SEC-1 — Normalize all supported parameters once
@@ -121,8 +121,11 @@ output. One construction therefore logs at most one warning, and
 `NierEffect({"stream_effect": "decrypt"})` uses Nier defaults.
 
 `VALID_EFFECTS` becomes `list(_EFFECT_MAP)`, defined after the map; the
-current lists have equal names and order. Replace the effect-name comment
-at `hermes_cli/config.py:686` with a pointer to `_EFFECT_MAP`.
+current lists have equal names and order. At `9c57253af8f`, by user
+request on 2026-10-16, the `DEFAULT_CONFIG` comment above `enabled` lists
+all 13 names in `_EFFECT_MAP` order and names `_EFFECT_MAP` as owner.
+`test_sec_factory_and_direct_constructors_share_schema` asserts that this
+comment's names equal `list(_EFFECT_MAP)`.
 
 `DEFAULT_CONFIG` keeps literal defaults, because `hermes_cli/config.py`
 serves non-TUI callers and `stream_effects.py` imports
@@ -189,7 +192,7 @@ Add these tests to `tests/tui/test_stream_effect_config.py`.
 - `test_sec_skin_merge_preserves_declared_precedence` — checks every merge
   and failure case.
 - `test_sec_factory_and_direct_constructors_share_schema` — prevents default
-  drift and uncovered constructor keys.
+  drift, uncovered constructor keys, and a stale config effect-name comment.
 
 ## SEC-2 — Restore the intended config-reader tests
 
