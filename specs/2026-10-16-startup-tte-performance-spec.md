@@ -1,6 +1,6 @@
 # Startup banner — TTE performance investigation
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-16
@@ -17,7 +17,7 @@ D-10, and FM-M-3
 Measure where startup spends time before selecting a performance fix. Separate
 preparation, effect generation, banner composition, and playback delays. Preserve
 the timing contract in the [STT spec](2026-10-16-startup-tte-timing-spec.md).
-This draft specifies investigation and a decision report. It does not specify
+This spec defines investigation and a decision report. It does not specify
 an unmeasured optimization or authorize implementation.
 
 ## Scope and owners
@@ -186,12 +186,12 @@ Investigation completion alone changes neither STT acceptance nor archival.
 
 ## Implementation order
 
-The tasks below own investigation execution. This draft leaves all tasks
+The tasks below own investigation execution. All tasks remain
 pending; drafting and documentation checks are not runtime acceptance.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| STP-T1 | STP-1-AC1 | None | Add the local measurement probe and record instrumentation. | pending | Exercise real startup; all required stages have timings. | Review this draft, then obtain explicit implementation authorization. |
+| STP-T1 | STP-1-AC1 | None | Add the local measurement probe and record instrumentation. | pending | Exercise real startup; all required stages have timings. | Review passes; obtain explicit implementation authorization. |
 | STP-T2 | STP-1-AC2 | STP-T1 | Run paired version, cache, and control measurements. | pending | Follow the run procedure; retain every run and actual cache outcome. | No runtime evidence yet. |
 | STP-T3 | STP-2-AC1, STP-2-AC2 | STP-T2 | Publish attribution and the bounded next action. | pending | Check report claims and unchanged STT requirements. | No optimization is selected. |
 
@@ -228,6 +228,22 @@ the accepted timing contract requires a revised STT spec and user approval.
 
 ## Change control
 
-Keep this spec DRAFT until its review completes. Explicit implementation
-authorization remains a separate gate. If measurements expand scope, revise
-the affected criteria and mark their evidence unverified before proceeding.
+Review is complete. Explicit implementation authorization remains a separate
+gate. If measurements expand scope, revise the affected criteria and mark their
+evidence unverified before proceeding.
+
+## Review record
+
+The user requests this review-fix loop on 2026-10-16. Each pass uses a fresh
+reviewer. Approval does not authorize implementation or establish runtime
+acceptance. STT-3-AC3 stays failed; archival stays open.
+
+| Pass | Findings | Resolution | Spec lines after review |
+| --- | --- | --- | --- |
+| 1 | 0 HIGH, 0 MEDIUM, 0 LOW | No findings or rejections. Set Status to APPROVED; implementation stays not started and acceptance stays unverified. | 249 |
+
+Documentation verification checks whitespace, local Markdown link targets,
+criterion and task IDs, approval state, and the unchanged STT owner files.
+Runtime tests and terminal runs are skipped because this pass changes only
+documentation. Skill, memory, catalog, and handover updates are skipped under
+the spec-only review scope. No new reusable runtime fact is established.
