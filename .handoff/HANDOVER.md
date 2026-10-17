@@ -706,10 +706,10 @@ Verified against `c0ffbb87590` before the stop:
   all its blocks catch `(Exception, KeyboardInterrupt)`, so a `threading.Event` set in a
   `finally` around the body is the smaller fix. Callers: `atexit` (`cli.py:17565`, `18286`) and
   direct calls (`cli.py:17679`, `17895`).
-- Finding 6: `HERMES_SIGTERM_GRACE` default is 1.5 s (`cli.py:17604`); `_TUI_LOG_PATH` is
+- Finding 6: `HERMES_SIGTERM_GRACE` default is 1.5 s (`cli.py:17608`); `_TUI_LOG_PATH` is
   `Path.home() / ".hermes" / "logs" / "tui.log"` (`cli.py:17912`).
 - Finding 7: the "bare `try/except`" sentence is also in the `_signal_handler` docstring
-  (`cli.py:17592-17594`), which HUP-1 moves to `_handle_shutdown_signal`; fix it there too.
+  (`cli.py:17594-17595`), which HUP-1 moves to `_handle_shutdown_signal`; fix it there too.
 - Not yet checked: the test module comment, and the `config.yaml` key for MCP servers (finding 2
   asks to name the MCP configuration in HUP-1-AC2).
 
