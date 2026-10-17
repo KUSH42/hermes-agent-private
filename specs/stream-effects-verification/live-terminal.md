@@ -205,8 +205,9 @@ in `samples.scroll` of `probe.json`. Results:
    20 each during launch, idle, and streaming. The forced-exit trial ends
    in 5.026 s but lacks the required log. `_cleanup_finished` is already set,
    so `os._exit` races the logging thread. Forced-exit acceptance fails;
-   resume behavior remains unverified. The spec returns to DRAFT, and the
-   bounded-join proposal awaits review pass 7.
+   resume behavior remains unverified. Pass 7 approves the bounded-join
+   amendment with zero findings. Its regression fails before the fix and
+   passes afterward; the user defers live retries on 2026-10-17.
    Spec: [2026-10-17-tui-hangup-exit-spec.md](../2026-10-17-tui-hangup-exit-spec.md).
 
 7. **The pane cannot rejoin a fast stream.** After 6 wheel-up ticks at 14 s, the wheel-down

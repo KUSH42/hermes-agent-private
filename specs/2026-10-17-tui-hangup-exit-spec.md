@@ -1,7 +1,7 @@
 # CLI — TUI Exit on Terminal Hangup Spec
 
-**Status:** DRAFT
-**Implementation:** partial <!-- not started | partial | complete -->
+**Status:** IMPLEMENTED
+**Implementation:** complete <!-- not started | partial | complete -->
 **Acceptance:** failed <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-17
 **Branch base:** `dev`
@@ -335,9 +335,9 @@ logging failures (`Exception`). Logger `BaseException` subclasses, including
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | HUP-T0 | HUP-1-AC1, HUP-2-AC1, HUP-3-AC1 | None | Record the unchanged baseline. | complete | `scripts/run_tests.sh tests/cli/ tests/hermes_cli/test_suppress_eio_on_interrupt.py`: record every failure ID before changing tests or code. | `specs/tui-hangup-verification/baseline.log`: 76 failed, 926 passed; unchanged baseline at `c48b8da41a50`. |
-| HUP-T1 | HUP-1-AC1, HUP-2-AC1, HUP-3-AC1 | HUP-T0 | Add the thirteen new tests; change the six HUP-3 tests. | in-progress | `scripts/run_tests.sh tests/cli/test_tui_hangup_exit.py tests/hermes_cli/test_suppress_eio_on_interrupt.py` before the initial HUP-T2: new tests and the six changed tests fail (names missing). Before the reopened HUP-T2: the completed-cleanup logging regression fails against the completion-only wait. | Initial red evidence: `specs/tui-hangup-verification/red.log` (7 failed, 9 passed, 16 setup errors). Twelve new methods exist; add the thirteenth regression after approval. |
-| HUP-T2 | HUP-1-AC1, HUP-2-AC1, HUP-3-AC1 | HUP-T1 | Add the three functions, constants, lifecycle flag, and completion event; reduce the closure to the call. Reopen: fix completed-cleanup logging order with one shared monotonic deadline. | in-progress | Same command: all pass. Final run of the HUP-T0 command shows no new failures. Run each added or changed test alone between baseline and final runs. | Initial 23 HUP cases pass; live forced-01 exposes an early-exit logging race. After approval, add the regression and verify the bounded join plus remaining event wait. |
-| HUP-T3 | HUP-1-AC2, HUP-2-AC2 | HUP-T2 | Add `specs/tui-hangup-verification/` (procedure script and stuck-exit probe); run it. | in-progress | 60 of 60 hangups within the limits; 5 of 5 forced exits within the limit. | 60 clean-path trials pass. Forced-01 exits in 5.026 s but lacks the required log; resume remains unverified. Preserve clean evidence and retry five forced trials plus resume after HUP-T2. |
+| HUP-T1 | HUP-1-AC1, HUP-2-AC1, HUP-3-AC1 | HUP-T0 | Add the thirteen new tests; change the six HUP-3 tests. | complete | `scripts/run_tests.sh tests/cli/test_tui_hangup_exit.py tests/hermes_cli/test_suppress_eio_on_interrupt.py` before the initial HUP-T2: new tests and the six changed tests fail (names missing). Before the reopened HUP-T2: the completed-cleanup logging regression fails against the completion-only wait. | Initial red evidence: `specs/tui-hangup-verification/red.log` (7 failed, 9 passed, 16 setup errors). Thirteen new methods exist. `pass7-red.log` proves the completed-cleanup regression fails before the fix; `pass7-green.log` proves it passes afterward. |
+| HUP-T2 | HUP-1-AC1, HUP-2-AC1, HUP-3-AC1 | HUP-T1 | Add the three functions, constants, lifecycle flag, and completion event; reduce the closure to the call. Reopen: fix completed-cleanup logging order with one shared monotonic deadline. | complete | Same command: all pass. Final run of the HUP-T0 command shows no new failures. Run each added or changed test alone between baseline and final runs. | Initial 23 HUP cases pass; live forced-01 exposes an early-exit logging race. Pass 7 approves the amendment; the regression passes with the bounded join and remaining event wait. `pass7-hup.log`: 33 passed. Broad regression and live limits remain in the evidence index. |
+| HUP-T3 | HUP-1-AC2, HUP-2-AC2 | HUP-T2 | Add `specs/tui-hangup-verification/` (procedure script and stuck-exit probe); run it. | in-progress | 60 of 60 hangups within the limits; 5 of 5 forced exits within the limit; one completed turn preserved on resume. | 60 clean-path trials pass. Forced-01 exits in 5.026 s but lacks the required log; resume remains unverified. Preserve clean evidence. The user defers five forced retries and resume on 2026-10-17; run them when live verification resumes. |
 
 ## Verification evidence
 
@@ -345,8 +345,8 @@ logging failures (`Exception`). Logger `BaseException` subclasses, including
 | --- | --- | --- | --- | --- | --- | --- |
 | HUP-1-AC1 | passed | `c48b8da41a50` with HUP code and tests in the worktree | CPython 3.11.13; pytest 9.0.2; four workers | Each added or changed method alone; final CLI command. | [Automated evidence](tui-hangup-verification/SUMMARY.md). | Full repository suite excluded by this CLI plan; live criteria remain pending. |
 | HUP-1-AC2 | passed | `c48b8da41a50` with HUP worktree changes | Linux, tmux-256color, 80×24, scratch profiles, fake server | 20 launch, 20 idle, 20 confirmed streaming hangups. | Raw evidence under ignored `tui-hangup-verification/runs/`; all 60 pass without forcing. | Initial streaming prerequisite was invalid; settled prompt-echo trials replace it. |
-| HUP-2-AC1 | partial | `c48b8da41a50` with initial HUP worktree changes | CPython 3.11.13; pytest 9.0.2 | Initial methods pass individually. | [Automated evidence](tui-hangup-verification/SUMMARY.md). | New completed-cleanup logging regression and the shared-deadline fix await approval and verification. |
-| HUP-2-AC2 | failed | `c48b8da41a50` with initial HUP worktree changes | Linux, tmux, non-daemon stuck-thread probe | First forced trial after a completed synthetic turn. | `tui-hangup-verification/runs/forced-echo-verified/forced-01/result.json`: exit 5.026 s; no forcing line in any log. | Runtime logging-order defect; reopen HUP-T2, then retry five forced trials and resume recovery. |
+| HUP-2-AC1 | passed | `709737d0064` plus the bounded-join worktree patch | CPython 3.11.13; pytest 9.0.2 | Initial methods pass individually. | [Automated evidence](tui-hangup-verification/SUMMARY.md). | Pass 7 approves the shared-deadline fix. The regression fails before the fix and passes afterward; `pass7-hup.log` records 33 passing cases. Live forcing and resume remain deferred. |
+| HUP-2-AC2 | failed | `c48b8da41a50` with initial HUP worktree changes | Linux, tmux, non-daemon stuck-thread probe | First forced trial after a completed synthetic turn. | `tui-hangup-verification/runs/forced-echo-verified/forced-01/result.json`: exit 5.026 s; no forcing line in any log. | The logging-order fix passes unit checks. Five forced trials and resume recovery are deferred by the user; no replacement live evidence exists. |
 | HUP-3-AC1 | passed | `c48b8da41a50` with HUP code and tests in the worktree | CPython 3.11.13; pytest 9.0.2; four workers | Each added or changed method alone; final CLI command. | [Automated evidence](tui-hangup-verification/SUMMARY.md). | Full repository suite excluded by this CLI plan; live criteria remain pending. |
 
 ## Rollout and recovery
@@ -429,6 +429,12 @@ acceptance remains unverified.
 
 ## Implementation checkpoint
 
+Pass 7 reports 0 HIGH, 0 MEDIUM, and 0 LOW findings in the bounded-join
+amendment and shared shutdown contracts. No finding is rejected. Review
+closes at 7 of 10 initial passes; Status is APPROVED. The reviewed file
+has 465 lines before this record. Runtime acceptance remains failed until
+new evidence replaces the failed forced trial.
+
 2026-10-17T06:21:52Z: HUP-T0 through HUP-T2 are complete.
 The baseline has 76 failures; the final CLI run has 84 failures. All 23 HUP
 parameter cases pass. A two-test reproduction fails identically against
@@ -464,3 +470,20 @@ pass 7. Production and tests retain the initial HUP implementation. The
 bounded-join fix exists only in this DRAFT spec. No owned process remains.
 The exact trial ledger and current limits are in
 [tui-hangup-verification/SUMMARY.md](tui-hangup-verification/SUMMARY.md).
+
+## Continuation after pass 7
+
+The user authorizes one additional broad CLI run and defers live trials
+on 2026-10-17. Eight active Hermes processes prevent isolation of the
+shared TUI log; this continuation leaves those processes running.
+The completed-cleanup logging regression fails before the fix and passes
+afterward. The watchdog joins its worker, then waits for cleanup within
+one monotonic deadline. All 33 cases in both HUP test files pass.
+The broad CLI command records 933 passed, 87 failed, and one warning.
+The evidence index owns failure comparison and focused results. No full
+repository suite runs; no broad rerun follows this authorized run.
+HUP-T3 remains in progress, and acceptance remains failed because the
+failed live forcing record has no replacement and resume is unverified.
+The isolated stream module passes all 34 cases, supporting the recorded
+import-isolation cause. Code and tests are complete; the continuation
+commit records Status IMPLEMENTED separately from failed acceptance.

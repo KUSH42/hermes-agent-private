@@ -72,9 +72,11 @@ Quick facts for TUI work:
 
 - 2026-10-17: A pre-set cleanup-completion event cannot prove a new forcing
   log worker has run. Initial HUP forced-exit acceptance exposes this race:
-  `os._exit` can run before the healthy logger writes. The DRAFT HUP amendment
-  proposes a bounded worker join, then an event wait within the remaining
-  shared monotonic budget. That amendment is not implemented or reviewed.
+  `os._exit` can run before the healthy logger writes. The HUP amendment
+  uses a bounded worker join, then an event wait within the remaining
+  shared monotonic budget. Pass 7 approves that amendment; its regression
+  fails before the fix and passes afterward. Watchdog test time stubs must
+  provide `monotonic` as well as `sleep`. Live retries remain deferred.
 
 - 2026-10-17: A first painted "Type a message" prompt does not prove input
   readiness. Real-terminal probes need the existing harness's two-second

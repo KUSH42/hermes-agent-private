@@ -32,7 +32,7 @@ no lifecycle state.
 | --- | --- |
 | [2026-10-17-composer-key-order-spec.md](../specs/2026-10-17-composer-key-order-spec.md) | IMPLEMENTED |
 | [2026-10-17-esc-abort-live-follow-spec.md](../specs/2026-10-17-esc-abort-live-follow-spec.md) | DRAFT |
-| [2026-10-17-tui-hangup-exit-spec.md](../specs/2026-10-17-tui-hangup-exit-spec.md) | DRAFT |
+| [2026-10-17-tui-hangup-exit-spec.md](../specs/2026-10-17-tui-hangup-exit-spec.md) | IMPLEMENTED |
 | [2026-10-16-startup-optimization-plan.md](../specs/2026-10-16-startup-optimization-plan.md) | DRAFT |
 | [2026-10-16-startup-banner-composition-spec.md](../specs/2026-10-16-startup-banner-composition-spec.md) | DRAFT |
 | [2026-10-16-startup-launch-latency-spec.md](../specs/2026-10-16-startup-launch-latency-spec.md) | DRAFT |

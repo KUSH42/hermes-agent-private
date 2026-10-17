@@ -1,6 +1,6 @@
 # Handover index
 
-Updated: 2026-10-17 (handover requested; work stopped; key-order and TLL IMPLEMENTED with scoped acceptance passed; HUP DRAFT after a forced-exit logging race; review pass 7 not run; HUP runtime/test patch remains uncommitted; SEA-3 blocked on findings 5/7 and input latency).
+Updated: 2026-10-17 (continuation; key-order and TLL IMPLEMENTED with scoped acceptance passed; HUP code/tests complete after zero-issue pass 7; acceptance failed; user defers live retries; SEA-3 blocked on findings 5/7 and input latency).
 Repo: `~/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-17). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
@@ -685,34 +685,37 @@ Two earlier fixture attempts fail readiness or omit reasoning display;
 both remain in evidence. Owner: `specs/2026-10-16-thinking-label-liveness-spec.md`.
 Evidence: `specs/thinking-label-verification/liveness.md`.
 
-HUP is DRAFT, implementation partial, acceptance failed. Pass 5 adds one
-HIGH finding after the stopped-session findings are fixed; pass 6 then
-reports zero issues. The initial runtime patch passes all 23 HUP cases.
-CLI baseline: 926 passed / 76 failed. CLI final: 935 passed / 84 failed,
-with one warning. A focused reproduction fails identically against changed
-and unchanged CLI source: an existing test removes `cli` from `sys.modules`,
-so collected module globals and later helper imports diverge. Leave this
-unrelated isolation defect unchanged. Owner and evidence:
-`specs/2026-10-17-tui-hangup-exit-spec.md` and
-`specs/tui-hangup-verification/SUMMARY.md`.
+HUP code and tests are complete after fresh pass 7 reports zero issues.
+The spec records IMPLEMENTED; acceptance remains failed. The new regression
+fails before the fix and passes afterward: forced exit waits for its logging
+worker, then for cleanup within one monotonic deadline. All 33 cases in
+both HUP test files pass. Five affected watchdog methods pass individually.
+The user authorizes one third broad CLI run: 933 passed, 87 failed, one
+warning. All 66 non-stream failures match baseline; 21 stream failures
+remain consistent with the recorded module-reset defect. The isolated
+stream module passes all 34 cases. No fourth broad run occurs.
+Owner: `specs/2026-10-17-tui-hangup-exit-spec.md`.
+Evidence: `specs/tui-hangup-verification/SUMMARY.md`.
 
-HUP live evidence: all 60 ordinary hangups pass (20 launch, 20 idle,
-20 streaming), without watchdog forcing. The first forced trial exits in
-5.026 s but has no required forcing log in any profile log. Cleanup has
-already set `_cleanup_finished`; the watchdog therefore exits before its
-new logging thread runs. The proposed bounded thread join and remaining
-shared-deadline event wait exist only in the spec. Resume recovery remains
-unverified. Pass 7 has not run. Do not count failed readiness attempts as
-shutdown trials; preserve the 60 clean trials when retrying forced cases.
+HUP live evidence remains 60 clean hangups passed and one failed forced
+trial (5.026 s, missing forcing log). The unit-verified logging fix has no
+new live evidence. The user defers live trials on 2026-10-17; eight active
+Hermes processes prevent shared-log isolation. Leave those processes running.
+Resume recovery remains unverified. Preserve the 60 clean trials; run five
+forced retries and resume when live verification resumes. Findings 5 and 7
+still need the recorded live diagnostic traces before their fixes can be
+specified. SEA-3 remains blocked.
 
-The incomplete HUP runtime/test patch remains outside the completion commit:
-`cli.py`, `tests/hermes_cli/test_suppress_eio_on_interrupt.py`, and the new,
-untracked `tests/cli/test_tui_hangup_exit.py`. Do not discard these files.
-Next: fresh pass 7 over the bounded-join amendment and shared contracts;
-fix findings and reach APPROVED, then add its regression and implement.
-After focused checks, rerun the five forced cases and resume recovery.
-Two broad CLI runs already exist; ask before a third under WR-009.
-Full-repository tests and real-provider behavior remain unverified.
+The local continuation commit uses subject
+`fix(cli): bound hangup shutdown and preserve forced-exit logging`.
+It includes the previously unfinished HUP runtime/tests, the bounded-join
+fix, and current owner/evidence/skill/handover records. Existing `AGENTS.md`
+edits and untracked startup launch data remain outside the commit.
+Skill and existing STE-T8 memory are updated. Existing memory-index pointers
+remain valid; no new memory, index rewrite, or archive is needed.
+Syntax, linked-skill, whitespace, and local-link checks pass. The existing
+128 pass-only exception blocks in `cli.py` remain unchanged. No live run,
+full repository suite, process cleanup, or push occurs.
 
 This continuation adds a local commit on `dev` with subject
 `fix(tui): preserve editing order and show agent activity`.
@@ -721,7 +724,7 @@ and handover records. KO/TLL terminal checks run with the initial HUP
 worktree patch present; that patch stays uncommitted. The commit excludes
 incomplete HUP runtime/tests, existing
 `AGENTS.md` changes, and untracked startup launch data. The branch has
-85 commits above `private/dev` after this commit; use
+86 commits above `private/dev` after the HUP continuation commit; use
 `git log private/dev..HEAD` for the exact list. No push runs.
 
 SEA-3 remains blocked on findings 5 and 7, plus control-run input latency
@@ -731,7 +734,7 @@ Run 4 waits until findings 5 and 7 are fixed and a short live pair passes.
 | Open finding | Owner | Next action |
 | --- | --- | --- |
 | 5 Esc abort anchors | `specs/2026-10-17-esc-abort-live-follow-spec.md` (DRAFT) | Capture the `pinned`→`anchored` writer stack at Esc, then write Step 2. Diag1 does not reproduce it. |
-| 6 hangup leak | `specs/2026-10-17-tui-hangup-exit-spec.md` (DRAFT) | Review pass 7; complete the bounded-join fix and forced/resume verification. |
+| 6 hangup leak | `specs/2026-10-17-tui-hangup-exit-spec.md` (IMPLEMENTED; acceptance failed) | User defers live trials; next: five forced retries and resume verification. |
 | 7 rejoin fails | no spec yet | Capture the unexplained Space-resume trace, then draft the fix and SL-1 amendment below. |
 
 Maintenance: owner specs, catalog, live-terminal findings, this handover,

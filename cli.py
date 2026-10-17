@@ -1023,6 +1023,11 @@ from tools.browser_tool import _emergency_cleanup_all_sessions as _cleanup_all_b
 
 # Guard to prevent cleanup from running multiple times on exit
 _cleanup_done = False
+_cleanup_finished = threading.Event()
+_shutdown_signal_lock = threading.Lock()
+_SIGNAL_EXIT_GRACE_S = 5.0
+_SIGNAL_CLEANUP_LIMIT_S = 3.0
+_signal_exit_watchdog: "threading.Thread | None" = None
 # Weak reference to the active AIAgent for memory provider shutdown at exit
 _active_agent_ref = None
 
@@ -1033,48 +1038,180 @@ def _run_cleanup():
         return
     _cleanup_done = True
     try:
-        _cleanup_all_terminals()
-    except (Exception, KeyboardInterrupt):
-        logger.error("Terminal cleanup failed", exc_info=True)
+        try:
+            _cleanup_all_terminals()
+        except (Exception, KeyboardInterrupt):
+            logger.error("Terminal cleanup failed", exc_info=True)
+        try:
+            _cleanup_all_browsers()
+        except (Exception, KeyboardInterrupt):
+            logger.error("Browser cleanup failed", exc_info=True)
+        try:
+            from tools.mcp_tool import shutdown_mcp_servers
+            shutdown_mcp_servers()
+        except (Exception, KeyboardInterrupt):
+            logger.error("MCP server shutdown failed", exc_info=True)
+        # Close cached auxiliary LLM clients (sync + async) so that
+        # AsyncHttpxClientWrapper.__del__ doesn't fire on a closed event loop
+        # and trigger prompt_toolkit's "Press ENTER to continue..." handler.
+        try:
+            from agent.auxiliary_client import shutdown_cached_clients
+            shutdown_cached_clients()
+        except (Exception, KeyboardInterrupt):
+            logger.error("Auxiliary client shutdown failed", exc_info=True)
+        # Shut down memory provider (on_session_end + shutdown_all) at actual
+        # session boundary — NOT per-turn inside run_conversation().
+        try:
+            from hermes_cli.plugins import invoke_hook as _invoke_hook
+            _invoke_hook("on_session_finalize", session_id=_active_agent_ref.session_id if _active_agent_ref else None, platform="cli")
+        except (Exception, KeyboardInterrupt):
+            logger.error("Session finalize hook failed", exc_info=True)
+        try:
+            if _active_agent_ref and hasattr(_active_agent_ref, 'shutdown_memory_provider'):
+                # Forward the agent's own transcript so memory providers'
+                # ``on_session_end`` hooks see the real conversation instead of
+                # an empty list (#15165). ``_session_messages`` is set on
+                # ``AIAgent.__init__`` and refreshed every turn via
+                # ``_persist_session``. Fall back to no-arg on test stubs /
+                # partially-initialised agents where the attribute is missing.
+                _session_msgs = getattr(_active_agent_ref, '_session_messages', None)
+                if isinstance(_session_msgs, list):
+                    _active_agent_ref.shutdown_memory_provider(_session_msgs)
+                else:
+                    _active_agent_ref.shutdown_memory_provider()
+        except (Exception, KeyboardInterrupt):
+            logger.error("Memory provider shutdown failed", exc_info=True)
+    finally:
+        _cleanup_finished.set()
+
+
+def _start_signal_exit_watchdog(signum: int) -> threading.Thread:
+    """End the process if clean shutdown exceeds its time limit. One per process."""
+    global _signal_exit_watchdog
+
+    def _watch() -> None:
+        time.sleep(_SIGNAL_EXIT_GRACE_S)
+
+        def _cleanup_and_log() -> None:
+            try:
+                logger.error("Still running %.1f s after signal %s; forcing exit", _SIGNAL_EXIT_GRACE_S, signum)
+            except Exception:
+                # Logging can fail during shutdown; keep the traceback off the logger.
+                traceback.print_exc()
+            finally:
+                _run_cleanup()
+
+        try:
+            deadline = time.monotonic() + _SIGNAL_CLEANUP_LIMIT_S
+            cleanup = threading.Thread(target=_cleanup_and_log, name="signal-exit-cleanup", daemon=True)
+            cleanup.start()
+            cleanup.join(max(0.0, deadline - time.monotonic()))
+            _cleanup_finished.wait(max(0.0, deadline - time.monotonic()))
+        finally:
+            os._exit(128 + signum)
+
+    if _signal_exit_watchdog is None:
+        _signal_exit_watchdog = threading.Thread(target=_watch, name="signal-exit-watchdog", daemon=True)
+        _signal_exit_watchdog.start()
+    return _signal_exit_watchdog
+
+
+def _request_tui_exit_on_signal() -> bool:
+    """Schedule a running Textual app's exit so its driver can stop normally."""
+    app = _hermes_app
+    loop = getattr(app, "_loop", None) if app is not None else None
+    if loop is None:
+        return False
     try:
-        _cleanup_all_browsers()
-    except (Exception, KeyboardInterrupt):
-        logger.error("Browser cleanup failed", exc_info=True)
+        loop.call_soon_threadsafe(app.exit)
+    except Exception:
+        logger.error("Textual exit scheduling failed", exc_info=True)
+        return False
+    return True
+
+
+def _handle_shutdown_signal(cli, signum):
+    """Handle SIGHUP/SIGTERM by triggering graceful cleanup.
+
+    Calls ``cli.agent.interrupt()`` first so the agent daemon
+    thread's poll loop sees the per-thread interrupt and kills the
+    tool's subprocess group via ``_kill_process`` (os.killpg).
+    Without this, the main thread dies from KeyboardInterrupt and
+    the daemon thread is killed with it — before it can run one
+    more poll iteration to clean up the subprocess, which was
+    spawned with ``os.setsid`` and therefore survives as an orphan
+    with PPID=1.
+
+    Grace window (``HERMES_SIGTERM_GRACE``, default 1.5 s) gives
+    the daemon time to: detect the interrupt (next 200 ms poll) →
+    call _kill_process (SIGTERM + 1 s wait + SIGKILL if needed) →
+    return from _wait_for_process.  ``time.sleep`` releases the
+    GIL so the daemon actually runs during the window.
+
+    Guarded ``logger.debug``: CPython's ``logging`` module is not
+    reentrant-safe.  ``Logger.isEnabledFor`` caches level results
+    in ``Logger._cache``; under shutdown races the cache can be
+    cleared (``_clear_cache``) or mid-mutation when the signal
+    fires, raising ``KeyError: <level_int>`` (e.g. ``KeyError: 10``
+    for DEBUG) inside the handler.  That KeyError then escapes
+    before ``raise KeyboardInterrupt()`` can fire, which bypasses
+    prompt_toolkit's normal interrupt unwind and surfaces as the
+    EIO cascade from issue #13710. Catch ordinary logging exceptions and
+    print their traceback to stderr instead of using the logger.
+    BaseException propagates.
+    """
+    if not _shutdown_signal_lock.acquire(blocking=False):
+        return
     try:
-        from tools.mcp_tool import shutdown_mcp_servers
-        shutdown_mcp_servers()
-    except (Exception, KeyboardInterrupt):
-        logger.error("MCP server shutdown failed", exc_info=True)
-    # Close cached auxiliary LLM clients (sync + async) so that
-    # AsyncHttpxClientWrapper.__del__ doesn't fire on a closed event loop
-    # and trigger prompt_toolkit's "Press ENTER to continue..." handler.
-    try:
-        from agent.auxiliary_client import shutdown_cached_clients
-        shutdown_cached_clients()
-    except (Exception, KeyboardInterrupt):
-        logger.error("Auxiliary client shutdown failed", exc_info=True)
-    # Shut down memory provider (on_session_end + shutdown_all) at actual
-    # session boundary — NOT per-turn inside run_conversation().
-    try:
-        from hermes_cli.plugins import invoke_hook as _invoke_hook
-        _invoke_hook("on_session_finalize", session_id=_active_agent_ref.session_id if _active_agent_ref else None, platform="cli")
-    except (Exception, KeyboardInterrupt):
-        logger.error("Session finalize hook failed", exc_info=True)
-    try:
-        if _active_agent_ref and hasattr(_active_agent_ref, 'shutdown_memory_provider'):
-            # Forward the agent's own transcript so memory providers'
-            # ``on_session_end`` hooks see the real conversation instead of
-            # an empty list (#15165). ``_session_messages`` is set on
-            # ``AIAgent.__init__`` and refreshed every turn via
-            # ``_persist_session``. Fall back to no-arg on test stubs /
-            # partially-initialised agents where the attribute is missing.
-            _session_msgs = getattr(_active_agent_ref, '_session_messages', None)
-            if isinstance(_session_msgs, list):
-                _active_agent_ref.shutdown_memory_provider(_session_msgs)
-            else:
-                _active_agent_ref.shutdown_memory_provider()
-    except (Exception, KeyboardInterrupt):
-        logger.error("Memory provider shutdown failed", exc_info=True)
+        if _tui_run_started:
+            _start_signal_exit_watchdog(signum)
+        try:
+            logger.debug("Received signal %s, triggering graceful shutdown", signum)
+        except Exception:
+            # Logging is not reentrant-safe here (#13710); keep the
+            # traceback without going back through the logging module.
+            traceback.print_exc()
+        try:
+            if getattr(cli, "agent", None) and getattr(cli, "_agent_running", False):
+                cli.agent.interrupt(f"received signal {signum}")
+                try:
+                    _grace = float(os.getenv("HERMES_SIGTERM_GRACE", "1.5"))
+                except (TypeError, ValueError):
+                    logger.debug("Invalid signal cleanup grace; using default", exc_info=True)
+                    _grace = 1.5
+                if _grace > 0:
+                    time.sleep(_grace)
+        except Exception:
+            logger.error("Signal cleanup failed", exc_info=True)
+        if _request_tui_exit_on_signal():
+            return
+        # Prefer a clean prompt_toolkit exit over `raise KeyboardInterrupt()`.
+        # Raising KBI from a signal handler unwinds into whatever Python
+        # frame the interpreter happens to be running — typically an
+        # `await asyncio.sleep()` inside prompt_toolkit's
+        # `_poll_output_size` coroutine.  The KBI becomes a Task
+        # exception, prompt_toolkit's `_handle_exception` prints
+        # "Unhandled exception in event loop" + the full traceback, and
+        # parks the terminal on "Press ENTER to continue..." (#13710
+        # variant — same root cause, different surface).
+        #
+        # `app.exit()` scheduled via `call_soon_threadsafe` lets the
+        # event loop unwind normally; `app.run()` returns and our
+        # existing `except (EOFError, KeyboardInterrupt, BrokenPipeError)`
+        # block at the bottom of the input loop handles the rest.
+        try:
+            from prompt_toolkit.application.current import get_app_or_none
+            _app = get_app_or_none()
+            if _app is not None:
+                _loop = getattr(_app, "loop", None)
+                if _loop is not None:
+                    _loop.call_soon_threadsafe(_app.exit)
+                    return  # clean unwind — no traceback, no ENTER pause
+        except Exception:
+            logger.error("Event-loop exit scheduling failed", exc_info=True)
+        raise KeyboardInterrupt()  # fallback for non-prompt_toolkit contexts
+    finally:
+        _shutdown_signal_lock.release()
 
 
 # =============================================================================
@@ -1866,6 +2003,7 @@ def _normalize_ansi_c1(text: str) -> str:
 # Module-level reference to the Textual app; set in run(), cleared in finally.
 # Replaces all hasattr(self, "_app") and self._app guards.
 _hermes_app: "HermesApp | None" = None
+_tui_run_started = False
 
 # APV-C-1: ContextVar carries the active tool_call_id into _write_approval_callback
 # so the TUI can tag the waiting block with approval-pending state.
@@ -17566,79 +17704,8 @@ class HermesCLI:
         
         # Register signal handlers for graceful shutdown on SSH disconnect / SIGTERM
         def _signal_handler(signum, frame):
-            """Handle SIGHUP/SIGTERM by triggering graceful cleanup.
+            _handle_shutdown_signal(self, signum)
 
-            Calls ``self.agent.interrupt()`` first so the agent daemon
-            thread's poll loop sees the per-thread interrupt and kills the
-            tool's subprocess group via ``_kill_process`` (os.killpg).
-            Without this, the main thread dies from KeyboardInterrupt and
-            the daemon thread is killed with it — before it can run one
-            more poll iteration to clean up the subprocess, which was
-            spawned with ``os.setsid`` and therefore survives as an orphan
-            with PPID=1.
-
-            Grace window (``HERMES_SIGTERM_GRACE``, default 1.5 s) gives
-            the daemon time to: detect the interrupt (next 200 ms poll) →
-            call _kill_process (SIGTERM + 1 s wait + SIGKILL if needed) →
-            return from _wait_for_process.  ``time.sleep`` releases the
-            GIL so the daemon actually runs during the window.
-
-            Guarded ``logger.debug``: CPython's ``logging`` module is not
-            reentrant-safe.  ``Logger.isEnabledFor`` caches level results
-            in ``Logger._cache``; under shutdown races the cache can be
-            cleared (``_clear_cache``) or mid-mutation when the signal
-            fires, raising ``KeyError: <level_int>`` (e.g. ``KeyError: 10``
-            for DEBUG) inside the handler.  That KeyError then escapes
-            before ``raise KeyboardInterrupt()`` can fire, which bypasses
-            prompt_toolkit's normal interrupt unwind and surfaces as the
-            EIO cascade from issue #13710.  Wrap the log in a bare
-            ``try/except`` so the handler can never raise through it; the
-            traceback goes to stderr instead of the logger.
-            """
-            try:
-                logger.debug("Received signal %s, triggering graceful shutdown", signum)
-            except Exception:
-                # Logging is not reentrant-safe here (#13710); keep the
-                # traceback without going back through the logging module.
-                traceback.print_exc()
-            try:
-                if getattr(self, "agent", None) and getattr(self, "_agent_running", False):
-                    self.agent.interrupt(f"received signal {signum}")
-                    try:
-                        _grace = float(os.getenv("HERMES_SIGTERM_GRACE", "1.5"))
-                    except (TypeError, ValueError):
-                        logger.debug("Invalid signal cleanup grace; using default", exc_info=True)
-                        _grace = 1.5
-                    if _grace > 0:
-                        time.sleep(_grace)
-            except Exception:
-                logger.error("Signal cleanup failed", exc_info=True)
-            # Prefer a clean prompt_toolkit exit over `raise KeyboardInterrupt()`.
-            # Raising KBI from a signal handler unwinds into whatever Python
-            # frame the interpreter happens to be running — typically an
-            # `await asyncio.sleep()` inside prompt_toolkit's
-            # `_poll_output_size` coroutine.  The KBI becomes a Task
-            # exception, prompt_toolkit's `_handle_exception` prints
-            # "Unhandled exception in event loop" + the full traceback, and
-            # parks the terminal on "Press ENTER to continue..." (#13710
-            # variant — same root cause, different surface).
-            #
-            # `app.exit()` scheduled via `call_soon_threadsafe` lets the
-            # event loop unwind normally; `app.run()` returns and our
-            # existing `except (EOFError, KeyboardInterrupt, BrokenPipeError)`
-            # block at the bottom of the input loop handles the rest.
-            try:
-                from prompt_toolkit.application.current import get_app_or_none
-                _app = get_app_or_none()
-                if _app is not None:
-                    _loop = getattr(_app, "loop", None)
-                    if _loop is not None:
-                        _loop.call_soon_threadsafe(_app.exit)
-                        return  # clean unwind — no traceback, no ENTER pause
-            except Exception:
-                logger.error("Event-loop exit scheduling failed", exc_info=True)
-            raise KeyboardInterrupt()  # fallback for non-prompt_toolkit contexts
-        
         try:
             import signal as _signal
             _signal.signal(_signal.SIGTERM, _signal_handler)
@@ -17683,7 +17750,7 @@ class HermesCLI:
         # Run the application with patch_stdout for proper output handling.
         # Set the module-level _hermes_app reference so _cprint can route
         # output through the Textual queue when the TUI is active.
-        global _hermes_app
+        global _hermes_app, _tui_run_started
         try:
             import os as _os
             _os.environ.setdefault("TEXTUAL_FPS", "60")
@@ -17775,6 +17842,7 @@ class HermesCLI:
                 from hermes_cli.tui._banner_data_cache import schedule_refresh as _schedule_banner_refresh
                 _schedule_banner_refresh()  # refreshes cache for next startup; daemon, off critical path
                 # Textual path — _hermes_app is already set above; Textual owns the loop
+                _tui_run_started = True
                 _tui_app.run()
                 if _tui_app.return_code:
                     logger.error("TUI exited with return_code=%s", _tui_app.return_code)

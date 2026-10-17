@@ -1,8 +1,9 @@
 # HUP verification evidence
 
-The initial automated HUP tests pass, and 60 clean hangup trials pass.
+All 33 current HUP-file cases pass, and 60 earlier clean hangup trials pass.
 The first forced trial fails its required log check; resume recovery is
-unverified. The HUP spec returns to DRAFT with implementation reopened.
+unverified. Pass 7 approves the bounded-join fix, now implemented and unit-verified.
+The user defers live retries on 2026-10-17.
 The full CLI regression commands contain pre-existing failures.
 
 The owner is [the HUP spec](../2026-10-17-tui-hangup-exit-spec.md).
@@ -139,3 +140,35 @@ or live retries run. No HUP harness, Hermes child, fake server, or tmux
 session remains. Raw logs and scratch profiles stay ignored for continuation.
 
 Tested `cli.py` SHA-256: `ee092c9d0d1e55c8b51372742001379832caa193e8fd26e5ee29ff8e36981cbe`.
+
+## Pass 7 continuation
+
+Fresh review pass 7 reports zero findings. The completed-cleanup
+regression fails before the fix (`pass7-red.log`: 1 failed) and passes
+afterward (`pass7-green.log`: 1 passed). The five affected watchdog
+methods pass individually (`pass7-focused.log`: seven parameter cases).
+Both HUP files pass together (`pass7-hup.log`: 33 passed, zero skips).
+The watchdog joins the logging worker, then waits for cleanup with the
+remaining time from the same monotonic deadline.
+
+The user authorizes a third broad CLI run. The unchanged command records
+933 passed, 87 failed, and one warning (`pass7-cli.log`). All 66 failures
+outside `test_stream_partial_flush_integrity.py` match the baseline.
+That module contributes 21 failures, compared with 10 in the baseline
+and 18 in the previous final. The recorded module-reset defect remains
+consistent with this failure pattern. The isolated module check passes
+all 34 cases (`pass7-stream-isolated.log`), with zero skips.
+No HUP test fails in the broad run. No fourth broad run occurs.
+
+Eight unrelated Hermes processes are active at the continuation check.
+The user defers live trials; no process is stopped and no live probe runs.
+The 60 accepted clean trials remain valid evidence for the earlier
+source revision; the bounded-join change has no live acceptance evidence.
+Forced-exit acceptance remains failed, and resume remains unverified.
+The full repository suite remains excluded by the scoped CLI plan.
+
+Verified source SHA-256 after the bounded-join fix:
+
+- `cli.py`: `600376a38abacd5b665dd3294d8d8dbafab9de733733508c2199902cab82b6f1`.
+- `tests/cli/test_tui_hangup_exit.py`: `3e67ae672bbfb3e010c0dad08819e65ecc0bfaae3dfb78e3bf547f2b44d0588a`.
+- `tests/hermes_cli/test_suppress_eio_on_interrupt.py`: `23dc7279b2abd29bbe9acf203b616c0b34b3af6f7b65fa5a205b964805490fcd`.
