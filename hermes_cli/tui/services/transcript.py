@@ -325,7 +325,14 @@ class TranscriptService(AppService):
                     for source_id in tuple(self._sources):
                         self.close_source(source_id)
                     receipt = self.writer.submit([], internal=True)
-                    return receipt.result(timeout=self.policy.shutdown_drain_ms / 1000)['commit_seq']
+                    while True:
+                        try:
+                            return receipt.result(timeout=self.policy.shutdown_drain_ms / 1000)['commit_seq']
+                        except TimeoutError:
+                            if self.writer.failed or self.writer.stopping:
+                                raise CaptureStopped('Session archive barrier cannot commit')
+                            # A healthy session commit can outlast the shutdown drain interval.
+                            # Keep the parent gated until its accepted output is durable.
                 finally:
                     self._draining = False
             self._transition['cutoff'] = await asyncio.to_thread(barrier)

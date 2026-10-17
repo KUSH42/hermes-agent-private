@@ -70,6 +70,14 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-17: Session transitions wait beyond `shutdown_drain_ms` while the
+  archive writer remains healthy. That shutdown interval is a receipt health
+  check, not a session commit deadline. A failed or stopped writer raises
+  `CaptureStopped` and retains the parent transition gate for Retry. Test a
+  delayed receipt with an event-controlled `TranscriptStore.append_batch`
+  and a short injected policy interval. Set `service.policy` as well as the
+  store and writer policy: `make_capture` overrides only the latter two.
+
 - 2026-10-17: Custom image `render_line` fallbacks must pass `self.rich_style`
   to `Strip.blank` and text `Segment` objects. Textual's monochrome filter
   dereferences every segment style; pending thumbnail blanks without a style

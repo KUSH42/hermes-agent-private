@@ -192,3 +192,74 @@ def test_compression_extent_preserves_cutoff_row_geometry(tmp_path):
     assert child.history_extent()["logical_rows"] == 2
     assert child.history_extent()["entries"] == 1
     db.close()
+
+
+@pytest.mark.asyncio
+async def test_session_transition_waits_for_healthy_receipt_to_preserve_accepted_output(
+    tmp_path, monkeypatch,
+):
+    """A shutdown drain interval must not reject a healthy session commit."""
+    from dataclasses import replace
+    import threading
+    from hermes_cli.tui.transcript.policy import POLICY
+
+    db, service = make_capture(tmp_path, replace(POLICY, shutdown_drain_ms=10))
+    service.policy = service.writer.policy
+    from unittest.mock import Mock
+    service._show_failure = Mock()
+    entered = threading.Event()
+    release = threading.Event()
+    append = service.store.append_batch
+
+    def delayed_append(capture_id, operation, records):
+        entered.set()
+        assert release.wait(5), "test must release the archive writer"
+        return append(capture_id, operation, records)
+
+    monkeypatch.setattr(service.store, "append_batch", delayed_append)
+    transition = asyncio.create_task(service.prepare_session_transition("new"))
+    try:
+        assert await asyncio.to_thread(entered.wait, 5)
+        await asyncio.sleep(0.05)
+        assert not transition.done(), "healthy pending writes must keep the barrier waiting"
+        release.set()
+        result = await asyncio.wait_for(transition, 5)
+        assert result["cutoff"] == db.transcript_cutoff(service.store.session_id)
+        assert not service.failed
+        assert service.input_gated
+        service.abort_session_transition()
+        assert not service.input_gated
+    finally:
+        release.set()
+        await asyncio.gather(transition, return_exceptions=True)
+        finish(db, service)
+
+
+@pytest.mark.asyncio
+async def test_session_transition_rejects_failed_writer_to_preserve_parent_recovery(
+    tmp_path, monkeypatch,
+):
+    """A failed commit must keep the original session gated for Retry."""
+    from dataclasses import replace
+    from unittest.mock import Mock
+    from hermes_cli.tui.services.transcript import CaptureStopped
+    from hermes_cli.tui.transcript.policy import POLICY
+
+    db, service = make_capture(tmp_path, replace(POLICY, shutdown_drain_ms=10))
+    service.policy = service.writer.policy
+    service._show_failure = Mock()
+    parent = service.store.session_id
+
+    def failed_append(*args):
+        raise OSError("synthetic storage failure")
+
+    monkeypatch.setattr(service.store, "append_batch", failed_append)
+    try:
+        with pytest.raises(CaptureStopped, match="Session archive barrier cannot commit"):
+            await asyncio.wait_for(service.prepare_session_transition("new"), 5)
+        assert service.store.session_id == parent
+        assert service.failed and service.input_gated
+        assert service._transition is not None
+        service._show_failure.assert_called_once_with()
+    finally:
+        finish(db, service)
