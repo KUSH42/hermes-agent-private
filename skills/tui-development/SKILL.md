@@ -70,6 +70,13 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-17: Test successful `/clear` through `handle_tui_command`, then await
+  only workers in group `clear`; waiting for every app worker includes long-lived
+  services. Use `make_app` and `ready` from `test_transcript_rollout` with a real
+  archive transition in the threaded `new_session` callback. Assert retired views
+  leave `OutputPanel.walk_children()`: Textual keeps `is_mounted` true after
+  removal, so that flag does not prove current membership.
+
 - 2026-10-17: `TranscriptWindowController._begin_navigation` orders seeks,
   page controls, segment paging, spacer seeks, and return-to-live before
   asynchronous lookups. `request_id` alone orders reconciliation too late:

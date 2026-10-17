@@ -1,8 +1,8 @@
 # Clear timeout recovery specification and execution plan
 
-**Status:** APPROVED
-**Implementation:** partial
-**Acceptance:** partial
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-17
 **Branch base:** `dev`
 **Source revision:** `370b5d19463`
@@ -21,7 +21,7 @@ recovery; it changes no archive lifecycle rule.
 Base: `dev`, `370b5d19463`. At review time the tree also holds an uncommitted edit to `hermes_cli/tui/services/commands.py` (it removes the `op.remove_children()` call from the clear path); whether the 78-pass run included it is unrecorded, so C2 evidence holds for an unrecorded tree. `clear-timeout-verification/tree-state.txt` records HEAD and the diff at review time only. Task C-T6 owns that edit. Fix commit: `5b5f7ec4a42`. The `clear-timeout-verification/` directory is untracked until the next commit. Baseline and final runs used a working tree with uncommitted changes in other files; the per-run tree state is unrecorded, so the 14-failure comparison holds for that tree only.
 Date: 2026-10-17 (user request: fix the `/clear` crash shown in a screenshot; the screenshot is not retained).
 
-Status: C1a complete (unit evidence); C2 partial (no named test runs a successful reset to completion); C1b unverified. This document is the single owner specification; no second criteria list is required.
+Status: C1a, C1b, and C2 pass on the recorded completion tree. This document is the single owner specification; no second criteria list is required.
 ## Recovery criteria
 
 This specification owns the following checks. Historical unit evidence remains
@@ -63,10 +63,10 @@ The table owns execution order and evidence for these criteria.
 | C-T1 | C1a, C2 | None | Record targeted baseline | complete | 76 pass; 14 failures (listed by node ID) | `clear-timeout-verification/baseline-summary.txt` |
 | C-T2 | C1a | C-T1 | Recover clear worker failure | complete | Both parametrized cases pass (`TimeoutError()` and `RuntimeError("synthetic failure")`) | `clear-timeout-verification/regression.log` |
 | C-T3 | C1a, C2 | C-T1, C-T2 | Run the final test command | complete | Scope: the test run only. 78 pass, same 14 baseline failures (stored). The diff, skill-update and skill-link checks passed but their output was not stored, so they are unverified and move to C-T7 | `clear-timeout-verification/final-summary.txt` |
-| C-T4 | C1b | C-T2 | Reproduce the failure in a live terminal and confirm recovery | pending | Precondition: a live-terminal run is authorized. Next action: run `/clear` against a scratch `HERMES_HOME` with a forced archive timeout. Injection method: patch `TranscriptService.prepare_session_transition` (`hermes_cli/tui/services/transcript.py`; the clear worker reaches it through `cli.py` `run_coroutine_threadsafe(...).result()`) to raise `TimeoutError` through a scratch-only wrapper; do not edit production code. Expected: TUI stays open, opacity 1.0, composer focused, and the failure flash that `handle_clear_tui` shows (its source string in `services/commands.py` is the check; record the exact text in the evidence). | none yet |
-| C-T5 | C2 | C-T3, C-T6 | Add or name a test that runs a successful reset to completion | pending | The named test passes. It asserts that `new_session(silent=True)` is called once, the existing "✨  Fresh start!" flash shows, and the composer is focused | none yet |
-| C-T6 | C2 | None | Review the uncommitted clear-path removal of `op.remove_children()` within the clear-timeout workstream; retain or revert that hunk only after checking archive ownership and C2 | pending | This workstream owns the hunk for review; authorship and whether the old run included it remain unknown. Record its disposition and successful-reset evidence before C-T5/C-T7 complete | `clear-timeout-verification/tree-state.txt` (review-time HEAD and diff only; untracked until commit) |
-| C-T7 | C2 | C-T5, C-T6 | Rerun the C-T3 command on a recorded tree and store `git rev-parse HEAD`, `git status --short`, `git diff --check` and `~/.agents/bin/agents-links check` output in `final-summary.txt` | pending | pass count equals 78 plus the tests C-T5 adds, with the same 14 baseline failures, on the recorded tree | none yet |
+| C-T4 | C1b | C-T2 | Verify live-terminal timeout recovery | complete | Scratch profile, one-shot archive timeout; app stays open, opacity 1.0, focus and typing restored, guard clear, flash visible, traceback logged, no WorkerFailed | `clear-timeout-verification/live-result.json`, `live-recovered.json`, `live-typed.json`, corresponding `.term` captures and `live_probe/sitecustomize.py` |
+| C-T5 | C2 | C-T3, C-T6 | Verify successful reset through slash dispatch | complete | `test_clear_success_removes_prior_archive_and_restores_composer` passes alone and in the final run; checks archive removal, new session, flash, focus and guard | `clear-timeout-verification/success-regression.log`, `completion-tests.log` |
+| C-T6 | C2 | None | Review clear-path removal of `op.remove_children()` | complete | Retain the hunk: `complete_session_transition` owns retired transcript removal. C-T5 proves removal through that owner | Completion work below; `completion-tree-state.txt` |
+| C-T7 | C2 | C-T5, C-T6 | Verify the recorded completion tree | complete | 95 passed, no failures or skips; one existing resource warning. Diff and skill-link checks pass | `clear-timeout-verification/completion-tests.log`, `completion-tree-state.txt`, `skill-links.log` |
 
 ## Evidence
 
@@ -103,3 +103,50 @@ and this evidence requires a separate memory record.
 
 Pass 12 reports zero findings. Implementation and acceptance remain partial; pending execution tasks retain their states.
 The [continuation record](2026-10-17-spec-review-continuation-plan.md) owns review evidence.
+
+## Completion work — 2026-10-17
+
+Success requires current-tree evidence for C1a, C1b, and C2. The targeted
+baseline runs before test changes. The full repository suite is excluded
+because repository instructions require targeted Textual checks.
+Archive ownership review: `TranscriptService.complete_session_transition`
+removes retired children and retains live infrastructure. Retain the command
+hunk that removes the obsolete disabled-archive branch; C2 verifies archive
+removal through the owner. No archive lifecycle change is required.
+
+Current-tree baseline: the C-T3 command reports 94 passed and one resource
+warning, with no failures or skips (`clear-timeout-verification/current-baseline.log`).
+The historical 14 failures no longer reproduce. C-T7 compares against this
+baseline; its expected result is 95 passed after C-T5 adds one test.
+The successful-reset regression passes individually. Its first assertion used
+Textual's retained `is_mounted` flag and failed after successful reset. The
+corrected assertion checks membership in the current output tree.
+
+## Completion evidence
+
+C1a passes both injected exceptions in the final targeted run. C2 passes
+`test_clear_success_removes_prior_archive_and_restores_composer` through real
+slash dispatch and an archive-backed reset callback. The callback substitutes
+for the CLI method and performs the real archive preflight and completion.
+C1b passes the supported CLI launcher in a tmux terminal at 120×40 with
+`TERM=xterm-256color`, Python 3.11.13, and reduced motion. The scratch-only
+wrapper raises one `TimeoutError` from `prepare_session_transition`; the real
+CLI bridge delivers it to the clear worker. One mounted message panel returns
+to opacity 1.0. The terminal captures show preserved messages, the failure
+flash, and subsequent composer typing. The probe checks the traceback and
+absence of `WorkerFailed`. It removes its tmux session after the check.
+
+`completion-tree-state.txt` records the source revision, workspace status,
+diff check and SHA-256 runtime file fingerprints. Unrelated runtime edits
+remain outside this commit; this evidence applies to the recorded workspace.
+The final targeted run reports 95 passed, zero skipped, and one pre-existing
+`coroutine 'AsyncMockMixin._execute_mock_call' was never awaited` resource warning. The baseline
+reports the same warning. Production storage-delay causes and Retry behavior
+remain outside this specification; this acceptance uses an injected timeout.
+No launch timing or slash-confirmation acceptance is claimed.
+
+Skill hygiene: the canonical TUI skill records worker selection and current
+widget-tree assertions; skill-link checks pass. Memory updates are skipped:
+no new project fact absent from code, this specification, or git history
+requires a separate record. Existing optional-widget `NoMatches` catches in
+the clear command remain unchanged. No dependency changes occur.

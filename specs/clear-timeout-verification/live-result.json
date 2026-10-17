@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "recorded_at": "2026-10-17T21:01:53.073944Z",
+  "os": "Linux-6.8.0-146-generic-x86_64-with-glibc2.39",
+  "terminal": "xterm-256color",
+  "dimensions": [
+    120,
+    40
+  ],
+  "revision": "c80e1832a0b44c4e8354ed8f8b4f3246b3194875",
+  "python": "3.11.13",
+  "message_panel_count": 1,
+  "checks": [
+    "app-open",
+    "transcript-preserved",
+    "opacity-restored",
+    "composer-focused",
+    "guard-cleared",
+    "failure-flash",
+    "typing-visible",
+    "traceback-logged",
+    "no-WorkerFailed"
+  ]
+}

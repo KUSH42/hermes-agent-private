@@ -1,0 +1,14 @@
+{
+  "guard": false,
+  "focused": true,
+  "text": "",
+  "opacity": [
+    1.0
+  ],
+  "flashes": [],
+  "timeouts": [],
+  "session": "synthetic-parent",
+  "messages": [
+    "status"
+  ]
+}

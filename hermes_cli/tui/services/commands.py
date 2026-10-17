@@ -810,8 +810,6 @@ class CommandsService(AppService):
                 app.cli._push_tui_status()
             try:
                 op = app.query_one(OutputPanel)
-                if not app._svc_transcript.enabled:
-                    op.remove_children()
                 from textual.widgets import Static as _Static
                 op.mount(_Static(
                     "[dim]New session started — type a message to begin[/dim]",
