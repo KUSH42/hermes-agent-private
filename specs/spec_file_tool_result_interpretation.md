@@ -2,7 +2,7 @@
 
 **Status:** IMPLEMENTED
 **Implementation:** complete
-**Acceptance:** failed
+**Acceptance:** passed
 **Date:** 2026-10-15
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `6f501612e0c`
@@ -562,7 +562,7 @@ which would copy `{"total_count": 0}`.
 | FRI-T2 | FRI-2-AC1, FRI-2-AC2 | FRI-T1 | Read branch of `file_result_v4` | complete | `scripts/run_tests.sh tests/tui/test_file_result_model.py tests/tui/test_tool_result_parse.py`; FRI-2 tests pass | Isolated checkout at `edb4fcbab46` plus FRI changes: 96 FRI cases pass; targeted comparison adds no failures. See [evidence](fri-verification/SUMMARY.md). Integrated into the main checkout with matching SHA-256 hashes; post-change full suite timed out at 98%; the full comparison is unverified. |
 | FRI-T3 | FRI-3-AC1, FRI-3-AC2, FRI-3-AC3 | FRI-T1 | `search_files` branch in `search_result_v4` | complete | Same command as FRI-T2; FRI-3 tests and the N2 test pass | Isolated checkout at `edb4fcbab46` plus FRI changes: 96 FRI cases pass; targeted comparison adds no failures. See [evidence](fri-verification/SUMMARY.md). Integrated into the main checkout with matching SHA-256 hashes; post-change full suite timed out at 98%; the full comparison is unverified. |
 | FRI-T4 | FRI-4-AC1, FRI-4-AC2, FRI-4-AC3 | FRI-T1 | Classifier branch; `SearchRenderer` mode rows | complete | `scripts/run_tests.sh tests/tui/test_file_result_model.py tests/tui/test_content_classifier.py tests/tui/test_render_search_overhaul.py tests/tui/test_tool_body_renderer_regression.py tests/tui/test_renderer_registry_streaming.py tests/tui/test_invariants.py`; FRI-4 tests pass, no new failures | Isolated checkout at `edb4fcbab46` plus FRI changes: 96 FRI cases pass; targeted comparison adds no failures. See [evidence](fri-verification/SUMMARY.md). Integrated into the main checkout with matching SHA-256 hashes; post-change full suite timed out at 98%; the full comparison is unverified. |
-| FRI-T5 | FRI-4-AC4 | FRI-T2, FRI-T3, FRI-T4 | No code; real-terminal check | blocked | tmux procedure in FRI-4-AC4; every block shows rows or the message | Terminal procedure ran in archive and legacy modes. Search bodies and read size pass; the pre-existing raw read body fails AC4. Read-body changes are excluded. See [evidence](fri-verification/SUMMARY.md). |
+| FRI-T5 | FRI-4-AC4 | FRI-T2, FRI-T3, FRI-T4 | No code; real-terminal check | complete | tmux procedure in FRI-4-AC4; every block shows rows or the message | The 2026-10-16 first run failed on the pre-existing raw read body. RFB-1 (`2b71d80442a`) fixed that body. The 2026-10-17 re-run at `0dab2823dc3` passes in archive and legacy modes. See [evidence](fri-verification/SUMMARY.md#re-run-after-rfb-1). |
 | FRI-T6 | Verification evidence | FRI-T1–FRI-T4 | Preserve full console logs; add incremental pytest result capture | complete | A forced timeout preserves completed pass/fail node IDs; the FRI test file still passes | The timeout probe preserves both completed call outcomes, including the intentional failure; the new FRI run passes 96 cases and records 290 events. See [capture evidence](fri-verification/SUMMARY.md#incremental-result-capture). |
 
 Run each command once before FRI-T1 as the baseline, without
@@ -587,7 +587,7 @@ discipline", item 5).
 | FRI-4-AC1 | passed | `edb4fcbab46` plus FRI changes in isolated checkout | Linux, Python 3.11.13, Textual 8.2.8 | Combined targeted command in [evidence](fri-verification/SUMMARY.md#automated-acceptance) | Classifier and renderer-picker cases pass | Post-change full suite timed out at 98%; full comparison unverified |
 | FRI-4-AC2 | passed | `edb4fcbab46` plus FRI changes in isolated checkout | Linux, Python 3.11.13, Textual 8.2.8 | Combined targeted command in [evidence](fri-verification/SUMMARY.md#automated-acceptance) | All four mounted streaming-completion cases pass, including body copy | Post-change full suite timed out at 98%; full comparison unverified |
 | FRI-4-AC3 | passed | `edb4fcbab46` plus FRI changes in isolated checkout | Linux, Python 3.11.13, Textual 8.2.8 | Combined targeted command in [evidence](fri-verification/SUMMARY.md#automated-acceptance) | Static rows, virtual rows, copy, empty color, and both densities pass | Post-change full suite timed out at 98%; full comparison unverified |
-| FRI-4-AC4 | failed | `edb4fcbab46` plus FRI changes in isolated checkout | Linux, Python 3.11.13, Textual 8.2.8 | [Real-terminal procedure](fri-verification/SUMMARY.md#real-terminal-acceptance) | Search bodies and read size pass; the pre-existing raw read body fails | Separate read-body scope decision required; no FRI code change is authorized for that body |
+| FRI-4-AC4 | passed | `0dab2823dc3` (`dev`, includes RFB-1) | Linux 6.8.0-146, Python 3.11.13, tmux-256color 120x40 | [Re-run after RFB-1](fri-verification/SUMMARY.md#re-run-after-rfb-1) | All five calls show rows, the message, or the decoded read body; read summary `43b`; no raw marker in either mode | The first run (`edb4fcbab46`) failed on the raw read body; [initial evidence](fri-verification/SUMMARY.md#real-terminal-acceptance) keeps that record. Real-provider behavior remains unverified |
 
 ## Rollout and recovery
 

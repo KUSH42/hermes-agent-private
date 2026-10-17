@@ -1,9 +1,9 @@
 # FRI implementation evidence
 
 FRI's 18 named tests expand to 96 passing cases. The combined targeted
-comparison reports no new failure. FRI-4-AC4 fails because the real read body
-shows its raw envelope. The same body appears before the change. FRI excludes
-read-body changes, so this implementation preserves that behavior.
+comparison reports no new failure. FRI-4-AC4 failed in the first run because
+the real read body showed its raw envelope. RFB-1 fixed that body, and the
+[re-run](#re-run-after-rfb-1) passes. The sections below keep the first-run record.
 
 ## Revision and environment
 
@@ -103,7 +103,7 @@ Sanitized copies preserve the [search rows](archive-search.term),
 [archive completion](archive-final.term), [legacy completion](legacy-final.term),
 and [unchanged baseline](baseline-final.term). Fixture paths are redacted.
 
-FRI-4-AC4 is **failed**, not waived. Read-body changes need a separate scope
+FRI-4-AC4 was **failed**, not waived, in this first run. Read-body changes need a separate scope
 decision because FRI's summary and exclusions limit the read change to size.
 Real-provider behavior remains unverified.
 
@@ -143,9 +143,9 @@ results keep their original payload. No deployment or push runs.
 ## Tracking and maintenance
 
 The FRI spec, completion plan, handover, catalog, and canonical TUI skill are
-updated. Ten automated criteria pass; FRI-4-AC4 fails. The implementation is
-complete, and acceptance is failed. A10 remains open until its terminal
-criterion is resolved. No review loop restarts and no concept changes occur.
+updated. Ten automated criteria pass. FRI-4-AC4 failed in the first run and passes in the
+re-run after RFB-1. The implementation is complete, and acceptance is passed. A10 closes
+with this re-run. No review loop restarts and no concept changes occur.
 
 A feedback memory records the user correction to write test evidence to a
 file. Its pointer is added to the project memory indexes. Other memory writes
@@ -196,3 +196,20 @@ anchors in FRI tracking, evidence, the catalog, and the TUI skill. The memory
 index has 107 pre-existing missing local targets; its missing-target set
 equals HEAD. The new feedback target exists, and the three master memory
 indexes remain byte-identical. Existing broken memory links stay outside FRI.
+
+## Re-run after RFB-1
+
+FRI-4-AC4 passes on 2026-10-17. The first run failed because the read body
+showed its raw JSON envelope. RFB-1 (`2b71d80442a`) decodes that body. The
+re-run uses `dev` at `0dab2823dc3`, the unchanged
+`~/.hermes/tui-e2e-harness/fri_acceptance.py`, `FRI_ROOT` set to this checkout,
+tmux-256color, 120x40, Linux 6.8.0-146, and a scratch `HERMES_HOME`.
+
+| Run | Capture directory under `~/.hermes/tui-e2e-harness/evidence/fri/` | Result |
+| --- | --- | --- |
+| Archive mode | `20261017T072008Z/` | All five tool results complete. Files, count, `(no matches)`, and truncated content render as rows. The read block shows `✓ 43b` and decoded lines `1|needle one`, `2|needle two`. |
+| Legacy mode | `20261017T072028Z/` | Same result. |
+
+No capture contains `total_count`, `[Hint:`, or the `"content":` envelope.
+Real-provider behavior remains unverified. The post-change full-suite
+comparison also remains unverified. This re-run does not change either item.
