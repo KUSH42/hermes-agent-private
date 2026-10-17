@@ -11,6 +11,7 @@ Covers:
 from __future__ import annotations
 
 import pytest
+from tests.tui.test_transcript_rollout import ready
 from unittest.mock import AsyncMock, MagicMock, patch, PropertyMock
 
 
@@ -18,16 +19,21 @@ from unittest.mock import AsyncMock, MagicMock, patch, PropertyMock
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _make_app(**kwargs):
-    from hermes_cli.tui.app import HermesApp
-    from tests.tui._non_archive import make_non_archive_app
-    cli = MagicMock()
-    # Windowed output history fails archive preflight on a MagicMock session.
-    cli.config = {"display": {}}
-    app = make_non_archive_app(cli)
-    for k, v in kwargs.items():
-        setattr(app, k, v)
-    return app
+@pytest.fixture
+def archive_app_factory(tmp_path):
+    """Use the real archive startup while retaining per-test browse settings."""
+    from tests.tui.test_transcript_rollout import make_app
+    from tests.tui.test_transcript_store import make_store
+    db, store = make_store(tmp_path)
+
+    def create(**kwargs):
+        app = make_app(db, store.session_id)
+        for key, value in kwargs.items():
+            setattr(app, key, value)
+        return app
+
+    yield create
+    db.close()
 
 
 def _make_anchor(anchor_type, widget=None, label="Test", turn_id=1):
@@ -44,19 +50,19 @@ def _make_anchor(anchor_type, widget=None, label="Test", turn_id=1):
 class TestStateOwnership:
     """BrowseService is the single owner of anchor state (MMP-M4)."""
 
-    def test_service_exposes_anchors_and_cursor(self):
+    def test_service_exposes_anchors_and_cursor(self, archive_app_factory):
         """Renderers read anchors through the service, so its public views must track its fields."""
         from hermes_cli.tui.browse_types import BrowseAnchorType
-        app = _make_app()
+        app = archive_app_factory()
         a1 = _make_anchor(BrowseAnchorType.TURN_START)
         app._svc_browse._browse_anchors = [a1]
         app._svc_browse._browse_cursor = 3
         assert app._svc_browse.browse_anchors == [a1]
         assert app._svc_browse.browse_cursor == 3
 
-    def test_app_holds_no_duplicate_anchor_state(self):
+    def test_app_holds_no_duplicate_anchor_state(self, archive_app_factory):
         """A second copy on the app would go stale (MMP-M4 removed the write-through shims)."""
-        app = _make_app()
+        app = archive_app_factory()
         assert not hasattr(app, "_browse_anchors")
         assert not hasattr(app, "_browse_cursor")
 
@@ -69,13 +75,14 @@ class TestToggleSerialization:
     """Toggle serialised on _browse_minimap flag (MMP-M5)."""
 
     @pytest.mark.asyncio
-    async def test_toggle_double_press_no_double_mount(self):
+    async def test_toggle_double_press_no_double_mount(self, archive_app_factory):
         """Two rapid toggle calls result in unmounted state with no duplicate mounts."""
         from hermes_cli.tui.browse_minimap import BrowseMinimap
         from textual.css.query import NoMatches
 
-        app = _make_app(_browse_markers_enabled=True, _browse_minimap_default=False)
+        app = archive_app_factory(_browse_markers_enabled=True, _browse_minimap_default=False)
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             await pilot.pause()
             app.browse_mode = True
             await pilot.pause()
@@ -99,10 +106,11 @@ class TestToggleSerialization:
             assert not found
 
     @pytest.mark.asyncio
-    async def test_toggle_mount_failure_reverts_flag(self):
+    async def test_toggle_mount_failure_reverts_flag(self, archive_app_factory):
         """If mount raises, _browse_minimap stays False."""
-        app = _make_app(_browse_markers_enabled=True, _browse_minimap_default=False)
+        app = archive_app_factory(_browse_markers_enabled=True, _browse_minimap_default=False)
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             await pilot.pause()
             app.browse_mode = True
             await pilot.pause()
@@ -121,10 +129,11 @@ class TestToggleSerialization:
             assert app._browse_minimap is False
 
     @pytest.mark.asyncio
-    async def test_toggle_unmount_when_query_fails(self):
+    async def test_toggle_unmount_when_query_fails(self, archive_app_factory):
         """Flag True but no widget in DOM: toggle clears flag without raising."""
-        app = _make_app(_browse_markers_enabled=True)
+        app = archive_app_factory(_browse_markers_enabled=True)
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             await pilot.pause()
             app.browse_mode = True
             await pilot.pause()
@@ -145,12 +154,13 @@ class TestUnifiedMountPath:
     """Unified _mount_minimap helper; mount_minimap_default deleted (MMP-M6)."""
 
     @pytest.mark.asyncio
-    async def test_default_mount_uses_unified_path(self):
+    async def test_default_mount_uses_unified_path(self, archive_app_factory):
         """minimap_default=True enters browse mode and mounts via _mount_minimap."""
         from hermes_cli.tui.browse_minimap import BrowseMinimap
 
-        app = _make_app(_browse_markers_enabled=True, _browse_minimap_default=True)
+        app = archive_app_factory(_browse_markers_enabled=True, _browse_minimap_default=True)
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             await pilot.pause()
             app.browse_mode = True
             await pilot.pause(0.2)
@@ -160,10 +170,11 @@ class TestUnifiedMountPath:
             assert len(mms) == 1
 
     @pytest.mark.asyncio
-    async def test_default_mount_failure_resets_flag(self):
+    async def test_default_mount_failure_resets_flag(self, archive_app_factory):
         """If _mount_minimap fails during auto-mount, _browse_minimap stays False."""
-        app = _make_app(_browse_markers_enabled=True, _browse_minimap_default=True)
+        app = archive_app_factory(_browse_markers_enabled=True, _browse_minimap_default=True)
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             await pilot.pause()
 
             # Patch before browse mode triggers the call
@@ -179,12 +190,13 @@ class TestUnifiedMountPath:
             assert app._browse_minimap is False
 
     @pytest.mark.asyncio
-    async def test_default_mount_skipped_when_markers_disabled(self):
+    async def test_default_mount_skipped_when_markers_disabled(self, archive_app_factory):
         """Markers off blocks the toggle, so auto-mount must not show a minimap the user cannot toggle."""
         from hermes_cli.tui.browse_minimap import BrowseMinimap
 
-        app = _make_app(_browse_markers_enabled=False, _browse_minimap_default=True)
+        app = archive_app_factory(_browse_markers_enabled=False, _browse_minimap_default=True)
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             await pilot.pause()
             app.browse_mode = True
             await pilot.pause(0.2)
@@ -205,10 +217,11 @@ class TestBlockedToggleHint:
     """Flash hint when toggle blocked by disabled markers (MMP-M7)."""
 
     @pytest.mark.asyncio
-    async def test_blocked_toggle_flashes_hint(self):
+    async def test_blocked_toggle_flashes_hint(self, archive_app_factory):
         """_flash_hint called with expected message when markers disabled."""
-        app = _make_app(_browse_markers_enabled=False)
+        app = archive_app_factory(_browse_markers_enabled=False)
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             await pilot.pause()
             app.browse_mode = True
             await pilot.pause()
@@ -229,13 +242,14 @@ class TestBlockedToggleHint:
             ), f"Expected hint not found in: {flash_calls}"
 
     @pytest.mark.asyncio
-    async def test_blocked_toggle_does_not_mount(self):
+    async def test_blocked_toggle_does_not_mount(self, archive_app_factory):
         """No BrowseMinimap mounts when markers are disabled."""
         from hermes_cli.tui.browse_minimap import BrowseMinimap
         from textual.css.query import NoMatches
 
-        app = _make_app(_browse_markers_enabled=False, _browse_minimap_default=False)
+        app = archive_app_factory(_browse_markers_enabled=False, _browse_minimap_default=False)
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             await pilot.pause()
             app.browse_mode = True
             await pilot.pause()
@@ -251,10 +265,11 @@ class TestBlockedToggleHint:
             assert app._browse_minimap is False
 
     @pytest.mark.asyncio
-    async def test_unblocked_toggle_no_hint(self):
+    async def test_unblocked_toggle_no_hint(self, archive_app_factory):
         """_flash_hint is NOT called when markers are enabled and toggle proceeds."""
-        app = _make_app(_browse_markers_enabled=True)
+        app = archive_app_factory(_browse_markers_enabled=True)
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             await pilot.pause()
             app.browse_mode = True
             await pilot.pause()

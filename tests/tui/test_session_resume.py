@@ -14,48 +14,26 @@ import pytest
 from unittest.mock import MagicMock
 
 from hermes_cli.tui.app import HermesApp
-from tests.tui._non_archive import make_non_archive_app
+from tests.tui.test_transcript_rollout import make_app, ready
+from tests.tui.test_transcript_store import make_store
 from hermes_cli.tui.overlays import _SessionResumedBanner
 from hermes_cli.tui.widgets import MessagePanel, OutputPanel, ThinkingWidget
 
 
-def _make_app() -> HermesApp:
-    cli = MagicMock()
-    cli.config = {"display": {}}
-    return make_non_archive_app(cli)
+@pytest.fixture
+def archive_app(tmp_path):
+    """Resume tests use the same archive startup as production."""
+    db, store = make_store(tmp_path)
+    yield make_app(db, store.session_id)
+    db.close()
 
 
-async def _mount_panels(app: HermesApp, n: int) -> None:
-    """Mount n MessagePanels into OutputPanel (before ThinkingWidget)."""
-    output = app.query_one(OutputPanel)
-    thinking = output.query_one(ThinkingWidget)
-    for _ in range(n):
-        await output.mount(MessagePanel(), before=thinking)
 
 
 # ---------------------------------------------------------------------------
 # 1. handle_session_resume clears OutputPanel
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
-async def test_resume_clears_output_panel():
-    """After handle_session_resume, OutputPanel has exactly one _SessionResumedBanner."""
-    app = _make_app()
-    async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        await _mount_panels(app, 3)
-        await pilot.pause()
-
-        app.handle_session_resume("sess-abc12345", "my session", 5)
-        await pilot.pause()
-
-        output = app.query_one(OutputPanel)
-        children = list(output.children)
-        banners = [c for c in children if isinstance(c, _SessionResumedBanner)]
-        assert len(banners) == 1
-        # No MessagePanels should remain
-        panels = [c for c in children if isinstance(c, MessagePanel)]
-        assert len(panels) == 0
 
 
 # ---------------------------------------------------------------------------
@@ -63,10 +41,11 @@ async def test_resume_clears_output_panel():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_resume_banner_shows_title():
+async def test_resume_banner_shows_title(archive_app):
     """Banner render output contains the provided session title."""
-    app = _make_app()
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
 
         app.handle_session_resume("sess-abc12345", "fix login bug", 3)
@@ -83,11 +62,12 @@ async def test_resume_banner_shows_title():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_resume_banner_shows_short_id_when_no_title():
+async def test_resume_banner_shows_short_id_when_no_title(archive_app):
     """When title is empty, banner shows last 8 chars of session_id."""
     session_id = "abcdef1234567890"
-    app = _make_app()
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
 
         app.handle_session_resume(session_id, "", 2)
@@ -105,10 +85,11 @@ async def test_resume_banner_shows_short_id_when_no_title():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_resume_banner_shows_turn_count():
+async def test_resume_banner_shows_turn_count(archive_app):
     """Banner text contains the numeric turn count."""
-    app = _make_app()
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
 
         app.handle_session_resume("sess-xyz", "some session", 17)
@@ -125,10 +106,11 @@ async def test_resume_banner_shows_turn_count():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_resume_sets_session_label():
+async def test_resume_sets_session_label(archive_app):
     """handle_session_resume updates app.session_label."""
-    app = _make_app()
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
 
         app.handle_session_resume("sess-xyz", "fix history UX", 4)
@@ -138,11 +120,12 @@ async def test_resume_sets_session_label():
 
 
 @pytest.mark.asyncio
-async def test_resume_sets_session_label_short_id_when_no_title():
+async def test_resume_sets_session_label_short_id_when_no_title(archive_app):
     """When title is empty, session_label is set to last-8 chars of session_id."""
     session_id = "xxxxxxxxxxABCDEFGH"
-    app = _make_app()
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
 
         app.handle_session_resume(session_id, "", 1)
@@ -152,13 +135,15 @@ async def test_resume_sets_session_label_short_id_when_no_title():
 
 
 @pytest.mark.asyncio
-async def test_regression_resume_keeps_live_line_and_thinking_for_recap_output():
+async def test_regression_resume_keeps_live_line_and_thinking_for_recap_output(archive_app):
     """After /resume the recap and later turns need #live-line/#thinking; wiping them lost all output."""
-    import asyncio
+    from types import SimpleNamespace
+    from tests.tui.test_transcript_panel_integration import produce, settle
     from hermes_cli.tui.widgets import LiveLineWidget
 
-    app = _make_app()
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
         app.handle_session_resume("sess-abc12345", "my session", 5)
         await pilot.pause()
@@ -166,12 +151,10 @@ async def test_regression_resume_keeps_live_line_and_thinking_for_recap_output()
         assert output.query(LiveLineWidget)
         assert output.query(ThinkingWidget)
 
-        app.io.write_output("RECAP-LINE-XYZ\n")
-        await pilot.pause()
-        await asyncio.sleep(0.5)
-        await pilot.pause()
-        texts = ""
-        for w in output.query("*"):
-            for attr in ("lines", "_plain_lines", "_source_ops", "_pre_engine_lines"):
-                texts += str(getattr(w, attr, ""))
-        assert "RECAP-LINE-XYZ" in texts
+        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
+                              window=output.history_window)
+        await produce(ctx, app.echo_user_message, "Synthetic question")
+        await produce(ctx, app.io.write_output, "RECAP-LINE-XYZ\n")
+        await produce(ctx, app.flush_output)
+        await settle(ctx)
+        assert "RECAP-LINE-XYZ" in app.export_screenshot()

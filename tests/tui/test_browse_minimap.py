@@ -17,6 +17,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
+from tests.tui.test_browse_minimap_lifecycle import archive_app_factory
+from tests.tui.test_transcript_rollout import ready
 from unittest.mock import MagicMock, patch, PropertyMock
 
 
@@ -45,15 +47,6 @@ def _make_minimap_unit(anchors=None, cursor=0, vh=24, virtual_h=100):
     return mm, mock_app
 
 
-def _make_app(**kwargs):
-    from hermes_cli.tui.app import HermesApp
-    from tests.tui._non_archive import make_non_archive_app
-    cli = MagicMock()
-    cli.config = {"display": {}}
-    app = make_non_archive_app(cli)
-    for k, v in kwargs.items():
-        setattr(app, k, v)
-    return app
 
 
 def _make_anchor(anchor_type, widget=None, label="Test", turn_id=1):
@@ -66,12 +59,13 @@ def _make_anchor(anchor_type, widget=None, label="Test", turn_id=1):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_minimap_mounts_on_backslash():
+async def test_minimap_mounts_on_backslash(archive_app_factory):
     """BrowseMinimap mounts on \\ key press while browse mode active."""
     from hermes_cli.tui.browse_minimap import BrowseMinimap
     from textual.css.query import NoMatches
-    app = _make_app(_browse_markers_enabled=True, _browse_minimap_default=False)
+    app = archive_app_factory(_browse_markers_enabled=True, _browse_minimap_default=False)
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
         app.browse_mode = True
         await pilot.pause()
@@ -88,12 +82,13 @@ async def test_minimap_mounts_on_backslash():
 
 
 @pytest.mark.asyncio
-async def test_minimap_unmounts_on_second_backslash():
+async def test_minimap_unmounts_on_second_backslash(archive_app_factory):
     """Second \\ unmounts BrowseMinimap."""
     from hermes_cli.tui.browse_minimap import BrowseMinimap
     from textual.css.query import NoMatches
-    app = _make_app(_browse_markers_enabled=True, _browse_minimap_default=False)
+    app = archive_app_factory(_browse_markers_enabled=True, _browse_minimap_default=False)
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
         app.browse_mode = True
         await pilot.pause()
@@ -160,11 +155,12 @@ def test_minimap_cursor_row_uses_reverse_style():
 
 
 @pytest.mark.asyncio
-async def test_minimap_default_true_auto_mounts():
+async def test_minimap_default_true_auto_mounts(archive_app_factory):
     """minimap_default=True auto-mounts BrowseMinimap on browse enter."""
     from hermes_cli.tui.browse_minimap import BrowseMinimap
-    app = _make_app(_browse_markers_enabled=True, _browse_minimap_default=True)
+    app = archive_app_factory(_browse_markers_enabled=True, _browse_minimap_default=True)
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
         app.browse_mode = True
         await pilot.pause(0.2)
@@ -207,12 +203,13 @@ def test_minimap_zero_virtual_height_returns_blank():
 
 
 @pytest.mark.asyncio
-async def test_minimap_blocked_when_markers_disabled():
+async def test_minimap_blocked_when_markers_disabled(archive_app_factory):
     """action_toggle_minimap is no-op when _browse_markers_enabled=False."""
     from hermes_cli.tui.browse_minimap import BrowseMinimap
     from textual.css.query import NoMatches
-    app = _make_app(_browse_markers_enabled=False, _browse_minimap_default=False)
+    app = archive_app_factory(_browse_markers_enabled=False, _browse_minimap_default=False)
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
         app.browse_mode = True
         await pilot.pause()

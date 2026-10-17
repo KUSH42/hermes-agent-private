@@ -494,7 +494,7 @@ Tests of the deleted method, changed in the same commit:
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| AOD-T0 | PTC, ATM | None | Implement and accept the two child specs in index order. | pending | Child spec evidence tables. | Not started. |
+| AOD-T0 | PTC, ATM | None | Implement and accept the two child specs in index order. | blocked | Child spec evidence tables. | PTC accepted. ATM partial; user keeps ATM stopped at response-flow K3. See `aod-verification/test-migration.md`. |
 | AOD-T1 | Baseline for AOD-2-AC3 | AOD-T0 | No production or test change; write `specs/aod-verification/feed-tests.txt` (AOD-2 completeness rule). | pending | Targeted set below, once; record failures by test ID. | Not run. |
 | AOD-T2 | AOD-1-AC1, AOD-2-AC1, AOD-3-AC1 | AOD-T1 | Add `test_aod_2_...`, `test_aod_3_...`, `test_no_transcript_enabled_flag`; confirm each fails before its fix. | pending | Single-test runs; expected failures. | Not run. |
 | AOD-T3 | AOD-2-AC1..AC3 | AOD-T2 | AOD-2 steps 1-12 and its test table. | pending | `test_aod_2_...` and the rewritten table tests pass; AC2 grep empty; targeted set has no new failure against AOD-T1 (AOD-2-AC3). | Not run. |

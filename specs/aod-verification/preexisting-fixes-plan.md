@@ -9,7 +9,7 @@ Recovery: revert the baseline-fix commit.
 
 | ID | Criterion | Depends on | Change | State | Verification and expected result | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| BF-1 | Cleanup retains its IO service | Baseline | Keep the service reference across the message loop. | complete | Three failing legacy queue tests pass through teardown. | `baseline.log`, `baseline.xml` |
+| BF-1 | Cleanup retains its IO service | Baseline | Keep the service reference across the message loop. | complete | Three failing legacy queue tests pass through teardown. | `baseline.log`, `baseline-results.json` |
 | BF-2 | Partial text remains retained without a log commit | Baseline | Count provisional grapheme text; disable pacing in this test. | complete | The partial-line test passes with exact text equality. | `baseline.log` |
 | BF-3 | Reduced motion shows static label text | Baseline | Assert absence of the stopped label subscription. | complete | The reduced-motion label test passes. | `baseline.log` |
 | BF-4 | No regression in named files | BF-1..BF-3 | No change. | pending | Run five tests by ID, then the 416-test baseline scope once; no failures or new skips. | Pending. |

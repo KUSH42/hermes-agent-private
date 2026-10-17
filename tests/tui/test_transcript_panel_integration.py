@@ -1013,32 +1013,6 @@ async def test_archive_html_copy_returns_content_so_windowed_mode_cannot_skip(ct
     assert not captured[0].startswith('/tmp/')
 
 
-@pytest.mark.asyncio
-async def test_legacy_html_copy_returns_content_after_archive_fixture_repair(tmp_path):
-    """Disabling archive mode must preserve the live Rich HTML-copy fallback."""
-    from rich.text import Text
-    from hermes_cli.tui.tool_panel import ToolPanel
-    db, store = make_store(tmp_path)
-    app = make_app(db, store.session_id)
-    app._svc_transcript.enabled, app._svc_transcript.ready = False, True
-    try:
-        async with app.run_test(size=(80, 24)) as pilot:
-            await pilot.pause()
-            app.agent_running = True
-            await pilot.pause()
-            app.tools.mount_tool_block('terminal', ['Synthetic result'], ['Synthetic result'], tool_name='terminal')
-            await pilot.pause()
-            panel = app.query_one(ToolPanel)
-            assert not app._svc_transcript.enabled
-            panel._block._all_rich = [Text('Synthetic <value> & result')]
-            captured = []
-            with patch.object(app.theming, 'copy_text_with_hint', captured.append):
-                panel.action_copy_html()
-            assert len(captured) == 1
-            assert 'Synthetic &lt;value&gt; &amp; result' in captured[0]
-            assert not captured[0].startswith('/tmp/')
-    finally:
-        db.close()
 
 
 @pytest.mark.asyncio

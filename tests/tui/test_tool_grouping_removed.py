@@ -8,6 +8,8 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
+from tests.tui.test_browse_minimap_lifecycle import archive_app_factory
+from tests.tui.test_transcript_rollout import ready
 from textual.widgets import Static
 
 from hermes_cli.tui.tool_category import ToolCategory
@@ -22,12 +24,6 @@ async def _pause(pilot, n: int = 3) -> None:
         await pilot.pause()
 
 
-def _make_app():
-    from tests.tui._non_archive import make_non_archive_app
-
-    cli = MagicMock()
-    cli.config = {"display": {}}
-    return make_non_archive_app(cli)
 
 
 def _error_summary() -> ResultSummaryV4:
@@ -52,10 +48,11 @@ def _shell_panel(label: str) -> ToolPanel:
 
 class TestNoGrouping:
     @pytest.mark.asyncio
-    async def test_regression_grp_1_second_shell_call_not_reparented(self):
+    async def test_regression_grp_1_second_shell_call_not_reparented(self, archive_app_factory):
         """Placement stability: a placed tool panel must keep its parent and order."""
-        app = _make_app()
+        app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             mp = app.query_one("OutputPanel").new_message(user_text="hi")
             await _pause(pilot)
             first, second = _shell_panel("one"), _shell_panel("two")
@@ -68,10 +65,11 @@ class TestNoGrouping:
             assert kids.index(first) < kids.index(second)
 
     @pytest.mark.asyncio
-    async def test_grp_1_prose_between_tools_stays_between(self):
+    async def test_grp_1_prose_between_tools_stays_between(self, archive_app_factory):
         """Grouping used to pull the second tool above text written before it."""
-        app = _make_app()
+        app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             mp = app.query_one("OutputPanel").new_message(user_text="hi")
             await _pause(pilot)
             first, prose, second = _shell_panel("one"), Static("prose"), _shell_panel("two")
@@ -87,10 +85,11 @@ class TestNoGrouping:
 
 class TestGutterReserve:
     @pytest.mark.asyncio
-    async def test_regression_grp_2_error_completion_does_not_shift_body(self):
+    async def test_regression_grp_2_error_completion_does_not_shift_body(self, archive_app_factory):
         """A completing tool must not move: ERR tint only changes the gutter colour."""
-        app = _make_app()
+        app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             mp = app.query_one("OutputPanel").new_message(user_text="hi")
             await _pause(pilot)
             panel = _shell_panel("one")
@@ -112,10 +111,11 @@ class TestGutterReserve:
             assert x0 == user.content_region.x
 
     @pytest.mark.asyncio
-    async def test_grp_2_late_plan_accent_does_not_shift_body(self):
+    async def test_grp_2_late_plan_accent_does_not_shift_body(self, archive_app_factory):
         """A late plan batch adds the accent after mount; a placed tool must not move."""
-        app = _make_app()
+        app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             mp = app.query_one("OutputPanel").new_message(user_text="hi")
             await _pause(pilot)
             panel = _shell_panel("one")
@@ -128,13 +128,14 @@ class TestGutterReserve:
             assert body.content_region.x == before
 
     @pytest.mark.asyncio
-    async def test_grp_2_child_panel_accent_and_error_keep_body_column(self):
+    async def test_grp_2_child_panel_accent_and_error_keep_body_column(self, archive_app_factory):
         """The reserved gutter contract includes ChildPanel inside a SubAgentPanel."""
         from hermes_cli.tui.sub_agent_panel import SubAgentPanel
         from hermes_cli.tui.tool_panel._child import ChildPanel
 
-        app = _make_app()
+        app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             mp = app.query_one("OutputPanel").new_message(user_text="hi")
             await _pause(pilot)
             sub = SubAgentPanel(depth=0)

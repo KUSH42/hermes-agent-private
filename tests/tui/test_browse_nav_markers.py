@@ -13,7 +13,8 @@ import pytest
 from unittest.mock import MagicMock, patch
 
 from hermes_cli.tui.app import BrowseAnchor, BrowseAnchorType, HermesApp
-from tests.tui._non_archive import make_non_archive_app
+from tests.tui.test_transcript_rollout import make_app, ready
+from tests.tui.test_transcript_store import make_store, batch
 from hermes_cli.tui.tool_blocks import ToolHeader, ToolBlock
 from hermes_cli.tui.widgets import OutputPanel, StatusBar, StreamingCodeBlock, UserMessagePanel
 
@@ -22,15 +23,46 @@ from hermes_cli.tui.widgets import OutputPanel, StatusBar, StreamingCodeBlock, U
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _make_app() -> HermesApp:
-    """App on the legacy output-history path.
+@pytest.fixture
+def archive_store(tmp_path):
+    """Keep archive data available for the full navigation test lifetime."""
+    db, store = make_store(tmp_path)
+    yield db, store
+    db.close()
 
-    Paged mode rebuilds anchors on a worker; these tests assert the
-    synchronous DOM-walk rebuild, which only runs in legacy mode.
-    """
-    cli = MagicMock()
-    cli.config = {"display": {}}
-    return make_non_archive_app(cli)
+
+@pytest.fixture
+def archive_app(archive_store):
+    """Use archive startup so navigation tests exercise the production display."""
+    db, store = archive_store
+    return make_app(db, store.session_id)
+
+
+def _seed_entries(store, kinds, titles=None):
+    """Store ordered targets before startup so navigation reads durable entries."""
+    for index, kind in enumerate(kinds):
+        records = batch(
+            f"Synthetic {kind}", f"synthetic-entry-{index}",
+            f"synthetic-source-{index}", f"synthetic-segment-{index}",
+        )
+        records[0]["kind"] = kind
+        if titles is not None:
+            records[-1]["metadata"]["title"] = titles[index]
+        store.append_batch("synthetic-capture", index + 1, records)
+
+
+async def _jump_case(app, store, kinds, cursor, direction, expected, filter_type=None):
+    """Wait for the real archive jump before checking wrap and filter behavior."""
+    _seed_entries(store, kinds)
+    async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
+        app._svc_browse._browse_cursor = cursor
+        app._svc_browse.jump_anchor(direction, filter_type)
+        for worker in list(app.workers):
+            if worker.group == "history-browse":
+                await worker.wait()
+        assert app._svc_browse._browse_cursor == expected
+
 
 
 def _make_anchor(anchor_type: BrowseAnchorType, widget=None, label="Test", turn_id=1) -> BrowseAnchor:
@@ -44,10 +76,11 @@ def _make_anchor(anchor_type: BrowseAnchorType, widget=None, label="Test", turn_
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_rebuild_anchors_empty():
+async def test_rebuild_anchors_empty(archive_app):
     """No widgets → empty list, cursor clamped to 0."""
-    app = _make_app()
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
         app._svc_browse.rebuild_browse_anchors()
         assert app._svc_browse._browse_anchors == []
@@ -55,47 +88,41 @@ async def test_rebuild_anchors_empty():
 
 
 @pytest.mark.asyncio
-async def test_rebuild_anchors_turn_start():
-    """UserMessagePanel yields one TURN_START anchor with turn_id=1."""
-    app = _make_app()
+async def test_rebuild_anchors_turn_start(archive_app, archive_store):
+    """User output yields one TURN_START anchor with its durable turn ID."""
+    _seed_entries(archive_store[1], ['user'])
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        output = app.query_one(OutputPanel)
-        panel = UserMessagePanel("hello")
-        await output.mount(panel)
-        await pilot.pause()
-
-        app._svc_browse.rebuild_browse_anchors()
-        ts = [a for a in app._svc_browse._browse_anchors if a.anchor_type == BrowseAnchorType.TURN_START]
-        assert len(ts) == 1
-        assert ts[0].turn_id == 1
-        assert ts[0].widget is panel
+        await ready(app)
+        await app._svc_browse._archive_anchors()
+        anchors = app._svc_browse._browse_anchors
+        assert len(anchors) == 1
+        assert anchors[0].anchor_type == BrowseAnchorType.TURN_START
+        assert anchors[0].turn_id == 1
+        assert anchors[0].locator.entry_id == "synthetic-entry-0"
+        assert anchors[0].widget is app._output_panel.history_window.views["synthetic-entry-0"]
 
 
 @pytest.mark.asyncio
-async def test_rebuild_anchors_code_block_complete():
-    """StreamingCodeBlock with _state == 'COMPLETE' is included."""
-    app = _make_app()
+async def test_rebuild_anchors_code_block_complete(archive_app, archive_store):
+    """A completed code entry remains a code navigation target."""
+    _seed_entries(archive_store[1], ['code'], titles=['Code · python'])
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        output = app.query_one(OutputPanel)
-        scb = StreamingCodeBlock(lang="python")
-        await output.mount(scb)
-        scb._state = "COMPLETE"
-        await pilot.pause()
-
-        app._svc_browse.rebuild_browse_anchors()
-        cb = [a for a in app._svc_browse._browse_anchors if a.anchor_type == BrowseAnchorType.CODE_BLOCK]
-        assert len(cb) == 1
-        assert cb[0].widget is scb
-        assert "python" in cb[0].label
+        await ready(app)
+        await app._svc_browse._archive_anchors()
+        anchors = app._svc_browse._browse_anchors
+        assert len(anchors) == 1
+        assert anchors[0].anchor_type == BrowseAnchorType.CODE_BLOCK
+        assert "python" in anchors[0].label
 
 
 @pytest.mark.asyncio
-async def test_rebuild_anchors_code_block_streaming():
+async def test_rebuild_anchors_code_block_streaming(archive_app):
     """StreamingCodeBlock with _state == 'STREAMING' is excluded."""
-    app = _make_app()
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
         output = app.query_one(OutputPanel)
         scb = StreamingCodeBlock(lang="python")
@@ -109,41 +136,29 @@ async def test_rebuild_anchors_code_block_streaming():
 
 
 @pytest.mark.asyncio
-async def test_rebuild_anchors_tool_header():
-    """ToolHeader yields one TOOL_BLOCK anchor; label comes from _label."""
-    app = _make_app()
+async def test_rebuild_anchors_tool_header(archive_app, archive_store):
+    """A tool entry yields one TOOL_BLOCK anchor with its stored label."""
+    _seed_entries(archive_store[1], ['tool'], titles=['read_file'])
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        output = app.query_one(OutputPanel)
-        block = ToolBlock("read_file", [], [], tool_name="read_file")
-        await output.mount(block)
-        await pilot.pause()
-
-        app._svc_browse.rebuild_browse_anchors()
-        tb = [a for a in app._svc_browse._browse_anchors if a.anchor_type == BrowseAnchorType.TOOL_BLOCK]
-        assert len(tb) == 1
-        assert tb[0].label == block._header._label or tb[0].label == "Tool"
+        await ready(app)
+        await app._svc_browse._archive_anchors()
+        anchors = app._svc_browse._browse_anchors
+        assert len(anchors) == 1
+        assert anchors[0].anchor_type == BrowseAnchorType.TOOL_BLOCK
+        assert anchors[0].label == "read_file"
 
 
 @pytest.mark.asyncio
-async def test_rebuild_anchors_document_order():
-    """Anchors listed in DOM order: TURN_START → CODE_BLOCK → TOOL_BLOCK."""
-    app = _make_app()
+async def test_rebuild_anchors_document_order(archive_app, archive_store):
+    """Anchors preserve user, code, and tool document order."""
+    _seed_entries(archive_store[1], ['user', 'code', 'tool'])
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        output = app.query_one(OutputPanel)
-        ump = UserMessagePanel("hi")
-        scb = StreamingCodeBlock(lang="bash")
-        scb._state = "COMPLETE"
-        block = ToolBlock("read_file", [], [], tool_name="read_file")
-        await output.mount(ump)
-        await output.mount(scb)
-        await output.mount(block)
-        await pilot.pause()
-
-        app._svc_browse.rebuild_browse_anchors()
-        types = [a.anchor_type for a in app._svc_browse._browse_anchors]
-        assert types == [
+        await ready(app)
+        await app._svc_browse._archive_anchors()
+        anchors = app._svc_browse._browse_anchors
+        assert [anchor.anchor_type for anchor in anchors] == [
             BrowseAnchorType.TURN_START,
             BrowseAnchorType.CODE_BLOCK,
             BrowseAnchorType.TOOL_BLOCK,
@@ -151,37 +166,19 @@ async def test_rebuild_anchors_document_order():
 
 
 @pytest.mark.asyncio
-async def test_rebuild_anchors_diff_header_label():
-    """ToolHeader with --diff-header class gets 'Diff · ' prefix in label."""
-    app = _make_app()
+async def test_rebuild_anchors_diff_header_label(archive_app, archive_store):
+    """A stored diff title remains visible in the tool navigation label."""
+    _seed_entries(archive_store[1], ['tool'], titles=['Diff · patch'])
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        output = app.query_one(OutputPanel)
-        block = ToolBlock("patch", [], [], tool_name="patch")
-        await output.mount(block)
-        block._header.add_class("--diff-header")
-        await pilot.pause()
-
-        app._svc_browse.rebuild_browse_anchors()
-        tb = [a for a in app._svc_browse._browse_anchors if a.anchor_type == BrowseAnchorType.TOOL_BLOCK]
-        assert len(tb) == 1
-        assert tb[0].label.startswith("Diff · ")
+        await ready(app)
+        await app._svc_browse._archive_anchors()
+        anchors = app._svc_browse._browse_anchors
+        assert len(anchors) == 1
+        assert anchors[0].anchor_type == BrowseAnchorType.TOOL_BLOCK
+        assert anchors[0].label.startswith("Diff · ")
 
 
-@pytest.mark.asyncio
-async def test_rebuild_anchors_cursor_clamp():
-    """Cursor at 99 with 3 anchors is clamped to 2."""
-    app = _make_app()
-    async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        output = app.query_one(OutputPanel)
-        for _ in range(3):
-            await output.mount(UserMessagePanel("x"))
-        await pilot.pause()
-
-        app._svc_browse._browse_cursor = 99
-        app._svc_browse.rebuild_browse_anchors()
-        assert app._svc_browse._browse_cursor == 2
 
 
 # ---------------------------------------------------------------------------
@@ -203,113 +200,52 @@ def _install_anchors(app: HermesApp, types: list[BrowseAnchorType]) -> list[Brow
     return anchors
 
 
-def test_jump_anchor_forward_any():
-    """_jump_anchor(+1) advances cursor from 0 to 1."""
-    app = _make_app()
-    _install_anchors(app, [BrowseAnchorType.TURN_START, BrowseAnchorType.CODE_BLOCK])
-    app._svc_browse._browse_cursor = 0
-
-    focused = []
-    app._svc_browse.focus_anchor = lambda idx, anchor, **kw: focused.append(idx)
-    app._svc_browse.jump_anchor(+1)
-    assert focused == [1]
+@pytest.mark.asyncio
+async def test_jump_anchor_forward_any(archive_app, archive_store):
+    """Forward navigation reaches the next durable target."""
+    await _jump_case(archive_app, archive_store[1], ['user', 'code'], 1, 1, 2, None)
 
 
-def test_jump_anchor_backward_any():
-    """_jump_anchor(-1) moves cursor from 1 to 0."""
-    app = _make_app()
-    _install_anchors(app, [BrowseAnchorType.TURN_START, BrowseAnchorType.CODE_BLOCK])
-    app._svc_browse._browse_cursor = 1
-
-    focused = []
-    app._svc_browse.focus_anchor = lambda idx, anchor, **kw: focused.append(idx)
-    app._svc_browse.jump_anchor(-1)
-    assert focused == [0]
+@pytest.mark.asyncio
+async def test_jump_anchor_backward_any(archive_app, archive_store):
+    """Backward navigation reaches the previous durable target."""
+    await _jump_case(archive_app, archive_store[1], ['user', 'code'], 2, -1, 1, None)
 
 
-def test_jump_anchor_forward_wrap():
-    """] at last anchor wraps to first (index 0)."""
-    app = _make_app()
-    anchors = _install_anchors(app, [BrowseAnchorType.TURN_START, BrowseAnchorType.CODE_BLOCK])
-    app._svc_browse._browse_cursor = 1  # at last
-
-    focused = []
-    app._svc_browse.focus_anchor = lambda idx, anchor, **kw: focused.append(idx)
-    app._svc_browse.jump_anchor(+1)
-    assert focused == [0]
+@pytest.mark.asyncio
+async def test_jump_anchor_forward_wrap(archive_app, archive_store):
+    """Forward navigation wraps from the last target to the first."""
+    await _jump_case(archive_app, archive_store[1], ['user', 'code'], 2, 1, 1, None)
 
 
-def test_jump_anchor_backward_wrap():
-    """[ at first anchor wraps to last."""
-    app = _make_app()
-    anchors = _install_anchors(app, [BrowseAnchorType.TURN_START, BrowseAnchorType.CODE_BLOCK])
-    app._svc_browse._browse_cursor = 0  # at first
-
-    focused = []
-    app._svc_browse.focus_anchor = lambda idx, anchor, **kw: focused.append(idx)
-    app._svc_browse.jump_anchor(-1)
-    assert focused == [1]
+@pytest.mark.asyncio
+async def test_jump_anchor_backward_wrap(archive_app, archive_store):
+    """Backward navigation wraps from the first target to the last."""
+    await _jump_case(archive_app, archive_store[1], ['user', 'code'], 1, -1, 2, None)
 
 
-def test_jump_code_block_filtered():
-    """} skips TURN_START and TOOL_BLOCK, jumps only to CODE_BLOCK."""
-    app = _make_app()
-    _install_anchors(app, [
-        BrowseAnchorType.TURN_START,
-        BrowseAnchorType.CODE_BLOCK,
-        BrowseAnchorType.TOOL_BLOCK,
-    ])
-    app._svc_browse._browse_cursor = 0
-
-    focused = []
-    app._svc_browse.focus_anchor = lambda idx, anchor, **kw: focused.append(idx)
-    app._svc_browse.jump_anchor(+1, BrowseAnchorType.CODE_BLOCK)
-    assert focused == [1]
+@pytest.mark.asyncio
+async def test_jump_code_block_filtered(archive_app, archive_store):
+    """Code navigation skips user and tool targets."""
+    await _jump_case(archive_app, archive_store[1], ['user', 'code', 'tool'], 1, 1, 2, BrowseAnchorType.CODE_BLOCK)
 
 
-def test_jump_code_block_no_blocks():
-    """} with no CODE_BLOCK anchors → no focus call, no crash."""
-    app = _make_app()
-    _install_anchors(app, [BrowseAnchorType.TURN_START, BrowseAnchorType.TOOL_BLOCK])
-    app._svc_browse._browse_cursor = 0
-
-    focused = []
-    app._svc_browse.focus_anchor = lambda idx, anchor, **kw: focused.append(idx)
-    app._svc_browse.jump_anchor(+1, BrowseAnchorType.CODE_BLOCK)
-    assert focused == []
+@pytest.mark.asyncio
+async def test_jump_code_block_no_blocks(archive_app, archive_store):
+    """Code navigation without code leaves the current target unchanged."""
+    await _jump_case(archive_app, archive_store[1], ['user', 'tool'], 1, 1, 1, BrowseAnchorType.CODE_BLOCK)
 
 
-def test_jump_turn_start_forward():
-    """Alt+Down lands on next TURN_START, skipping CODE_BLOCK and TOOL_BLOCK."""
-    app = _make_app()
-    _install_anchors(app, [
-        BrowseAnchorType.TURN_START,    # idx 0
-        BrowseAnchorType.CODE_BLOCK,    # idx 1
-        BrowseAnchorType.TOOL_BLOCK,    # idx 2
-        BrowseAnchorType.TURN_START,    # idx 3
-    ])
-    app._svc_browse._browse_cursor = 0
-
-    focused = []
-    app._svc_browse.focus_anchor = lambda idx, anchor, **kw: focused.append(idx)
-    app._svc_browse.jump_anchor(+1, BrowseAnchorType.TURN_START)
-    assert focused == [3]
+@pytest.mark.asyncio
+async def test_jump_turn_start_forward(archive_app, archive_store):
+    """Forward turn navigation skips code and tool entries."""
+    await _jump_case(archive_app, archive_store[1], ['user', 'code', 'tool', 'user'], 1, 1, 4, BrowseAnchorType.TURN_START)
 
 
-def test_jump_turn_start_backward():
-    """Alt+Up lands on previous TURN_START."""
-    app = _make_app()
-    _install_anchors(app, [
-        BrowseAnchorType.TURN_START,    # idx 0
-        BrowseAnchorType.CODE_BLOCK,    # idx 1
-        BrowseAnchorType.TURN_START,    # idx 2
-    ])
-    app._svc_browse._browse_cursor = 2
-
-    focused = []
-    app._svc_browse.focus_anchor = lambda idx, anchor, **kw: focused.append(idx)
-    app._svc_browse.jump_anchor(-1, BrowseAnchorType.TURN_START)
-    assert focused == [0]
+@pytest.mark.asyncio
+async def test_jump_turn_start_backward(archive_app, archive_store):
+    """Backward turn navigation reaches the previous user entry."""
+    await _jump_case(archive_app, archive_store[1], ['user', 'code', 'user'], 3, -1, 1, BrowseAnchorType.TURN_START)
 
 
 # ---------------------------------------------------------------------------
@@ -317,10 +253,11 @@ def test_jump_turn_start_backward():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_focus_anchor_adds_class():
+async def test_focus_anchor_adds_class(archive_app):
     """_focus_anchor adds --browse-focused to the target widget."""
-    app = _make_app()
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
         output = app.query_one(OutputPanel)
         panel = UserMessagePanel("hi")
@@ -340,10 +277,11 @@ async def test_focus_anchor_adds_class():
 
 
 @pytest.mark.asyncio
-async def test_focus_anchor_clears_previous():
+async def test_focus_anchor_clears_previous(archive_app):
     """Second _focus_anchor removes --browse-focused from the first widget."""
-    app = _make_app()
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
         output = app.query_one(OutputPanel)
         panel1 = UserMessagePanel("a")
@@ -367,10 +305,11 @@ async def test_focus_anchor_clears_previous():
 
 
 @pytest.mark.asyncio
-async def test_focus_anchor_scroll_called():
+async def test_focus_anchor_scroll_called(archive_app):
     """_focus_anchor calls scroll_to_widget with center=True."""
-    app = _make_app()
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
         output = app.query_one(OutputPanel)
         panel = UserMessagePanel("hi")
@@ -397,10 +336,11 @@ async def test_focus_anchor_scroll_called():
 
 
 @pytest.mark.asyncio
-async def test_clear_browse_highlight_removes_all():
+async def test_clear_browse_highlight_removes_all(archive_app):
     """_clear_browse_highlight removes --browse-focused from all tagged widgets."""
-    app = _make_app()
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
         output = app.query_one(OutputPanel)
         panel1 = UserMessagePanel("a")
@@ -422,9 +362,9 @@ async def test_clear_browse_highlight_removes_all():
 # Edge Cases (4 tests)
 # ---------------------------------------------------------------------------
 
-def test_focus_anchor_unmounted_widget():
+def test_focus_anchor_unmounted_widget(archive_app):
     """Unmounted widget triggers rebuild + retry on first same-type anchor; no crash."""
-    app = _make_app()
+    app = archive_app
 
     unmounted = MagicMock()
     unmounted.is_mounted = False
@@ -469,10 +409,11 @@ def test_focus_anchor_unmounted_widget():
 
 
 @pytest.mark.asyncio
-async def test_tab_path_unchanged():
+async def test_tab_path_unchanged(archive_app):
     """Tab cycling changes browse_index but never touches _browse_cursor."""
-    app = _make_app()
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
         output = app.query_one(OutputPanel)
         block = ToolBlock("read_file", [], [], tool_name="read_file")
@@ -491,9 +432,9 @@ async def test_tab_path_unchanged():
         assert app._svc_browse._browse_cursor == 0  # reset to 0 during browse entry rebuild
 
 
-def test_browse_entry_no_anchors_allowed():
+def test_browse_entry_no_anchors_allowed(archive_app):
     """browse_mode can be set True even when no ToolHeaders exist."""
-    app = _make_app()
+    app = archive_app
     # Previously, watch_browse_mode would set browse_mode=False if no headers.
     # Now it should not. Since we can't run full async here, verify the guard
     # was removed by checking watch_browse_mode doesn't query ToolHeader to deny entry.
@@ -504,10 +445,11 @@ def test_browse_entry_no_anchors_allowed():
 
 
 @pytest.mark.asyncio
-async def test_rebuild_called_on_agent_stop():
+async def test_rebuild_called_on_agent_stop(archive_app):
     """watch_agent_running(False) triggers _rebuild_browse_anchors when in browse mode."""
-    app = _make_app()
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await pilot.pause()
 
         rebuild_calls = []
@@ -537,10 +479,11 @@ class TestAltArrowNav:
     """Tests for action_jump_turn_prev / action_jump_turn_next (spec §A2)."""
 
     @pytest.mark.asyncio
-    async def test_alt_up_noop_during_streaming(self):
+    async def test_alt_up_noop_during_streaming(self, archive_app):
         """action_jump_turn_prev is a no-op when agent_running is True."""
-        app = _make_app()
+        app = archive_app
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             await pilot.pause()
             app.agent_running = True
             await pilot.pause()
@@ -552,10 +495,11 @@ class TestAltArrowNav:
             assert jump_calls == [], "No jump should happen while streaming"
 
     @pytest.mark.asyncio
-    async def test_alt_down_noop_during_streaming(self):
+    async def test_alt_down_noop_during_streaming(self, archive_app):
         """action_jump_turn_next is a no-op when agent_running is True."""
-        app = _make_app()
+        app = archive_app
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             await pilot.pause()
             app.agent_running = True
             await pilot.pause()
@@ -567,10 +511,11 @@ class TestAltArrowNav:
             assert jump_calls == [], "No jump should happen while streaming"
 
     @pytest.mark.asyncio
-    async def test_alt_up_delegates_to_jump_anchor(self):
+    async def test_alt_up_delegates_to_jump_anchor(self, archive_app):
         """action_jump_turn_prev calls _jump_anchor(-1, BrowseAnchorType.TURN_START)."""
-        app = _make_app()
+        app = archive_app
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             await pilot.pause()
             app.agent_running = False
 
@@ -584,10 +529,11 @@ class TestAltArrowNav:
             assert anchor_type == BrowseAnchorType.TURN_START
 
     @pytest.mark.asyncio
-    async def test_alt_down_delegates_to_jump_anchor(self):
+    async def test_alt_down_delegates_to_jump_anchor(self, archive_app):
         """action_jump_turn_next calls _jump_anchor(+1, BrowseAnchorType.TURN_START)."""
-        app = _make_app()
+        app = archive_app
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             await pilot.pause()
             app.agent_running = False
 
@@ -600,9 +546,9 @@ class TestAltArrowNav:
             assert direction == +1
             assert anchor_type == BrowseAnchorType.TURN_START
 
-    def test_no_prev_turn_action_method(self):
+    def test_no_prev_turn_action_method(self, archive_app):
         """HermesApp has no action_prev_turn attribute (regression guard)."""
-        app = _make_app()
+        app = archive_app
         assert not hasattr(app, "action_prev_turn"), (
             "action_prev_turn must be removed; use action_jump_turn_prev instead"
         )

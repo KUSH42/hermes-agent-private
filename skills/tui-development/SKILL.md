@@ -70,6 +70,16 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-17: ATM archive navigation tests seed entries with the existing
+  `batch` fixture before startup and await `_archive_anchors` or the
+  `history-browse` worker. Archive cursors use entry sequences; the legacy
+  DOM array-index clamp has no archive equivalent. The test-local
+  `archive_app_factory` fixture in `test_browse_minimap_lifecycle.py` wraps
+  the existing `make_app` owner and retains per-test browse settings.
+  Resume output checks must start a user turn, flush, and use the existing
+  `produce`/`settle` helpers before reading composed screen text. See
+  `specs/aod-verification/test-migration.md`.
+
 - 2026-10-17: Retain the IO service before entering
   `HermesApp._process_messages_loop`: `on_unmount` can remove registry
   attributes before the loop returns. Cleanup must use the retained service.

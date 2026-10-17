@@ -1,8 +1,8 @@
 # TUI — Archive-Only Test Migration Spec
 
 **Status:** APPROVED
-**Implementation:** not started <!-- not started | partial | complete -->
-**Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
+**Implementation:** partial <!-- not started | partial | complete -->
+**Acceptance:** partial <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `aa4d718f9fd`
@@ -191,9 +191,9 @@ and `make_non_archive_app`.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| ATM-T1 | ATM-AC3 baseline | PTC acceptance | No tracked code or test change. | pending | Run the files in ATM-1 and ATM-2 once; record failures by test ID. | Not run. |
-| ATM-T2 | ATM-AC1..AC4 | ATM-T1 | The migration procedure, one file per commit or per related group. | pending | Per file: one run after the change; classification rows added. | Not run. Stop on any K3. |
-| ATM-T3 | ATM-AC3 | ATM-T2 | No change. | pending | Final run of those files and `test_invariants.py`; no new failures. | Not run. |
+| ATM-T1 | ATM-AC3 baseline | PTC acceptance | No tracked code or test change. | complete | Run the files in ATM-1 and ATM-2 once; record failures by test ID. | `4654536db92`: 410 passed, 5 failed, 1 xfailed; `aod-verification/baseline.log` and `baseline-results.json`. |
+| ATM-T2 | ATM-AC1..AC4 | ATM-T1 | The migration procedure, one file per commit or per related group. | blocked | Per file: one run after the change; classification rows added. | Twelve files have focused evidence in `aod-verification/test-migration.md`. Response-flow trial: 31 failures, 20 passes. User keeps ATM stopped for review (2026-10-17); trial source restored. Navigation K3 adaptation is user-authorized. |
+| ATM-T3 | ATM-AC3 | ATM-T2 | No change. | blocked | Final run of those files and `test_invariants.py`; no new failures. | User selects focused checks only (2026-10-17); combined comparison unverified. |
 
 ## Verification evidence
 
@@ -201,8 +201,8 @@ and `make_non_archive_app`.
 | --- | --- | --- | --- | --- | --- | --- |
 | ATM-AC1 | unverified | Not run | Not recorded | ATM-AC1 grep | No evidence yet. | Run after ATM-T2. |
 | ATM-AC2 | unverified | Not run | Not recorded | ATM-AC2 grep | No evidence yet. | Run after ATM-T2. |
-| ATM-AC3 | unverified | Not run | Not recorded | ATM-T1, ATM-T3 | No evidence yet. | Run ATM-T1. |
-| ATM-AC4 | unverified | Not run | Not recorded | Table review | No evidence yet. | Write during ATM-T2. |
+| ATM-AC3 | unverified | `4654536db92` baseline; partial migration worktree | Python 3.11.13; four workers | Canonical wrapper; focused files | `aod-verification/test-migration.md`; twelve migrated files have passing focused evidence. | User selects focused checks only; final combined comparison is unverified. |
+| ATM-AC4 | partial | Partial migration worktree | Static table review | Per-test classification | `aod-verification/test-migration.md` records migrated and response-flow trial tests. | Remaining files are pending; user keeps ATM stopped at response-flow K3. |
 
 ## Rollout and recovery
 
@@ -211,8 +211,8 @@ migration commits; the helper and its callers return.
 
 ## Open decisions
 
-None before approval. A K3 finding during implementation needs a user
-decision.
+Response-flow K3 findings remain open. The user keeps ATM stopped for
+review on 2026-10-17. See `aod-verification/test-migration.md`.
 
 ---
 

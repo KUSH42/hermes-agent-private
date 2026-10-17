@@ -14,7 +14,6 @@ from hermes_cli.tui.transcript import policy as policy_module
 from hermes_cli.tui.transcript.policy import POLICY, TranscriptPolicy
 from hermes_cli.tui.transcript.window import TranscriptWindowController
 from hermes_cli.tui.widgets import OutputPanel
-from tests.tui._non_archive import make_non_archive_app
 from tests.tui.test_transcript_window import WindowApp, WindowStore, setup_window
 
 DOCS = Path(__file__).resolve().parents[2] / "docs"
@@ -31,7 +30,6 @@ class TestPolicyWithoutMode:
         config = {"display": {"output_history": {"mode": "legacy", "read_page_bytes": 131072}}}
         with caplog.at_level(logging.WARNING):
             service = TranscriptService(SimpleNamespace(cli=SimpleNamespace(config=config)))
-        assert service.enabled is True
         assert service.policy.read_page_bytes == 131072
         warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
         assert len(warnings) == 1 and "legacy" in warnings[0].getMessage()
@@ -73,22 +71,3 @@ class TestDocsAndDefaults:
         """config.py copies the policy owner, so it must carry no mode."""
         from hermes_cli.config import DEFAULT_CONFIG
         assert "mode" not in DEFAULT_CONFIG["display"]["output_history"]
-
-
-class TestNonArchiveHelper:
-    @pytest.mark.asyncio
-    async def test_ohm_4_non_archive_helper_skips_capture(self):
-        """Non-archive tests must still reach the path they test until the follow-up deletes it."""
-        app = make_non_archive_app()
-        async with app.run_test(size=(80, 24)) as pilot:
-            await pilot.pause()
-            panel = app.query_one(OutputPanel)
-            panel.new_message()
-            await pilot.pause()
-            app.write_output("Synthetic reply\n")
-            for _ in range(5):
-                await pilot.pause()
-            app.flush_output()
-            await pilot.pause()
-            assert app._svc_transcript.enabled is False
-            assert panel.current_message.response_log._plain_lines

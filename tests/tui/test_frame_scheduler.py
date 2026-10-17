@@ -551,14 +551,23 @@ async def test_session_invalidation_releases_awaiting_display_without_stale_appl
     assert seen == [] and not clock.has_work
 
 
+@pytest.fixture
+def archive_app(tmp_path):
+    """Scheduler app checks need the same archive startup as production."""
+    from tests.tui.test_transcript_rollout import make_app
+    from tests.tui.test_transcript_store import make_store
+    db, store = make_store(tmp_path)
+    yield make_app(db, store.session_id)
+    db.close()
+
+
 @pytest.mark.asyncio
-async def test_app_status_subscriptions_follow_active_state():
+async def test_app_status_subscriptions_follow_active_state(archive_app):
     """App status must retain the shared timer while the FPS display needs updates."""
-    from hermes_cli.tui.app import HermesApp
-    app = HermesApp(cli=None)
-    app._svc_transcript.enabled = False
-    app._svc_transcript.ready = True
+    from tests.tui.test_transcript_rollout import ready
+    app = archive_app
     async with app.run_test(size=(120, 40)) as pilot:
+        await ready(app)
         app.fps_hud_visible = True
         await pilot.pause(.1)
         assert len(app._frame_status_handles) == 4
@@ -570,15 +579,14 @@ async def test_app_status_subscriptions_follow_active_state():
 
 
 @pytest.mark.asyncio
-async def test_reduced_motion_preserves_thinking_elapsed_without_engine_frames():
+async def test_reduced_motion_preserves_thinking_elapsed_without_engine_frames(archive_app):
     """Thinking elapsed state and static liveness must continue after decoration stops."""
     import time
-    from hermes_cli.tui.app import HermesApp
+    from tests.tui.test_transcript_rollout import ready
     from hermes_cli.tui.widgets.thinking import ThinkingWidget, ThinkingMode
-    app = HermesApp(cli=None)
-    app._svc_transcript.enabled = False
-    app._svc_transcript.ready = True
+    app = archive_app
     async with app.run_test(size=(120, 40)) as pilot:
+        await ready(app)
         app.motion.set_reduced_motion(True)
         widget = app.query_one(ThinkingWidget)
         widget.activate(mode=ThinkingMode.COMPACT)

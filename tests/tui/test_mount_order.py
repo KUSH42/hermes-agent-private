@@ -13,7 +13,10 @@ import pytest
 from unittest.mock import MagicMock
 
 from hermes_cli.tui.app import HermesApp
-from tests.tui._non_archive import make_non_archive_app
+from tests.tui.test_browse_minimap_lifecycle import archive_app_factory
+from tests.tui.test_transcript_rollout import ready
+from tests.tui.test_transcript_panel_integration import settle
+from types import SimpleNamespace
 from hermes_cli.tui.widgets import (
     OutputPanel,
     MessagePanel,
@@ -32,12 +35,11 @@ from hermes_cli.tui.tool_panel import ToolPanel
 async def _pause(pilot, n: int = 5) -> None:
     for _ in range(n):
         await pilot.pause()
+    app = pilot.app
+    await settle(SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
+                                 window=app._output_panel.history_window))
 
 
-def _make_app() -> HermesApp:
-    cli = MagicMock()
-    cli.config = {"display": {}}
-    return make_non_archive_app(cli)
 
 
 # ---------------------------------------------------------------------------
@@ -46,10 +48,11 @@ def _make_app() -> HermesApp:
 
 
 @pytest.mark.asyncio
-async def test_output_panel_initial_compose_order():
+async def test_output_panel_initial_compose_order(archive_app_factory):
     """The two compose-time widgets must appear in the right order with no messages."""
-    app = _make_app()
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await _pause(pilot)
         panel = app.query_one(OutputPanel)
         children = list(panel.children)
@@ -65,10 +68,11 @@ async def test_output_panel_initial_compose_order():
 
 
 @pytest.mark.asyncio
-async def test_new_message_goes_before_duo():
+async def test_new_message_goes_before_duo(archive_app_factory):
     """MessagePanel mounted via new_message() must appear before the duo."""
-    app = _make_app()
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await _pause(pilot)
         output = app.query_one(OutputPanel)
         mp = output.new_message()
@@ -82,10 +86,11 @@ async def test_new_message_goes_before_duo():
 
 
 @pytest.mark.asyncio
-async def test_echo_user_message_goes_before_duo():
+async def test_echo_user_message_goes_before_duo(archive_app_factory):
     """UserMessagePanel mounted via echo_user_message() must appear before the duo."""
-    app = _make_app()
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await _pause(pilot)
         app.echo_user_message("hello")
         await _pause(pilot)
@@ -100,10 +105,11 @@ async def test_echo_user_message_goes_before_duo():
 
 
 @pytest.mark.asyncio
-async def test_live_duo_always_last_after_messages():
+async def test_live_duo_always_last_after_messages(archive_app_factory):
     """LiveLineWidget, ThinkingWidget must always be the last two children."""
-    app = _make_app()
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await _pause(pilot)
         output = app.query_one(OutputPanel)
 
@@ -129,10 +135,11 @@ async def test_live_duo_always_last_after_messages():
 
 
 @pytest.mark.asyncio
-async def test_tool_block_mounts_before_duo():
+async def test_tool_block_mounts_before_duo(archive_app_factory):
     """ToolBlock from mount_tool_block() stays in current MessagePanel timeline."""
-    app = _make_app()
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await _pause(pilot)
         # agent_running watcher creates a MessagePanel
         app.agent_running = True
@@ -155,10 +162,11 @@ async def test_tool_block_mounts_before_duo():
 
 
 @pytest.mark.asyncio
-async def test_streaming_tool_block_mounts_before_duo():
+async def test_streaming_tool_block_mounts_before_duo(archive_app_factory):
     """STB from open_streaming_tool_block() stays in current MessagePanel timeline."""
-    app = _make_app()
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await _pause(pilot)
         app.agent_running = True
         await _pause(pilot)
@@ -185,10 +193,11 @@ async def test_streaming_tool_block_mounts_before_duo():
 
 
 @pytest.mark.asyncio
-async def test_streaming_tool_block_is_in_output_panel_not_message_panel():
+async def test_streaming_tool_block_is_in_output_panel_not_message_panel(archive_app_factory):
     """STB must be nested inside current MessagePanel, not mounted at OutputPanel root."""
-    app = _make_app()
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await _pause(pilot)
         app.agent_running = True
         await _pause(pilot)
@@ -207,10 +216,11 @@ async def test_streaming_tool_block_is_in_output_panel_not_message_panel():
 
 
 @pytest.mark.asyncio
-async def test_completed_stb_stays_above_next_turn():
+async def test_completed_stb_stays_above_next_turn(archive_app_factory):
     """Completed STB stays in turn-1 MessagePanel, which stays before turn 2."""
-    app = _make_app()
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await _pause(pilot)
         output = app.query_one(OutputPanel)
 
@@ -239,10 +249,11 @@ async def test_completed_stb_stays_above_next_turn():
 
 
 @pytest.mark.asyncio
-async def test_multi_turn_order():
+async def test_multi_turn_order(archive_app_factory):
     """Two turns: UE-1, MP-1, UE-2, MP-2, LiveLineWidget, ThinkingWidget."""
-    app = _make_app()
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await _pause(pilot)
         output = app.query_one(OutputPanel)
 
@@ -279,10 +290,11 @@ async def test_multi_turn_order():
 
 
 @pytest.mark.asyncio
-async def test_scroll_guard_on_echo_user_message():
+async def test_scroll_guard_on_echo_user_message(archive_app_factory):
     """When _user_scrolled_up is True, echo_user_message must not change scroll_y."""
-    app = _make_app()
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await _pause(pilot)
         panel = app.query_one(OutputPanel)
         panel._user_scrolled_up = True
@@ -297,10 +309,11 @@ async def test_scroll_guard_on_echo_user_message():
 
 
 @pytest.mark.asyncio
-async def test_scroll_guard_on_close_streaming_tool_block():
+async def test_scroll_guard_on_close_streaming_tool_block(archive_app_factory):
     """When _user_scrolled_up is True, closing an STB must not change scroll_y."""
-    app = _make_app()
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await _pause(pilot)
         # Set up: need a MessagePanel to exist so open_streaming_tool_block succeeds
         app.agent_running = True
@@ -320,10 +333,11 @@ async def test_scroll_guard_on_close_streaming_tool_block():
 
 
 @pytest.mark.asyncio
-async def test_thinking_widget_activates_without_layout_shift():
+async def test_thinking_widget_activates_without_layout_shift(archive_app_factory):
     """Activating ThinkingWidget must not change the duo's relative ordering."""
-    app = _make_app()
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         await _pause(pilot)
         output = app.query_one(OutputPanel)
 

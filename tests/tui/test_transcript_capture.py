@@ -351,15 +351,6 @@ async def test_shutdown_cannot_resurrect_widgets(tmp_path):
     slow_db.close()
 
 
-def test_legacy_rollback_preserves_archived_history(tmp_path):
-    db, store = make_store(tmp_path)
-    store.append_batch("synthetic-capture", 1, batch())
-    app = SimpleNamespace(cli=SimpleNamespace(config={"display": {}}))
-    service = TranscriptService(app)
-    service.enabled, service.ready = False, True
-    assert not service.enabled and service.preflight()
-    assert store.lookup_entry(store.session_id, "entry")
-    db.close()
 
 
 def test_archive_fixture_and_error_logs_exclude_content(tmp_path, caplog):

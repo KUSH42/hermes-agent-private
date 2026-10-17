@@ -1,0 +1,8 @@
+[
+  {"test": "tests.tui.test_tool_grouping_removed.TestNoGrouping::test_grp_1_prose_between_tools_stays_between", "outcome": "passed"},
+  {"test": "tests.tui.test_tool_grouping_removed.TestNoGrouping::test_regression_grp_1_second_shell_call_not_reparented", "outcome": "passed"},
+  {"test": "tests.tui.test_tool_grouping_removed.TestGutterReserve::test_regression_grp_2_error_completion_does_not_shift_body", "outcome": "passed"},
+  {"test": "tests.tui.test_tool_grouping_removed.TestGutterReserve::test_grp_2_late_plan_accent_does_not_shift_body", "outcome": "passed"},
+  {"test": "tests.tui.test_tool_grouping_removed.TestGutterReserve::test_grp_2_child_panel_accent_and_error_keep_body_column", "outcome": "passed"},
+  {"test": "tests.tui.test_tool_grouping_removed.TestModuleRemoved::test_grp_3_tool_group_module_removed", "outcome": "passed"}
+]

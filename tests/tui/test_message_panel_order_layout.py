@@ -18,6 +18,10 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
+from tests.tui.test_browse_minimap_lifecycle import archive_app_factory
+from tests.tui.test_transcript_rollout import ready
+from tests.tui.test_transcript_panel_integration import settle
+from types import SimpleNamespace
 from textual.widget import Widget
 from textual.widgets import Static
 
@@ -30,15 +34,11 @@ from textual.widgets import Static
 async def _pause(pilot, n: int = 3) -> None:
     for _ in range(n):
         await pilot.pause()
+    app = pilot.app
+    await settle(SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
+                                 window=app._output_panel.history_window))
 
 
-async def _start_app():
-    from hermes_cli.tui.app import HermesApp
-    from tests.tui._non_archive import make_non_archive_app
-    # Legacy output-history mode: paged mode defers eviction to history_window.
-    cli = MagicMock()
-    cli.config = {"display": {}}
-    return make_non_archive_app(cli)
 
 
 def _output_panel(app):
@@ -69,9 +69,10 @@ class TestTurnMountOrder:
     """User echo always precedes its MessagePanel; turns interleave correctly."""
 
     @pytest.mark.asyncio
-    async def test_ump_precedes_message_panel_on_single_turn(self):
-        app = await _start_app()
+    async def test_ump_precedes_message_panel_on_single_turn(self, archive_app_factory):
+        app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             app.echo_user_message("hello")
             await _pause(pilot)
             op = _output_panel(app)
@@ -88,9 +89,10 @@ class TestTurnMountOrder:
             assert ump_idx < mp_idx, kinds
 
     @pytest.mark.asyncio
-    async def test_multi_turn_alternates_ump_and_mp(self):
-        app = await _start_app()
+    async def test_multi_turn_alternates_ump_and_mp(self, archive_app_factory):
+        app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             op = _output_panel(app)
             for i in range(3):
                 app.echo_user_message(f"q{i}")
@@ -109,12 +111,13 @@ class TestTurnMountOrder:
             ], kinds
 
     @pytest.mark.asyncio
-    async def test_new_message_after_ump_when_echo_lands_first(self):
+    async def test_new_message_after_ump_when_echo_lands_first(self, archive_app_factory):
         """Bug-2 fix: regardless of which order ``echo_user_message`` and
         ``new_message`` are dispatched, the assistant panel must end up after
         the most recent user echo."""
-        app = await _start_app()
+        app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             op = _output_panel(app)
             app.echo_user_message("first")
             await _pause(pilot)
@@ -144,11 +147,12 @@ class TestTurnMountOrder:
 
 class TestReasoningPlacement:
     @pytest.mark.asyncio
-    async def test_reasoning_block_mounts_before_response_block_when_no_prose(self):
+    async def test_reasoning_block_mounts_before_response_block_when_no_prose(self, archive_app_factory):
         """Bootstrap branch in ``_mount_nonprose_block`` puts the first non-prose
         child *before* the (empty) response_block, with a type-gap spacer."""
-        app = await _start_app()
+        app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             op = _output_panel(app)
             mp = op.new_message(user_text="hi")
             await _pause(pilot)
@@ -170,11 +174,12 @@ class TestReasoningPlacement:
             ), [type(c).__name__ for c in mp.children]
 
     @pytest.mark.asyncio
-    async def test_open_thinking_reuses_empty_prior_block(self):
+    async def test_open_thinking_reuses_empty_prior_block(self, archive_app_factory):
         """If the previous thinking block has no content, ``open_thinking_block``
         reuses it instead of mounting a sibling."""
-        app = await _start_app()
+        app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             op = _output_panel(app)
             mp = op.new_message(user_text="hi")
             await _pause(pilot)
@@ -187,9 +192,10 @@ class TestReasoningPlacement:
             assert len(mp._thinking_blocks) == 1
 
     @pytest.mark.asyncio
-    async def test_open_thinking_creates_new_block_after_content(self):
-        app = await _start_app()
+    async def test_open_thinking_creates_new_block_after_content(self, archive_app_factory):
+        app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             op = _output_panel(app)
             mp = op.new_message(user_text="hi")
             await _pause(pilot)
@@ -205,11 +211,12 @@ class TestReasoningPlacement:
             assert mp.children.index(a) < mp.children.index(b)
 
     @pytest.mark.asyncio
-    async def test_reasoning_panel_super_chain_on_unmount(self):
+    async def test_reasoning_panel_super_chain_on_unmount(self, archive_app_factory):
         """ReasoningPanel.on_unmount must not raise even when mounted/unmounted
         rapidly — regression guard for the super-chain fix (commit cfc277eaf)."""
-        app = await _start_app()
+        app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             op = _output_panel(app)
             mp = op.new_message(user_text="hi")
             await _pause(pilot)
@@ -228,11 +235,12 @@ class TestReasoningPlacement:
 
 class TestToolBlockGrouping:
     @pytest.mark.asyncio
-    async def test_type_gap_spacer_between_differing_content_types(self):
+    async def test_type_gap_spacer_between_differing_content_types(self, archive_app_factory):
         """When two adjacent non-prose blocks differ in ``_content_type``, a
         height-1 Static spacer is inserted between them."""
-        app = await _start_app()
+        app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             op = _output_panel(app)
             mp = op.new_message(user_text="hi")
             await _pause(pilot)
@@ -255,11 +263,12 @@ class TestToolBlockGrouping:
             ), [type(c).__name__ for c in kids]
 
     @pytest.mark.asyncio
-    async def test_no_spacer_between_same_content_type(self):
+    async def test_no_spacer_between_same_content_type(self, archive_app_factory):
         """Once prose exists, the bootstrap branch is skipped and two adjacent
         same-typed tool blocks are mounted with no spacer between them."""
-        app = await _start_app()
+        app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             op = _output_panel(app)
             mp = op.new_message(user_text="hi")
             await _pause(pilot)
@@ -288,9 +297,10 @@ class TestToolBlockGrouping:
 
 class TestLayoutReflow:
     @pytest.mark.asyncio
-    async def test_resize_preserves_child_order(self):
-        app = await _start_app()
+    async def test_resize_preserves_child_order(self, archive_app_factory):
+        app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             op = _output_panel(app)
             app.echo_user_message("q1")
             await _pause(pilot)
@@ -311,12 +321,13 @@ class TestLayoutReflow:
             assert before == after, (before, after)
 
     @pytest.mark.asyncio
-    async def test_new_message_inserts_before_live_anchor_when_no_ump(self):
+    async def test_new_message_inserts_before_live_anchor_when_no_ump(self, archive_app_factory):
         """When no UserMessagePanel has been mounted yet, ``new_message`` falls
         back to mounting before the live anchor (LiveLineWidget/ThinkingWidget),
         not appending to the end."""
-        app = await _start_app()
+        app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             op = _output_panel(app)
             # No echo_user_message call — directly start a new message.
             mp = op.new_message(user_text="")
@@ -326,33 +337,3 @@ class TestLayoutReflow:
                 pytest.skip("no live anchor in this app build; suffix invariant N/A")
             kids = list(op.children)
             assert kids.index(mp) < kids.index(anchor), _children_types(op)
-
-    @pytest.mark.asyncio
-    async def test_eviction_keeps_recent_turns_in_order(self):
-        """After eviction, surviving UMP/MP pairs remain in chronological
-        order (oldest evicted first, newest at the end)."""
-        app = await _start_app()
-        async with app.run_test(size=(80, 24)) as pilot:
-            op = _output_panel(app)
-            # Drop thresholds so we don't have to create 25+ turns.
-            op._MAX_TURNS = 2
-            op._EVICTION_THRESHOLD = 3
-
-            ids: list[int] = []
-            for i in range(5):
-                app.echo_user_message(f"q{i}")
-                await _pause(pilot)
-                mp = op.new_message(user_text=f"q{i}")
-                ids.append(mp._msg_id)
-                await _pause(pilot)
-            op.evict_old_turns()
-            await _pause(pilot)
-
-            from hermes_cli.tui.widgets.message_panel import MessagePanel
-            surviving = [
-                c._msg_id for c in op.children if isinstance(c, MessagePanel)
-            ]
-            # Surviving IDs are a strictly increasing suffix of the ids we minted.
-            assert surviving == sorted(surviving)
-            assert surviving == ids[-len(surviving):], (surviving, ids)
-            assert len(surviving) <= op._EVICTION_THRESHOLD

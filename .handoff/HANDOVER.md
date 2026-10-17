@@ -1,6 +1,6 @@
 # Handover index
 
-Updated: 2026-10-17 (continuation; order-4 PTC IMPLEMENTED with scoped acceptance passed; AOD/ATM APPROVED and unstarted; key-order and TLL IMPLEMENTED with scoped acceptance passed; HUP code/tests complete after zero-issue pass 7; acceptance failed; user defers live retries; SEA-3 blocked on findings 5/7 and input latency).
+Updated: 2026-10-17 (continuation; order-4 PTC IMPLEMENTED with scoped acceptance passed; AOD APPROVED and unstarted; ATM partial and stopped at response-flow K3; key-order and TLL IMPLEMENTED with scoped acceptance passed; HUP code/tests complete after zero-issue pass 7; acceptance failed; user defers live retries; SEA-3 blocked on findings 5/7 and input latency).
 Repo: `~/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-17). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
@@ -161,7 +161,7 @@ owns its review log, pass count, and recommended profile.
 | `spec_file_tool_result_interpretation.md` (FRI) | Read summary size; `search_files` files/count/empty/truncated summary and body | A10; order 3a, complete; next is order 4 (AOD, APPROVED) | Pass 8: 0/0/0; IMPLEMENTED; loop complete after 8 passes; 96 FRI cases pass; acceptance passed after RFB-1 (re-run 2026-10-17); post-change full suite times out at 98%, full comparison unverified; D1-D4 resolved | No (18 tests, two owners) |
 | `spec_archive_only_display.md` (AOD) | Spec 6 index: delete `enabled`, live output route, `evict_old_turns` | P3; order 4 | APPROVED after 11 passes (2026-10-17); pass 11: 0/0/0; implementation not started; runtime acceptance unverified; D1 closed; see the AOD review log | Split into PTC and ATM at drafting |
 | `spec_archive_pre_turn_capture.md` (PTC) | Archive pre-turn output as `status` entries; logged drop before capture | P3; order 4, first | IMPLEMENTED 2026-10-17; seven runtime criteria passed; 11 focused cases and live startup/order/resume pass; final broad regression comparison unverified at user request; `ptc-verification/results.json` owns evidence | No |
-| `spec_archive_only_test_migration.md` (ATM) | Move about 190 tests off the non-archive path | P3; order 4, second | APPROVED after 11 passes (2026-10-17); pass 11: 0/0/0; implementation not started; runtime acceptance unverified; D1 closed; see the AOD review log | No |
+| `spec_archive_only_test_migration.md` (ATM) | Move about 190 tests off the non-archive path | P3; order 4, second | APPROVED; implementation partial; acceptance partial. Twelve files have passing focused evidence. Response-flow K3 trial: 31 failed, 20 passed; source restored. User keeps ATM stopped for review (2026-10-17); combined comparison unverified. See `specs/aod-verification/test-migration.md`. | No |
 | `spec_tool_panel_width_floor_resolver.md` (WFR) | Resolver floor decisions (split from WG-1) | A3; order 7 | Split after WG-1 pass 5; no own pass yet | No |
 | `2026-10-13-web-markdown-acceptance-gap-spec.md` (WG-1) | Panel presentation of floors | A3; order 7 | Pass 6: 2/6/5; finding 9 rejected | Candidate (see below) |
 | `spec_web_output_test_harness.md` (WH) | Harness and native capture scene | FU-3 | Pass 3: 0/1/1 | No |
@@ -273,9 +273,16 @@ authorized up to five further passes after pass 9. Pass 10 found
 PTC is IMPLEMENTED with scoped acceptance passed: seven headless checks,
 four ownership regression cases, and the real-terminal check pass.
 The user declined a third broad scoped run; final ownership edits have
-focused verification only. ATM and AOD remain unstarted.
+focused verification only. AOD remains unstarted. ATM has passing focused
+evidence for twelve migrated files. The response-flow setup trial has
+31 failures and 20 passes; its source is restored and its patch is retained.
+The user keeps ATM stopped for review and selects focused checks only.
+See `specs/aod-verification/test-migration.md`. Baseline and xfail fixes
+are committed as `f3631226277`; no third combined run runs.
 Implementation authorized 2026-10-17. PTC is accepted; baseline and
-regression evidence lives in `specs/ptc-verification/`. Next: ATM, then AOD.
+regression evidence lives in `specs/ptc-verification/`. Next: review ATM
+response-flow findings. Resume migration only after a user decision; AOD
+follows accepted ATM.
 Local, unpushed review commits: `c2ab106ef4b` (pass-10 fixes) and
 `docs(specs): approve archive-only specs after pass 11` (approval record).
 FU-1's missing/late/empty provider-ID limits still need the user decision.

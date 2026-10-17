@@ -12,6 +12,8 @@ from types import SimpleNamespace
 from hermes_cli.tui.constants import GLYPH_CHEVRON
 
 import pytest
+from tests.tui.test_browse_minimap_lifecycle import archive_app_factory
+from tests.tui.test_transcript_rollout import ready
 
 
 # ---- helpers ----------------------------------------------------------------
@@ -138,24 +140,15 @@ class TestRefreshHooks:
         svc._refresh_minimap()
 
     @pytest.mark.asyncio
-    async def test_minimap_refresh_on_focus_anchor(self):
+    async def test_minimap_refresh_on_focus_anchor(self, archive_app_factory):
         """After focus_anchor, minimap.refresh() is called."""
         from hermes_cli.tui.browse_minimap import BrowseMinimap
         from hermes_cli.tui.browse_types import BrowseAnchorType
 
-        def _make_app(**kwargs):
-            from hermes_cli.tui.app import HermesApp
-            from tests.tui._non_archive import make_non_archive_app
-            cli = MagicMock()
-            # Windowed output history fails archive preflight on a MagicMock session.
-            cli.config = {"display": {}}
-            app = make_non_archive_app(cli)
-            for k, v in kwargs.items():
-                setattr(app, k, v)
-            return app
 
-        app = _make_app(_browse_markers_enabled=True)
+        app = archive_app_factory(_browse_markers_enabled=True)
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             await pilot.pause()
             from hermes_cli.tui.widgets import OutputPanel
             output = app.query_one(OutputPanel)
@@ -180,23 +173,14 @@ class TestRefreshHooks:
             assert len(refresh_calls) >= 1, "Expected minimap.refresh() to be called after focus_anchor"
 
     @pytest.mark.asyncio
-    async def test_minimap_refresh_on_rebuild(self):
+    async def test_minimap_refresh_on_rebuild(self, archive_app_factory):
         """After rebuild_browse_anchors, minimap.refresh() is called without manual refresh."""
         from hermes_cli.tui.browse_minimap import BrowseMinimap
 
-        def _make_app(**kwargs):
-            from hermes_cli.tui.app import HermesApp
-            from tests.tui._non_archive import make_non_archive_app
-            cli = MagicMock()
-            # Windowed output history fails archive preflight on a MagicMock session.
-            cli.config = {"display": {}}
-            app = make_non_archive_app(cli)
-            for k, v in kwargs.items():
-                setattr(app, k, v)
-            return app
 
-        app = _make_app(_browse_markers_enabled=True)
+        app = archive_app_factory(_browse_markers_enabled=True)
         async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
             await pilot.pause()
             from hermes_cli.tui.widgets import OutputPanel
             output = app.query_one(OutputPanel)

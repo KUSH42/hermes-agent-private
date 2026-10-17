@@ -1,0 +1,462 @@
+diff --git a/tests/tui/test_response_flow.py b/tests/tui/test_response_flow.py
+--- a/tests/tui/test_response_flow.py
++++ b/tests/tui/test_response_flow.py
+@@ -20 +20,4 @@
+-from tests.tui._non_archive import make_non_archive_app
++from tests.tui.test_browse_minimap_lifecycle import archive_app_factory
++from tests.tui.test_transcript_rollout import ready
++from tests.tui.test_transcript_panel_integration import produce, settle
++from types import SimpleNamespace
+@@ -33,9 +35,0 @@
+-def _legacy_history_cli() -> MagicMock:
+-    """Mock CLI with output history off.
+-
+-    The default policy is windowed. Its preflight rejects a MagicMock session
+-    and drops stream output, which hides the response-flow behavior under test.
+-    """
+-    cli = MagicMock()
+-    cli.config = {"display": {}}
+-    return cli
+@@ -76,0 +71,3 @@
++    app = pilot.app
++    await settle(SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                                 window=app._output_panel.history_window))
+@@ -87 +84 @@
+-    await pilot.pause()
++    await _settle(pilot)
+@@ -155 +152 @@
+-def test_markdown_disabled(monkeypatch):
++def test_markdown_disabled(monkeypatch, archive_app_factory):
+@@ -160 +157 @@
+-        app = make_non_archive_app(_legacy_history_cli())
++        app = archive_app_factory()
+@@ -161,0 +159,5 @@
++            await ready(app)
++            ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                                  window=app._output_panel.history_window)
++            await produce(ctx, app.echo_user_message, "Synthetic question")
++            await settle(ctx)
+@@ -196 +198 @@
+-async def test_horizontal_rule_emits_rich_rule():
++async def test_horizontal_rule_emits_rich_rule(archive_app_factory):
+@@ -204,2 +206,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -214 +221 @@
+-        await pilot.pause()
++        await _settle(pilot)
+@@ -223 +230 @@
+-async def test_code_block_opens_streaming_block():
++async def test_code_block_opens_streaming_block(archive_app_factory):
+@@ -227,2 +234,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -243 +255 @@
+-async def test_code_block_streams_lines():
++async def test_code_block_streams_lines(archive_app_factory):
+@@ -247,2 +259,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -266 +283 @@
+-async def test_code_block_complete_on_close():
++async def test_code_block_complete_on_close(archive_app_factory):
+@@ -270,2 +287,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -294 +316 @@
+-async def test_code_block_flush_incomplete():
++async def test_code_block_flush_incomplete(archive_app_factory):
+@@ -298,2 +320,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -309 +336 @@
+-        await pilot.pause()
++        await _settle(pilot)
+@@ -320 +347 @@
+-async def test_multiple_code_blocks_in_one_turn():
++async def test_multiple_code_blocks_in_one_turn(archive_app_factory):
+@@ -324,2 +351,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -343 +375 @@
+-async def test_code_fence_after_pending_prose():
++async def test_code_fence_after_pending_prose(archive_app_factory):
+@@ -347,2 +379,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -369 +406 @@
+-async def test_prose_after_code_block_in_new_section():
++async def test_prose_after_code_block_in_new_section(archive_app_factory):
+@@ -373,2 +410,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -386 +428 @@
+-        await pilot.pause()
++        await _settle(pilot)
+@@ -396 +438 @@
+-async def test_multiple_fences_correct_prose_sections():
++async def test_multiple_fences_correct_prose_sections(archive_app_factory):
+@@ -400,2 +442,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -414 +461 @@
+-        await pilot.pause()
++        await _settle(pilot)
+@@ -435 +482 @@
+-async def test_all_prose_text_empty_sections():
++async def test_all_prose_text_empty_sections(archive_app_factory):
+@@ -438,2 +485,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -461 +513 @@
+-async def test_streaming_bold_visible_in_log():
++async def test_streaming_bold_visible_in_log(archive_app_factory):
+@@ -463,2 +515,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -474 +531 @@
+-async def test_raw_response_text_preserves_unprocessed_tail():
++async def test_raw_response_text_preserves_unprocessed_tail(archive_app_factory):
+@@ -476,2 +533,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -484 +546 @@
+-        await pilot.pause()
++        await _settle(pilot)
+@@ -493 +555 @@
+-async def test_code_block_streams_live():
++async def test_code_block_streams_live(archive_app_factory):
+@@ -497,2 +559,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -515 +582 @@
+-async def test_code_block_finalizes_on_close():
++async def test_code_block_finalizes_on_close(archive_app_factory):
+@@ -519,2 +586,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -534 +606 @@
+-async def test_code_block_flush_on_agent_stop():
++async def test_code_block_flush_on_agent_stop(archive_app_factory):
+@@ -538,2 +610,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -547 +624 @@
+-        await pilot.pause()
++        await _settle(pilot)
+@@ -557 +634 @@
+-async def test_copy_prose_plain_text():
++async def test_copy_prose_plain_text(archive_app_factory):
+@@ -559,2 +636,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -571 +653 @@
+-async def test_complete_code_block_has_syntax():
++async def test_complete_code_block_has_syntax(archive_app_factory):
+@@ -575,2 +657,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -587 +674 @@
+-async def test_footer_absent_during_streaming():
++async def test_footer_absent_during_streaming(archive_app_factory):
+@@ -591,2 +678,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -608 +700 @@
+-async def test_copy_flashes_border_class():
++async def test_copy_flashes_border_class(archive_app_factory):
+@@ -613,2 +705,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -631 +728 @@
+-async def test_footer_toggle_collapses_code_log():
++async def test_footer_toggle_collapses_code_log(archive_app_factory):
+@@ -635,2 +732,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -655 +757 @@
+-async def test_block_toggle_collapsed_updates_footer_and_log():
++async def test_block_toggle_collapsed_updates_footer_and_log(archive_app_factory):
+@@ -659,2 +761,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -679 +786 @@
+-async def test_single_line_code_block_no_controls():
++async def test_single_line_code_block_no_controls(archive_app_factory):
+@@ -683,2 +790,7 @@
+-    app = make_non_archive_app(_legacy_history_cli())
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app_factory()
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -694 +806 @@
+-async def test_code_block_followed_by_prose():
++async def test_code_block_followed_by_prose(archive_app_factory):
+@@ -698 +810 @@
+-    app = make_non_archive_app(_legacy_history_cli())
++    app = archive_app_factory()
+@@ -699,0 +812,5 @@
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -720 +837 @@
+-async def test_indented_code_block_mounts_widget():
++async def test_indented_code_block_mounts_widget(archive_app_factory):
+@@ -724 +841 @@
+-    app = make_non_archive_app(_legacy_history_cli())
++    app = archive_app_factory()
+@@ -725,0 +843,5 @@
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -755 +877 @@
+-async def test_source_like_prose_routes_to_prose_not_code():
++async def test_source_like_prose_routes_to_prose_not_code(archive_app_factory):
+@@ -764 +886 @@
+-    app = make_non_archive_app(_legacy_history_cli())
++    app = archive_app_factory()
+@@ -765,0 +888,5 @@
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -804 +931 @@
+-async def test_unfenced_source_and_bullets_all_route_to_prose():
++async def test_unfenced_source_and_bullets_all_route_to_prose(archive_app_factory):
+@@ -811 +938 @@
+-    app = make_non_archive_app(_legacy_history_cli())
++    app = archive_app_factory()
+@@ -812,0 +940,5 @@
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -846 +978 @@
+-async def test_source_like_lines_followed_by_prose_all_route_to_prose():
++async def test_source_like_lines_followed_by_prose_all_route_to_prose(archive_app_factory):
+@@ -854 +986 @@
+-    app = make_non_archive_app(_legacy_history_cli())
++    app = archive_app_factory()
+@@ -855,0 +988,5 @@
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -877 +1014 @@
+-async def test_output_label_promotes_single_plain_line_to_code_block():
++async def test_output_label_promotes_single_plain_line_to_code_block(archive_app_factory):
+@@ -881 +1018 @@
+-    app = make_non_archive_app(_legacy_history_cli())
++    app = archive_app_factory()
+@@ -882,0 +1020,5 @@
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -903 +1045 @@
+-async def test_inline_output_label_value_promotes_single_line_code_block():
++async def test_inline_output_label_value_promotes_single_line_code_block(archive_app_factory):
+@@ -907 +1049 @@
+-    app = make_non_archive_app(_legacy_history_cli())
++    app = archive_app_factory()
+@@ -908,0 +1051,5 @@
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -928 +1075 @@
+-async def test_prenumbered_source_lines_route_to_prose():
++async def test_prenumbered_source_lines_route_to_prose(archive_app_factory):
+@@ -935 +1082 @@
+-    app = make_non_archive_app(_legacy_history_cli())
++    app = archive_app_factory()
+@@ -936,0 +1084,5 @@
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -959 +1111 @@
+-async def test_space_separated_prenumbered_lines_route_to_prose():
++async def test_space_separated_prenumbered_lines_route_to_prose(archive_app_factory):
+@@ -966 +1118 @@
+-    app = make_non_archive_app(_legacy_history_cli())
++    app = archive_app_factory()
+@@ -967,0 +1120,5 @@
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
+@@ -990 +1147 @@
+-async def test_code_block_copy_content_strips_ansi_sequences():
++async def test_code_block_copy_content_strips_ansi_sequences(archive_app_factory):
+@@ -994 +1151 @@
+-    app = make_non_archive_app(_legacy_history_cli())
++    app = archive_app_factory()
+@@ -995,0 +1153,5 @@
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        await settle(ctx)
