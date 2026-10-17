@@ -1,6 +1,6 @@
 # Handover index
 
-Updated: 2026-10-17 (continuation; order-4 review resumed through pass 10, fixes await pass 11, specs DRAFT; key-order and TLL IMPLEMENTED with scoped acceptance passed; HUP code/tests complete after zero-issue pass 7; acceptance failed; user defers live retries; SEA-3 blocked on findings 5/7 and input latency).
+Updated: 2026-10-17 (continuation; order-4 AOD/PTC/ATM APPROVED at pass 11 (0/0/0), implementation not started; key-order and TLL IMPLEMENTED with scoped acceptance passed; HUP code/tests complete after zero-issue pass 7; acceptance failed; user defers live retries; SEA-3 blocked on findings 5/7 and input latency).
 Repo: `~/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-17). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
@@ -158,10 +158,10 @@ owns its review log, pass count, and recommended profile.
 | `spec_tool_response_boundaries.md` (TRB) | Response-closed notification, CLI retirement | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_tool_response_close_failures.md` (TRF) | Close-delivery failure handling (split from TRB) | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_stream_partial_flush_integrity.md` (SFP) | Raw Textual assistant source and ordered flushes | A1; order 3 | Initial pass 1: 0/0/0; IMPLEMENTED; scoped acceptance passed | No |
-| `spec_file_tool_result_interpretation.md` (FRI) | Read summary size; `search_files` files/count/empty/truncated summary and body | A10; order 3a, complete; next is order 4 (AOD, DRAFT) | Pass 8: 0/0/0; IMPLEMENTED; loop complete after 8 passes; 96 FRI cases pass; acceptance passed after RFB-1 (re-run 2026-10-17); post-change full suite times out at 98%, full comparison unverified; D1-D4 resolved | No (18 tests, two owners) |
-| `spec_archive_only_display.md` (AOD) | Spec 6 index: delete `enabled`, live output route, `evict_old_turns` | P3; order 4 | 10 passes (2026-10-17); continuation allows up to five passes after pass 9; pass 10: 1/0/1 applied, awaiting pass 11; D1 closed; see the AOD review log | Split into PTC and ATM at drafting |
-| `spec_archive_pre_turn_capture.md` (PTC) | Archive pre-turn output as `status` entries; logged drop before capture | P3; order 4, first | 10 passes (2026-10-17); continuation allows up to five passes after pass 9; pass 10: 1/0/1 applied, awaiting pass 11; D1 closed; see the AOD review log | No |
-| `spec_archive_only_test_migration.md` (ATM) | Move about 190 tests off the non-archive path | P3; order 4, second | 10 passes (2026-10-17); continuation allows up to five passes after pass 9; pass 10: 1/0/1 applied, awaiting pass 11; D1 closed; see the AOD review log | No |
+| `spec_file_tool_result_interpretation.md` (FRI) | Read summary size; `search_files` files/count/empty/truncated summary and body | A10; order 3a, complete; next is order 4 (AOD, APPROVED) | Pass 8: 0/0/0; IMPLEMENTED; loop complete after 8 passes; 96 FRI cases pass; acceptance passed after RFB-1 (re-run 2026-10-17); post-change full suite times out at 98%, full comparison unverified; D1-D4 resolved | No (18 tests, two owners) |
+| `spec_archive_only_display.md` (AOD) | Spec 6 index: delete `enabled`, live output route, `evict_old_turns` | P3; order 4 | APPROVED after 11 passes (2026-10-17); pass 11: 0/0/0; implementation not started; runtime acceptance unverified; D1 closed; see the AOD review log | Split into PTC and ATM at drafting |
+| `spec_archive_pre_turn_capture.md` (PTC) | Archive pre-turn output as `status` entries; logged drop before capture | P3; order 4, first | APPROVED after 11 passes (2026-10-17); pass 11: 0/0/0; implementation not started; runtime acceptance unverified; D1 closed; see the AOD review log | No |
+| `spec_archive_only_test_migration.md` (ATM) | Move about 190 tests off the non-archive path | P3; order 4, second | APPROVED after 11 passes (2026-10-17); pass 11: 0/0/0; implementation not started; runtime acceptance unverified; D1 closed; see the AOD review log | No |
 | `spec_tool_panel_width_floor_resolver.md` (WFR) | Resolver floor decisions (split from WG-1) | A3; order 7 | Split after WG-1 pass 5; no own pass yet | No |
 | `2026-10-13-web-markdown-acceptance-gap-spec.md` (WG-1) | Panel presentation of floors | A3; order 7 | Pass 6: 2/6/5; finding 9 rejected | Candidate (see below) |
 | `spec_web_output_test_harness.md` (WH) | Harness and native capture scene | FU-3 | Pass 3: 0/1/1 | No |
@@ -260,18 +260,20 @@ FU-2's reviewed amendment and FU-8's runtime liveness check pass. Review
 counts and stopped loops stay unchanged.
 
 Order 3 is implemented with [scoped acceptance passed](../specs/order-3-verification/SUMMARY.md).
-Order 4 is drafted (2026-10-15): AOD index with PTC and ATM children, all
-DRAFT. Drafting found a defect: the archive display drops
+Order 4 is APPROVED (2026-10-17): AOD index with PTC and ATM children. Drafting found a defect: the archive display drops
 output written before the first user turn (headless probe at
 `aa4d718f9fd`; real terminal unverified). The user chose to archive that
 output as `status` entries; PTC owns the fix. The user requested a review
-loop on 2026-10-17. Passes 1-10 ran; the AOD review log owns the results.
+loop on 2026-10-17. Passes 1-11 ran; the AOD review log owns the results.
 The user accepted D1: AOD-1 "Test changes" now owns the mock-app test stubs
 (former ATM-3), and ATM owns only the ATM-1 and ATM-2 tables. The user
 authorized up to five further passes after pass 9. Pass 10 found
-1 HIGH, 0 MEDIUM, and 1 LOW; both fixes are applied and await pass 11.
-All three specs stay DRAFT. Approval needs a fresh pass with 0 HIGH and
-0 MEDIUM; LOW findings are fixed without another pass under the scope rule.
+1 HIGH and 1 LOW; both fixes are applied. Fresh pass 11 found 0 HIGH,
+0 MEDIUM, and 0 LOW, so all three specs are APPROVED and the loop stops.
+Implementation is not started; all 21 acceptance criteria remain unverified.
+Next: explicit implementation authorization, then PTC, ATM, and AOD in order.
+Local, unpushed review commits: `c2ab106ef4b` (pass-10 fixes) and
+`docs(specs): approve archive-only specs after pass 11` (approval record).
 FU-1's missing/late/empty provider-ID limits still need the user decision.
 Full-suite and real-provider checks remain unverified.
 Order 2 does not close the whole completion plan.

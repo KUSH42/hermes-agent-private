@@ -102,9 +102,9 @@ no lifecycle state.
 | [order-3-verification/SUMMARY.md](../specs/order-3-verification/SUMMARY.md) | No matching status header |
 | [stream-effects-verification/config.md](../specs/stream-effects-verification/config.md) | No matching status header |
 | [stream-effects-verification/pacing.md](../specs/stream-effects-verification/pacing.md) | No matching status header |
-| [spec_archive_only_display.md](../specs/spec_archive_only_display.md) | DRAFT |
-| [spec_archive_only_test_migration.md](../specs/spec_archive_only_test_migration.md) | DRAFT |
-| [spec_archive_pre_turn_capture.md](../specs/spec_archive_pre_turn_capture.md) | DRAFT |
+| [spec_archive_only_display.md](../specs/spec_archive_only_display.md) | APPROVED |
+| [spec_archive_only_test_migration.md](../specs/spec_archive_only_test_migration.md) | APPROVED |
+| [spec_archive_pre_turn_capture.md](../specs/spec_archive_pre_turn_capture.md) | APPROVED |
 | [spec_file_tool_result_interpretation.md](../specs/spec_file_tool_result_interpretation.md) | IMPLEMENTED |
 | [spec_global_agents_context.md](../specs/spec_global_agents_context.md) | DRAFT |
 | [spec_output_history_single_mode.md](../specs/spec_output_history_single_mode.md) | IMPLEMENTED |

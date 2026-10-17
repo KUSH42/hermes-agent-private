@@ -1,6 +1,6 @@
 # TUI — Archive-Only Display Spec (spec 6)
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started <!-- not started | partial | complete -->
 **Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15
@@ -24,7 +24,8 @@ Review log (all three files; fresh reviewer each pass, 2026-10-17):
 | 7 | 2 | 4 | 2 | All applied, and 1 out-of-scope line fix (`io.py:197-204`). The ATM-3 and AOD-2/AOD-3 boundary is restructured: a test that an AOD row names by ID is parent-owned, and ATM-3 touches it only through shared helpers (`0f798ae0107`). |
 | 8 | 2 | 6 | 2 | Recorded (`bddd5f00086`), then all applied after the user accepted D1 on 2026-10-17: ATM-3 moved into AOD-1 "Test changes"; the scratch checkout, the parent-owned definition, and `mock-io-tests.txt` are deleted (`4f55f2713c1`). |
 | 9 | 1 | 5 | 4 | All applied. Scope: the pass-8 fix diff plus shared contracts. HIGH: the AOD-2 consumer rewrites lacked `_io_dropped_chunks_this_turn = 0` and, for the WRK test, a `NoMatches` `query_one`. AOD-T3 and AOD-T4 now end with a targeted run, and AOD-T5 compares against AOD-T4. The user stopped the loop here, then authorized up to five further passes on 2026-10-17; pass 10 checks these fixes. |
-| 10 | 1 | 0 | 1 | Both applied. Scope: the pass-9 fix diff plus shared contracts. HIGH: the sweep fixture does not assign its returned panel to `app._output_panel`; the test now requires that assignment. LOW: reference-run task and evidence links now match AOD-T3 and AOD-T4. Reviewed 1,115 lines; 1,116 after fixes. `git diff --check` passes on `dev`; runtime checks skipped (spec-only). Fixes await pass 11. |
+| 10 | 1 | 0 | 1 | Both applied. Scope: the pass-9 fix diff plus shared contracts. HIGH: the sweep fixture does not assign its returned panel to `app._output_panel`; the test now requires that assignment. LOW: reference-run task and evidence links now match AOD-T3 and AOD-T4. Reviewed 1,115 lines; 1,116 after fixes. `git diff --check` passes on `dev`; runtime checks skipped (spec-only). Both fixes are verified by pass 11. |
+| 11 | 0 | 0 | 0 | Scope: pass-10 fix diff at `c2ab106ef4b` plus shared contracts; fresh reviewer confirms the panel assignment and reference-run mappings. All three specs APPROVED; implementation not started and acceptance unverified. Reviewed 1,116 lines; 1,117 after this row. Static checks on `dev`: 21 criteria match evidence rows, eight local links resolve, and `git diff --check` passes. Runtime checks skipped (spec-only). |
 
 ---
 
