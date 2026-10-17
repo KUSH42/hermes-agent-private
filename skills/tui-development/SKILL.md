@@ -70,6 +70,16 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-17: Custom widget and app attribute names can clash with Textual
+  8.2.8 internals. `Widget.log` is a read-only property, so `self.log = ...`
+  raises `AttributeError`. `App._timers` is the set that `set_interval`
+  adds to, so a dict named `_timers` breaks `on_mount`. A widget that drags
+  with `capture_mouse()` needs `ALLOW_SELECT = False`; otherwise the screen
+  also starts a text selection on mouse down. Pass `markup=False` to
+  `notify()` when the message contains user text, because an unmatched
+  closing tag such as `[/x]` raises `MarkupError` in the toast render.
+  See `scripts/demo_stream_effects.py::Slider`.
+
 - 2026-10-16: Startup performance probes must time TTE's intentional sleep
   separately from iterator work. Measure prelaunch frames even when playback
   cannot adopt their generator. `cli.py` imports logo cache loading as
