@@ -228,6 +228,17 @@ runs on the local machine, not on the pod. It is outside this repository.
 - A stop keeps the network volume. Follow
   `~/.claude/skills/runpod-storage-policy/SKILL.md` before any other pod action.
 
+Shell wrappers sit beside the Python script in `~/.hermes/scripts/`. Each takes
+`POD_ID` as the first argument and falls back to `$RUNPOD_POD_ID`.
+
+- `runpod_start.sh [POD_ID] [WAIT_SECONDS=300]` starts the pod and waits for
+  `desiredStatus` `RUNNING`. It exits 1 on timeout.
+- `runpod_stop.sh [POD_ID]` stops the pod. It refuses if `volumeInGb` is 0.
+  `FORCE=1` overrides the refusal.
+- `runpod_idle_stop.sh [POD_ID] [IDLE_SECONDS=600] [POLL_SECONDS=30]` runs
+  `runpod_idle_stop.py`. Run it again after each `runpod_start.sh`, because
+  the watcher exits when the pod leaves `RUNNING`.
+
 ### Concept docs
 
 The TUI has several concept and spec docs in `docs/`. Do not assume
