@@ -8,11 +8,12 @@
 **Source revision:** `aa4d718f9fd`
 **Concept owners:** `docs/streaming-concept.md`, I-1 "Archive path"; none other, because this spec changes tests only
 **Addresses:** ATM-1, ATM-2; completion plan row P3 ("migrate its callers"); OHM "Follow-up" helper clause
-**Test file:** the 17 files listed in ATM-1 and ATM-2
+**Test file:** the 18 files listed in ATM-1 and ATM-2
 **Estimated tests:** 0 new; about 190 existing tests migrated, rewritten, or removed by the rules below
 **Parent:** [Archive-only display (spec 6)](spec_archive_only_display.md)
+**Depends on:** [PTC](spec_archive_pre_turn_capture.md) accepted, so the baseline in ATM-T1 and every migrated test see the final startup behavior. The parent's "Index and order" owns the order.
 
-Review log: no review pass yet.
+Review log: pass 1 (fresh reviewer, 2026-10-17, all three files): 3 HIGH, 8 MEDIUM, 6 LOW; all applied, none rejected. Line counts after fixes: AOD 464, PTC 294, ATM 212. Pass 2 pending.
 
 ---
 
@@ -75,6 +76,9 @@ helper directly or through a module wrapper, at `aa4d718f9fd`:
 
 Tests in `test_output_panel.py` and `test_message_panel_order_layout.py`
 that call `evict_old_turns` belong to AOD-3, not to this table's outcome.
+`test_stream_ingress.py::test_live_output_keeps_its_charge_until_the_consumer_finishes`
+and the consumer-feed tests that AOD-2 lists also belong to the parent. The
+migration procedure skips them. Their baseline results stay in ATM-T1.
 
 ### Fix
 
@@ -99,6 +103,7 @@ These stubs disable archive capture without the helper:
 | `test_transcript_panel_integration.py:1023-1032`, `test_legacy_html_copy_returns_content_after_archive_fixture_repair` | 1 |
 | `test_transcript_capture.py:359-360`, `test_legacy_rollback_preserves_archived_history` | 1 |
 | `test_output_history_single_mode.py:34`, asserts `service.enabled is True` | 1 |
+| `test_thinking_label_liveness.py:48`, sets `svc.app._svc_transcript.enabled = True` | 1 |
 
 ### Fix
 
@@ -107,15 +112,18 @@ These stubs disable archive capture without the helper:
    `ready = True`. If the test needs capture on, also set
    `capture_started = True`; otherwise leave it False.
 3. In `test_output_history_single_mode.py:34`, delete the `enabled`
-   assertion line and keep the rest of the test.
+   assertion line and keep the rest of the test. In
+   `test_thinking_label_liveness.py:48`, delete the assignment: `enabled`
+   is already True on the archive path.
 4. Apply the "Migration procedure" to each affected test.
 
 ---
 
 ## Migration procedure
 
-Run this procedure per file. It is deterministic; the first matching rule
-wins.
+Run this procedure per file. The first matching rule wins. Rules K2a and K2b
+need a judgment about whether the asserted behavior exists on the archive
+path; record that judgment and its evidence in the K2 row.
 
 1. Change the setup only. For ATM-1, replace the helper with the archive
    fixtures in "Scope and owners". If the test streams assistant text,
@@ -130,7 +138,7 @@ wins.
 | --- | --- | --- |
 | K1 | The test passes. | Keep. |
 | K2a | The test fails because it reads a non-archive symbol, and the asserted text or widget exists on the archive path. | Rewrite only the read: assert the same user-visible text or widget through `app.export_screenshot()`, `HistoricalSegment` text, or the archive store. Keep the test name and docstring reason. |
-| K2b | The test fails because it reads a non-archive symbol, and the asserted behavior exists only on the non-archive path. | Delete the test. Record the archive test that covers the same user requirement, or record "no archive coverage" as a gap for the parent spec's open items. |
+| K2b | The test fails because it reads a non-archive symbol, and the asserted behavior exists only on the non-archive path. | Delete the test. Record the archive test that covers the same user requirement, or record "no archive coverage" in the K2b row of `specs/aod-verification/test-migration.md`. The parent's AOD-T0 evidence cites that row. |
 | K3 | The test fails on a user-visible assertion that reads no non-archive symbol. | Do not delete or weaken it. Stop the migration of that file and record a product finding with the failure output. The user decides before work continues. |
 
 Non-archive symbols for K2: `OutputPanel.live_line` contents,
@@ -149,13 +157,13 @@ and `make_non_archive_app`.
 ## Acceptance criteria
 
 - **ATM-AC1.** Precondition: ATM-T2 complete. Action:
-  `grep -rn "make_non_archive_app\|_non_archive" tests/`. Result: no output,
+  `grep -rnE "make_non_archive_app|\b_non_archive\b" tests/`. Result: no output,
   and `tests/tui/_non_archive.py` does not exist. Failure: any match.
   Verification: command output stored in `specs/aod-verification/`.
 - **ATM-AC2.** Precondition: ATM-T2 complete. Action:
   `grep -rnE "(_svc_transcript|transcript|history|service)\.enabled\b" tests/`.
   Result: no output. Failure: any match. Verification: as AC1.
-- **ATM-AC3.** Precondition: ATM-T2 complete. Action: run the 17 files in
+- **ATM-AC3.** Precondition: ATM-T2 complete. Action: run the 18 files in
   ATM-1 and ATM-2 with `scripts/run_tests.sh`. Result: no failure that is
   new against the ATM-T1 baseline; no new skip or xfail. Failure: a new
   failure, skip, or xfail. Verification: run log in
@@ -172,9 +180,9 @@ and `make_non_archive_app`.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| ATM-T1 | ATM-AC3 baseline | None | No change. | pending | Run the 17 files once; record failures by test ID. | Not run. |
+| ATM-T1 | ATM-AC3 baseline | PTC acceptance | No change. | pending | Run the 18 files once; record failures by test ID. | Not run. |
 | ATM-T2 | ATM-AC1..AC4 | ATM-T1 | Migration procedure, one file per commit or per related group. | pending | Per file: one run after the change; classification rows added. | Not run. Stop on any K3. |
-| ATM-T3 | ATM-AC3 | ATM-T2 | No change. | pending | Final run of the 17 files and `test_invariants.py`; no new failures. | Not run. |
+| ATM-T3 | ATM-AC3 | ATM-T2 | No change. | pending | Final run of the 18 files and `test_invariants.py`; no new failures. | Not run. |
 
 ## Verification evidence
 

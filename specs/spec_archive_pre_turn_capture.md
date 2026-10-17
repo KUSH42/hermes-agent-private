@@ -6,13 +6,14 @@
 **Date:** 2026-10-15
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `aa4d718f9fd`
-**Concept owners:** `docs/streaming-concept.md`, I-1 "Archive path" and "Stream preview"; `docs/concept.md` (v3.12), UX guarantee 8 "Placement stability"
+**Concept owners:** `docs/streaming-concept.md`, I-1 "Archive path" and "Stream preview"
 **Addresses:** PTC-1, PTC-2; completion plan row P3 ("Preserve startup output before capture"); OHM "Follow-up" startup-output clause
 **Test file:** `tests/tui/test_archive_pre_turn_capture.py`
 **Estimated tests:** 5
 **Parent:** [Archive-only display (spec 6)](spec_archive_only_display.md) lists this spec as its prerequisite.
+**Depends on:** the completion plan row 4 prerequisite (pairing/boundaries and ORD archive gates pass), recorded in the parent's "Dependencies"; no other spec.
 
-Review log: no review pass yet.
+Review log: pass 1 (fresh reviewer, 2026-10-17, all three files): 3 HIGH, 8 MEDIUM, 6 LOW; all applied, none rejected. Line counts after fixes: AOD 464, PTC 294, ATM 212. Pass 2 pending.
 
 ---
 
@@ -30,7 +31,9 @@ drop for the period before capture can start.
 ## Scope and owners
 
 In scope: `TranscriptService.preflight`, a new capture-start method on
-`TranscriptService`, and the pre-capture branch of `IOService.write_output`.
+`TranscriptService`, a new latch-reset method on `StreamIngress`
+(`hermes_cli/tui/services/stream_ingress.py`), and the pre-capture branch of
+`IOService.write_output`.
 
 Out of scope: the startup banner, which `StartupBannerWidget` displays, and
 the resume recap, which `SessionsService.show_session_recap` mounts
@@ -40,9 +43,9 @@ spec owns that deletion.
 
 Shared definitions: `docs/streaming-concept.md` I-1 "Archive path" owns the
 rule that `ArchiveParser` renders archived prose and adds no prose-log writer.
-This spec adds no prose-log writer. `docs/concept.md` UX guarantee 8 owns the
-rule that admitted prose renders above a later block; PTC-1-AC2 checks it for
-the new `status` entries. No concept amendment is required.
+This spec adds no prose-log writer. No concept owns the order between a
+`status` entry and a later `user` entry. PTC-1-AC2 defines it: entries appear
+in admission order. No concept amendment is required.
 
 User decision (2026-10-15): every launch adds its startup lines to the
 session archive. A resumed session shows the startup lines of earlier
@@ -70,7 +73,8 @@ Slash-command console output before the first user message uses the same
 route.
 
 Evidence (scratch probe, headless Pilot, 120x40, revision `aa4d718f9fd`,
-not a real terminal): after archive preflight is ready, with `enabled True`,
+not a real terminal; the probe file is not retained, and PTC-T1 reproduces
+the defect with the named tests): after archive preflight is ready, with `enabled True`,
 `capture_started False`, and an ingress present, `write_output("PROBE-PRECAPTURE-LINE\n")`
 and `flush_output()` leave the text off the screen, out of every panel
 buffer, and out of the queue. The same probe on `make_non_archive_app()`
@@ -90,8 +94,21 @@ run.
                return
            self.capture_started = True
            if ingress is not None:
+               ingress.clear_preflight_failure()
                ingress.bind_turn()
    ```
+
+   Add `StreamIngress.clear_preflight_failure` next to `recover_turn`
+   (`stream_ingress.py:766`). A failed preflight runs `_writer_failed`
+   (`transcript.py:596-601`), which calls `ingress.fail('storage')`. That call
+   sets `failure` and `accepting = False` and sets `transcript._capture_gap`.
+   No capture and no queued item exist at that point, so no gap can be
+   recorded, and `recover_turn` would raise (`stream_ingress.py:770`). The new
+   method, under `self.condition`, does nothing if `failure is None`. Otherwise
+   it raises `StreamDeliveryError` when `pending` or `inflight` is non-empty;
+   else it sets `failure = None`, `gap_recorded = False`, `gap_receipt = None`,
+   and `accepting = not self.stopping`, and sets `transcript._capture_gap =
+   False`. At a successful first-launch preflight the method does nothing.
 
    The lock order matches `begin_turn` (`transcript.py:1060-1067`): the
    service lock first, then the ingress condition inside `bind_turn`.
@@ -106,8 +123,8 @@ run.
    writer exists (`transcript.py:689-692`), so a successful retry also
    starts capture.
 
-3. Do not change `begin_turn`. Its assignment at line 1063 has no effect
-   after step 2, and `flush_assistant` at line 1058 seals the open `status`
+3. Do not change `begin_turn`. Its assignment at line 1063 is redundant after
+   a successful preflight, and `flush_assistant` at line 1058 seals the open `status`
    source before the user entry.
 
 ### Behavior table
@@ -143,8 +160,9 @@ run.
 - **PTC-1-AC4.** Precondition: `preflight_output_history` raises once, then
   returns the store. Action: start the app, then press Retry on
   `StorageFailure`. Result: after retry, `capture_started` is True and a
-  later `write_output` line is archived as `status`. Failure: capture stays
-  off after a successful retry. Verification:
+  later `write_output` line is archived as `status`, the ingress `failure` is
+  `None`, and `accepting` is True. Failure: capture stays off, or the line
+  raises `StreamDeliveryError` in the producer, after a successful retry. Verification:
   `test_ptc_1_retry_after_failed_preflight_starts_capture`, headless.
 - **PTC-1-AC5.** Precondition: the real `venv/bin/hermes` entry point in
   tmux, `TERM=xterm-256color`, 120x40, Linux, a temporary `HERMES_HOME`, a
@@ -164,13 +182,14 @@ run.
 - `test_ptc_1_startup_line_before_first_turn_is_archived_and_visible` —
   asserts AC1. Why: startup and early command output is lost without it.
 - `test_ptc_1_first_user_turn_follows_startup_status_entry` — asserts the
-  AC2 store order and screen order. Why: UX guarantee 8 requires earlier
-  admitted output above later content.
+  AC2 store order and screen order. Why: archive entries must keep admission
+  order, or startup lines move below the answer.
 - `test_ptc_1_startup_lines_survive_cold_reload` — asserts AC3. Why: the
   user accepted archived startup lines; reload must show them.
-- `test_ptc_1_retry_after_failed_preflight_starts_capture` — asserts AC4.
-  Why: Retry is the only recovery path after a failed preflight (OHM
-  Summary).
+- `test_ptc_1_retry_after_failed_preflight_starts_capture` — asserts AC4,
+  including the cleared ingress latch. Why: Retry is the only recovery path
+  after a failed preflight (OHM Summary), and a stale latch rejects the
+  next line.
 
 ---
 
@@ -223,7 +242,7 @@ read.
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | PTC-T1 | PTC-1-AC1..AC4, PTC-2-AC1 | None | Add the five tests; confirm that each fails at `aa4d718f9fd`. | pending | `scripts/run_tests.sh tests/tui/test_archive_pre_turn_capture.py`; expected: 5 failures before the fix. | Not run. |
-| PTC-T2 | PTC-1-AC1..AC4 | PTC-T1 | PTC-1 steps 1-2. | pending | Same file; the four PTC-1 tests pass. | Not run. |
+| PTC-T2 | PTC-1-AC1..AC4 | PTC-T1 | PTC-1 steps 1-2, including `StreamIngress.clear_preflight_failure`. | pending | Same file; the four PTC-1 tests pass. | Not run. |
 | PTC-T3 | PTC-2-AC1 | PTC-T2 | PTC-2 insertion. | pending | Same file; all five tests pass. | Not run. |
 | PTC-T4 | Regression | PTC-T3 | No code change. | pending | Baseline and final runs of `test_transcript_rollout.py`, `test_transcript_panel_integration.py`, `test_transcript_capture.py`, `test_transcript_window.py`, `test_stream_ingress.py`, `test_io_service.py`, `test_output_history_single_mode.py`, `test_invariants.py`; no new failures against the baseline. | Not run. |
 | PTC-T5 | PTC-1-AC5 | PTC-T4 | Live-check script and evidence under `specs/ptc-verification/`. | pending | Real PTY run as stated in AC5. | Not run. |
