@@ -143,4 +143,6 @@ as 2000 ms. Do not use run 1 for any criterion.
 
 ## Results
 
-Pending run 2.
+Pending. Run 2 started 2026-10-17T03:47:56Z on `ce5e94a5540` (log: `~/.hermes/ste-t8-verification/run2.log`).
+To stop it, kill the PID that `pgrep -f "live_terminal_matrix.py --out"` prints; `pkill -f` with the
+same pattern also kills the invoking shell. To resume, repeat the invocation above.
