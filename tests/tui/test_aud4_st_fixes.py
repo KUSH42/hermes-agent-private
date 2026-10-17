@@ -98,13 +98,6 @@ class TestMedStreaming:
         sig = inspect.signature(ResponseFlowEngine.commit_paragraph)
         assert "write_fn" in sig.parameters
 
-    def test_m_st4_8_consume_output_has_recovery(self):
-        """M-ST4-8: consume_output has engine.flush() recovery attempt."""
-        from hermes_cli.tui.services.io import IOService
-        import inspect
-        source = inspect.getsource(IOService.consume_output)
-        assert "engine.flush" in source
-
     def test_m_st4_9_dim_proxy_write_raises(self):
         """M-ST4-9: _DimRichLogProxy.write raises NotImplementedError."""
         from hermes_cli.tui.response_flow import _DimRichLogProxy

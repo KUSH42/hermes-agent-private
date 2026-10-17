@@ -1345,7 +1345,7 @@ Division of labour:
 | Priority | Used for |
 |---|---|
 | 10 | Terminal state: OSC progress, desktop notify scheduling |
-| 50 | Buffer flush: `flush_live`, `evict_old_turns` |
+| 50 | Buffer flush: `flush_live` |
 | 100 | Default / generic cleanups |
 | 500 | Visual chrome: chevron pulses, hint phase |
 | 900 | Input refocus / placeholder restore (runs last) |

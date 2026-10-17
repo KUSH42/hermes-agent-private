@@ -116,7 +116,6 @@ class TestWAR2OutputPanelQueriedOnce:
         from hermes_cli.tui.widgets import OutputPanel
         output = MagicMock()
         output.flush_live = MagicMock()
-        output.evict_old_turns = MagicMock()
 
         app = _make_app()
 
@@ -156,23 +155,6 @@ class TestWAR2OutputPanelQueriedOnce:
 # ── WAR-3: deferred turn-end operations ───────────────────────────────────────
 
 class TestWAR3DeferredTurnEnd:
-
-    def test_war3_evict_deferred(self):
-        """evict_old_turns must not be called synchronously; must be deferred."""
-        from hermes_cli.tui.widgets import OutputPanel
-        output = MagicMock()
-        output.flush_live = MagicMock()
-        output.evict_old_turns = MagicMock()
-
-        app = _make_app()
-        app.query_one.side_effect = lambda cls, *a, **kw: (
-            output if cls is OutputPanel else (_ for _ in ()).throw(NoMatches())
-        )
-
-        _run_war(app, False)
-
-        output.evict_old_turns.assert_not_called()
-        app.call_after_refresh.assert_any_call(output.evict_old_turns)
 
     def test_war3_browse_anchors_deferred(self):
         """rebuild_browse_anchors must be deferred when browse_mode=True."""

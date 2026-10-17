@@ -327,24 +327,6 @@ async def test_is_mounted_exit_no_exception():
 
 
 @pytest.mark.asyncio
-async def test_consume_output_uses_feed():
-    """_consume_output() calls live_line.feed() not append()."""
-    import hermes_cli.tui.widgets as _w
-    with patch.object(_w, "_typewriter_enabled", return_value=False):
-        app = _make_app()
-        async with app.run_test(size=(80, 24)) as pilot:
-            await pilot.pause()
-            live = app.query_one(LiveLineWidget)
-            original_feed = live.feed
-            called_with = []
-            live.feed = lambda chunk: (called_with.append(chunk), original_feed(chunk))
-            app.write_output("hello")
-            await asyncio.sleep(0.05)
-            await pilot.pause()
-            assert "hello" in called_with
-
-
-@pytest.mark.asyncio
 async def test_flush_live_calls_flush():
     """OutputPanel.flush_live() calls live.flush() before reading _buf."""
     import hermes_cli.tui.widgets as _w

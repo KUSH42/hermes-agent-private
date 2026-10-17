@@ -227,11 +227,6 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         """Clear the raw assistant text capture for the next turn."""
         self._turn_raw_output = ""
 
-    def record_raw_output(self, text: str) -> None:
-        """Append raw streamed assistant text for the current turn."""
-        if text:
-            self._turn_raw_output += text
-
     def watch_scroll_y(self, old_y: float, new_y: float) -> None:
         """Re-engage auto-scroll when the user scrolls back to the bottom.
 
@@ -612,39 +607,6 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         # plays: opacity 0 → 1 (fade-in).
         self.call_after_refresh(lambda: panel.remove_class("--entering"))
         return panel
-
-    # Max turns to keep in OutputPanel.
-    _MAX_TURNS: int = 20
-    _EVICTION_THRESHOLD: int = 25
-
-    def evict_old_turns(self) -> None:
-        """Remove MessagePanel+UserMessagePanel pairs beyond ``_EVICTION_THRESHOLD``."""
-        if self.history_window is not None:
-            self.history_window.schedule()
-            return
-        from .message_panel import MessagePanel, UserMessagePanel
-        turn_children: list[Widget] = []
-        for child in self.children:
-            if isinstance(child, (MessagePanel, UserMessagePanel)):
-                turn_children.append(child)
-        max_keep = self._MAX_TURNS * 2
-        if len(turn_children) <= max_keep:
-            return
-        to_remove = turn_children[: len(turn_children) - max_keep]
-        transcript = getattr(self.app, "_svc_transcript", None)
-        for child in to_remove:
-            if transcript is not None and transcript.enabled is True and not transcript.unloadable(child):
-                continue
-            engine = getattr(child, "_response_engine", None)
-            if engine is not None:
-                try:
-                    engine.teardown()
-                except Exception:
-                    _log.debug("evict_old_turns: engine teardown failed for %r", child, exc_info=True)
-            try:
-                child.remove()
-            except Exception:
-                _log.debug("evict_old_turns: remove failed for %r", child, exc_info=True)
 
     def flush_live(self) -> None:
         """Commit any in-progress buffered line to current message's RichLog."""

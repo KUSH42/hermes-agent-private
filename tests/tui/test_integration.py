@@ -72,31 +72,6 @@ async def test_agent_turn_lifecycle():
 
 
 @pytest.mark.asyncio
-async def test_streaming_pipeline_ordering():
-    """Output chunks arrive in order after passing through the queue."""
-    app = HermesApp(cli=MagicMock())
-    async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-
-        # Ensure a MessagePanel exists for output to land in
-        panel = app.query_one(OutputPanel)
-        msg = panel.new_message()
-        await pilot.pause()
-
-        # Write numbered chunks
-        for i in range(100):
-            app.write_output(f"line {i}\n")
-
-        # Wait for consumer to process
-        await pilot.pause()
-        await pilot.pause()
-        await asyncio.sleep(0.1)
-        await pilot.pause()
-
-        assert len(msg._raw_text) > 0  # Should have raw text accumulated from queue
-
-
-@pytest.mark.asyncio
 async def test_streaming_pipeline_stress():
     """Feed many chunks through the queue — verify no crash."""
     app = HermesApp(cli=MagicMock())

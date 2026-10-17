@@ -337,7 +337,6 @@ class TestTurnAbortSentinel:
         panel = MagicMock()
         panel.current_message = None
         panel._layout_refresh_pending = False
-        panel.record_raw_output = MagicMock()
         panel.live_line = MagicMock()
         panel.scroll_end_if_pinned = MagicMock()
         panel.flush_live = MagicMock()

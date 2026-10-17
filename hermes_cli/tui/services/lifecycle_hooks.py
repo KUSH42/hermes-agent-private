@@ -19,7 +19,7 @@ Transition names:
 
 Priority ranges (lower = earlier):
   10   — terminal state (OSC progress, desktop notify scheduling)
-  50   — buffer flush (flush_live, evict_old_turns)
+  50   — buffer flush (flush_live)
   100  — default / generic cleanups
   500  — visual chrome (chevron pulses, hint phase)
   900  — input refocus / placeholder restore (runs last)

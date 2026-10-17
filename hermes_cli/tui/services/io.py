@@ -81,7 +81,6 @@ class IOService(AppService):
         from hermes_cli.tui.widgets import OutputPanel, ThinkingWidget
         _first_chunk_in_turn: bool = True
         _chunk_yield_counter: int = 0          # M-AS-9: batch yields to reduce per-chunk overhead under burst
-        delivery = None
         while True:
             try:
                 transcript = getattr(app, "_svc_transcript", None)
@@ -94,10 +93,6 @@ class IOService(AppService):
                     from .transcript import _DISPLAY_WAKE
                     if chunk is _DISPLAY_WAKE:
                         continue
-                from .stream_ingress import LiveOutput
-                if isinstance(chunk, LiveOutput):
-                    delivery = chunk
-                    chunk = delivery.text
                 def dispatch():
                     nonlocal _first_chunk_in_turn
                     if chunk is _TURN_ABORT_SENTINEL:
@@ -160,28 +155,9 @@ class IOService(AppService):
                     with measure("io.consume_chunk", budget_ms=8.0, silent=True):
                         try:
                             panel = app._output_panel
-                            if transcript is not None and transcript.enabled is True:
-                                controller = getattr(panel, "history_window", None)
-                                if controller is not None:
-                                    controller.schedule()
-                            else:
-                                panel.record_raw_output(chunk)
-                                panel.live_line.feed(chunk)
-                                try:
-                                    msg = panel.current_message
-                                    if msg is not None:
-                                        msg.record_raw(chunk)
-                                        engine = getattr(msg, "_response_engine", None)
-                                        if engine is not None:
-                                            with measure("io.engine_feed", budget_ms=4.0, silent=True):
-                                                engine.feed(chunk)
-                                except Exception:
-                                    # Suppress per-chunk record_raw / engine.feed failures so the stream stays alive;
-                                    # log full traceback so the failure is recoverable from the log.
-                                    logger.warning(
-                                        "io.consume: per-chunk msg.record_raw / engine.feed failed: chunk_len=%d head=%r",
-                                        len(chunk), chunk[:80], exc_info=True,
-                                    )
+                            controller = getattr(panel, "history_window", None)
+                            if controller is not None:
+                                controller.schedule()
                             clock = getattr(app, '_anim_clock', None)
                             if clock is not None:
                                 clock.mark_dirty(panel, layout=True)
@@ -213,29 +189,10 @@ class IOService(AppService):
             except (SystemExit, KeyboardInterrupt, asyncio.CancelledError):
                 raise
             except Exception:
-                logger.exception("consume_output: chunk dispatch failed; attempting engine recovery")
-                try:
-                    panel = app._output_panel
-                    msg = panel.current_message
-                    if msg is not None:
-                        engine = getattr(msg, "_response_engine", None)
-                        if engine is not None:
-                            engine.flush()
-                except Exception:
-                    # Recovery best-effort; next turn starts fresh via flush sentinel
-                    logger.exception("consume_output: engine.flush during recovery also failed")
+                logger.exception("consume_output: chunk dispatch failed")
                 continue
-            finally:
-                if delivery is not None:
-                    delivery.release()
-                    delivery = None
 
     # --- Thread-safe output writing ---
-
-    def apply_stream_output(self, text, release):
-        """Event-loop only: retain delivery accounting until the consumer finishes."""
-        from .stream_ingress import LiveOutput
-        self.app._output_queue.put_nowait(LiveOutput(text, release))
 
     def write_output(self, text: str) -> None:
         """Thread-safe: enqueue text for the output consumer."""

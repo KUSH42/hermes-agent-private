@@ -85,84 +85,26 @@ async def _drive_consume_until_idle(svc, app, *, extra_yields: int = 8):
 
 class TestH1IOServiceConsumeLoop:
     @pytest.mark.asyncio
-    async def test_io_consume_warns_on_engine_feed_exception(self):
-        svc, app, panel, msg = _make_io_service_with_panel()
-        engine = MagicMock()
-        # First call OK, second call raises, third call OK.
-        engine.feed.side_effect = [None, RuntimeError("boom"), None]
-        msg._response_engine = engine
-
-        await app._output_queue.put("chunk-1")
-        await app._output_queue.put("chunk-2")
-        await app._output_queue.put("chunk-3")
-
-        with patch("hermes_cli.tui.services.io.logger") as mock_log:
-            await _drive_consume_until_idle(svc, app)
-
-        # warning called exactly once for the failing chunk, with exc_info=True
-        assert mock_log.warning.call_count == 1
-        kwargs = mock_log.warning.call_args.kwargs
-        args = mock_log.warning.call_args.args
-        assert kwargs.get("exc_info") is True
-        # message format includes chunk_len + head substrings
-        msg_fmt = args[0]
-        assert "chunk_len=" in msg_fmt
-        assert "head=" in msg_fmt
-        # Third chunk delivered — record_raw_output called 3x
-        assert panel.record_raw_output.call_count == 3
-
-    @pytest.mark.asyncio
     async def test_io_consume_continues_after_feed_error(self):
+        """A failed chunk dispatch must be logged once and must not stop later chunks."""
         svc, app, panel, msg = _make_io_service_with_panel()
-        engine = MagicMock()
-        engine.feed.side_effect = [None, RuntimeError("boom"), None]
-        msg._response_engine = engine
+        app._unmounting = False
+        app.is_mounted = True
+        app._io_dropped_chunks_this_turn = 0
+        app._anim_clock = None
+        app._svc_transcript = None
+        app._output_panel = panel
+        panel.history_window.schedule.side_effect = [None, RuntimeError("boom"), None]
 
         await app._output_queue.put("c1")
         await app._output_queue.put("c2")
         await app._output_queue.put("c3")
 
-        with patch("hermes_cli.tui.services.io.logger"):
+        with patch("hermes_cli.tui.services.io.logger") as mock_log:
             await _drive_consume_until_idle(svc, app)
 
-        # consume_output coalesces layout refreshes via call_after_refresh to avoid
-        # flooding the compositor.  A _layout_refresh_pending guard ensures only
-        # one deferred refresh is scheduled per render frame (not one per chunk).
-        # With 3 sequential chunks processed before any render frame fires, the
-        # guard allows exactly 1 call_after_refresh to be enqueued.
-        assert app.call_after_refresh.call_count >= 1
-        # All 3 chunks must have been delivered (record_raw_output called 3x).
-        assert panel.record_raw_output.call_count == 3
-        # Execute the deferred callback(s) to verify refresh fires with layout=True.
-        for call in app.call_after_refresh.call_args_list:
-            fn = call.args[0]
-            fn()
-        assert panel.refresh.call_count >= 1
-        for c in panel.refresh.call_args_list:
-            assert c.kwargs.get("layout") is True
-
-    @pytest.mark.asyncio
-    async def test_io_consume_does_not_reraise(self):
-        """A raised engine.feed must be swallowed; consume_output keeps running."""
-        svc, app, panel, msg = _make_io_service_with_panel()
-        engine = MagicMock()
-        engine.feed.side_effect = RuntimeError("boom")
-        msg._response_engine = engine
-
-        await app._output_queue.put("only")
-
-        with patch("hermes_cli.tui.services.io.logger"):
-            # If the loop re-raised, this would not just hang but propagate before cancel.
-            await _drive_consume_until_idle(svc, app, extra_yields=4)
-
-        # If we got here the exception was swallowed.
-        # consume_output coalesces refreshes via call_after_refresh; verify it was
-        # enqueued, then execute the callback to confirm panel.refresh fires.
-        assert app.call_after_refresh.call_count >= 1
-        for call in app.call_after_refresh.call_args_list:
-            fn = call.args[0]
-            fn()
-        assert panel.refresh.call_count >= 1
+        assert mock_log.exception.call_count == 1
+        assert panel.history_window.schedule.call_count == 3
 
 
 # ---------------------------------------------------------------------------

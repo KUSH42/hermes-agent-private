@@ -7,7 +7,7 @@ Covers:
 - E-4 REMOVED state skips settled timer; _arm/_on guarded by is_mounted
 - E-5 _remove_adopted_timer nulled after stop in on_unmount
 - E-6 inline_prose._drop_entry uses sys.__stdout__ fallback
-- E-7 ResponseFlowEngine.teardown + evict_old_turns + MessagePanel.on_unmount
+- E-7 ResponseFlowEngine.teardown + MessagePanel.on_unmount
 - I-1 _schedule_awaitable logs RuntimeError and exception
 - I-3 AttachmentBar hasattr guards
 - I-4 prose._prerender_halfblock logs on dispatch failure
@@ -164,18 +164,6 @@ def test_response_flow_engine_teardown_idempotent():
     engine.teardown()
     assert engine._active_block is None
     assert engine._mount_media_callback is None
-
-
-def test_evict_old_turns_calls_engine_teardown():
-    import inspect
-
-    from hermes_cli.tui.widgets.output_panel import OutputPanel
-
-    src = inspect.getsource(OutputPanel.evict_old_turns)
-    assert "engine.teardown()" in src
-    assert "_log.debug" in src
-    assert "evict_old_turns: engine teardown failed" in src
-    assert "evict_old_turns: remove failed" in src
 
 
 def test_message_panel_on_unmount_calls_engine_teardown():

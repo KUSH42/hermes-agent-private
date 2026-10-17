@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch, call
 from typing import Any
 
 import pytest
+from textual.css.query import NoMatches
 
 
 # ---------------------------------------------------------------------------
@@ -48,8 +49,15 @@ class TestConsumeOutput:
         from hermes_cli.tui.services.io import IOService
 
         app = self._make_app([])
-        # First chunk: panel raises on record_raw_output
-        app._output_panel.record_raw_output.side_effect = [ValueError("boom"), None]
+        app._unmounting = False
+        app.is_mounted = True
+        app._io_dropped_chunks_this_turn = 0
+        app._anim_clock = None
+        app._svc_transcript = None
+        app.query_one = MagicMock(side_effect=NoMatches("no DOM"))
+        # First chunk: the history window raises while scheduling
+        schedule = app._output_panel.history_window.schedule
+        schedule.side_effect = [ValueError("boom"), None]
         app._output_queue.put_nowait("chunk1")
         app._output_queue.put_nowait("chunk2")
         # Sentinel to stop the loop
@@ -62,9 +70,6 @@ class TestConsumeOutput:
 
         received_chunks = []
 
-        original_record = MagicMock(side_effect=[ValueError("boom"), None])
-        app._output_panel.record_raw_output = original_record
-
         # Run until queue is drained enough (use asyncio.wait_for with timeout)
         async def run_briefly():
             # Replace consume_output to stop after None sentinel
@@ -76,8 +81,8 @@ class TestConsumeOutput:
 
         asyncio.run(run_briefly())
 
-        # record_raw_output was called at least once (first chunk raised but loop continued)
-        assert original_record.call_count >= 1
+        # The first chunk raised but the loop continued to the next chunk.
+        assert schedule.call_count >= 2
 
     def test_consume_output_logs_exception(self):
         """Outer except must call logger.exception with 'consume_output' in message."""

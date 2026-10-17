@@ -1738,9 +1738,10 @@ class HermesApp(App):
             try:
                 output = self.query_one(OutputPanel)
                 output.flush_live()
-                # Evict old turns at idle to prevent compositor cache thrash
-                # (Textual LRU maxsize=16 can't cope with 300+ children).
-                output.evict_old_turns()
+                # The archive window owns residency; ask it to reconcile at idle.
+                window = output.history_window
+                if window is not None:
+                    window.schedule()
             except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                 pass
             # H-AS-5: send abort sentinel so the consumer resets _first_chunk_in_turn.

@@ -823,14 +823,6 @@ class MessagePanel(Widget):
                 parts.append(text)
         return "\n".join(parts)
 
-    def record_raw(self, text: str) -> None:
-        """Accumulate raw streamed text for this message."""
-        if not text:
-            return
-        if self.is_mounted and getattr(getattr(self.app, "_svc_transcript", None), "enabled", False):
-            return
-        self._raw_text += text
-
     def raw_response_text(self) -> str:
         """Return the raw unprocessed text captured during streaming."""
         return self._raw_text

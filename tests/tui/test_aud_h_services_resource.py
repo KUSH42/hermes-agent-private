@@ -443,7 +443,6 @@ class TestConsumeOutputBatching:
         # Return a benign mock so query_one(ThinkingWidget).deactivate() doesn't
         # bubble out of the chunk dispatch block and skip the yield counter.
         app.query_one = MagicMock(return_value=MagicMock())
-        # panel attribute used by record_raw_output etc.
         panel = MagicMock()
         panel._layout_refresh_pending = False
         panel.current_message = None
@@ -546,9 +545,9 @@ class TestConsumeOutputBatching:
         """7 chunks → all 7 reach the dispatch site in order."""
         from hermes_cli.tui.services import io as io_mod
 
-        feed_calls: list[str] = []
-
         app = MagicMock()
+        app._anim_clock = None
+        app._svc_transcript = None
         app._unmounting = False
         app.is_mounted = True
         app._io_dropped_chunks_this_turn = 0
@@ -562,9 +561,6 @@ class TestConsumeOutputBatching:
         panel = MagicMock()
         panel._layout_refresh_pending = False
         panel.current_message = None
-        panel.live_line = MagicMock()
-        # Record feeds
-        panel.live_line.feed = lambda c: feed_calls.append(c)
         app._output_panel = panel
 
         class _Q:
@@ -590,7 +586,7 @@ class TestConsumeOutputBatching:
                 pass
 
         asyncio.run(_drive())
-        assert feed_calls == [f"c-{i}" for i in range(7)]
+        assert panel.history_window.schedule.call_count == 7
 
 
 # ===========================================================================

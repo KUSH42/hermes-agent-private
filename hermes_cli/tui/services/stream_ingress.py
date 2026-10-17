@@ -84,12 +84,6 @@ class Acceptance:
 
 
 @dataclass(frozen=True)
-class LiveOutput:
-    text: str | None
-    release: Any
-
-
-@dataclass(frozen=True)
 class StreamEvent:
     session_id: str | None
     session_generation: int
@@ -169,7 +163,6 @@ class StreamIngress:
         self.sealed = set()
         self.preview_slots = {}
         self.planned_sources = set()
-        self.live_output = {}
         self.thread = threading.Thread(target=self._run, name='stream-admission', daemon=True)
         self.thread.start()
 
@@ -905,9 +898,6 @@ class StreamIngress:
         with self.condition:
             if self.stopping or self._projection_barrier is not None or not self.projection:
                 return False
-            candidate = self.projection[0]
-            if candidate.event.kind in ('assistant', 'flush') and self.app._output_queue.full():
-                return False  # Consumer release provides the independent wake.
             item = self.projection.popleft()
         event = item.event
         try:
@@ -917,10 +907,6 @@ class StreamIngress:
                     if not self.previews_disabled and event.preview_key not in self.omitted:
                         args, kw = event.payload
                         event.callback(*args[:2], ''.join(item.deltas), args[3], **kw)
-                elif event.kind in ('assistant', 'flush'):
-                    self.live_output[event.sequence] = item
-                    self.app.io.apply_stream_output(event.payload[0][0] if event.kind == 'assistant' else None,
-                                                    lambda item=item: self.consumed(item))
                 elif event.callback is not None:
                     args, kw = item.projection_payload or event.payload
                     # Ingress-only lineage is detached from the UI owner.
@@ -966,8 +952,7 @@ class StreamIngress:
         finally:
             self.applying = False
             self.mount_order_after = self.mount_order_sequence = self.mount_order_gap = None
-            if event.sequence not in self.live_output:
-                self._release(item)
+            self._release(item)
         from ..perf import record_frame_metric
         record_frame_metric('ingress_depth', len(self.projection))
         record_frame_metric('ingress_age_ms', max(0, time.monotonic() - event.created_at) * 1000)
@@ -983,11 +968,6 @@ class StreamIngress:
                 break
         with self.condition:
             self.wake_pending = False
-        self._schedule()
-
-    def consumed(self, item):
-        self.live_output.pop(item.event.sequence, None)
-        self._release(item)
         self._schedule()
 
     def gate(self, token):
@@ -1053,9 +1033,8 @@ class StreamIngress:
         with self.condition:
             self.stopping = True
             self._retire_projection_barrier_locked()
-            stale = (*self.projection, *self.live_output.values())
+            stale = tuple(self.projection)
             self.projection.clear()
-            self.live_output.clear()
             self.condition.notify_all()
         for item in stale:
             self._release(item)
