@@ -187,6 +187,30 @@ and `make_non_archive_app`.
   row count equals the tests in the ATM-1 and ATM-2 tables, recounted at the
   tested revision. Each test appears once.
 
+## Control-failure handover — 2026-10-17
+
+The confirmed response-flow K3 failure has a proposed product owner:
+[ACC](spec_archive_code_controls.md). The user requests compact character-icon
+copy and collapse controls and a concept record. This is drafting authority;
+product implementation and ATM resumption remain pending. Evidence commits
+`6cbec21664b` and `c633195590c` retain the stopped trial; nothing is pushed.
+
+After ACC acceptance, ATM-T2 resumes only with implementation authorization.
+Reapply the retained adapter using control identity and observable behavior;
+do not search labels for the English word `collapse` after icon adoption.
+Assert AC-1's icon state, accessible action name, hidden body, restored source,
+and complete copy. Preserve the original test reason and classify by the
+existing K1/K2a/K2b/K3 procedure.
+
+ATM-T2 also owns `test_streaming_integration.py`, `test_output_panel.py`,
+`test_reasoning_panel.py`, and `test_stream_ingress.py`, plus remaining
+response-flow rows. Code-source presence alone does not resolve language,
+output-label promotion, control, or layout assertions. Stop each new K3 file
+and record a separate product finding before changing its requirement.
+Delete `_non_archive.py` only after its last caller migrates. ATM-T3 remains
+blocked by the user's focused-check constraint; do not claim combined acceptance.
+AOD deletion stays blocked by ATM acceptance. No new task list replaces T1–T3.
+
 ## Implementation order
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |

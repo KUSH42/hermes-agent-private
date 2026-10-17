@@ -1,8 +1,8 @@
 # Streaming Concept: One Chokepoint, Two Axes, Exactly-Once Delivery
 
-**Status:** APPROVED
-**Version:** 0.1
-**Last updated:** 2026-05-17
+**Status:** DRAFT
+**Version:** 0.2
+**Last updated:** 2026-10-17
 **Scope:** the response-streaming pipeline from network chunk to rendered paragraph — `LiveLineWidget` intake, `ResponseFlowEngine` routing, the `commit_paragraph` chokepoint, and the `_prose_log` write surface (`InlineProseLog` / `CopyableRichLog`).
 **Audience:** anyone touching `hermes_cli/tui/response_flow.py`, `hermes_cli/tui/widgets/renderers.py` (`LiveLineWidget`, `CopyableRichLog`), `hermes_cli/tui/widgets/prose.py` (`InlineProseLog`), or the producer surfaces that feed them.
 
@@ -112,6 +112,44 @@ is its only writer. The preview is transient: when a history pass mounts the
 view of an entry, the controller removes that text from the preview. The
 archive owns all content. `LiveTail` is not a prose log and does not commit a
 paragraph, so I-1 and I-2 do not apply to it.
+
+### AC-1 — Archive code controls (proposed)
+
+This amendment records the user's 2026-10-17 request. It is not shipped
+behavior. Existing I-1 through I-4 keep their meaning.
+
+`HistoricalEntry` owns assistant code controls on the archive path.
+`TranscriptWindowController` owns the mounted state and `local_collapse`;
+`TranscriptService.update_overrides` owns persisted collapse overrides.
+A code revision must use the same entry identity across control actions,
+unloading, remounting, and session resume. Collapsing changes presentation;
+it must not change source, projection, or copy endpoints.
+
+Code controls use one compact row. Copy uses `constants.py::ICON_COPY`;
+collapse uses `GLYPH_COLLAPSE` and `GLYPH_EXPAND`. The orientation follows
+[DSR-3a](concept.md) in `docs/concept.md`:
+expanded shows the down triangle; collapsed shows the right triangle.
+The source constant owner supplies glyph values; consumers must import them.
+Existing `ICON_EXPAND` and `ICON_COLLAPSE` aliases duplicate these values;
+new controls use the preferred `GLYPH_*` names. Alias cleanup is separate.
+
+Copy stays reachable when the body is collapsed. Copy uses the archive
+snapshot contract in [output history C](output-history-c.md#contract-owners),
+including unloaded segments, capacity refusal, and clipboard error feedback.
+It copies code source without fences, display gutters, or ANSI escapes.
+A failed copy must not show success.
+
+Sealed multi-line code entries offer collapse and expand. Single-line and
+unsealed entries offer copy only. Controls stay visible during keyboard
+focus and pointer use. Each icon has an action tooltip and a readable
+accessible label. Accessibility mode uses text action labels, following
+`CopyableBlock`'s existing `[Copy]` convention. Collapse leaves the control
+row mounted and keeps focus on the activated control.
+
+[ACC](../specs/spec_archive_code_controls.md) owns the product change and
+acceptance. [ATM](../specs/spec_archive_only_test_migration.md) owns test
+migration and classification. Other K3 findings need separate evidence;
+this contract does not retire existing visible behavior.
 
 ### I-2 — Exactly-once paragraph delivery
 
@@ -282,6 +320,9 @@ A new clause request during freeze redirects to a successor spec.
 ---
 
 ## Changelog
+
+- **0.2 (2026-10-17, DRAFT)** — Add proposed AC-1 for compact archive code
+  controls at the user's request. Runtime acceptance remains unverified.
 
 - **0.1f (2026-10-13, archive path note)** — Document the existing windowed
   archive path under I-1. No clause additions; no version bump.

@@ -103,6 +103,7 @@ no lifecycle state.
 | [stream-effects-verification/config.md](../specs/stream-effects-verification/config.md) | No matching status header |
 | [stream-effects-verification/pacing.md](../specs/stream-effects-verification/pacing.md) | No matching status header |
 | [spec_archive_only_display.md](../specs/spec_archive_only_display.md) | APPROVED |
+| [spec_archive_code_controls.md](../specs/spec_archive_code_controls.md) | DRAFT |
 | [spec_archive_only_test_migration.md](../specs/spec_archive_only_test_migration.md) | APPROVED |
 | [spec_archive_pre_turn_capture.md](../specs/spec_archive_pre_turn_capture.md) | IMPLEMENTED |
 | [spec_file_tool_result_interpretation.md](../specs/spec_file_tool_result_interpretation.md) | IMPLEMENTED |
