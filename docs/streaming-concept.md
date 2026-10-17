@@ -121,6 +121,12 @@ behavior. Existing I-1 through I-4 keep their meaning.
 `HistoricalEntry` owns assistant code controls on the archive path.
 `TranscriptWindowController` owns the mounted state and `local_collapse`;
 `TranscriptService.update_overrides` owns persisted collapse overrides.
+Persist collapse choices only for entries owned by the viewing session,
+including entries from an earlier capture of that session. Inherited
+ancestor entries are read-only: keep copy and diagnostics, with no collapse
+toggle or override write. Determine ownership from the descriptor's source
+session. Never change ancestor history or its recorded cutoff. The user
+approves this boundary amendment on 2026-10-17.
 A code revision must use the same entry identity across control actions,
 unloading, remounting, and session resume. Collapsing changes presentation;
 it must not change source, projection, or copy endpoints.
@@ -139,8 +145,8 @@ including unloaded segments, capacity refusal, and clipboard error feedback.
 It copies code source without fences, display gutters, or ANSI escapes.
 A failed copy must not show success.
 
-Sealed multi-line code entries offer collapse and expand. Single-line and
-unsealed entries offer copy only. Controls stay visible during keyboard
+Sealed multi-line code entries owned by the viewing session offer collapse
+and expand. Single-line and unsealed entries offer copy only. Controls stay visible during keyboard
 focus and pointer use. Each icon has an action tooltip and a readable
 accessible label. Accessibility mode uses text action labels, following
 `CopyableBlock`'s existing `[Copy]` convention. Collapse leaves the control
@@ -322,7 +328,9 @@ A new clause request during freeze redirects to a successor spec.
 ## Changelog
 
 - **0.2 (2026-10-17, DRAFT)** — Add proposed AC-1 for compact archive code
-  controls at the user's request. Runtime acceptance remains unverified.
+  controls at the user's request. The user approves the same-session
+  persistence boundary amendment on 2026-10-17. Runtime acceptance remains
+  unverified.
 
 - **0.1f (2026-10-13, archive path note)** — Document the existing windowed
   archive path under I-1. No clause additions; no version bump.
