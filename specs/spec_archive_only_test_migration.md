@@ -13,7 +13,7 @@
 **Parent:** [Archive-only display (spec 6)](spec_archive_only_display.md)
 **Depends on:** [PTC](spec_archive_pre_turn_capture.md) accepted, so the baseline in ATM-T1 and every migrated test see the final startup behavior. The parent's "Index and order" owns the order.
 
-Review log: pass 1 (2026-10-17): 3 HIGH, 8 MEDIUM, 6 LOW, all applied. Pass 2 (2026-10-17): 3 HIGH, 10 MEDIUM, 8 LOW, all applied; findings centre on tests that use `IOService` with mock apps (ATM-3 added) and on PTC-1 latch handling. Pass 3 pending.
+Review log: the parent spec, [AOD](spec_archive_only_display.md), owns the review log for all three files.
 
 ---
 
@@ -65,7 +65,7 @@ helper directly or through a module wrapper, at `aa4d718f9fd`:
 | --- | --- | --- |
 | `test_response_flow.py` | 33 | Direct calls |
 | `test_browse_nav_markers.py` | 29 | `_make_app` |
-| `test_streaming_integration.py` | 26 | Direct calls |
+| `test_streaming_integration.py` | 26 | Direct calls and `_legacy_app()` |
 | `test_output_panel.py` | 22 | Direct calls |
 | `test_mount_order.py` | 12 | `_make_app` |
 | `test_message_panel_order_layout.py` | 12 | `_start_app` |
@@ -107,19 +107,27 @@ These stubs disable archive capture without the helper:
 | `test_transcript_panel_integration.py:1023-1032`, `test_legacy_html_copy_returns_content_after_archive_fixture_repair` | 1 |
 | `test_transcript_capture.py:359-360`, `test_legacy_rollback_preserves_archived_history` | 1 |
 | `test_output_history_single_mode.py:34`, asserts `service.enabled is True` | 1 |
-| `test_thinking_label_liveness.py:48`, sets `svc.app._svc_transcript.enabled = True` | 1 |
 
 ### Fix
 
 1. Remove each `enabled` assignment and each `enabled` assertion.
-2. For a stub that also sets `ready = True` to skip preflight, keep
-   `ready = True`. If the test needs capture on, also set
-   `capture_started = True`; otherwise leave it False.
-3. In `test_output_history_single_mode.py:34`, delete the `enabled`
-   assertion line and keep the rest of the test. In
-   `test_thinking_label_liveness.py:48`, delete the assignment: `enabled`
-   is already True on the archive path.
-4. Apply the "Migration procedure" to each affected test.
+2. `make_live` (`test_stream_ingress.py:39`) builds a bare namespace app
+   with no startup. Keep its `ready = True`. If a test needs capture on, also
+   set `capture_started = True`; otherwise leave it False.
+3. The three `HermesApp(cli=None)` stubs (`test_frame_scheduler.py:559`,
+   `:579`, `test_stream_ingress.py:375`) do not skip preflight with
+   `ready = True`: `_run_startup` always calls `preflight` (`app.py:1344`),
+   and `preflight` returns early only when `enabled` is False
+   (`transcript.py:551`). Rebuild each with `make_app(db, session_id)` and
+   `await ready(app)` from `test_transcript_rollout.py`, using
+   `make_store(tmp_path)` for the store.
+4. In `test_output_history_single_mode.py:34`, delete the `enabled`
+   assertion line and keep the rest of the test.
+5. `test_thinking_label_liveness.py:48` (`svc.app._svc_transcript.enabled =
+   True`, added in `709737d0064`) stays until AOD-1: its `MagicMock` service
+   needs `enabled is True` while production still reads it. AOD-1 deletes
+   that line. ATM-AC2 excludes this file.
+6. Apply the "Migration procedure" to each affected test.
 
 ---
 
@@ -139,8 +147,21 @@ mock ingress and transcript methods instead of the queue.
 
 ### Fix
 
-For every test that builds a `MagicMock` app and calls `consume_output`,
-`write_output`, `flush_output`, or `_handle_turn_abort`:
+AOD-1 rule R1 flips every branch that tested `enabled is True`, not only the
+`IOService` branches: a `MagicMock` `_svc_transcript` passed `history is not
+None` but failed `enabled is True`, and now passes both. Example:
+`tests/tui/test_r3_vocab.py` calls `svc.open_reasoning("title")` on a
+`MagicMock` app, and `tools.py:639` now returns early. ATM-T1 therefore
+finds the affected tests by running the targeted set (AOD "Implementation
+order") plus the candidate files below in a scratch checkout with the AOD-1
+and AOD-2 production edits applied:
+`git worktree add --detach <scratch dir> HEAD`, then apply the edits there
+and discard the checkout after the run. Each test that fails there and builds
+a `MagicMock` transcript is an ATM-3 test. It gets the stub change below.
+The scratch run edits no tracked file in the main checkout.
+
+For every ATM-3 test, and every test that builds a `MagicMock` app and calls
+`consume_output`, `write_output`, `flush_output`, or `_handle_turn_abort`:
 
 1. Set `app._svc_transcript = None`. A `None` transcript takes the same
    branches as the mock did before AOD-1.
@@ -148,13 +169,15 @@ For every test that builds a `MagicMock` app and calls `consume_output`,
    as the tests already do for the `ingress is None` fallbacks.
 3. For `consume_output` harnesses, set `app._anim_clock = None` so
    `dispatch()` runs directly (`io.py:202-209`).
-4. Run the file once. A test that fails and reads no stub attribute is K3.
+4. Run the file once. A test that still fails is classified by the K1-K3
+   table in "Migration procedure".
 
 ATM-T1 writes the candidate list to `specs/aod-verification/mock-io-tests.txt`
 with
-`git grep -lE "IOService" -- tests | xargs grep -l MagicMock`
-and marks each file as needing a stub change or not, with a reason. At
-`aa4d718f9fd` the command lists 20 files, among them `test_io_service.py`,
+`git grep -lE "IOService" -- tests | xargs grep -l MagicMock`,
+adds the files from the scratch run, and marks each file as needing a stub
+change or not, with a reason. The file written in ATM-T1 is authoritative.
+At `aa4d718f9fd` the command lists 26 files, among them `test_io_service.py`,
 `test_io_service_queue_overflow.py`, `test_streaming_io_hardening.py`,
 `test_aud4_al_fixes.py`, `test_aud2_st_streaming_tools.py`,
 `test_streaming_exception_sweep.py`, `test_worker_exception_discipline.py`,
@@ -183,7 +206,7 @@ path; record that judgment and its evidence in the K2 row.
 | --- | --- | --- |
 | K1 | The test passes. | Keep. |
 | K2a | The test fails because it reads a non-archive symbol, and the asserted text or widget exists on the archive path. | Rewrite only the read: assert the same user-visible text or widget through `app.export_screenshot()`, `HistoricalSegment` text, or the archive store. Keep the test name and docstring reason. |
-| K2b | The test fails because it reads a non-archive symbol, and the asserted behavior exists only on the non-archive path. | Delete the test. Record the archive test that covers the same user requirement, or record "no archive coverage" in the K2b row of `specs/aod-verification/test-migration.md`. The parent's AOD-T0 evidence cites that row. |
+| K2b | The test fails because it reads a non-archive symbol or exercises a branch that AOD-1 deletes (a `not X.enabled` branch, for example the `not self.enabled` branch of `prepare_session_transition`, `transcript.py:294-304`), and the asserted behavior exists only on the non-archive path. | Delete the test. Record the archive test that covers the same user requirement, or record "no archive coverage" in the K2b row of `specs/aod-verification/test-migration.md`. The parent's AOD-T0 evidence cites that row. |
 | K3 | The test fails on a user-visible assertion that reads no non-archive symbol. | Do not delete or weaken it. Stop the migration of that file and record a product finding with the failure output. The user decides before work continues. |
 
 Non-archive symbols for K2: `OutputPanel.live_line` contents, `LiveOutput`,
@@ -203,12 +226,13 @@ and `make_non_archive_app`.
 ## Acceptance criteria
 
 - **ATM-AC1.** Precondition: ATM-T2 complete. Action:
-  `grep -rnE "make_non_archive_app|\b_non_archive\b" tests/`. Result: no output,
+  `git grep -nE "make_non_archive_app|\b_non_archive\b" -- tests/`. Result: no output,
   and `tests/tui/_non_archive.py` does not exist. Failure: any match.
   Verification: command output stored in `specs/aod-verification/`.
 - **ATM-AC2.** Precondition: ATM-T2 complete. Action:
-  `grep -rnE "(_svc_transcript|transcript|history|service)\.enabled\b" tests/`.
-  Result: no output. Failure: any match. Verification: as AC1.
+  `git grep -nE "(_svc_transcript|transcript|history|service)\.enabled\b" -- tests/`.
+  Result: no output except `tests/tui/test_thinking_label_liveness.py`,
+  which AOD-1 changes. Failure: any match. Verification: as AC1.
 - **ATM-AC3.** Precondition: ATM-T2 complete. Action: run the files in
   ATM-1, ATM-2, and ATM-3 with `scripts/run_tests.sh`. Result: no failure that is
   new against the ATM-T1 baseline; no new skip or xfail. Failure: a new
@@ -220,7 +244,8 @@ and `make_non_archive_app`.
   test or the gap. The K3 count is zero, or each K3 row cites a user
   decision. Failure: a missing test, or an undecided K3 row. Verification:
   row count equals the tests in the ATM-1 and ATM-2 tables plus one row per
-  ATM-3 file, recounted at the tested revision.
+  ATM-3 file, recounted at the tested revision. A test in both tables
+  appears once.
 
 ## Implementation order
 

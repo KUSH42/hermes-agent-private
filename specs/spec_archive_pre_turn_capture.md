@@ -9,11 +9,11 @@
 **Concept owners:** `docs/streaming-concept.md`, I-1 "Archive path" and "Stream preview"
 **Addresses:** PTC-1, PTC-2; completion plan row P3 ("Preserve startup output before capture"); OHM "Follow-up" startup-output clause
 **Test file:** `tests/tui/test_archive_pre_turn_capture.py`
-**Estimated tests:** 5
+**Estimated tests:** 6
 **Parent:** [Archive-only display (spec 6)](spec_archive_only_display.md) lists this spec as its prerequisite.
-**Depends on:** the completion plan row 4 prerequisite (pairing/boundaries and ORD archive gates pass), recorded in the parent's "Dependencies"; no other spec.
+**Depends on:** the completion plan row 4 prerequisite (pairing/boundaries and ORD archive gates pass), recorded in the parent's "Index and order"; no other spec.
 
-Review log: pass 1 (2026-10-17): 3 HIGH, 8 MEDIUM, 6 LOW, all applied. Pass 2 (2026-10-17): 3 HIGH, 10 MEDIUM, 8 LOW, all applied; findings centre on tests that use `IOService` with mock apps (ATM-3 added) and on PTC-1 latch handling. Pass 3 pending.
+Review log: the parent spec, [AOD](spec_archive_only_display.md), owns the review log for all three files.
 
 ---
 
@@ -25,7 +25,7 @@ the display consumer does not render the text that arrives earlier. This
 spec starts capture when the archive preflight succeeds. The text before the
 first turn then becomes archived `status` entries, which the history window
 already renders. The user chose this behavior on 2026-10-15 ("Archive as
-status"). This spec also replaces the remaining silent drop with a logged
+status"). This spec also replaces the silent drop in `write_output` with a logged
 drop for the period before capture can start.
 
 ## Scope and owners
@@ -83,65 +83,53 @@ run.
 
 ### Fix
 
-1. Add this method to `TranscriptService`, next to `begin_turn`:
-
-   ```python
-   def _start_capture(self) -> bool:
-       """PTC-1: archive output written before the first user turn as status entries."""
-       ingress = getattr(self.app, '_stream_ingress', None)
-       if ingress is not None:
-           try:
-               ingress.clear_preflight_failure()
-           except StreamDeliveryError:
-               _log.warning("Archive capture start deferred: ingress is busy", exc_info=True)
-               return False
-       with self._lock:
-           self.capture_started = True
-       return True
-   ```
-
-   `_start_capture` does not call `bind_turn`. `StreamIngress.event` gives an
-   event the identity that `bind_reader` stored for the calling thread
-   (`stream_ingress.py:237-239`). A binding made on the startup worker
-   would keep `turn_id=None` for that thread after `begin_turn` assigns a
-   turn, and `_current` (`stream_ingress.py:478`) would then drop its events
-   as stale. Without a binding, `event` uses the live `_identity()`, which
-   is `turn_id=None` before the first turn and the new turn after it.
-   `turn_id` stays `None` before the first turn, so `write_assistant` reserves
-   a `status` entry (`transcript.py:1088`). If PTC-1-AC1 fails because an
-   unset `turn_binding` rejects the event, stop and amend this spec; do not
-   add the bind without a decision.
-
-   Add `StreamIngress.clear_preflight_failure` next to `recover_turn`
+1. Add `StreamIngress.clear_preflight_failure` next to `recover_turn`
    (`stream_ingress.py:766`). A failed preflight runs `_writer_failed`
    (`transcript.py:596-601`), which calls `ingress.fail('storage')`. That call
-   sets `failure` and `accepting = False` and sets `transcript._capture_gap`.
-   No capture and no queued item exist at that point, so no gap can be
-   recorded, and `recover_turn` would raise (`stream_ingress.py:770`). The
-   admission worker can hold `inflight` above zero for a moment while it tries
+   sets `failure` and `accepting = False`, and sets `transcript._capture_gap`.
+   No capture and no queued item exist then, and `writer` is `None`, so
+   `_record_gap` returns without recording a gap (`stream_ingress.py:746`) and
+   `recover_turn` would raise (`stream_ingress.py:769-771`). The admission
+   worker can hold `inflight` above zero for a moment while it tries
    `_record_gap` (`stream_ingress.py:633-646`). The new method does nothing if
    `failure is None`. Otherwise it waits on `self.condition` until `pending`
    and `inflight` are zero, for at most `policy.shutdown_drain_ms / 1000`
-   seconds. On timeout it raises `StreamDeliveryError`. After the wait it
+   seconds, and on timeout raises `StreamDeliveryError`. After the wait it
    sets, under the condition, `failure = None`, `gap_recorded = False`,
    `gap_receipt = None`, and `accepting = not self.stopping`, and sets
    `transcript._capture_gap = False`. At a first-launch preflight the method
-   does nothing. The method runs before `_start_capture` takes `self._lock`,
-   so the wait never holds the service lock.
+   does nothing.
 
-2. In `preflight` (`transcript.py:549-577`), call `self._start_capture()`
-   after `self.failed = False` (line 570) and before
-   `self._post(self.activate_reader)` (line 571), and `return True` only if
-   it returns True. If it returns False, `preflight` returns False without
-   calling `_writer_failed` again; `ready` stays True and the writer stays
-   open. `preflight` runs on the startup worker before `_startup_fn`
-   (`app.py:1344-1347`), so capture is active before the first startup
-   line. `retry` calls `preflight` when no writer exists
-   (`transcript.py:689-692`), so a successful retry also starts capture.
-   Change `retry` so that, when a writer exists and `capture_started` is
-   False, it runs `await asyncio.to_thread(self._start_capture)` and sets
-   `_transition = None` on True, instead of `self.writer.retry()`. A busy
-   latch therefore stays retryable.
+2. In `preflight` (`transcript.py:549-577`), make these two changes:
+   - As the first statement inside the `try`, before `self.store` and
+     `self.writer` are assigned, call `ingress.clear_preflight_failure()` on
+     `getattr(self.app, '_stream_ingress', None)` when it is not `None`. The
+     latch is then clear before a writer exists, so `_record_gap` cannot
+     write a gap entry between the clear and the capture start. If the call
+     raises `StreamDeliveryError`, the existing `except Exception` block logs
+     it, runs `_writer_failed()` (which latches again), and returns False.
+     `writer` stays `None`, so the next Retry runs `preflight` again.
+   - After `self.failed = False` (line 570) and before
+     `self._post(self.activate_reader)` (line 571), set
+     `capture_started = True` under `self._lock`.
+
+   `preflight` runs on the startup worker before `_startup_fn`
+   (`app.py:1344-1347`), so capture is active before the first startup line.
+   `retry` calls `preflight` when no writer exists (`transcript.py:689-692`),
+   so a successful retry also starts capture and posts `activate_reader`.
+   `retry` does not change.
+
+   The change does not call `bind_turn`. `StreamIngress.event` gives an event
+   the identity that `bind_reader` stored for the calling thread
+   (`stream_ingress.py:237-239`). A binding made on the startup worker would
+   keep `turn_id=None` for that thread after `begin_turn` assigns a turn, and
+   `_current` (`stream_ingress.py:478`) would then drop its events as stale.
+   Without a binding, `event` uses the live `_identity()`, which is
+   `turn_id=None` before the first turn and the new turn after it.
+   `turn_id` stays `None` before the first turn, so `write_assistant` reserves
+   a `status` entry (`transcript.py:1088`). If PTC-1-AC2 fails because an
+   unset `turn_binding` rejects the event, stop and amend this spec; do not
+   add the bind without a decision.
 
 3. Do not change `begin_turn`. Its assignment at line 1063 is redundant after
    a successful preflight, and `flush_assistant` at line 1058 seals the open `status`
@@ -169,7 +157,9 @@ run.
   headless; evidence in this spec's evidence table.
 - **PTC-1-AC2.** Precondition: AC1 state. Action: send a user message
   through `echo_user_message`, then write `"Synthetic answer\n"` from the
-  same producer thread that wrote the startup line. Result:
+  same producer thread that wrote the startup line. The test uses one
+  single-worker `ThreadPoolExecutor` for both writes, because `produce` runs
+  each call through `asyncio.to_thread`, which does not keep one thread. Result:
   the store order is `status`, `user`, `prose`, and the answer is not
   dropped as stale; the screen shows the startup line above the user message
   and the answer below it. Failure: any other
@@ -182,19 +172,11 @@ run.
 - **PTC-1-AC4.** Precondition: `preflight_output_history` raises once, then
   returns the store. Action: start the app, then press Retry on
   `StorageFailure`. Result: after retry, `capture_started` is True and a
-  later `write_output` line is archived as `status`, the ingress `failure` is
-  `None`, and `accepting` is True. Failure: capture stays off, or the line
-  raises `StreamDeliveryError` in the producer, after a successful retry. Verification:
+  later `write_output` line is archived as `status` and shown in the history
+  window, the ingress `failure` is `None`, and `accepting` is True.
+  Failure: capture stays off, or the line raises `StreamDeliveryError` in
+  the producer, after a successful retry. Verification:
   `test_ptc_1_retry_after_failed_preflight_starts_capture`, headless.
-- **PTC-1-AC6.** Precondition: AC4 state, but `clear_preflight_failure` raises
-  `StreamDeliveryError` once (stub `pending` non-zero past the timeout).
-  Action: press Retry twice. Result: after the first Retry,
-  `capture_started` is False, `ready` is True, and one WARNING "Archive
-  capture start deferred" is logged; after the second Retry,
-  `capture_started` is True. Failure: capture stays off after the second
-  Retry, or the first Retry re-runs `preflight`. Verification:
-  `test_ptc_1_busy_ingress_latch_defers_capture_and_second_retry_starts_it`,
-  headless.
 - **PTC-1-AC5.** Precondition: the real `venv/bin/hermes` entry point in
   tmux, `TERM=xterm-256color`, 120x40, Linux, a temporary `HERMES_HOME`, a
   synthetic provider, and `--skills <synthetic skill>`. Action: start;
@@ -207,6 +189,15 @@ run.
   Verification: a live-check script under `specs/ptc-verification/`,
   modeled on `specs/order-3-verification/live_check.py`; captures and the
   log excerpt stored there.
+- **PTC-1-AC6.** Precondition: AC4 state, but `clear_preflight_failure`
+  raises `StreamDeliveryError` once (patched with `side_effect`). Action:
+  press Retry twice. Result: after the first Retry, `capture_started` is
+  False, `writer` is `None`, and the log holds one ERROR "Archive startup
+  preflight failed"; after the second Retry, `capture_started` is True and a
+  later `write_output` line is archived and shown. Failure: capture is on
+  after the first Retry, or off after the second. Verification:
+  `test_ptc_1_busy_ingress_latch_fails_preflight_and_second_retry_starts_capture`,
+  headless.
 
 ### Tests (5)
 
@@ -217,7 +208,7 @@ run.
   order, or startup lines move below the answer.
 - `test_ptc_1_startup_lines_survive_cold_reload` — asserts AC3. Why: the
   user accepted archived startup lines; reload must show them.
-- `test_ptc_1_busy_ingress_latch_defers_capture_and_second_retry_starts_it` —
+- `test_ptc_1_busy_ingress_latch_fails_preflight_and_second_retry_starts_capture` —
   asserts AC6. Why: a busy latch must neither hang the startup worker nor
   strand capture off with no retry path.
 - `test_ptc_1_retry_after_failed_preflight_starts_capture` — asserts AC4,
@@ -277,7 +268,7 @@ read.
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | PTC-T1 | PTC-1-AC1..AC4, AC6, PTC-2-AC1 | None | Add the six tests; confirm that each fails at `aa4d718f9fd`. | pending | `scripts/run_tests.sh tests/tui/test_archive_pre_turn_capture.py`; expected: 6 failures before the fix. | Not run. |
-| PTC-T2 | PTC-1-AC1..AC4, AC6 | PTC-T1 | PTC-1 steps 1-2, including `StreamIngress.clear_preflight_failure` and the `retry` change. | pending | Same file; the five PTC-1 tests pass. | Not run. |
+| PTC-T2 | PTC-1-AC1..AC4, AC6 | PTC-T1 | PTC-1 steps 1-2, including `StreamIngress.clear_preflight_failure`. | pending | Same file; the five PTC-1 tests pass. | Not run. |
 | PTC-T3 | PTC-2-AC1 | PTC-T2 | PTC-2 insertion. | pending | Same file; all six tests pass. | Not run. |
 | PTC-T4 | Regression | PTC-T3 | No code change. | pending | Baseline and final runs of `test_transcript_rollout.py`, `test_transcript_panel_integration.py`, `test_transcript_capture.py`, `test_transcript_window.py`, `test_stream_ingress.py`, `test_io_service.py`, `test_output_history_single_mode.py`, `test_invariants.py`; no new failures against the baseline. | Not run. |
 | PTC-T5 | PTC-1-AC5 | PTC-T4 | Live-check script and evidence under `specs/ptc-verification/`. | pending | Real PTY run as stated in AC5. | Not run. |

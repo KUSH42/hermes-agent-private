@@ -11,7 +11,13 @@
 **Test file:** `tests/tui/test_archive_only_display.py`; gate in `tests/tui/test_invariants.py`
 **Estimated tests:** 3 new; existing-test changes listed in AOD-2, AOD-3, and the child migration spec
 
-Review log: pass 1 (2026-10-17): 3 HIGH, 8 MEDIUM, 6 LOW, all applied. Pass 2 (2026-10-17): 3 HIGH, 10 MEDIUM, 8 LOW, all applied; findings centre on tests that use `IOService` with mock apps (ATM-3 added) and on PTC-1 latch handling. Pass 3 pending.
+Review log (all three files; fresh reviewer each pass, 2026-10-17):
+
+| Pass | HIGH | MEDIUM | LOW | Result |
+| --- | --- | --- | --- | --- |
+| 1 | 3 | 8 | 6 | All applied (`0ac5f2ec230`). |
+| 2 | 3 | 10 | 8 | All applied (`1d6763757c3`); findings centre on tests that use `IOService` with mock apps (ATM-3) and PTC-1 latch handling. |
+| 3 | 4 | 9 | 10 | All applied; the user stopped the loop after this pass ("no pass 4"), so the fixes are unreviewed and the specs stay `DRAFT`. |
 
 ---
 
@@ -81,7 +87,7 @@ clause can say "In the archive display".
 (`hermes_cli/tui/services/transcript.py:187-188`), and no production code
 sets it to False. The comment there names this follow-up. Every branch that
 runs when `enabled` is False is reachable only from tests. The production
-reads at `aa4d718f9fd` (78 lines; AOD-2 deletes lines 158 and 830, so AOD-1 edits 76):
+reads at `aa4d718f9fd` (78 lines; AOD-2 deletes lines 158 and 830 and AOD-3 deletes line 635 of `output_panel.py`, so AOD-1 edits 75):
 
 | File | Lines |
 | --- | --- |
@@ -115,8 +121,8 @@ those are unrelated and stay.
 
 Apply the first matching rule to each line. `X` is the transcript service
 expression on that line. Line numbers hold at `aa4d718f9fd`; if a line
-differs on the implementation branch, the quoted pattern governs. Code
-snippets show source indentation.
+differs on the implementation branch, the quoted pattern governs.
+Indentation in snippets is illustrative; match the surrounding block.
 
 | Rule | Form | Replacement |
 | --- | --- | --- |
@@ -124,7 +130,7 @@ snippets show source indentation.
 | R2 | `not X.enabled` or `X.enabled is not True` as one disjunct of `or` | Delete the disjunct. If it was the whole condition, delete the branch and its body. |
 | R3 | `A if X.enabled else B` | `A`. |
 | R4 | `getattr(getattr(app, "_svc_transcript", None), "enabled", False)` | `getattr(app, "_svc_transcript", None) is not None`. |
-| R5 | `if X.enabled:` or `if X.enabled is True:` as the whole condition | Replace the `if` with its body, unindented, and delete the `else` branch with its body. |
+| R5 | `if X.enabled:` or `if X.enabled is True:` as the whole condition | Replace the `if` with its body, unindented, and delete the `else` branch with its body. If the body ends in `return`, `raise`, or `continue`, also delete the code after the `if` in the same block, because it ran only when `enabled` was False (for example `sessions.py:75`). |
 
 Lines that need a specific result:
 
@@ -144,6 +150,7 @@ Lines that need a specific result:
 | `app.py:1051` | `self._run_startup()` without a condition. |
 | `cli.py:7329` | `if getattr(_hermes_app, '_svc_transcript', None) is not None:` (R4 with the trailing `is True` removed; the classic CLI keeps its console recap because `_hermes_app` is `None` there). |
 | `cli.py:7351` | `if service is None:` (the deleted `and` clause is always False in production). |
+| `tests/tui/test_thinking_label_liveness.py:48` | Delete the `svc.app._svc_transcript.enabled = True` line (ATM keeps it until this task). |
 | `transcript/live.py:86`, `transcript/copy.py:100` | `if service is None:` where the line has a `None` test; otherwise delete the branch (R2). |
 
 `io.py:158` belongs to AOD-2.
@@ -158,6 +165,10 @@ Lines that need a specific result:
 - **AOD-1-AC2.** Precondition: AOD-1 applied. Action: the targeted run in
   AOD-T5. Result: no failure that is new against the AOD-T1 baseline.
   Failure: a new failure. Verification: run log in
+  `specs/aod-verification/`.
+- **AOD-1-AC3.** Precondition: AOD-1 applied. Action:
+  `git grep -nE "(_svc_transcript|transcript|history|service)\.enabled\b" -- tests/`.
+  Result: no output. Failure: any match. Verification: output in
   `specs/aod-verification/`.
 
 ### Tests (1)
@@ -285,7 +296,7 @@ otherwise.
   a queued item or retained bytes. Verification:
   `test_aod_2_uncaptured_stream_events_release_without_display`.
 - **AOD-2-AC2.** Precondition: AOD-2 applied. Action:
-  `grep -rnE "\blive_output\b|apply_stream_output|\bLiveOutput\b|\.consumed\(" hermes_cli/ cli.py tests/`.
+  `git grep -nE "\blive_output\b|apply_stream_output|\bLiveOutput\b|\.consumed\(" -- hermes_cli/ cli.py tests/`.
   Result: no output. Failure: any match. Verification: output in
   `specs/aod-verification/`.
 - **AOD-2-AC3.** Precondition: AOD-2 applied. Action: the targeted set in
@@ -351,15 +362,18 @@ Tests of the deleted method, changed in the same commit:
   history window. Action: set `agent_running` True, then False. Result:
   `history_window.schedule`, replaced by a Mock after mount, has a call count
   that rises by exactly one across the `agent_running` True to False
-  transition, after `await pilot.pause()` before and after and with the IO
-  consumer idle; if another caller raises the count, the test stubs that
-  caller by name and records it;
+  transition, after `await pilot.pause()` before and after, with the IO
+  consumer idle and `TranscriptService._apply_display_notification`
+  (`transcript.py:636-640`, which also calls `schedule()` on a writer commit)
+  stubbed to a no-op; if another caller raises the count, the test stubs
+  that caller by name and records it in the evidence;
   `OutputPanel` has no `evict_old_turns` attribute. Failure:
   either is false. Verification:
   `test_aod_3_turn_end_schedules_history_window`.
-- **AOD-3-AC2.** Action: `grep -rn "evict_old_turns\|_EVICTION_THRESHOLD" hermes_cli/ cli.py tests/ skills/`.
-  Result: matches only in `skills/tui-development/references/changelog.md`
-  and `entrypoint-history.md`, which record history, and no match in
+- **AOD-3-AC2.** Action: `git grep -nE "evict_old_turns|_EVICTION_THRESHOLD" -- hermes_cli/ cli.py tests/ skills/`.
+  Result: matches only in `skills/tui-development/references/changelog.md`,
+  `entrypoint-history.md`, and a dated `## Changelog` entry in
+  `skills/tui-development/SKILL.md`, which record history, and no match in
   `tests/tui/test_tdb_ei_fixes.py`. Failure: any other
   match. Verification: output in `specs/aod-verification/`.
 
@@ -386,7 +400,7 @@ Tests of the deleted method, changed in the same commit:
 
 ### Acceptance criteria
 
-- **AOD-4-AC1.** Action: `grep -rn "make_non_archive_app\|LiveOutput\b\|apply_stream_output" docs/ skills/ AGENTS.md specs/spec_output_history_single_mode.md`.
+- **AOD-4-AC1.** Action: `git grep -nE "make_non_archive_app|\bLiveOutput\b|apply_stream_output" -- docs/ skills/ AGENTS.md specs/spec_output_history_single_mode.md`.
   Result: matches only in history records (`changelog.md`,
   `entrypoint-history.md`, and the new dated `## Changelog` entry in
   `skills/tui-development/SKILL.md`) and in the OHM sections that describe its
@@ -416,7 +430,7 @@ Tests of the deleted method, changed in the same commit:
 | AOD-T2 | AOD-1-AC1, AOD-2-AC1, AOD-3-AC1 | AOD-T1 | Add `test_aod_2_...`, `test_aod_3_...`, `test_no_transcript_enabled_flag`; confirm each fails before its fix. | pending | Single-test runs; expected failures. | Not run. |
 | AOD-T3 | AOD-2-AC1..AC3 | AOD-T2 | AOD-2 steps 1-12 and its test table. | pending | `test_aod_2_...` passes; AC2 grep empty. | Not run. |
 | AOD-T4 | AOD-3-AC1..AC2 | AOD-T3 | AOD-3 steps 1-3 and its test table. | pending | `test_aod_3_...` passes; AC2 grep as stated. | Not run. |
-| AOD-T5 | AOD-1-AC1..AC2 | AOD-T4 | AOD-1 rules and line results. | pending | `test_no_transcript_enabled_flag` passes; targeted set has no new failures. | Not run. |
+| AOD-T5 | AOD-1-AC1..AC3 | AOD-T4 | AOD-1 rules and line results. | pending | `test_no_transcript_enabled_flag` passes; targeted set has no new failures. | Not run. |
 | AOD-T6 | AOD-4-AC1 | AOD-T5 | AOD-4 documents. | pending | AC1 grep. | Not run. |
 | AOD-T7 | Plan row P3 | AOD-T6 | No change. | pending | Real PTY: rerun PTC-1-AC5 and the ORD tmux procedure at the final revision. | Not run. |
 
@@ -430,11 +444,11 @@ Targeted set (per `.claude/CLAUDE.md` "Testing"): `test_stream_ingress.py`,
 `test_output_panel.py`, `test_message_panel_order_layout.py`,
 `test_tool_call_state_machine.py`, `test_tool_call_lifecycle_regression.py`,
 `test_tool_mount_order.py`, `test_integration.py`, `test_aud4_st_fixes.py`,
-`test_aud_h_services_resource.py`, `test_streaming_perf.py`,
+`test_aud_h_services_resource.py`, `test_r3_vocab.py`, `test_streaming_perf.py`,
 `test_stream_flush_cadence.py`, `test_streaming_response.py`,
 `test_typewriter.py`, `test_app_services_iv.py`, `test_app_services_v.py`,
 `test_services_wiring.py`, the `test_transcript_*.py` files, the files in ATM-1,
-ATM-2, and ATM-3,
+ATM-2, and ATM-3 (list: `specs/aod-verification/mock-io-tests.txt`),
 `test_archive_pre_turn_capture.py`, `test_archive_only_display.py`, and
 `test_invariants.py`. Also run `ruff check --select=F841,F821,F811 hermes_cli/tui/`
 and `vulture hermes_cli/tui/ --min-confidence 80`; record new hits.
@@ -445,6 +459,7 @@ and `vulture hermes_cli/tui/ --min-confidence 80`; record new hits.
 | --- | --- | --- | --- | --- | --- | --- |
 | AOD-1-AC1 | unverified | Not run | Not recorded | AOD-T5 | No evidence yet. | Run AOD-T5. |
 | AOD-1-AC2 | unverified | Not run | Not recorded | AOD-T1, AOD-T5 | No evidence yet. | Run AOD-T1. |
+| AOD-1-AC3 | unverified | Not run | Not recorded | AOD-T5 | No evidence yet. | Run AOD-T5. |
 | AOD-2-AC1 | unverified | Not run | Not recorded | AOD-T3 | No evidence yet. | Run AOD-T3. |
 | AOD-2-AC2 | unverified | Not run | Not recorded | AOD-T3 | No evidence yet. | Run AOD-T3. |
 | AOD-2-AC3 | unverified | Not run | Not recorded | AOD-T1, AOD-T5 | No evidence yet. | Run AOD-T1. |
