@@ -11,7 +11,7 @@
 **Test file:** `tests/tui/test_archive_only_display.py`; gate in `tests/tui/test_invariants.py`
 **Estimated tests:** 3 new; existing-test changes listed in AOD-2, AOD-3, and the child migration spec
 
-Review log: pass 1 (fresh reviewer, 2026-10-17, all three files): 3 HIGH, 8 MEDIUM, 6 LOW; all applied, none rejected. Line counts after fixes: AOD 464, PTC 294, ATM 212. Pass 2 pending.
+Review log: pass 1 (2026-10-17): 3 HIGH, 8 MEDIUM, 6 LOW, all applied. Pass 2 (2026-10-17): 3 HIGH, 10 MEDIUM, 8 LOW, all applied; findings centre on tests that use `IOService` with mock apps (ATM-3 added) and on PTC-1 latch handling. Pass 3 pending.
 
 ---
 
@@ -35,9 +35,8 @@ This spec is an index for three changes. Each child owns its own criteria.
 | 2 | [Archive-only test migration](spec_archive_only_test_migration.md) (ATM) | About 190 tests move off `make_non_archive_app()` and `enabled = False` stubs | PTC accepted, so migrated tests see the final startup behavior |
 | 3 | This spec, AOD-1..AOD-4 | Production deletion, tests of deleted symbols, documents | PTC and ATM |
 
-ATM lands before the deletion as its own change and reverts alone. This
-supersedes the plan row 4 wording "Migrate test callers with the branch
-deletion"; the plan row is updated in the same commit as this spec.
+ATM lands before the deletion as its own change and reverts alone. Plan
+row 4 states this order.
 
 Split reason: PTC changes durable behavior and needs independent rollback;
 ATM exceeds the 35-test threshold in `AGENTS.md` "Specs". The review-pass
@@ -55,8 +54,9 @@ Out of scope, with owners:
 - The `ingress is None` fallbacks in `IOService` (`_put_or_drop`,
   `_send_flush`, and the queue branch of `_handle_turn_abort`) run only in
   tests, because `HermesApp.__init__` always creates `_stream_ingress`
-  (`app.py:633`). They do not depend on `enabled`. Follow-up AOD-FU-1
-  records them.
+  (`app.py:633`). The `enabled` reads at `io.py:246`, `303`, and `361` belong
+  to AOD-1, and ATM-3 prepares the mock-app tests for them. The fallbacks
+  themselves stay. Follow-up AOD-FU-1 records them.
 - `OutputPanel.flush_live`, `LiveLineWidget`, and the per-panel
   `MessagePanel._response_engine` stay. AOD-2 removes their IO feed; other
   callers remain (`app.py:1832`, `transcript.py:1533`,
@@ -81,7 +81,7 @@ clause can say "In the archive display".
 (`hermes_cli/tui/services/transcript.py:187-188`), and no production code
 sets it to False. The comment there names this follow-up. Every branch that
 runs when `enabled` is False is reachable only from tests. The production
-reads at `aa4d718f9fd` (78 lines; AOD-2 deletes line 830, so AOD-1 edits 77):
+reads at `aa4d718f9fd` (78 lines; AOD-2 deletes lines 158 and 830, so AOD-1 edits 76):
 
 | File | Lines |
 | --- | --- |
@@ -115,7 +115,8 @@ those are unrelated and stay.
 
 Apply the first matching rule to each line. `X` is the transcript service
 expression on that line. Line numbers hold at `aa4d718f9fd`; if a line
-differs on the implementation branch, the quoted pattern governs.
+differs on the implementation branch, the quoted pattern governs. Code
+snippets show source indentation.
 
 | Rule | Form | Replacement |
 | --- | --- | --- |
@@ -163,7 +164,9 @@ Lines that need a specific result:
 
 - `test_no_transcript_enabled_flag` in `tests/tui/test_invariants.py` —
   scans production files for the OHM grep pattern and the R4 `getattr`
-  form, excluding `linger_enabled`; asserts zero matches. Why: a second
+  form, excluding `linger_enabled`, and scans
+  `hermes_cli/tui/services/transcript.py` for `self\.enabled\b`; asserts
+  zero matches. Why: a second
   display path must not return through a new flag read.
 
 ---
@@ -188,7 +191,8 @@ In `hermes_cli/tui/services/stream_ingress.py`:
 
 1. Delete the `LiveOutput` dataclass (lines 86-89, with its decorator).
 2. Delete `self.live_output = {}` (line 172).
-3. Delete the queue-full check in `_project_one` (lines 892-893).
+3. Delete the queue-full check in `_project_one` and its `candidate` local
+   (lines 891-893).
 4. Delete the `elif event.kind in ('assistant', 'flush'):` branch (lines
    903-906). These events carry no callback (`event()` default at line
    215), so they fall through and the `finally` block releases them.
@@ -213,13 +217,14 @@ In `hermes_cli/tui/services/io.py`:
     ```
 
 11. In the recovery handler (lines 210-221), delete the engine flush
-    (lines 212-221) and keep `logger.exception(...)` and `continue`. The
+    (lines 212-221) and keep `logger.exception(...)` and `continue`. Change
+    its message to `"consume_output: chunk dispatch failed"`. The
     consumer no longer feeds an engine, so no engine state needs recovery.
 
 12. After steps 1-11, delete `OutputPanel.record_raw_output`
     (`output_panel.py:230-233`) and `MessagePanel.record_raw`
-    (`message_panel.py:826-832`). The only callers were `io.py:168` and
-    `io.py:173`. Run `grep -rnE "\brecord_raw(_output)?\b" hermes_cli/ cli.py`
+    (`message_panel.py:826-832`). The only callers were `io.py:163` and
+    `io.py:168` at `aa4d718f9fd`. Run `grep -rnE "\brecord_raw(_output)?\b" hermes_cli/ cli.py`
     first; delete only if it finds no caller. Record the output in the
     evidence. Production never wrote `MessagePanel._raw_text`, because
     `record_raw` returned early when `enabled` was True, so no behavior
@@ -233,7 +238,10 @@ AOD-FU-3 records them.
 Tests of the deleted consumer feed, changed in the same commit. After steps
 8-12 the consumer's per-chunk work is `controller.schedule()` only, so these
 tests keep the mock-`IOService` harness (`object.__new__(IOService)` on a
-mock app) and assert on `panel.history_window.schedule`:
+mock app, with `_svc_transcript = None` and `_anim_clock = None` from ATM-3)
+and assert on `panel.history_window.schedule`. AOD-T1 records each test's
+baseline result first; a test that fails at baseline is rewritten the same
+way and stays a recorded baseline failure:
 
 | Test | Change |
 | --- | --- |
@@ -244,8 +252,9 @@ mock app) and assert on `panel.history_window.schedule`:
 | `test_aud_h_services_resource.py:446` | Delete the comment line that names `record_raw_output`. |
 | `test_aud_h_services_resource.py::test_yield_batching_does_not_drop_chunks` (about lines 535-590) | Replace `panel.live_line.feed` recording with `panel.history_window.schedule` recording. Assert 7 `schedule` calls for 7 chunks. Keep the name. |
 | `test_aud4_st_fixes.py::test_m_st4_8_consume_output_has_recovery` (line 101) | Delete. It asserts `engine.flush` in the consumer source, which step 11 deletes. |
-| `test_stream_ingress.py::test_live_output_keeps_its_charge_until_the_consumer_finishes` (line 323) | Delete. It asserts `LiveOutput` transfer, which step 1 deletes. |
-| `test_integration.py::test_streaming_pipeline_ordering` (line 73) | Delete. It asserts `MessagePanel._raw_text` filled from the queue, which no production path does. Archive ordering coverage: PTC-1-AC2. |
+| `test_stream_ingress.py::test_live_output_keeps_its_charge_until_the_consumer_finishes` (line 323) | Deleted by ATM (K2b). Confirm that it is absent. |
+| `test_typewriter.py::test_consume_output_uses_feed` (line 330) | Delete. It asserts `live_line.feed` through `write_output`, which no archive path does. |
+| `test_integration.py::test_streaming_pipeline_ordering` (line 75) | Delete. It asserts `MessagePanel._raw_text` filled from the queue, which no production path does. Archive ordering coverage: PTC-1-AC2. |
 
 Completeness rule: AOD-T1 writes `specs/aod-verification/feed-tests.txt` with
 the output of
@@ -254,7 +263,9 @@ and marks each hit as covered by a row above or as unrelated, with a reason.
 Source-inspection tests of `consume_output` (`inspect.getsource`) that name
 only `on_streaming_start`, `on_streaming_end`, `status_compaction_progress`,
 `agent_running`, `STREAMING`, or `REASONING` keep passing and need no change.
-An unmarked hit blocks AOD-T3.
+An unmarked hit blocks AOD-T3. Add its row to this table first: delete the
+test if its subject is the deleted feed, and rewrite it on `schedule`
+otherwise.
 
 ### Behavior table
 
@@ -282,7 +293,8 @@ An unmarked hit blocks AOD-T3.
   `specs/order-3-verification/SUMMARY.md` (the line that starts
   `scripts/run_tests.sh tests/cli/test_streaming_fixes.py`). Result: no
   failure that is new against the AOD-T1 baseline, apart from the tests that
-  the AOD-2 table deletes. Failure: any other new failure.
+  the AOD-2 table deletes and the two tests AOD-T2 adds for AOD-1 and AOD-3,
+  which pass at AOD-T5 and AOD-T4. Failure: any other new failure.
   Verification: run logs in `specs/aod-verification/`.
 
 ### Tests (1)
@@ -327,8 +339,8 @@ Tests of the deleted method, changed in the same commit:
 
 | Test | Change |
 | --- | --- |
-| `test_output_panel.py::test_evict_old_turns_no_eviction_under_threshold`, `::test_evict_old_turns_removes_beyond_threshold` | Delete. Residency coverage: `test_transcript_window.py::test_standalone_output_obeys_history_bounds`. |
-| `test_message_panel_order_layout.py:338-358` | Delete the test that calls `op.evict_old_turns()`; same coverage note. |
+| `test_output_panel.py::test_evict_old_turns_no_eviction_under_threshold`, `::test_evict_old_turns_removes_beyond_threshold` | Deleted by ATM (K2b). Confirm that they are absent. Residency coverage: `test_transcript_window.py::test_standalone_output_obeys_history_bounds`. |
+| `test_message_panel_order_layout.py:338-358` | Deleted by ATM (K2b). Confirm that it is absent. |
 | `test_tdb_ei_fixes.py::test_evict_old_turns_calls_engine_teardown` | Delete. `transcript.py:1533-1535` keeps engine teardown on unload. |
 | `test_war_cascade.py::test_war3_evict_deferred` | Delete. It asserts a deferred call that production does not make (`app.py:1735` calls directly); record its baseline result. |
 | `test_war_cascade.py` line 119 | Delete the `output.evict_old_turns = MagicMock()` line. Line 165 sits inside `test_war3_evict_deferred`, which the row above deletes. |
@@ -337,8 +349,11 @@ Tests of the deleted method, changed in the same commit:
 
 - **AOD-3-AC1.** Precondition: a mounted archive app with an attached
   history window. Action: set `agent_running` True, then False. Result:
-  `history_window.schedule` call count rises by at least one across the
-  `agent_running` True to False transition, with the IO consumer idle;
+  `history_window.schedule`, replaced by a Mock after mount, has a call count
+  that rises by exactly one across the `agent_running` True to False
+  transition, after `await pilot.pause()` before and after and with the IO
+  consumer idle; if another caller raises the count, the test stubs that
+  caller by name and records it;
   `OutputPanel` has no `evict_old_turns` attribute. Failure:
   either is false. Verification:
   `test_aod_3_turn_end_schedules_history_window`.
@@ -374,8 +389,9 @@ Tests of the deleted method, changed in the same commit:
 - **AOD-4-AC1.** Action: `grep -rn "make_non_archive_app\|LiveOutput\b\|apply_stream_output" docs/ skills/ AGENTS.md specs/spec_output_history_single_mode.md`.
   Result: matches only in history records (`changelog.md`,
   `entrypoint-history.md`, and the new dated `## Changelog` entry in
-  `skills/tui-development/SKILL.md`) and in the OHM "Follow-up" section, which
-  records the work this spec completes. Failure: a match that describes current behavior.
+  `skills/tui-development/SKILL.md`) and in the OHM sections that describe its
+  own implemented steps and its "Follow-up" (`spec_output_history_single_mode.md`
+  lines 253, 318, and 325-335 at HEAD). Failure: a match that describes current behavior.
   Verification: output in `specs/aod-verification/`.
 
 ---
@@ -385,8 +401,9 @@ Tests of the deleted method, changed in the same commit:
 | ID | Item and evidence | Disposition |
 | --- | --- | --- |
 | AOD-FU-1 | `IOService` fallbacks for `ingress is None` (`io.py:258-290`, `311-344`, `368-377`) run only in tests; production always creates `_stream_ingress` (`app.py:633`). Tests that use them: `test_io_service.py`, `test_io_service_queue_overflow.py`, `test_streaming_io_hardening.py`, `test_aud4_al_fixes.py`, `test_aud2_st_streaming_tools.py:906-911`, and the invariant `test_call_soon_threadsafe_put_banned` text. | Needs a user request. |
-| AOD-FU-3 | After AOD-2 step 12, nothing writes `OutputPanel._turn_raw_output` (assigned at `output_panel.py:97`, reset at `:228` by `reset_turn_capture`, called at `app.py:1711`) or `MessagePanel._raw_text` (`raw_response_text`, `message_panel.py:834`). Callers of `reset_turn_capture` and `raw_response_text` remain. | Needs a user request; delete with their callers. |
 | AOD-FU-2 | After AOD-2, nothing in IO feeds `MessagePanel._response_engine`, `LiveLineWidget`, or the `flush_live` partial-buffer commit (`output_panel.py:670-698`). Other callers remain (`app.py:1832`, `transcript.py:1533`). Reachability on the archive path is not established. | Investigate before any deletion; candidate for the tool display cleanup spec or a new spec. |
+| AOD-FU-3 | After AOD-2 step 12, nothing writes `OutputPanel._turn_raw_output` (assigned at `output_panel.py:97`, reset at `:228` by `reset_turn_capture`, called at `app.py:1711`) or `MessagePanel._raw_text` (`raw_response_text`, `message_panel.py:834`). Callers of `reset_turn_capture` and `raw_response_text` remain. | Needs a user request; delete with their callers. |
+| AOD-FU-4 | After AOD-1, `StreamIngress.wait_projection` (`stream_ingress.py:990`) has no production caller; `transcript.py:303` and `:1051` were the callers. Tests still call it (`test_output_panel.py:140`, `test_transcript_panel_integration.py:32`). | Needs a user request; delete with its test callers. |
 
 ---
 
@@ -413,7 +430,11 @@ Targeted set (per `.claude/CLAUDE.md` "Testing"): `test_stream_ingress.py`,
 `test_output_panel.py`, `test_message_panel_order_layout.py`,
 `test_tool_call_state_machine.py`, `test_tool_call_lifecycle_regression.py`,
 `test_tool_mount_order.py`, `test_integration.py`, `test_aud4_st_fixes.py`,
-`test_aud_h_services_resource.py`, the `test_transcript_*.py` files, the 18 ATM files,
+`test_aud_h_services_resource.py`, `test_streaming_perf.py`,
+`test_stream_flush_cadence.py`, `test_streaming_response.py`,
+`test_typewriter.py`, `test_app_services_iv.py`, `test_app_services_v.py`,
+`test_services_wiring.py`, the `test_transcript_*.py` files, the files in ATM-1,
+ATM-2, and ATM-3,
 `test_archive_pre_turn_capture.py`, `test_archive_only_display.py`, and
 `test_invariants.py`. Also run `ruff check --select=F841,F821,F811 hermes_cli/tui/`
 and `vulture hermes_cli/tui/ --min-confidence 80`; record new hits.

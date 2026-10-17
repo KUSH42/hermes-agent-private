@@ -7,13 +7,13 @@
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `aa4d718f9fd`
 **Concept owners:** `docs/streaming-concept.md`, I-1 "Archive path"; none other, because this spec changes tests only
-**Addresses:** ATM-1, ATM-2; completion plan row P3 ("migrate its callers"); OHM "Follow-up" helper clause
-**Test file:** the 18 files listed in ATM-1 and ATM-2
-**Estimated tests:** 0 new; about 190 existing tests migrated, rewritten, or removed by the rules below
+**Addresses:** ATM-1, ATM-2, ATM-3; completion plan row P3 ("migrate its callers"); OHM "Follow-up" helper clause
+**Test file:** the files listed in ATM-1, ATM-2, and ATM-3
+**Estimated tests:** 0 new; about 190 existing tests migrated, rewritten, or removed by the rules below, plus the ATM-3 stubs
 **Parent:** [Archive-only display (spec 6)](spec_archive_only_display.md)
 **Depends on:** [PTC](spec_archive_pre_turn_capture.md) accepted, so the baseline in ATM-T1 and every migrated test see the final startup behavior. The parent's "Index and order" owns the order.
 
-Review log: pass 1 (fresh reviewer, 2026-10-17, all three files): 3 HIGH, 8 MEDIUM, 6 LOW; all applied, none rejected. Line counts after fixes: AOD 464, PTC 294, ATM 212. Pass 2 pending.
+Review log: pass 1 (2026-10-17): 3 HIGH, 8 MEDIUM, 6 LOW, all applied. Pass 2 (2026-10-17): 3 HIGH, 10 MEDIUM, 8 LOW, all applied; findings centre on tests that use `IOService` with mock apps (ATM-3 added) and on PTC-1 latch handling. Pass 3 pending.
 
 ---
 
@@ -22,17 +22,20 @@ Review log: pass 1 (fresh reviewer, 2026-10-17, all three files): 3 HIGH, 8 MEDI
 Production always selects the archive display, but about 190 tests still
 run the non-archive display path. They do so through the OHM test helper
 `make_non_archive_app()` or by setting `TranscriptService.enabled = False`
-on a stub. This spec moves those tests to the archive path, or removes a
+on a stub. Other tests use a `MagicMock` app and reach the same path by
+accident. This spec moves those tests to the archive path, or removes a
 test whose behavior exists only on the non-archive path, before the parent
 spec deletes that path. Production code does not change here.
 
 ## Scope and owners
 
-In scope: the files in ATM-1 and ATM-2, and deletion of
-`tests/tui/_non_archive.py`. Out of scope: tests of symbols that the parent
-spec deletes (`evict_old_turns`, `record_raw_output`, the IO consumer feed);
-the parent spec owns those removals in AOD-2 and AOD-3, in the same change
-as the code.
+In scope: the files in ATM-1, ATM-2, and ATM-3, and deletion of
+`tests/tui/_non_archive.py`. A test in ATM-1 or ATM-2 that reads a symbol the
+parent deletes (`evict_old_turns`, `LiveOutput`) is class K2b here. Out of
+scope: tests that do not use the helper or an `enabled` stub and that assert
+on a symbol the parent deletes (`record_raw_output`, the IO consumer feed,
+`evict_old_turns` mocks); the parent spec owns those in AOD-2 and AOD-3, in
+the same change as the code.
 
 The archive test fixtures already exist; this spec adds no second
 definition (`CLAUDE.md` rule 15):
@@ -74,11 +77,12 @@ helper directly or through a module wrapper, at `aa4d718f9fd`:
 | `test_reasoning_panel.py` | 1 | Direct call |
 | `test_output_history_single_mode.py` | 1 | `test_ohm_4_non_archive_helper_skips_capture` |
 
-Tests in `test_output_panel.py` and `test_message_panel_order_layout.py`
-that call `evict_old_turns` belong to AOD-3, not to this table's outcome.
+Tests in `test_output_panel.py` (lines 486-533) and
+`test_message_panel_order_layout.py` (lines 338-358) that call
+`evict_old_turns` are class K2b: delete them here. Their residency coverage is
+`test_transcript_window.py::test_standalone_output_obeys_history_bounds`.
 `test_stream_ingress.py::test_live_output_keeps_its_charge_until_the_consumer_finishes`
-and the consumer-feed tests that AOD-2 lists also belong to the parent. The
-migration procedure skips them. Their baseline results stay in ATM-T1.
+reads `LiveOutput` and is also K2b: delete it here.
 
 ### Fix
 
@@ -119,6 +123,47 @@ These stubs disable archive capture without the helper:
 
 ---
 
+## ATM-3 — `MagicMock` apps that drive `IOService`
+
+### Problem
+
+At `aa4d718f9fd`, `MagicMock().enabled is True` is False. Tests that build
+`app = MagicMock()` and call `IOService` therefore take the queue branches at
+`io.py:85`, `io.py:246`, `io.py:303`, and `io.py:361` by accident. AOD-1 deletes
+`enabled is True` (rule R1). A mock `_svc_transcript` then passes
+`transcript.ready and transcript.capture_started` because both are truthy
+mocks. `consume_output` awaits `transcript.next_display()` on a mock, which
+raises `TypeError`; the recovery handler does `continue` with no `await`, so
+the loop spins. `write_output`, `flush_output`, and `_handle_turn_abort` call
+mock ingress and transcript methods instead of the queue.
+
+### Fix
+
+For every test that builds a `MagicMock` app and calls `consume_output`,
+`write_output`, `flush_output`, or `_handle_turn_abort`:
+
+1. Set `app._svc_transcript = None`. A `None` transcript takes the same
+   branches as the mock did before AOD-1.
+2. For the three producer-side methods, also set `app._stream_ingress = None`,
+   as the tests already do for the `ingress is None` fallbacks.
+3. For `consume_output` harnesses, set `app._anim_clock = None` so
+   `dispatch()` runs directly (`io.py:202-209`).
+4. Run the file once. A test that fails and reads no stub attribute is K3.
+
+ATM-T1 writes the candidate list to `specs/aod-verification/mock-io-tests.txt`
+with
+`git grep -lE "IOService" -- tests | xargs grep -l MagicMock`
+and marks each file as needing a stub change or not, with a reason. At
+`aa4d718f9fd` the command lists 20 files, among them `test_io_service.py`,
+`test_io_service_queue_overflow.py`, `test_streaming_io_hardening.py`,
+`test_aud4_al_fixes.py`, `test_aud2_st_streaming_tools.py`,
+`test_streaming_exception_sweep.py`, `test_worker_exception_discipline.py`,
+`test_aud_h_services_resource.py`, `test_aud_c_core_services.py`, and
+`test_app_services_v.py`. This step does not change the behavior any of these
+tests assert.
+
+---
+
 ## Migration procedure
 
 Run this procedure per file. The first matching rule wins. Rules K2a and K2b
@@ -141,7 +186,8 @@ path; record that judgment and its evidence in the K2 row.
 | K2b | The test fails because it reads a non-archive symbol, and the asserted behavior exists only on the non-archive path. | Delete the test. Record the archive test that covers the same user requirement, or record "no archive coverage" in the K2b row of `specs/aod-verification/test-migration.md`. The parent's AOD-T0 evidence cites that row. |
 | K3 | The test fails on a user-visible assertion that reads no non-archive symbol. | Do not delete or weaken it. Stop the migration of that file and record a product finding with the failure output. The user decides before work continues. |
 
-Non-archive symbols for K2: `OutputPanel.live_line` contents,
+Non-archive symbols for K2: `OutputPanel.live_line` contents, `LiveOutput`,
+`OutputPanel.evict_old_turns`,
 `LiveLineWidget` buffers, `_output_queue` text items,
 `OutputPanel.record_raw_output`, `OutputPanel._turn_raw_output`,
 `MessagePanel.record_raw`, `MessagePanel._raw_text`, the state of a
@@ -163,8 +209,8 @@ and `make_non_archive_app`.
 - **ATM-AC2.** Precondition: ATM-T2 complete. Action:
   `grep -rnE "(_svc_transcript|transcript|history|service)\.enabled\b" tests/`.
   Result: no output. Failure: any match. Verification: as AC1.
-- **ATM-AC3.** Precondition: ATM-T2 complete. Action: run the 18 files in
-  ATM-1 and ATM-2 with `scripts/run_tests.sh`. Result: no failure that is
+- **ATM-AC3.** Precondition: ATM-T2 complete. Action: run the files in
+  ATM-1, ATM-2, and ATM-3 with `scripts/run_tests.sh`. Result: no failure that is
   new against the ATM-T1 baseline; no new skip or xfail. Failure: a new
   failure, skip, or xfail. Verification: run log in
   `specs/aod-verification/`.
@@ -173,16 +219,16 @@ and `make_non_archive_app`.
   test with its class (K1, K2a, K2b, K3), and for K2b the covering archive
   test or the gap. The K3 count is zero, or each K3 row cites a user
   decision. Failure: a missing test, or an undecided K3 row. Verification:
-  row count equals the tests in ATM-1 and ATM-2 tables, recounted at the
-  tested revision.
+  row count equals the tests in the ATM-1 and ATM-2 tables plus one row per
+  ATM-3 file, recounted at the tested revision.
 
 ## Implementation order
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| ATM-T1 | ATM-AC3 baseline | PTC acceptance | No change. | pending | Run the 18 files once; record failures by test ID. | Not run. |
-| ATM-T2 | ATM-AC1..AC4 | ATM-T1 | Migration procedure, one file per commit or per related group. | pending | Per file: one run after the change; classification rows added. | Not run. Stop on any K3. |
-| ATM-T3 | ATM-AC3 | ATM-T2 | No change. | pending | Final run of the 18 files and `test_invariants.py`; no new failures. | Not run. |
+| ATM-T1 | ATM-AC3 baseline | PTC acceptance | No change. | pending | Run the files in ATM-1, ATM-2, and the ATM-3 candidate list once; record failures by test ID. | Not run. |
+| ATM-T2 | ATM-AC1..AC4 | ATM-T1 | ATM-3 stub changes, then the migration procedure, one file per commit or per related group. | pending | Per file: one run after the change; classification rows added. | Not run. Stop on any K3. |
+| ATM-T3 | ATM-AC3 | ATM-T2 | No change. | pending | Final run of those files and `test_invariants.py`; no new failures. | Not run. |
 
 ## Verification evidence
 
@@ -202,6 +248,12 @@ migration commits; the helper and its callers return.
 
 None before approval. A K3 finding during implementation needs a user
 decision.
+
+---
+
+## Test file layout
+
+Not applicable: this spec adds no test file.
 
 ---
 
