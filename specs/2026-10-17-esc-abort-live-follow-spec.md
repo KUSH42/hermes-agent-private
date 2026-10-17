@@ -6,7 +6,7 @@
 **Date:** 2026-10-17
 **Branch base:** `dev`
 **Source revision:** `45d31f20fc9`
-**Concept owners:** `docs/project_output_pane_spec.md` (OutputPanel anchor contract); follow-state rules in [output-pane scroll-lock spec](2026-10-10-output-pane-scroll-lock-spec.md) SL-1 behavior table (IMPLEMENTED).
+**Concept owners:** `docs/project_output_pane_spec.md` (OutputPanel anchor contract); follow-state rules in [output-pane scroll-lock spec](2026-10-10-output-pane-scroll-lock-spec.md) SL-1 behavior table (DRAFT since 2026-10-17; amended by SRJ-1).
 **Addresses:** STE-T8 finding 5 ([live-terminal.md](stream-effects-verification/live-terminal.md#findings-outside-the-effect-pipeline))
 **Test file:** `tests/tui/test_esc_abort_live_follow.py`
 **Estimated tests:** 3 (final names depend on EAF-1-T1)

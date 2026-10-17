@@ -1,11 +1,12 @@
 # Output pane — Follow-bottom scroll lock spec
 
-**Status:** IMPLEMENTED
+**Status:** DRAFT
 **Date:** 2026-10-10
 **Branch base:** `feat/textual-migration`
 **Addresses:** User-controlled output-pane follow mode
 **Test file:** `tests/tui/test_scroll_integration.py`
 **Estimated tests:** 12
+**Amended by:** [SRJ-1](2026-10-17-scroll-rejoin-pinned-downward-spec.md), 2026-10-17. Changed rules: the downward-scroll rows below. Evidence for them is unverified.
 
 ## Summary
 
@@ -47,8 +48,9 @@ Track user scroll origin through the completed movement, including animation.
 Cancel pending automatic follow animation when upward user movement occurs.
 
 An upward movement sets `ANCHORED`, even within the bottom zone. A downward
-movement sets `PINNED` only inside the bottom zone and at the true live edge.
-Other downward movement sets `ANCHORED`. User movement clears a browse-jump
+movement sets `PINNED` inside the bottom zone and at the true live edge, and
+keeps `PINNED` at the true live edge when the state was already `PINNED`.
+Other downward movement from `ANCHORED` or `JUMPED` sets `ANCHORED`. User movement clears a browse-jump
 origin. Input without movement preserves state.
 
 Initial state remains `PINNED`, including empty and non-overflowing content.
@@ -77,7 +79,8 @@ The table applies after the pane has completed the relevant movement.
 | New output | `PINNED` | Follow the updated bottom |
 | New output | `ANCHORED` or `JUMPED` | Preserve viewport and follow state |
 | User scroll upward | Pane moves by any positive distance upward | `ANCHORED` |
-| User scroll downward | More than two rows remain | `ANCHORED` |
+| User scroll downward | From `ANCHORED` or `JUMPED`; more than two rows remain | `ANCHORED` |
+| User scroll downward | From `PINNED`; at true live edge | `PINNED` (SRJ-1) |
 | User scroll downward | Zero through two rows remain at true live edge | `PINNED` |
 | User scroll | Pane position does not change | Preserve state |
 | Nested widget scroll | Output pane does not move | Preserve state |

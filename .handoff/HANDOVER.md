@@ -735,7 +735,7 @@ Run 4 waits until findings 5 and 7 are fixed and a short live pair passes.
 | --- | --- | --- |
 | 5 Esc abort anchors | `specs/2026-10-17-esc-abort-live-follow-spec.md` (DRAFT) | Capture the `pinned`→`anchored` writer stack at Esc, then write Step 2. Diag1 does not reproduce it. |
 | 6 hangup leak | `specs/2026-10-17-tui-hangup-exit-spec.md` (IMPLEMENTED; acceptance failed) | User defers live trials; next: five forced retries and resume verification. |
-| 7 rejoin fails | `specs/2026-10-17-scroll-rejoin-pinned-downward-spec.md` (DRAFT, 2026-10-17; SRJ-1 fix written, SRJ-2 Space-resume diagnosis open) | Review SRJ-1 on user request. SRJ-2 needs the live Space-resume trace. SL-1 returns to DRAFT only when SRJ-1 is approved. |
+| 7 rejoin fails | `specs/2026-10-17-scroll-rejoin-pinned-downward-spec.md` (APPROVED 2026-10-17; SRJ-1 fix not implemented, SRJ-2 Space-resume diagnosis open) | Implement SRJ-1-T2 on explicit user request. SRJ-2 needs the live Space-resume trace. SL-1 is DRAFT (amended). |
 
 Maintenance: owner specs, catalog, live-terminal findings, this handover,
 TUI skill, and the existing STE-T8 memory are updated. Existing index
@@ -754,7 +754,7 @@ initial whole-file scan only matches unchanged path references. The HUP worker r
 gate without the required pause. Further work must enforce that gate.
 
 Finding 7 spec drafted 2026-10-17: `specs/2026-10-17-scroll-rejoin-pinned-downward-spec.md`
-owns the fix, tests, and SL-1 amendment; the outline below is its source. No review pass has run.
+owns the fix, tests, and SL-1 amendment; the outline below is its source. One review pass ran and the user approved it on 2026-10-17. No code or test exists.
 
 Finding 7 cause (diag1, `~/.hermes/ste-t8-verification/diag1`, `samples.scroll`): after a wheel
 tick pins the pane, later ticks of the same group move down 3 rows while the stream has already

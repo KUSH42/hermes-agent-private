@@ -1,15 +1,15 @@
 # Output Pane — Downward Scroll From `PINNED` Keeps Follow Spec
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started <!-- not started | partial | complete -->
 **Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-17
 **Branch base:** `dev`
 **Source revision:** `5443ce90c23`
-**Concept owners:** `docs/project_output_pane_spec.md` (OutputPanel anchor contract); follow-state rules in [output-pane scroll-lock spec](2026-10-10-output-pane-scroll-lock-spec.md) SL-1 (IMPLEMENTED). This spec amends SL-1; see "Scope and owners".
+**Concept owners:** `docs/project_output_pane_spec.md` (OutputPanel anchor contract); follow-state rules in [output-pane scroll-lock spec](2026-10-10-output-pane-scroll-lock-spec.md) SL-1 (DRAFT since 2026-10-17, amended by this spec); see "Scope and owners".
 **Addresses:** STE-T8 finding 7 ([live-terminal.md](stream-effects-verification/live-terminal.md), "Diagnostic run diag1")
 **Test file:** `tests/tui/test_scroll_rejoin_pinned.py`
-**Estimated tests:** 4
+**Estimated tests:** 4 (one per test name in SRJ-1 Tests)
 
 ---
 
@@ -30,13 +30,13 @@ In scope: the downward branch of `OutputPanel.watch_scroll_y`
 Out of scope: upward movement, browse mode and `JUMPED` entry, history restoration, and the
 Esc-abort writer (owned by [EAF-1](2026-10-17-esc-abort-live-follow-spec.md)).
 
-SL-1 amendment (not yet applied): SL-1 requires `ANCHORED` for "User scroll downward | More than
+SL-1 amendment (applied 2026-10-17): SL-1 required `ANCHORED` for "User scroll downward | More than
 two rows remain" (behavior table) and "Other downward movement sets `ANCHORED`" (Fix section).
 This spec narrows both to "from `ANCHORED` or `JUMPED`". Per
 [spec change control](../docs/spec-template.md#change-control), SL-1 returns to `DRAFT` with its
-evidence marked unverified when this spec is approved, not before. The user accepts the amendment
-by choosing to draft this spec on 2026-10-17. The handover cites "row 60" of the SL-1 table; the
-table has 11 data rows, so this spec cites the row text instead.
+evidence unverified when this spec is approved. The user approved this spec and the amendment on
+2026-10-17 after one review pass. The handover cites "row 60" of the SL-1 table; the table has 11
+data rows, so this spec cites the row text instead.
 
 ---
 
@@ -95,12 +95,15 @@ page. The upward branch is unchanged. No new field, constant, or tolerance is ad
 
 ### Acceptance criteria
 
-- **SRJ-1-AC1.** Precondition: a mounted `OutputPanel`, state `PINNED`, at the live edge, and a
-  user scroll token set. Action: grow the content by 6 rows, then scroll down 3 rows through
-  `_scroll_by_user`. Result: `scroll_state` is `PINNED`. The test fails on `5443ce90c23`.
-  Verification: Pilot test in the test file.
+- **SRJ-1-AC1.** Precondition: a mounted `OutputPanel`, state `PINNED`, at the live edge. Action:
+  grow the content by 6 rows, then call `_scroll_by_user(scroll_y + 3, animate=False)` before the
+  pane follows the growth, so that 3 rows remain after the move. Result: `scroll_state` is
+  `PINNED`. The test fails on `5443ce90c23`. Verification: Pilot test in the test file. If the
+  pane cannot hold the lag, the test sets `scroll_y` directly with the user scroll token set.
 - **SRJ-1-AC2.** Precondition: state `ANCHORED` or `JUMPED`, more than two rows remain. Action:
   scroll down 1 row. Result: `ANCHORED`. Verification: Pilot test; guards the SL-1 rows that stay.
+- **SRJ-1-AC4.** Precondition: state `PINNED`, `history_window.at_live_edge` is false, more than
+  two rows remain. Action: scroll down 1 row. Result: `ANCHORED`. Verification: Pilot test.
 - **SRJ-1-AC3.** Precondition: real `hermes` in tmux (`TERM=tmux-256color`, 80×24, Linux), STE-T8
   fake server, wheel rejoin at 14 s. Action: the harness wheel groups, 10 repetitions. Result:
   `scroll_state` is `pinned` at the end of every group, and no `anchored` sample follows the
@@ -117,9 +120,9 @@ page. The upward branch is unchanged. No new field, constant, or tolerance is ad
 - `test_srj1_pinned_off_live_edge_downward_becomes_anchored` — a historical page must never hold
   live follow.
 
-The SL-1 test `test_downward_movement_resumes_follow_only_in_bottom_zone` must still pass. If it
-starts from `PINNED`, the implementation task changes its start state to `ANCHORED` and records
-that change as an SL-1 amendment.
+The SL-1 test `test_downward_movement_resumes_follow_only_in_bottom_zone`
+(`tests/tui/test_scroll_integration.py:796`) starts from `ANCHORED`, because it scrolls up 8 rows
+first. It must still pass without change.
 
 ---
 
@@ -148,8 +151,8 @@ the change written out before approval.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SRJ-1-T1 | SRJ-1-AC1, SRJ-1-AC2 | None | Spec review to zero issues; approval; SL-1 returns to `DRAFT` with the amendment text. | pending | Review log shows zero issues. | Not started. Needs a user request for review. |
-| SRJ-1-T2 | SRJ-1-AC1, SRJ-1-AC2 | SRJ-1-T1 | Apply the Fix; add four tests. | pending | Regression test fails on `5443ce90c23`, then passes; `test_scroll_integration.py` passes. | Not started. Needs an explicit implementation request. |
+| SRJ-1-T1 | SRJ-1-AC1, SRJ-1-AC2, SRJ-1-AC4 | None | Spec review; approval; SL-1 returns to `DRAFT` with the amendment text. | complete | One review pass found 5 issues (2 MEDIUM, 3 LOW); all fixed. | Done 2026-10-17. |
+| SRJ-1-T2 | SRJ-1-AC1, SRJ-1-AC2, SRJ-1-AC4 | SRJ-1-T1 | Apply the Fix; add four tests. | pending | Regression test fails on `5443ce90c23`, then passes; `test_scroll_integration.py` passes. | Not started. Needs an explicit implementation request (approval does not authorize it). |
 | SRJ-1-T3 | SRJ-1-AC3 | SRJ-1-T2 | 10 tmux repetitions. | pending | No `anchored` sample after the first `pinned`. | Blocked: the user defers live trials (2026-10-17). |
 | SRJ-2-T1 | SRJ-2 | None | Capture a failed Space-resume trace. | pending | One failed `resume` trace with the recorded state. | Blocked: live trials deferred; eight Hermes processes prevent log isolation. |
 | SRJ-2-T2 | SRJ-2 | SRJ-2-T1 | Write the Step 2 change; review. | pending | Review reaches zero issues. | Not started. |
@@ -160,6 +163,7 @@ the change written out before approval.
 | --- | --- | --- | --- | --- | --- | --- |
 | SRJ-1-AC1 | unverified | Not run | Not recorded | Pilot test | None. Cause read from diag1 samples and source only. | Run SRJ-1-T2. |
 | SRJ-1-AC2 | unverified | Not run | Not recorded | Pilot test | None. | Run SRJ-1-T2. |
+| SRJ-1-AC4 | unverified | Not run | Not recorded | Pilot test | None. | Run SRJ-1-T2. |
 | SRJ-1-AC3 | unverified | Not run | Not recorded | STE-T8 harness | Defect seen in diag1 samples on `186331488fd`. | Run SRJ-1-T3 when live trials resume. |
 
 ## Rollout and recovery
@@ -170,8 +174,6 @@ condition.
 ## Open decisions
 
 1. The Step 2 change for SRJ-2 is unknown until SRJ-2-T1.
-2. Whether `test_downward_movement_resumes_follow_only_in_bottom_zone` starts from `PINNED` is
-   unchecked; SRJ-1-T2 reads it first.
 
 ---
 
