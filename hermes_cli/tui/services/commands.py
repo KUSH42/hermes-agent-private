@@ -792,7 +792,20 @@ class CommandsService(AppService):
             for p in panels:
                 p.styles.animate("opacity", value=0.0, duration=0.3)
             await asyncio.sleep(0.35)
-            await asyncio.to_thread(app.cli.new_session,silent=True)
+            try:
+                await asyncio.to_thread(app.cli.new_session, silent=True)
+            except Exception:
+                _log.exception("Clear session reset failed")
+                for p in panels:
+                    p.styles.animate("opacity", value=1.0, duration=0.0)
+                app._flash_hint("Session reset failed. See log for details.", 5.0)
+                from hermes_cli.tui.input.widget import HermesInput as _HI
+                try:
+                    app.query_one(_HI).focus()
+                except NoMatches:
+                    # The composer can be absent during teardown.
+                    pass
+                return
             if hasattr(app.cli, "_push_tui_status"):
                 app.cli._push_tui_status()
             try:

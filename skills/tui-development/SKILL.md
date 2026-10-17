@@ -70,6 +70,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-17: `/clear` awaits `cli.new_session` in a thread. Archive session
+  preflight can raise `TimeoutError`; catch reset failures inside the async
+  command body to prevent fatal `WorkerFailed`. Restore faded message opacity,
+  composer focus, and the animation guard. Preserve transcript failure gating:
+  `TranscriptService.retry` owns reopening the failed transition.
+
 - 2026-10-17: Archive display parity fixes. `ArchiveParser._style_prose_line`
   honors both markdown switches (`response_flow.MARKDOWN_ENABLED` read at call
   time, and `app._markdown_enabled`); its `panel.app` is None, so the base
