@@ -5,7 +5,7 @@
 **Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-16
 **Branch base:** `dev`
-**Source revision:** `bbb25f9289c`
+**Source revision:** `bbb25f9289c` (code claims rechecked on `186331488fd`)
 **Concept owners:** `docs/motion-concept.md` (DRAFT v0.5): CHROME owner row
 and design voice ("is the harness alive, what phase is it in");
 `docs/concept.md` (v3.12): "PHASE transition model" (read-only use)
@@ -13,7 +13,7 @@ and design voice ("is the harness alive, what phase is it in");
 holds for 5 s while reasoning streams; five pre-existing targeted test
 failures (report on fix `4f905ed8fc3`, 2026-10-16)
 **Test file:** `tests/tui/test_thinking_label_liveness.py` (new)
-**Estimated tests:** 5 new, 7 changed
+**Estimated tests:** 5 new, 1 changed test, 3 changed helpers
 
 ---
 
@@ -57,7 +57,7 @@ marker stays hidden, as today (`test_ss_phrasing.py` depends on it).
 
 ### Problem
 
-`_can_advance_from_started` (`thinking.py:1032-1038`) returns True when
+`_can_advance_from_started` (property, `thinking.py:1031-1038`) is True when
 `_last_token_time` is set or 5 s have passed. Only `on_token_delta`
 (line 1040) sets `_last_token_time`, and no production code calls it
 (`grep -rn on_token_delta hermes_cli/` finds only the definition). The
@@ -106,8 +106,9 @@ def _sync_agent_activity(self) -> None:
    line 534 to `# SS-2: stall tracking — updated by _sync_agent_activity()`.
 
 The `isinstance` check keeps `MagicMock` apps in existing tests inert.
-`_tick_state` runs at `1 / tick_hz` (12 Hz default, 4 Hz in LINE mode,
-lines 937-945), so STARTED ends at most 250 ms after the first activity.
+`_tick_state` runs every `1 / max(1, tick_hz)` s (lines 937-945), so STARTED
+ends at most one tick interval after the first activity: 250 ms in the
+slowest default mode (4 Hz LINE mode).
 
 ### Behavior table
 
@@ -123,15 +124,17 @@ lines 937-945), so STARTED ends at most 250 ms after the first activity.
 - **TLL-1-AC1.** Precondition: a `ToolRenderingService` built with the
   stub pattern of `tests/tui/test_tool_call_lifecycle_regression.py`, with
   transcript history enabled so the reasoning methods take their early
-  return. Action: call `open_reasoning`, `append_reasoning`,
-  `start_tool_call`, and `complete_tool_call` in turn. Result: each call
-  sets `last_agent_activity_at` to a value no less than the previous one.
-  Fail: any call leaves it unchanged. Verification:
+  return; `tools._time.monotonic` patched to return 1.0, 2.0, 3.0, 4.0.
+  Action: call `open_reasoning`, `append_reasoning`, `start_tool_call`, and
+  `complete_tool_call` in turn. Result: after the n-th call,
+  `last_agent_activity_at == float(n)`. Fail: any other value. Verification:
   `test_tll_service_records_activity_on_reasoning_and_tools`.
-- **TLL-1-AC2.** Precondition: a `ThinkingWidget` activated with the
-  `_run_activate` patch pattern (`test_thinking_widget_anim.py:273-299`) and
-  an app whose `_svc_tools` is a `SimpleNamespace` with
-  `last_agent_activity_at` and `tool_running=False`. Action: set
+- **TLL-1-AC2.** Precondition: a `ThinkingWidget` built as in
+  `_run_activate` (`test_thinking_widget_anim.py:273-300`), with one `app`
+  patch kept active across both `activate()` and `_tick_state()`. The patch
+  returns a single `MagicMock` app (it supplies `add_class` and `size.width`)
+  whose `_svc_tools` is a `SimpleNamespace` with `last_agent_activity_at` and
+  `tool_running=False`. Action: set
   `last_agent_activity_at` to `_activate_time + 0.1`, then call
   `_tick_state()`. Result: `_substate == "WORKING"` and
   `_get_label_text()` is not "Connecting…". Fail: substate stays STARTED.
@@ -142,7 +145,7 @@ lines 937-945), so STARTED ends at most 250 ms after the first activity.
   `test_tll_previous_turn_activity_does_not_skip_started`.
 - **TLL-1-AC4.** Precondition: the real `hermes` entry in tmux from
   `~/.hermes/tui-e2e-harness/` with `fake_server.py` (3 s delay, then
-  reasoning). Action: submit one prompt; sample `tmux capture-pane -p`
+  reasoning), default `display.thinking.tick_hz`. Action: submit one prompt; sample `tmux capture-pane -p`
   every 50 ms. Result: "Connecting…" disappears no later than 0.5 s after
   the first reasoning text appears, and before 5 s. Fail: it holds until
   5 s. Verification: real PTY; record terminal type, size, and OS in
@@ -194,9 +197,14 @@ line 2176-2178; terminal views leave it at line 2169), so the scan stays
 small. Append to `_sync_agent_activity`:
 
 ```python
-    if getattr(svc, "tool_running", False) is True:
+    if self._substate != "STARTED" and getattr(svc, "tool_running", False) is True:
         self._last_token_time = time.monotonic()
 ```
+
+The STARTED check keeps `tool_running` to the stall marker only. A tool view
+left live by an earlier turn (`lc_clear_turn_state`, `tools.py:2432-2460`,
+prunes only GENERATED views) therefore cannot end "Connecting…"; ending
+STARTED stays with this turn's activity timestamp (TLL-1).
 
 ### Behavior table (LONG_WAIT, `show_elapsed` True)
 
@@ -206,6 +214,7 @@ small. Append to `_sync_agent_activity`:
 | 10 s ago | No | hidden |
 | 35 s ago | No | "◌ stalled?" |
 | 35 s ago | Yes | hidden |
+| None this turn, substate STARTED | Yes (view from an earlier turn) | not applicable: label stays "Connecting…" until this turn's activity or 5 s |
 
 ### Acceptance criteria
 
@@ -242,9 +251,7 @@ targeted run of 10 thinking and stream-effect files gave
 - `test_thinking_widget_anim.py::TestTWD_FpsScaling` (4 tests):
   `AttributeError: 'ThinkingWidget' object has no attribute '_timer'` at
   `thinking.py:809`. `_make_widget` (line 39) builds the widget with
-  `__new__` and does not set `_timer`. The tests also capture
-  `set_interval`, but `activate` schedules through `frame_interval`
-  (lines 940-946).
+  `__new__`, so no attribute that `__init__` sets exists.
 - `test_thinking_color_validation.py::test_refresh_colors_uses_default_when_app_returns_auto`:
   `TypeError: expected string or bytes-like object, got 'MagicMock'` at
   `thinking.py:101`. The stub omits `app-bg`, so `_refresh_colors` falls
@@ -254,11 +261,16 @@ targeted run of 10 thinking and stream-effect files gave
 
 ### Fix
 
-- In `test_thinking_widget_anim.py` `_make_widget`, set `w._timer = None`,
-  `w._anim_timer = None`, and `w._label_timer = None`. In `_run_activate`,
-  return `w._actual_tick_interval` instead of the captured `set_interval`
-  argument. `_actual_tick_interval` is the value `activate` derives from
-  `tick_hz` (line 939). The four assertions stay.
+- In `test_thinking_widget_anim.py` `_make_widget`, set every attribute
+  that `activate()` reads and `__init__` sets: `w._timer = None`,
+  `w._anim_timer = None`, `w._label_timer = None`,
+  `w._cfg_progressive_reveal = False`, `w._effects_lock = None`, and
+  `w._app_bg_hex = "#1e1e1e"` (`thinking.py:488`, `:502`, `:522`). Then run
+  the four tests alone; if one still fails, add the attribute its first
+  error names and record it in the evidence table. `_run_activate` keeps the
+  captured `set_interval` argument: with a `MagicMock` app, `frame_interval`
+  falls back to `widget.set_interval` (`animation.py:809-815`). The four
+  assertions stay.
 - In `test_thinking_color_validation.py` `_make_widget`, set
   `mock_app.styles.background.hex = "#1e1e1e"`, so the fallback reads a
   string as in a real app.
@@ -280,7 +292,7 @@ behavior; this issue changes only their stubs.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TLL-T0 | Baseline | None | None. | pending | Bounded command on the unchanged tree. Expected: the 5 failures in TLL-3. | Spec drafting run: `5 failed, 353 passed` (10 files, without the tool-block files). Rerun with the full command. |
+| TLL-T0 | Baseline | None | None. | pending | Bounded command on the unchanged tree. Record all failures; TLL-3 expects at least the five named. | Spec drafting run: `5 failed, 353 passed` (10 files, without the tool-block files). Rerun with the full command. |
 | TLL-T1 | TLL-3-AC1 | TLL-T0 | Two test stubs. | pending | The five tests pass alone. | Not run. |
 | TLL-T2 | TLL-1-AC1 to AC3 | TLL-T1 | Service timestamp, widget sync, `activate` reset, method removal, changed test. | pending | Three TLL-1 tests pass alone. | Not run. |
 | TLL-T3 | TLL-2-AC1, AC2 | TLL-T2 | `_RUNNING_STATES`, `tool_running`, sync addition. | pending | Two TLL-2 tests pass alone; bounded run shows no new failure. | Not run. |
@@ -306,7 +318,7 @@ the count must not exceed the baseline.
 | TLL-1-AC4 | unverified | Not run | Not recorded | tmux harness timing | No evidence yet. | Run TLL-T4. |
 | TLL-2-AC1 | unverified | Not run | Not recorded | `test_tll_running_tool_hides_stall_marker` | No evidence yet. | Implement TLL-T3. |
 | TLL-2-AC2 | unverified | Not run | Not recorded | `test_tll_tool_running_counts_started_streaming_completing` | No evidence yet. | Implement TLL-T3. |
-| TLL-3-AC1 | unverified | `bbb25f9289c` with unrelated uncommitted startup edits | Linux, Python venv, `scripts/run_tests.sh` | 10 thinking and stream-effect files | Baseline only: the 5 failures above. | Implement TLL-T1. |
+| TLL-3-AC1 | unverified | `bbb25f9289c` with unrelated uncommitted startup edits | Linux, Python venv, `scripts/run_tests.sh` | 10 thinking and stream-effect files (names not recorded) | Baseline only: the 5 failures above. | Implement TLL-T1. |
 
 ## Rollout and recovery
 
@@ -315,13 +327,16 @@ independent. A revert restores the fixed 5-s STARTED phase.
 
 ## Open decisions
 
+None open. Decided items:
+
 1. **Activity events.** This spec counts reasoning open and delta, and tool
    start and completion. Subagent reasoning is not counted directly; it runs
-   inside a tool call, which TLL-2 covers. Recommendation: accept.
+   inside a tool call, which TLL-2 covers. Decided 2026-10-17 (user
+   instruction to fix all findings): accept.
 2. **Stall with no activity.** A turn with no activity keeps the marker
    hidden, as today. Showing it 30 s after `activate()` would change
-   `test_ss_phrasing.py` expectations and is out of scope. Recommendation:
-   keep; file separately if wanted.
+   `test_ss_phrasing.py` expectations and is out of scope. Decided
+   2026-10-17 (same instruction): keep.
 
 ---
 

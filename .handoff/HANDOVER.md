@@ -1,6 +1,6 @@
 # Handover index
 
-Updated: 2026-10-17 (startup composition committed; STT implementation complete; live acceptance failed; SET/SEN implemented with passed scoped acceptance; nine pre-existing regression failures remain; STE-T4, STE-T5, and STE-T6 headless checks complete; combined SEA-3 acceptance (STE-T8) remains open)
+Updated: 2026-10-17 (startup composition committed; STT implementation complete; live acceptance failed; SET/SEN implemented with passed scoped acceptance; nine pre-existing regression failures remain; STE-T4, STE-T5, and STE-T6 headless checks complete; combined SEA-3 acceptance (STE-T8) remains open; STE-T8 fix specs in review, see "STE-T8 fixes")
 Repo: `~/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-16). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
@@ -48,7 +48,7 @@ Report in the final message which of these you updated and which you skipped.
 | Workstream | Status | Owner document |
 |---|---|---|
 | Startup TTE timing | Implementation complete; acceptance failed. Locked TTE 0.14.0 gate: 17 pass. Regression: 741 pass, same 37 baseline failures. Real tmux starts take 7.25 s / 7.20 s and hit max_wall_s; the second start regenerates. D-1 requires a revised spec before changing rate. Local commit subject: `fix(tui): align startup TTE generation and playback timing`; unpushed. STP investigation is IMPLEMENTED with passed acceptance: 18 terminal starts across TTE 0.14.0 and 0.14.2 all hit max_wall_s; hero misses and logo hits on every second start. Composition and pacing consume the producer budget; callback stalls remain unattributed. No production optimization is selected. Next: sampled startup profile with garbage-collection timing. Archival remains open. | [STT spec](../specs/2026-10-16-startup-tte-timing-spec.md); [evidence](../specs/startup-tte-verification/SUMMARY.md); [STP spec](../specs/2026-10-16-startup-tte-performance-spec.md); [STP evidence](../specs/startup-tte-performance-verification/SUMMARY.md) |
-| Streaming text effects | STE-T1 configuration, STE-T2 TTE retirement, STE-T3 pacing, and STE-T7 nameplate preparation are complete. SET/SEN are IMPLEMENTED with passed scoped acceptance. SET passes both real PTY sizes; SEN passes four mounted checks and all 18 benchmark cells, with 90% fewer constructions at ten consumers. Bounded run: 376 passed / 12 failed; nine match baseline, three new annotation failures pass focused corrections; no skips. STE-T4 headless checks now pass; its bounded run has 468 passes / 8 failures, with four baseline IDs and four corrected by focused checks. STE-T4 commit: `c41ae30e7bc`. STE-T5 is complete: `transcript/presentation.py` is wired through the window controller, and 21 SEA cases pass; SEA-1-AC2 gaps are listed in archive.md. STE-T6 is complete: active-tail bound, style-run merging, and single-pass record render; 34/34 paired targets pass against `5a098579d6c`, with STE-T5 parity for unstyled settled renders (see rendering.md). STE-T8 is in progress: run 1 is invalid (scrolled-up pane, lost latency probes). The revised harness (`ce5e94a5540`) adds tool output, source/copy, geometry, base `bd3df504454`, xterm, and timing gaps. Run 2 is invalid: leaked hermes processes filled memory and the OOM stall stopped it after 1 pair. Run 3 is invalid too (badge check passed while the pane stayed anchored); the harness now judges the rejoin by `scroll_state` and falls back to the Space resume (`9f85ce5b929`). STE-T8 is blocked: findings 5 (Esc abort anchors) and 7 (pane cannot rejoin a fast stream) fail lifecycle assertions in control runs. live-terminal.md lists seven product findings outside the effect pipeline. Run 4 waits for a user decision (run now, or after fixes). DRAFT specs, unreviewed, written 2026-10-17 for findings 1, 5, and 6: `2026-10-17-composer-key-order-spec.md`, `2026-10-17-esc-abort-live-follow-spec.md` (writer unknown; EAF-1-T1 diagnosis first), `2026-10-17-tui-hangup-exit-spec.md`. Findings 2 (stale Connecting block) and 3 (hidden `_GalleryPreview` 0.5 s timer, `anim_config_panel.py:680-682`) have no spec. Finding 7 has no spec. Live checks for these specs must not run during the STE-T8 matrix. Next: run `summarize_ledger.py`, classify control misses, reconcile criteria. Terminal acceptance remains unverified. Local renderer commit subject: `fix(tui): sample stream effects from elapsed time`. Local, unpushed SET: `b5efdf88aaa`; SEN commit subject: `perf(tui): reuse prepared nameplate frames across title rules`. | [Execution plan](../specs/2026-10-16-streaming-text-effects-plan.md); [SET evidence](../specs/stream-effects-verification/tte.md); [SEN evidence](../specs/stream-effects-verification/nameplate.md); [SEA evidence](../specs/stream-effects-verification/archive.md) |
+| Streaming text effects | STE-T1 configuration, STE-T2 TTE retirement, STE-T3 pacing, and STE-T7 nameplate preparation are complete. SET/SEN are IMPLEMENTED with passed scoped acceptance. SET passes both real PTY sizes; SEN passes four mounted checks and all 18 benchmark cells, with 90% fewer constructions at ten consumers. Bounded run: 376 passed / 12 failed; nine match baseline, three new annotation failures pass focused corrections; no skips. STE-T4 headless checks now pass; its bounded run has 468 passes / 8 failures, with four baseline IDs and four corrected by focused checks. STE-T4 commit: `c41ae30e7bc`. STE-T5 is complete: `transcript/presentation.py` is wired through the window controller, and 21 SEA cases pass; SEA-1-AC2 gaps are listed in archive.md. STE-T6 is complete: active-tail bound, style-run merging, and single-pass record render; 34/34 paired targets pass against `5a098579d6c`, with STE-T5 parity for unstyled settled renders (see rendering.md). STE-T8 is blocked (no valid run); state, review passes, and next steps are in "STE-T8 fixes: review-loop handover" below. Terminal acceptance remains unverified. Local renderer commit subject: `fix(tui): sample stream effects from elapsed time`. Local, unpushed SET: `b5efdf88aaa`; SEN commit subject: `perf(tui): reuse prepared nameplate frames across title rules`. | [Execution plan](../specs/2026-10-16-streaming-text-effects-plan.md); [SET evidence](../specs/stream-effects-verification/tte.md); [SEN evidence](../specs/stream-effects-verification/nameplate.md); [SEA evidence](../specs/stream-effects-verification/archive.md) |
 | Startup optimization (composition SBC, launch SLL) | SOP-T1..T3 complete: prepared-strip compositor committed `9e7af9513c1` (local, unpushed); 758 passed, 37 baseline failures, no new IDs; 12 of 12 terminal starts pass on TTE 0.14.0 and 0.14.2; 74.2% lower median composition time. Launch delay does not reproduce (30 starts, about 1 s takeover); callback cause unresolved. SOP-T4 blocked on a user decision (2026-10-17): measured owner is the AST scan in `discover_builtin_tools` (0.137 s, about 13% of takeover); it cannot meet the 70% target; user chose 2026-10-17 to wait until the delay reproduces, so no launch change is selected. Open: SOP-T4/T5 resume only on a reproduced delay, SOP-T5 (needs explicit user authorization), SOP-T6 (combined acceptance). Raw run data in `startup-launch-verification/{runs,verified-runs,attribution-runs,overlap-runs}` (34 MB) is untracked by choice. Acceptance unverified. | [Plan](../specs/2026-10-16-startup-optimization-plan.md); [composition evidence](../specs/startup-composition-verification/SUMMARY.md); [launch evidence](../specs/startup-launch-verification/SUMMARY.md) |
 | Agentic workflow assessment | Template/workflow review complete: pass 2 reports zero issues after two MEDIUM fixes. Link and catalog checks pass. Other reviews remain stopped. Automated evidence checks, CI alignment, and runtime acceptance remain open | `docs/reports/2026-10-15-agentic-workflow-gaps.md` |
 | Stale TUI test cleanup | Done; detail archived | `archive/2026-10-11-stale-tui-test-cleanup-handover.md` |
@@ -658,3 +658,61 @@ retains development failures, final logs, file hashes, and terminal frames.
 The full suite and real-provider behavior remain unverified. The spec,
 completion plan, catalog, TUI skill, and existing stream memory reflect the
 scoped result. New memories and archival are skipped. No push runs.
+
+## STE-T8 fixes: review-loop handover
+
+Updated 2026-10-17. User decisions this day: review each fix spec to APPROVED, then implement
+(no further approval needed); start STE-T8 run 4 only after findings 5 and 7 are fixed and a
+short live pair passes. The user stopped the session at "stop / handover"; nothing below is
+implemented. No product code or tests changed. Last commit: `5f6af5036f0` (probe trace and
+finding 2/3 corrections); the spec edits below are in the handover commit.
+
+Blockers for SEA-3 (owner: `specs/stream-effects-verification/live-terminal.md`):
+findings 5 and 7 (lifecycle), and control-run input latency P95 140–374 ms against the 100 ms
+target ("Diagnostic run diag1" section). The latency blocker has no spec or cause yet.
+
+| Finding | Spec | Review state | Next action |
+| --- | --- | --- | --- |
+| 1 key order | `specs/2026-10-17-composer-key-order-spec.md` | Pass 1: 9 findings fixed. Pass 2 stopped at an API weekly limit before any finding. | Run pass 2 with a fresh `spec-reviewer`. |
+| 2 Connecting… | `specs/2026-10-16-thinking-label-liveness-spec.md` (TLL) | Pass 1: 10 findings fixed. Pass 2 stopped at the API limit. | Run pass 2. |
+| 3 gallery timer | none | Not a defect (live-terminal.md finding 3). | None. |
+| 5 Esc abort anchors | `specs/2026-10-17-esc-abort-live-follow-spec.md` | Not reviewed; blocked on EAF-1-T1. The probe now records each `scroll_state` writer stack (`samples.scroll` in `probe.json`); diag1 did not reproduce finding 5. | Repeat control runs until a `pinned`→`anchored` transition at Esc is captured; write Step 2. |
+| 6 hangup leak | `specs/2026-10-17-tui-hangup-exit-spec.md` (HUP) | Pass 1: 14 fixed. Pass 2: 7 findings (2 HIGH, 3 MED, 2 LOW), NOT yet applied. | Apply pass 2 (list below), then pass 3. |
+| 7 rejoin fails | none yet | Cause found in diag1 trace. | Write spec (outline below). |
+
+HUP pass 2 findings to apply:
+1. HIGH: the watchdog is gated on `_hermes_app._loop`, but finding 6's stuck state occurs after
+   `run()` cleared `_hermes_app` (`cli.py:17825`) and Textual cleared `_loop` (`textual/app.py:2303`).
+   Gate it on a module flag set before `_tui_app.run()` (`cli.py:17778`) and never cleared; fix
+   Problem lines on "HUP-2 bounds the exit time" and behavior-table row 4.
+2. HIGH: `_run_cleanup` sets `_cleanup_done` first (`cli.py:1031-1034`), so a watchdog that wakes
+   during the atexit cleanup kills it at once; the 3 s limit never applies. Choose: bound every
+   exit at grace, or wait `_SIGNAL_CLEANUP_LIMIT_S` on a cleanup-finished `threading.Event`. Name
+   the MCP configuration used in HUP-1-AC2.
+3. MED: the stuck-exit probe must start a non-daemon thread that blocks on an unset event, not
+   no-op `App.exit` (Textual `panic` can still close the app, `linux_driver.py:404-416`).
+4. MED: wrap `loop.call_soon_threadsafe(app.exit)` in `try/except Exception` with logging; return
+   False so the fallback runs; add a test.
+5. MED: baseline runs before HUP-T1 on `tests/cli/` and `tests/hermes_cli/test_suppress_eio_on_interrupt.py`.
+6. LOW: state `HERMES_SIGTERM_GRACE` unset (1.5 s); `_TUI_LOG_PATH` is under `Path.home()`, so no
+   other hermes TUI may run during the procedure.
+7. LOW: HUP-3 also replaces the module comment's "bare try/except Exception: pass" sentence.
+
+Finding 7 cause (diag1, `~/.hermes/ste-t8-verification/diag1`, `samples.scroll`): after a wheel
+tick pins the pane, later ticks of the same group move down 3 rows while the stream has already
+added more (for example `scroll_y` 379, `max_scroll_y` 385). `OutputPanel.watch_scroll_y`
+(`output_panel.py:256-260`) then sets `ANCHORED`, as row 60 of the SL-1 table in
+`specs/2026-10-10-output-pane-scroll-lock-spec.md` (IMPLEMENTED) requires. Spec outline: a
+downward user scroll from `PINNED` keeps `PINNED` (`elif self.scroll_state == ScrollState.PINNED
+or (self._at_live_edge() and self._in_bottom_zone())`); amend SL-1 row 60 to "from `ANCHORED`
+or `JUMPED`" through that spec's change control; tests in the style of
+`tests/tui/test_scroll_integration.py`. This changes approved SL-1 behavior: tell the user.
+Unexplained part: in a forced run, the Space resume (`action_pause_scroll`) also failed for 15 s;
+the probe now traces `_resume_follow_at_bottom` (`kind: "resume"`), so capture it before
+writing a fix.
+
+Rules for the loops: fresh `spec-reviewer` per pass; fix HIGH, MED, LOW; stop at zero issues or
+10 passes; set `APPROVED` at zero. Do not run hermes or tests on the host while a matrix runs;
+check `free -g` and leftover `hermes_cli.main` processes first (see memory
+`project_ste_t8_live_matrix.md`).
+
