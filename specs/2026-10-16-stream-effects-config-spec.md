@@ -65,7 +65,7 @@ equals the constructor default and the `DEFAULT_CONFIG` value at
 | `period` | `breathe` | 0.75 seconds | Finite number 1/60–60 seconds |
 | `morph_steps` | `glitch_morph` | 20 | Integer 0–120 |
 | `cascade_ticks` | `cascade` | 2 | Integer 0–120 |
-| `zalgo_marks` | `zalgo` | 5 | Integer 0–8 |
+| `zalgo_marks` | `zalgo` | 5 | Integer 0–24 |
 | `fade_frames` | `cosmic` | 8 | Integer 0–120 |
 | `gen_min_steps` | `generator` | 3 | Integer 0–120 |
 | `gen_max_steps` | `generator` | 8 | Integer 0–120 |
@@ -74,6 +74,9 @@ equals the constructor default and the `DEFAULT_CONFIG` value at
 The ranges are proposed acceptance choices, not measured safe maxima.
 `length` 0 keeps GradientTail's current no-tail behavior. SER-1's
 active-state bound limits active records independently of this range.
+By user decision on 2026-10-17, the `zalgo_marks` maximum is 24, not 8.
+Zalgo uses the mark count as its tick count, so 24 nominal ticks reach
+the two-second cap in SER-3.
 
 The function applies these rules:
 

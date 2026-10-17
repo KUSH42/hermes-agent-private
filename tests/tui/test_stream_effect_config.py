@@ -57,7 +57,7 @@ _SEC_PARAMETERS = {
     "period": (("breathe",), "_period", 0.75, 1 / 60, 60.0),
     "morph_steps": (("glitch_morph",), "_morph_steps", 20, 0, 120),
     "cascade_ticks": (("cascade",), "_cascade_ticks", 2, 0, 120),
-    "zalgo_marks": (("zalgo",), "_max_marks", 5, 0, 8),
+    "zalgo_marks": (("zalgo",), "_max_marks", 5, 0, 24),
     "fade_frames": (("cosmic",), "_fade_frames", 8, 0, 120),
     "gen_min_steps": (("generator",), "_min_steps", 3, 0, 120),
     "gen_max_steps": (("generator",), "_max_steps", 8, 0, 120),

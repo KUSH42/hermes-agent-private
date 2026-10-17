@@ -730,7 +730,7 @@ STREAM_EFFECT_SCHEMA: dict[str, _StreamEffectParameter] = {
     "cascade_ticks": _StreamEffectParameter(
         "stream_effect_cascade_ticks", ("cascade",), int, 0, 120, 2),
     "zalgo_marks": _StreamEffectParameter(
-        "stream_effect_zalgo_marks", ("zalgo",), int, 0, 8, 5),
+        "stream_effect_zalgo_marks", ("zalgo",), int, 0, 24, 5),
     "fade_frames": _StreamEffectParameter(
         "stream_effect_fade_frames", ("cosmic",), int, 0, 120, 8),
     "gen_min_steps": _StreamEffectParameter(
