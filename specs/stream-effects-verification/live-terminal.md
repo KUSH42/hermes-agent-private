@@ -7,16 +7,16 @@
 
 ```bash
 venv/bin/python specs/stream-effects-verification/live_terminal/live_terminal_matrix.py \
-  --out /home/xush/.hermes/ste-t8-verification/run3 --all --pairs 3 --seconds 60 --base bd3df504454
+  --out /home/xush/.hermes/ste-t8-verification/run4 --all --pairs 3 --seconds 60 --base bd3df504454
 venv/bin/python specs/stream-effects-verification/live_terminal/summarize_ledger.py \
-  /home/xush/.hermes/ste-t8-verification/run3/ledger.jsonl 312
+  /home/xush/.hermes/ste-t8-verification/run4/ledger.jsonl 312
 ```
 
-The run is serial on one host and resumes from `run3/ledger.jsonl` if it stops. Raw samples stay
-outside the repository in `run3/runs/<cell>/pair<N>/{control,effect,base}/`. Each pair is one
+The run is serial on one host and resumes from `run4/ledger.jsonl` if it stops. Raw samples stay
+outside the repository in `run4/runs/<cell>/pair<N>/{control,effect,base}/`. Each pair is one
 control run (effect `none`) and one effect run, back to back. Each `none` cell pair adds one run of
 the pre-change revision `bd3df504454` (the parent of the first STE implementation commit
-`37d980f59e8`), extracted with `git archive` into `run3/base-bd3df504454/`.
+`37d980f59e8`), extracted with `git archive` into `run4/base-bd3df504454/`.
 
 ## Cells
 
@@ -109,6 +109,12 @@ and pane captures. Retained and peak allocation use `VmRSS` and `VmHWM`, not `tr
   `exited_on_hangup` in `result.json`, and sends SIGKILL to a survivor (finding 6).
 - A pair whose run raises goes to `errors.jsonl`, not the ledger. The harness retries it once and
   continues; a resumed run retries it again.
+- The scroll rejoin checks `scroll_state` through the SIGUSR2 dump, not the "↓ N new" badge:
+  the badge hides while the pane is still `anchored`. If 5 s of wheel groups do not pin the pane,
+  the probe runs `OutputPanel.action_pause_scroll` (the Space resume) on the event loop through
+  the signal in `STE_RESUME_SIGNAL`, and the harness waits up to 15 s. `result.json` records
+  `wheel_rejoined`, `wheel_s`, and `space_resume_s`. A pane still `anchored` fails
+  `scroll_rejoined_live_edge` (finding 7).
 - The host must have free memory for the whole run. Run 2 shows that swap pressure stalls startup
   and invalidates timing.
 
@@ -131,6 +137,14 @@ hermes process (finding 6) kept 175–353 MB. At 03:55:19Z the kernel OOM killer
 run of pair 2 logged `RENDER-BANNER: get_tools +48444ms` (median 645 ms over 24 runs). A test with
 a 30 s tirith download delay and a test with 15 s delays on all non-local DNS lookups reached the
 prompt in 2.8–3.1 s, so network delay is not the cause. Do not use run 2 for any criterion.
+
+## Invalid run 3
+
+Run 3 (`~/.hermes/ste-t8-verification/run3`, started 2026-10-17T04:17:57Z on `e2df3682372`) was
+stopped after 1 pair. In both runs of pair 1 the pane stayed scrolled up from 17 s to 58 s
+("↓ 583 new" through "↓ 7865 new"). The effect run still passed `scroll_rejoined_live_edge`,
+because the harness then stopped the wheel when the badge was absent, and the badge hides while
+the pane is `anchored`. Do not use run 3 for any criterion.
 
 ## Findings outside the effect pipeline
 
@@ -159,6 +173,16 @@ prompt in 2.8–3.1 s, so network delay is not the cause. Do not use run 2 for a
    `OSError: [Errno 5] Input/output error`. Seen in 4 of 15 hangups on 2026-10-17 (HEAD and
    `bd3df504454`); a closed terminal window can leave hermes running. Not fixed. Spec: [2026-10-17-tui-hangup-exit-spec.md](../2026-10-17-tui-hangup-exit-spec.md).
 
+7. **The pane cannot rejoin a fast stream.** After 6 wheel-up ticks at 14 s, the wheel-down
+   groups left the pane `anchored` in 4 of 10 HEAD runs on 2026-10-17 (run 3, pairs 1 and 2; two
+   of them under the old badge stop rule) and in 0 of 4 base runs at `bd3df504454`. The sample
+   is too small to call this a regression. In a forced test, `OutputPanel.action_pause_scroll` (Space)
+   then did not pin it in 15 s either: `history_at_live_edge` became true at 1.0 s and 3.2 s, but
+   `scroll_state` stayed `anchored`, and the pane stayed frozen until 58 s. In one earlier attempt
+   a state dump took more than 3 s after the Space resume (UI thread blocked). The corpus streams
+   about 180 rows per second at 80 columns, far above a model's rate. Cause not established. No
+   spec yet.
+
 ## Limits
 
 - Source-to-display delay includes time the pane spends scrolled up at 14 s; it has no target.
@@ -169,6 +193,6 @@ prompt in 2.8–3.1 s, so network delay is not the cause. Do not use run 2 for a
 
 ## Results
 
-Pending. Run 3 started 2026-10-17T04:17:57Z on `e2df3682372` (log: `~/.hermes/ste-t8-verification/run3.log`).
+Pending. No valid run exists. Run 4 waits for a user decision on findings 5 and 7, which fail lifecycle assertions in control runs.
 To stop it, kill the PID that `pgrep -f "live_terminal_matrix.py --out"` prints; `pkill -f` with the
 same pattern also kills the invoking shell. To resume, repeat the invocation above.

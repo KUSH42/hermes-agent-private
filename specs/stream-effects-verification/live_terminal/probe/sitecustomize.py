@@ -83,6 +83,7 @@ def _dump(signum, _frame=None):
         "history_at_live_edge": getattr(window, "at_live_edge", None),
         "output_region": list(panel.region) if panel is not None else None,
         "agent_running": getattr(app, "agent_running", None),
+        "status_streaming": getattr(app, "status_streaming", None),
         "interrupt_source": getattr(app, "_interrupt_source", None),
         "browse_mode": getattr(app, "browse_mode", None),
         "focused": type(getattr(app, "focused", None)).__name__,
@@ -180,8 +181,31 @@ def _install():
     _install_late()
 
 
+RESUME_SIGNAL = int(os.environ.get("STE_RESUME_SIGNAL", "0"))  # owner: live_terminal_matrix.py RESUME_SIGNAL
+
+
+def _resume_follow(_signum, _frame=None):
+    """Run OutputPanel's own Space resume on the event loop when the pane is not pinned.
+
+    The wheel cannot always rejoin a fast stream in the windowed transcript (finding 7).
+    action_pause_scroll toggles, so it runs only for a pane that is not pinned."""
+    app = _find_app()
+    panel = getattr(app, "_output_panel", None)
+    loop = getattr(app, "_loop", None)
+    if panel is None or loop is None:
+        return  # no mounted panel yet: the harness sees an unchanged scroll_state and records it
+
+    def resume():
+        if str(getattr(panel, "scroll_state", "")) != "pinned":
+            panel.action_pause_scroll()
+
+    loop.call_soon_threadsafe(resume)
+
+
 if _out:
     os.makedirs(_out, exist_ok=True)
     signal.signal(signal.SIGUSR1, _dump)
     signal.signal(signal.SIGUSR2, _dump)
+    if RESUME_SIGNAL:
+        signal.signal(RESUME_SIGNAL, _resume_follow)
     threading.Thread(target=_install, daemon=True).start()

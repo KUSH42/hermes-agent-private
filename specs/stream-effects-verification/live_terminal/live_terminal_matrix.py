@@ -37,6 +37,7 @@ SETUP_HOME = Path.home() / ".hermes/tui-e2e-harness/setup_home.sh"
 # Seeded into each scratch home: without it, startup downloads tirith (tools/tirith_security.py), and a slow
 # network delayed the first prompt by up to 77 s in run 2. Only terminal commands run tirith, not execute_code.
 TIRITH_SEED = Path.home() / ".hermes/bin/tirith"
+RESUME_SIGNAL = signal.SIGRTMIN + 1  # passed to the probe as STE_RESUME_SIGNAL
 FRAME_PERIOD = 1 / 30  # FRAME_POLICY.hz owner: hermes_cli/tui/animation.py
 SIZES = ["80x24", "160x48"]
 SKINS = ["hermes", "mono"]
@@ -47,7 +48,6 @@ EFFECT_OWNED = re.compile(r"CharacterPacer|Presentation|StreamEffect|_toggle_bli
 # Short-label owners for the pre-change comparison: the nameplate and the thinking label.
 SHORT_LABEL = re.compile(r"Nameplate|Thinking")
 PROBE_CHARS = "ŒŁØÞßÆÐŊĦĲ"  # never streamed by the corpus server
-SCROLL_BADGE = re.compile(r"↓ \d+ new|↑ jump")
 SCROLLBAR_GLYPHS = " ▁▂▃▄▅▆▇█▔▀"  # the corpus never ends a row with these
 TOOL_LINES = 150  # live_terminal_server.py TOOL_CODE prints this many lines
 CSI_OR_OSC = re.compile(rb"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][0-9A-Za-z]|\x1b[=>78]")
@@ -246,7 +246,7 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
     index_path.write_text("")
     env = ["env", "TERM=tmux-256color", "COLORTERM=truecolor", f"HERMES_HOME={home}",
            f"PYTHONPATH={tree}:{HERE / 'probe'}" if tree != REPO else f"PYTHONPATH={HERE / 'probe'}",
-           f"STE_PROBE_OUT={out}", "HERMES_DESIGN_MD_SKINS=1"]
+           f"STE_PROBE_OUT={out}", f"STE_RESUME_SIGNAL={int(RESUME_SIGNAL)}", "HERMES_DESIGN_MD_SKINS=1"]
     if motion == "reduced":
         env.append("HERMES_REDUCED_MOTION=1")
     launch = [str(REPO / "venv/bin/python"), "-c", "import sys; from hermes_cli.main import main; sys.exit(main())"]
@@ -275,12 +275,12 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
         def capture() -> str:
             return tmux("capture-pane", "-p", "-t", session)
 
-        def state() -> dict:
+        def state(timeout: float = 3) -> dict:
             """Cheap SIGUSR2 state dump (no samples); waits for the new sequence number."""
             path = out / "probe-state.json"
             previous = json.loads(path.read_text()).get("seq", 0) if path.exists() else 0
             os.kill(pid, signal.SIGUSR2)
-            limit = time.monotonic() + 3
+            limit = time.monotonic() + timeout
             while time.monotonic() < limit:
                 try:
                     current = json.loads(path.read_text())
@@ -289,7 +289,7 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
                 except (OSError, ValueError):
                     pass  # the probe replaces the file atomically; a missing file means not yet written
                 time.sleep(0.02)
-            raise RuntimeError("probe state dump did not arrive within 3 s")
+            raise RuntimeError(f"probe state dump did not arrive within {timeout} s")
 
         def full_dump() -> dict:
             path = out / "probe.json"
@@ -341,18 +341,34 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
                 time.sleep(0.02)
 
         def rejoin() -> dict:
-            # Groups of 40 wheel-down ticks every 50 ms until the scroll badge goes; single
-            # ticks (3 rows) fall behind a stream that adds hundreds of rows per second.
-            t0, groups = time.monotonic(), 0
+            # Groups of 40 wheel-down ticks every 50 ms until scroll_state is pinned; single ticks
+            # (3 rows) fall behind a stream that adds hundreds of rows per second. The badge is no
+            # test: it hides while the pane is still anchored. In the windowed transcript the wheel
+            # can fail to rejoin at all (finding 7); after 5 s the probe runs the panel's own
+            # Space resume and waits up to 15 s. The return to the live edge can block the UI
+            # thread for seconds, so each dump may take up to 10 s. A pane still anchored fails
+            # scroll_rejoined_live_edge, as SEA-3 requires.
+            t0, groups, after = time.monotonic(), 0, {}
             while time.monotonic() - t0 < 5:
                 tmux("send-keys", "-t", session, "-l", "\x1b[<65;20;10M" * 40)
                 groups += 1
                 time.sleep(0.05)
-                if groups % 4 == 0 and not SCROLL_BADGE.search(capture()):
-                    break
-            after = state()
-            return {"scroll_state": after["scroll_state"], "at_live_edge": after["history_at_live_edge"],
-                    "rejoin_s": round(time.monotonic() - t0, 2), "wheel_groups": groups}
+                if groups % 4 == 0:
+                    after = state()
+                    if after["scroll_state"] == "pinned":
+                        break
+            record = {"wheel_s": round(time.monotonic() - t0, 2), "wheel_groups": groups,
+                      "wheel_rejoined": after.get("scroll_state") == "pinned", "space_resume_s": None}
+            if not record["wheel_rejoined"]:
+                t1 = time.monotonic()
+                os.kill(pid, RESUME_SIGNAL)
+                while time.monotonic() - t1 < 15:
+                    time.sleep(0.5)
+                    after = state(timeout=10)
+                    if after["scroll_state"] == "pinned":
+                        break
+                record["space_resume_s"] = round(time.monotonic() - t1, 2)
+            return {"scroll_state": after["scroll_state"], "at_live_edge": after["history_at_live_edge"], **record}
 
         def scroll() -> None:
             for _ in range(6):  # single wheel-up ticks
