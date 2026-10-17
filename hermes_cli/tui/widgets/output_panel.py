@@ -254,7 +254,8 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
             if new_y < old_y:
                 self._follow_generation += 1
                 self.scroll_state = ScrollState.ANCHORED
-            elif self._at_live_edge() and self._in_bottom_zone():
+            elif self._at_live_edge() and (
+                    self.scroll_state == ScrollState.PINNED or self._in_bottom_zone()):
                 self.scroll_state = ScrollState.PINNED
             else:
                 self.scroll_state = ScrollState.ANCHORED

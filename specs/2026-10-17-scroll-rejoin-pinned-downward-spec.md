@@ -1,8 +1,8 @@
 # Output Pane — Downward Scroll From `PINNED` Keeps Follow Spec
 
 **Status:** APPROVED
-**Implementation:** not started <!-- not started | partial | complete -->
-**Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
+**Implementation:** partial <!-- not started | partial | complete -->
+**Acceptance:** partial <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-17
 **Branch base:** `dev`
 **Source revision:** `5443ce90c23`
@@ -152,7 +152,7 @@ the change written out before approval.
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | SRJ-1-T1 | SRJ-1-AC1, SRJ-1-AC2, SRJ-1-AC4 | None | Spec review; approval; SL-1 returns to `DRAFT` with the amendment text. | complete | One review pass found 5 issues (2 MEDIUM, 3 LOW); all fixed. | Done 2026-10-17. |
-| SRJ-1-T2 | SRJ-1-AC1, SRJ-1-AC2, SRJ-1-AC4 | SRJ-1-T1 | Apply the Fix; add four tests. | pending | Regression test fails on `5443ce90c23`, then passes; `test_scroll_integration.py` passes. | Not started. Needs an explicit implementation request (approval does not authorize it). |
+| SRJ-1-T2 | SRJ-1-AC1, SRJ-1-AC2, SRJ-1-AC4 | SRJ-1-T1 | Apply the Fix; add four tests. | complete | Regression test fails on `5443ce90c23`, then passes; `test_scroll_integration.py` passes. | Done 2026-10-17. Evidence in the table below. |
 | SRJ-1-T3 | SRJ-1-AC3 | SRJ-1-T2 | 10 tmux repetitions. | pending | No `anchored` sample after the first `pinned`. | Blocked: the user defers live trials (2026-10-17). |
 | SRJ-2-T1 | SRJ-2 | None | Capture a failed Space-resume trace. | pending | One failed `resume` trace with the recorded state. | Blocked: live trials deferred; eight Hermes processes prevent log isolation. |
 | SRJ-2-T2 | SRJ-2 | SRJ-2-T1 | Write the Step 2 change; review. | pending | Review reaches zero issues. | Not started. |
@@ -161,10 +161,16 @@ the change written out before approval.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SRJ-1-AC1 | unverified | Not run | Not recorded | Pilot test | None. Cause read from diag1 samples and source only. | Run SRJ-1-T2. |
-| SRJ-1-AC2 | unverified | Not run | Not recorded | Pilot test | None. | Run SRJ-1-T2. |
-| SRJ-1-AC4 | unverified | Not run | Not recorded | Pilot test | None. | Run SRJ-1-T2. |
+| SRJ-1-AC1 | passed | Revision `b5ab562b7c9` plus the SRJ-1 change in this commit | Linux, Textual Pilot 80×24 | `pytest -o "addopts=" tests/tui/test_scroll_rejoin_pinned.py` | 4 passed. The regression test failed before the fix (`anchored` instead of `pinned`). | The test stages the lag with `scroll_to`, not real growth (the fallback in AC1). |
+| SRJ-1-AC2 | passed | Revision `b5ab562b7c9` plus the SRJ-1 change in this commit | Linux, Textual Pilot 80×24 | `pytest -o "addopts=" tests/tui/test_scroll_rejoin_pinned.py` | 4 passed; `test_scroll_integration.py` 61 passed before and after. | None. |
+| SRJ-1-AC4 | passed | Revision `b5ab562b7c9` plus the SRJ-1 change in this commit | Linux, Textual Pilot 80×24 | `pytest -o "addopts=" tests/tui/test_scroll_rejoin_pinned.py` | 4 passed. | None. |
 | SRJ-1-AC3 | unverified | Not run | Not recorded | STE-T8 harness | Defect seen in diag1 samples on `186331488fd`. | Run SRJ-1-T3 when live trials resume. |
+
+Other runs at the same revision: `tests/tui/test_invariants.py` 247 passed; `ruff check
+--select=F841,F821,F811` clean on the two changed files. `test_output_panel.py`,
+`test_os_h4_scroll_state_jumped.py`, `test_output_panel_scroll_badge.py`, and
+`test_resize_output_panel.py` show 15 failures with and without the change (pre-existing; not
+analysed).
 
 ## Rollout and recovery
 

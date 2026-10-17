@@ -70,6 +70,10 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-17: SRJ-1. `OutputPanel.watch_scroll_y` keeps `PINNED` on a downward user move at the live
+  edge, even when more than two rows remain, because the stream can grow between wheel ticks. Tests
+  stage the lag with `output.scroll_to(...)` (programmatic, clears the user token, keeps the state)
+  and then call `_scroll_by_user`. Spec: `specs/2026-10-17-scroll-rejoin-pinned-downward-spec.md`.
 - 2026-10-17: A pre-set cleanup-completion event cannot prove a new forcing
   log worker has run. Initial HUP forced-exit acceptance exposes this race:
   `os._exit` can run before the healthy logger writes. The HUP amendment
