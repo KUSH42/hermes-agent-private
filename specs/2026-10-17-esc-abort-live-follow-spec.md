@@ -59,9 +59,9 @@ token after the next refresh (`textual/widget.py:2820-2821` calls `on_complete` 
 
 ### Fix
 
-Step 1 (diagnosis, no product change): add to the STE-T8 probe
-(`specs/stream-effects-verification/live_terminal/probe/sitecustomize.py`) a wrapper on
-`OutputPanel.watch_scroll_state` that records, for each `PINNED` → `ANCHORED` transition, the
+Step 1 (diagnosis, no product change): use the STE-T8 probe
+(`specs/stream-effects-verification/live_terminal/probe/sitecustomize.py`), whose wrapper on
+`OutputPanel.watch_scroll_state` records, for each `PINNED` → `ANCHORED` transition, the
 monotonic time and the Python stack (`traceback.format_stack()`) into the run's sample dump.
 Run Esc-abort repetitions until one transition is captured.
 
@@ -104,7 +104,7 @@ writer. This spec returns to review with the change written out before approval.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| EAF-1-T1 | EAF-1-AC2 | None | Probe wrapper on `watch_scroll_state` (harness only); repeat Esc-abort runs. | pending | At least one `PINNED` → `ANCHORED` stack captured. | Blocked until STE-T8 run 3 ends; a parallel run distorts its timing. |
+| EAF-1-T1 | EAF-1-AC2 | None | Repeat Esc-abort runs with the existing probe wrapper on `watch_scroll_state` (harness only; already in `sitecustomize.py:140-144`, stack depth 14). | pending | At least one `PINNED` → `ANCHORED` stack captured. | Blocked: the user defers live trials (2026-10-17); eight Hermes processes prevent log isolation. |
 | EAF-1-T2 | EAF-1-AC2 | EAF-1-T1 | Write the Step 2 change into this spec; review. | pending | Spec review reaches zero issues. | Not started. |
 | EAF-1-T3 | EAF-1-AC1, EAF-1-AC2 | EAF-1-T2 and approval | Implement and add the three tests. | pending | Tests pass; regression test fails on `45d31f20fc9`. | Not started. |
 | EAF-1-T4 | EAF-1-AC1 | EAF-1-T3 | 30 tmux runs per size. | pending | 60 of 60 runs keep `pinned`. | Not started. |
