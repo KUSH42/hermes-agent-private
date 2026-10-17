@@ -1,6 +1,6 @@
 # Streaming effects: bounded rendering, geometry, and time
 
-**Status:** APPROVED
+**Status:** DRAFT
 **Implementation:** complete
 **Acceptance:** partial
 **Date:** 2026-10-16
@@ -176,8 +176,10 @@ boundaries and width; do not create a second Unicode segmentation algorithm.
 Preserve whitespace, including tabs and newlines, exactly. Preserve source
 clusters that contain combining characters, variation selectors, or a
 zero-width joiner. Preserve all non-ASCII clusters during substitution.
-For standalone printable ASCII, select only one-cell ASCII replacements.
-This keeps Nier's color/reveal sequence while changing its scramble alphabet.
+For standalone printable ASCII, select only one-cell ASCII replacements or
+replacements from the effect's `_SCRAMBLE_CHARSETS` entry. SED-3
+(`2026-10-16-stream-effects-residue-spec.md`) owns that table and its glyph
+rule (SED-3-AC1).
 Zalgo can add its configured combining marks only to standalone printable
 ASCII clusters; it must not attach marks to whitespace or existing clusters.
 If the terminal check shows cell or row displacement, use color-only styling
@@ -341,7 +343,7 @@ The audit probe is baseline evidence, not acceptance of this draft.
 | --- | --- | --- | --- | --- | --- | --- |
 | SER-1-AC1 | passed | STE-T6 diff from `a4a2f3412de` | Real effect API; synthetic and styled corpus | Three new contract functions (51 cases) plus the STE-T4 Generator test | [Rendering evidence](stream-effects-verification/rendering.md#ste-t6-compaction): all pass; 35 cases fail on the STE-T5 renderer | None headless |
 | SER-1-AC2 | passed against `5a098579d6c` | Same STE-T6 diff | Same host, Python 3.11.13, 30 samples | `rendering_probe.py` and `rendering_verdict.py` | [Rendering evidence](stream-effects-verification/rendering.md#paired-benchmark): 34/34 pass; against STE-T5 the 8 unstyled settled ratios are at parity | User decides whether the STE-T5 baseline needs a spec change |
-| SER-2-AC1 | partial | STE-T4 diff from `99d80d78f1d` | Mounted Textual and Rich | Contract tests, individually and bounded | [Rendering evidence](stream-effects-verification/rendering.md): 13 effects pass headless geometry and fragmented-input checks | Real terminal appearance remains SEA-3 |
+| SER-2-AC1 | unverified | STE-T4 diff from `99d80d78f1d` | Mounted Textual and Rich | Contract tests, individually and bounded | [Rendering evidence](stream-effects-verification/rendering.md): 13 effects pass headless geometry and fragmented-input checks | Nier evidence is stale after the 2026-10-16 SER-2 amendment; SED-T3 re-runs the SER-2 contract tests for Nier. Real terminal appearance remains SEA-3 |
 | SER-3-AC1 | passed | Same STE-T4 diff | Injected monotonic time | Arrival, jitter, and future-work tests | [Rendering evidence](stream-effects-verification/rendering.md): regular and jittered schedules agree; pending Generator work survives | SEA-3 owns real timing |
 | SER-3-AC2 | passed | Same STE-T4 diff | Mounted LiveLine, label, and ThinkingWidget | Five-effect mounted checks and focused existing test corrections | [Rendering evidence](stream-effects-verification/rendering.md): tested label and effect handles retire | Default full suite excluded; bounded run retains four baseline IDs and four corrected failures |
 
@@ -358,6 +360,10 @@ The user approved the active-state and two-second duration policies,
 Nier's width-safe alphabet, and the Zalgo fallback rule on 2026-10-16.
 Motion concept v0.2 records the SER-3 contract as M-8 and names the SER-2
 input owner in the STREAM owner table.
+
+On 2026-10-16 the user approved the SER-2 amendment from SED-3: Nier may
+use non-ASCII one-cell replacements. That behavior change returns this spec
+to `DRAFT` for SER-2 only; SER-1 and SER-3 evidence stays valid.
 
 Deferred to SEA-3: whether Zalgo uses color-only styling. The SEA-3 real
 terminal matrix decides it per supported terminal, as SER-2 states.
