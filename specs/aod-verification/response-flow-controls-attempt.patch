@@ -3,7 +3,7 @@ index 7f047318a70..bb9345d2fce 100644
 --- a/tests/tui/test_response_flow.py
 +++ b/tests/tui/test_response_flow.py
 @@ -18,6 +18,10 @@ from rich.text import Text
- 
+
  from hermes_cli.tui.app import HermesApp
  from tests.tui._non_archive import make_non_archive_app
 +from tests.tui.test_browse_minimap_lifecycle import archive_app_factory
@@ -14,8 +14,8 @@ index 7f047318a70..bb9345d2fce 100644
      CopyableBlock,
      CopyableRichLog,
 @@ -628,27 +632,43 @@ async def test_copy_flashes_border_class():
- 
- 
+
+
  @pytest.mark.asyncio
 -async def test_footer_toggle_collapses_code_log():
 -    """toggle_collapsed() collapses then re-expands the code log."""
@@ -24,7 +24,7 @@ index 7f047318a70..bb9345d2fce 100644
 +    """Code collapse must hide the body and allow the user to restore it."""
 +    from textual.widgets import Button
 +    from hermes_cli.tui.transcript.replay import HistoricalEntry, HistoricalSegment
- 
+
 -    app = make_non_archive_app(_legacy_history_cli())
 +    app = archive_app_factory()
      async with app.run_test(size=(80, 24)) as pilot:
@@ -73,6 +73,6 @@ index 7f047318a70..bb9345d2fce 100644
 +        expand[0].press()
 +        await settle(ctx)
 +        assert any(body.display for body in entry.query(HistoricalSegment))
- 
- 
+
+
  @pytest.mark.asyncio

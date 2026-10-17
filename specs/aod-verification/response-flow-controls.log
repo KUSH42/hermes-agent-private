@@ -24,7 +24,7 @@ archive_app_factory = <function archive_app_factory.<locals>.create at 0x7f7d9b7
         """Code collapse must hide the body and allow the user to restore it."""
         from textual.widgets import Button
         from hermes_cli.tui.transcript.replay import HistoricalEntry, HistoricalSegment
-    
+
         app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
             await ready(app)
@@ -36,7 +36,7 @@ archive_app_factory = <function archive_app_factory.<locals>.create at 0x7f7d9b7
             await produce(ctx, app.flush_output)
             app.agent_running = False
             await settle(ctx)
-    
+
             code = [entry for entry in app.query(HistoricalEntry)
                     if entry.descriptor["metadata"].get("projection_kind",
                                                         entry.descriptor["kind"]) == "code"]
