@@ -564,3 +564,42 @@ async def test_regression_earlier_page_keeps_the_later_range():
         assert not window.at_live_edge and window.later.display
         assert window.bottom.start == last + 1
         window.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("delayed_read", ["lookup_entry", "locate_segment"])
+@pytest.mark.parametrize("newer_action", ["seek", "live", "page"])
+async def test_delayed_seek_cannot_replace_newer_navigation(delayed_read, newer_action):
+    """A slow old lookup must not hide the newer page or move its reading position."""
+    async with WindowApp().run_test() as pilot:
+        window, service = await setup_window(pilot.app, WindowStore())
+        entered, release = threading.Event(), threading.Event()
+        original = getattr(service.store, delayed_read)
+
+        def delayed(*args, **kwargs):
+            entry_id = args[1] if delayed_read == "lookup_entry" else args[0]
+            if entry_id == "10":
+                entered.set()
+                if not release.wait(5):
+                    raise TimeoutError("Synthetic old lookup was not released")
+            return original(*args, **kwargs)
+
+        setattr(service.store, delayed_read, delayed)
+        older = asyncio.create_task(window.seek("10", source_id="10"))
+        try:
+            assert await asyncio.to_thread(entered.wait, 2)
+            if newer_action == "seek":
+                assert await window.seek("900", source_id="900")
+            elif newer_action == "live":
+                await window.return_to_live_edge()
+            else:
+                await window.load_page("backward")
+            expected = set(window.views)
+            release.set()
+            assert await older is False
+            assert set(window.views) == expected
+            assert "10" not in window.views
+        finally:
+            release.set()
+            await asyncio.gather(older, return_exceptions=True)
+            window.close()

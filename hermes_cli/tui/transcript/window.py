@@ -117,6 +117,7 @@ class TranscriptWindowController:
         self.anchor = None
         self._requested_anchor = False
         self.request_id = 0
+        self._navigation_id = 0
         self.cursor = None
         self.direction = "backward"
         self.segment_target = None
@@ -1342,7 +1343,16 @@ class TranscriptWindowController:
                 self.turn_hosts.pop(turn, None)
             await asyncio.sleep(0)
 
+    def _begin_navigation(self, request_valid=None):
+        """Order navigation before asynchronous archive lookups can finish."""
+        self._navigation_id += 1
+        navigation_id, generation = self._navigation_id, self.service.generation
+        return lambda: (not self.closed and navigation_id == self._navigation_id
+                        and generation == self.service.generation
+                        and (request_valid is None or request_valid()))
+
     async def load_page(self, direction):
+        valid = self._begin_navigation()
         self.capture_anchor()
         self._end_cursor = None
         if getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned":
@@ -1372,26 +1382,28 @@ class TranscriptWindowController:
         else:
             self.cursor, self.direction = None, direction
         self.at_live_edge = False
-        await self._replace_request()
+        await self._replace_request(valid)
 
     async def return_to_live_edge(self):
         """Load the latest archive window for explicit follow resume."""
+        valid = self._begin_navigation()
         self.cursor, self.direction = None, "backward"
         self.segment_target = None
         self.anchor = None
         self._requested_anchor = False
         # The reader asked for the newest page. Do not keep the page around the old position.
         self._live_request = True
-        await self._replace_request()
+        await self._replace_request(valid)
 
     async def load_segment_page(self, entry_id, position, direction):
         """Move one entry's bounded body page without replacing its live shell."""
+        valid = self._begin_navigation()
         descriptor = self.views[entry_id].descriptor
         self.cursor, self.direction = descriptor["entry_seq"] - 1, "forward"
         self.segment_target = (entry_id, position, direction)
-        await self._replace_request()
+        await self._replace_request(valid)
 
-    async def _replace_request(self):
+    async def _replace_request(self, request_valid=None):
         self.request_id += 1
         if self.task is not None and not self.task.done() and self.task is not asyncio.current_task():
             self.task.cancel()
@@ -1401,6 +1413,9 @@ class TranscriptWindowController:
                 _log.debug("History fallback preserves the current view", exc_info=True)
                 # Obsolete result was released by the worker acknowledgment path.
                 pass
+        if request_valid is not None and not request_valid():
+            return
+        self._navigation_guard = request_valid
         self.schedule()
         if self.task is not asyncio.current_task():
             try:
@@ -1448,8 +1463,10 @@ class TranscriptWindowController:
 
     async def seek(self, entry_id, revision=None, source_id=None, byte_offset=0, *,
                    source_session_id=None, segment_key=None, request_valid=None):
+        explicit = request_valid is not None
+        request_valid = self._begin_navigation(request_valid)
         generation = self.service.generation
-        if request_valid is not None:
+        if explicit:
             self._scroll_request = None
             if self._navigation_task is not None and self._navigation_task is not asyncio.current_task() and not self._navigation_task.done():
                 self._navigation_task.cancel()
@@ -1502,7 +1519,7 @@ class TranscriptWindowController:
                         nearest_resolved = True
                     finally:
                         charge.release()
-                    if self.closed or generation != self.service.generation:
+                    if not request_valid():
                         return False
                 if (self.cached_views.get(key) is not cached or nearest_segment is None
                         or not any(segment["segment_seq"] == nearest_segment for segment in cached.segments)):
@@ -1517,7 +1534,7 @@ class TranscriptWindowController:
                     _log.debug("History fallback preserves the current view", exc_info=True)
                     # The obsolete reader releases its reservation before returning.
                     pass
-            if self.closed or generation != self.service.generation:
+            if not request_valid():
                 return False
             self.cached_views.pop(key)
             charges = self.cached_reservations.pop(key)
@@ -1540,7 +1557,7 @@ class TranscriptWindowController:
             self.panel.scroll_state = type(self.panel.scroll_state)("jumped")
             self._order_children(cached.parent)
             await self.restore_anchor(self.anchor, mounted_cache=True,request_valid=request_valid)
-            return True
+            return request_valid()
         charge = self.ledger.reserve("history-locator", self.policy.descriptor_metadata_bytes, metadata=1)
         try:
             descriptor = latest
@@ -1562,10 +1579,9 @@ class TranscriptWindowController:
             self.segment_target = (entry_id, position)
         finally:
             charge.release()
-        self._navigation_guard = request_valid
         try:
-            await self._replace_request()
-            return entry_id in self.views
+            await self._replace_request(request_valid)
+            return request_valid() and entry_id in self.views
         finally:
             if self._navigation_guard is request_valid:
                 self._navigation_guard = None
@@ -1626,13 +1642,14 @@ class TranscriptWindowController:
         return ("sequence", sequence)
 
     async def seek_sequence(self, sequence):
+        valid = self._begin_navigation()
         page, charge = await self._read(self.service.store.page_entries,
             self.service.store.session_id, max(0, sequence - 1), "forward", 1, metadata=1)
         try:
             entry_id = page.records[0]["entry_id"] if page.records else None
         finally:
             charge.release()
-        return await self.seek(entry_id) if entry_id else False
+        return await self.seek(entry_id) if entry_id and valid() else False
 
     def _queue_scroll(self, direction):
         self._scroll_direction = direction

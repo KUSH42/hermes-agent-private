@@ -70,6 +70,14 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-17: `TranscriptWindowController._begin_navigation` orders seeks,
+  page controls, segment paging, spacer seeks, and return-to-live before
+  asynchronous lookups. `request_id` alone orders reconciliation too late:
+  an older lookup can otherwise replace a newer completed navigation.
+  Recheck navigation validity after cancellation waits and cached segment
+  lookups. Regressions use thread events to hold `lookup_entry` or
+  `locate_segment` until the newer navigation completes.
+
 - 2026-10-17: Session transitions wait beyond `shutdown_drain_ms` while the
   archive writer remains healthy. That shutdown interval is a receipt health
   check, not a session commit deadline. A failed or stopped writer raises
