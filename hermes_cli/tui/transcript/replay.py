@@ -23,6 +23,7 @@ from .anchor import row_offsets
 from .policy import ENTRY_KINDS, FORMAT_VERSION
 from .store import SegmentCursor
 
+from ..constants import ICON_COPY, GLYPH_COLLAPSE, GLYPH_EXPAND, accessibility_mode
 from ..services.transcript import _ArchiveTraceFilter
 
 _log = logging.getLogger(__name__)
@@ -276,12 +277,27 @@ class HistoricalTurn(Vertical):
             raise
 
 
+def code_can_toggle(descriptor, controller, unavailable=None):
+    """Only sealed multi-line code owned by this viewing session is editable."""
+    if controller is None or isinstance(controller, bool):
+        return False
+    return (not unavailable and descriptor["format_version"] <= FORMAT_VERSION
+            and descriptor.get("sealed")
+            and descriptor["metadata"].get("projection_kind", descriptor["kind"]) == "code"
+            and descriptor.get("source_session_id") == controller.service.store.session_id
+            and descriptor.get("logical_rows", 0) > 1)
+
+
 def projected_widget_count(descriptor, segments, *, header=True, controller=True, collapsed=None, unavailable=None):
     """Own the exact passive subtree count used before any history mount."""
     metadata = descriptor["metadata"]
     kind = metadata.get("projection_kind", descriptor["kind"])
-    count = 1 + int(header and (kind != "prose" or metadata.get("channel") == "reasoning"))
-    count += int(kind == "code" or descriptor["kind"] == "tool")
+    if kind == "code":
+        count = 4 + int(code_can_toggle(descriptor, controller, unavailable))
+        count += int(header and metadata.get("channel") == "reasoning")
+    else:
+        count = 1 + int(header and (kind != "prose" or metadata.get("channel") == "reasoning"))
+        count += int(descriptor["kind"] == "tool")
     if unavailable:
         return count + 1
     if descriptor["format_version"] > FORMAT_VERSION:
@@ -311,6 +327,9 @@ class HistoricalEntry(Vertical):
     HistoricalEntry { height: auto; }
     HistoricalEntry.history-paragraph-gap { margin-top: 1; }
     HistoricalEntry > .history-reasoning-toggle { height: 1; border: none; width: auto; min-width: 0; }
+    HistoricalEntry > .history-code-controls { height: 1; width: 1fr; }
+    .history-code-controls > Button { height: 1; border: none; width: auto; min-width: 0; padding: 0 1; }
+    .history-code-controls > Static { height: 1; width: 1fr; }
     """
     can_focus = True
     BINDINGS = [('j','next_tool','Next tool'),('k','previous_tool','Previous tool'),
@@ -389,7 +408,28 @@ class HistoricalEntry(Vertical):
             self._runtime_retry_charge.release()
             self._runtime_retry_charge = None
 
+    def set_code_collapsed(self, collapsed):
+        """Change presentation immediately while keeping the control row mounted."""
+        self.collapsed = collapsed
+        for child in self.children:
+            if not child.has_class("history-code-controls"):
+                child.display = not collapsed
+        for button in self.query(".history-code-toggle"):
+            action = "Expand" if collapsed else "Collapse"
+            button.label = Text(f"[{action}]" if accessibility_mode()
+                                else GLYPH_EXPAND if collapsed else GLYPH_COLLAPSE)
+            button.tooltip = action
+
     async def on_button_pressed(self, event):
+        if 'history-code-toggle' in event.button.classes:
+            event.stop()
+            self.set_code_collapsed(not self.collapsed)
+            entry_id = self.descriptor["entry_id"]
+            self.controller.local_collapse[entry_id] = self.collapsed
+            self.controller.toggle_entry = entry_id
+            service = self.controller.service
+            service.defer(service.update_overrides, entry_id, None, self.collapsed)
+            return
         if 'history-reasoning-toggle' in event.button.classes:
             event.stop()
             collapsed = not self.collapsed
@@ -452,7 +492,19 @@ class HistoricalEntry(Vertical):
         label = f"{title} · {phase}" if phase else str(title)
         if recorded_kind:
             label += f" · {recorded_kind}"
-        if self.header and self.descriptor["kind"] == "reasoning":
+        if kind == "code":
+            if self.header and metadata.get("channel") == "reasoning":
+                yield Static(REASONING_CONTINUED, markup=False)
+            with Horizontal(classes="history-code-controls"):
+                yield Static(str(title), markup=False)
+                yield Button(Text("[Copy]" if accessibility_mode() else ICON_COPY),
+                             classes="history-copy", tooltip="Copy code")
+                if code_can_toggle(self.descriptor, self.controller, self.unavailable):
+                    action = "Expand" if self.collapsed else "Collapse"
+                    yield Button(Text(f"[{action}]" if accessibility_mode() else
+                                      GLYPH_EXPAND if self.collapsed else GLYPH_COLLAPSE),
+                                 classes="history-code-toggle", tooltip=action)
+        elif self.header and self.descriptor["kind"] == "reasoning":
             yield Button(f"{'▸' if self.collapsed else '▾'} {title}", classes="history-reasoning-toggle")  # il-glyph-exempt: archive toggle keeps the established reasoning affordance
         elif self.header and metadata.get("channel") == "reasoning":
             yield Static(REASONING_CONTINUED, markup=False)
@@ -460,8 +512,8 @@ class HistoricalEntry(Vertical):
             yield Static("●", markup=False, classes="history-user-bullet")  # il-glyph-exempt: archive user entry keeps the bullet of the live user message
         elif self.header and kind != "prose":
             yield Static(label, markup=False)
-        if kind == "code" or self.descriptor["kind"] == "tool":
-            yield Button("Copy code" if kind == "code" else "Copy output", classes="history-copy")
+        if kind != "code" and self.descriptor["kind"] == "tool":
+            yield Button("Copy output", classes="history-copy")
         if self.descriptor["kind"] == "tool":
             self.resolve_historical_density(metadata, phase, recorded_kind)
         if self.unavailable:

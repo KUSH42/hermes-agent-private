@@ -1,0 +1,275 @@
+{
+  "created_at": "2026-10-17T12:50:09.548558Z",
+  "revision": "128f49c5bb347c751ec4df2c738b57aecca354c4",
+  "source": "working tree ACC diff",
+  "python": "3.11.13",
+  "textual": "8.2.8",
+  "os": "Linux-6.8.0-146-generic-x86_64-with-glibc2.39",
+  "terminal": "xterm-256color",
+  "cases": [
+    {
+      "case": "80x24-default-accessible-0",
+      "passed": true,
+      "final": {
+        "collapsed": false,
+        "copy": {
+          "label": "\u2398",
+          "tooltip": "Copy code",
+          "region": [
+            69,
+            5,
+            5,
+            1
+          ],
+          "focused": false
+        },
+        "toggle": {
+          "label": "\u25be",
+          "tooltip": "Collapse",
+          "region": [
+            74,
+            5,
+            5,
+            1
+          ],
+          "focused": true
+        },
+        "copied": [
+          "first = 1\nsecond = 2\n"
+        ],
+        "failed": false
+      }
+    },
+    {
+      "case": "80x24-default-accessible-1",
+      "passed": true,
+      "final": {
+        "collapsed": false,
+        "copy": {
+          "label": "[Copy]",
+          "tooltip": "Copy code",
+          "region": [
+            55,
+            5,
+            10,
+            1
+          ],
+          "focused": false
+        },
+        "toggle": {
+          "label": "[Collapse]",
+          "tooltip": "Collapse",
+          "region": [
+            65,
+            5,
+            14,
+            1
+          ],
+          "focused": true
+        },
+        "copied": [
+          "first = 1\nsecond = 2\n"
+        ],
+        "failed": false
+      }
+    },
+    {
+      "case": "80x24-mono-accessible-0",
+      "passed": true,
+      "final": {
+        "collapsed": false,
+        "copy": {
+          "label": "\u2398",
+          "tooltip": "Copy code",
+          "region": [
+            69,
+            5,
+            5,
+            1
+          ],
+          "focused": false
+        },
+        "toggle": {
+          "label": "\u25be",
+          "tooltip": "Collapse",
+          "region": [
+            74,
+            5,
+            5,
+            1
+          ],
+          "focused": true
+        },
+        "copied": [
+          "first = 1\nsecond = 2\n"
+        ],
+        "failed": false
+      }
+    },
+    {
+      "case": "80x24-mono-accessible-1",
+      "passed": true,
+      "final": {
+        "collapsed": false,
+        "copy": {
+          "label": "[Copy]",
+          "tooltip": "Copy code",
+          "region": [
+            55,
+            5,
+            10,
+            1
+          ],
+          "focused": false
+        },
+        "toggle": {
+          "label": "[Collapse]",
+          "tooltip": "Collapse",
+          "region": [
+            65,
+            5,
+            14,
+            1
+          ],
+          "focused": true
+        },
+        "copied": [
+          "first = 1\nsecond = 2\n"
+        ],
+        "failed": false
+      }
+    },
+    {
+      "case": "160x48-default-accessible-0",
+      "passed": true,
+      "final": {
+        "collapsed": false,
+        "copy": {
+          "label": "\u2398",
+          "tooltip": "Copy code",
+          "region": [
+            149,
+            5,
+            5,
+            1
+          ],
+          "focused": false
+        },
+        "toggle": {
+          "label": "\u25be",
+          "tooltip": "Collapse",
+          "region": [
+            154,
+            5,
+            5,
+            1
+          ],
+          "focused": true
+        },
+        "copied": [
+          "first = 1\nsecond = 2\n"
+        ],
+        "failed": false
+      }
+    },
+    {
+      "case": "160x48-default-accessible-1",
+      "passed": true,
+      "final": {
+        "collapsed": false,
+        "copy": {
+          "label": "[Copy]",
+          "tooltip": "Copy code",
+          "region": [
+            135,
+            5,
+            10,
+            1
+          ],
+          "focused": false
+        },
+        "toggle": {
+          "label": "[Collapse]",
+          "tooltip": "Collapse",
+          "region": [
+            145,
+            5,
+            14,
+            1
+          ],
+          "focused": true
+        },
+        "copied": [
+          "first = 1\nsecond = 2\n"
+        ],
+        "failed": false
+      }
+    },
+    {
+      "case": "160x48-mono-accessible-0",
+      "passed": true,
+      "final": {
+        "collapsed": false,
+        "copy": {
+          "label": "\u2398",
+          "tooltip": "Copy code",
+          "region": [
+            149,
+            5,
+            5,
+            1
+          ],
+          "focused": false
+        },
+        "toggle": {
+          "label": "\u25be",
+          "tooltip": "Collapse",
+          "region": [
+            154,
+            5,
+            5,
+            1
+          ],
+          "focused": true
+        },
+        "copied": [
+          "first = 1\nsecond = 2\n"
+        ],
+        "failed": false
+      }
+    },
+    {
+      "case": "160x48-mono-accessible-1",
+      "passed": true,
+      "final": {
+        "collapsed": false,
+        "copy": {
+          "label": "[Copy]",
+          "tooltip": "Copy code",
+          "region": [
+            135,
+            5,
+            10,
+            1
+          ],
+          "focused": false
+        },
+        "toggle": {
+          "label": "[Collapse]",
+          "tooltip": "Collapse",
+          "region": [
+            145,
+            5,
+            14,
+            1
+          ],
+          "focused": true
+        },
+        "copied": [
+          "first = 1\nsecond = 2\n"
+        ],
+        "failed": false
+      }
+    }
+  ]
+}

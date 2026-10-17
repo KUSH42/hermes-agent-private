@@ -585,8 +585,22 @@ class SessionDB:
                     entry_id = record["entry_id"]
                     entry = conn.execute("SELECT * FROM ui_entries WHERE session_id=? AND entry_id=?",
                                          (session_id, entry_id)).fetchone()
-                    if entry is None or entry["capture_id"] != capture_id:
+                    if entry is None:
                         raise sqlite3.IntegrityError("Revision owner does not belong to capture")
+                    if entry["capture_id"] != capture_id:
+                        prior_descriptor = self._transcript_descriptor(conn, session_id, entry_id)
+                        prior_metadata = prior_descriptor["metadata"]
+                        metadata = record.get("metadata", {})
+                        allowed_keys = {"record", "entry_id", "revision", "inherit", "sealed", "metadata", "segments"}
+                        if (kind != "revision" or not record.get("inherit")
+                                or set(record) - allowed_keys or record.get("segments")
+                                or not prior_descriptor["sealed"] or record.get("sealed") is not True
+                                or prior_metadata.get("projection_kind", entry["kind"]) != "code"
+                                or not isinstance(metadata, dict)
+                                or type(metadata.get("user_collapse_override")) is not bool
+                                or {key: value for key, value in metadata.items() if key != "user_collapse_override"}
+                                != {key: value for key, value in prior_metadata.items() if key != "user_collapse_override"}):
+                            raise sqlite3.IntegrityError("Revision owner does not belong to capture")
                     revision = record.get("revision", entry["current_revision"] + 1)
                     if revision != entry["current_revision"] + 1:
                         raise sqlite3.IntegrityError("Invalid staged revision")
@@ -703,13 +717,19 @@ class SessionDB:
             return None
         result = dict(row)
         result["metadata"] = json.loads(result["metadata"] or "{}")
-        geometry = conn.execute(
-            "SELECT COUNT(*) AS segment_count,COALESCE(SUM(s.logical_rows),0) AS logical_rows "
+        result.update(SessionDB._transcript_geometry(conn, session_id, entry_id, result["current_revision"]))
+        return result
+
+    @staticmethod
+    def _transcript_geometry(conn, session_id, entry_id, revision):
+        """Empty sealing segments add no code line, including in earlier captures."""
+        row = conn.execute(
+            "SELECT COUNT(*) AS segment_count,"
+            "COALESCE(SUM(CASE WHEN s.text='' THEN 0 ELSE s.logical_rows END),0) AS logical_rows "
             "FROM ui_revision_segments r JOIN ui_segments s USING(session_id,entry_id,segment_id) "
             "WHERE r.session_id=? AND r.entry_id=? AND r.revision=?",
-            (session_id, entry_id, result["current_revision"])).fetchone()
-        result.update(dict(geometry))
-        return result
+            (session_id, entry_id, revision)).fetchone()
+        return dict(row)
 
     def transcript_lookup(self, session_id, entry_id, revision=None, cutoff=None):
         with self._lock:
@@ -736,12 +756,7 @@ class SessionDB:
             if row is None:
                 return None
             result.update(current_revision=revision, sealed=row['sealed'], metadata=json.loads(row['metadata']))
-            geometry = self._conn.execute(
-                "SELECT COUNT(*),COALESCE(SUM(s.logical_rows),0) FROM ui_revision_segments r "
-                "JOIN ui_segments s USING(session_id,entry_id,segment_id) "
-                "WHERE r.session_id=? AND r.entry_id=? AND r.revision=?",
-                (session_id, entry_id, revision)).fetchone()
-            result.update(segment_count=geometry[0], logical_rows=geometry[1])
+            result.update(self._transcript_geometry(self._conn, session_id, entry_id, revision))
         return result
 
     def transcript_cutoff(self, session_id):

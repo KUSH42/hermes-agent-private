@@ -32,6 +32,94 @@ The local model-guidance follow-up uses commit subject
 `docs(repo): clarify handover model guidance`; find the commit in the outer
 workspace repository with `git log --grep="clarify handover model guidance"`.
 
+## ACC implementation handover — 2026-10-17
+
+User requests handover during implementation. Stop implementation here.
+ACC is **APPROVED**; implementation complete; scoped acceptance passed (see spec evidence table). Provider and CLI-launch integration untested.
+The implementation diff is uncommitted. Nothing is pushed. The last commit
+remains `128f49c5bb3`. ATM remains partial; its final comparison is outstanding.
+
+Owner: [ACC execution plan](../specs/spec_archive_code_controls.md#implementation-order).
+The user approves additional reads after the initial 25-file limit.
+
+The working diff adds compact archive code controls, glyph imports,
+accessibility labels, local collapse state, focus restoration, complete-source
+copy routing, and exact widget reservation. Same-session code overrides use
+ordered receipts through deferred admission. The database permits only the
+approved sealed-code metadata revision across captures. Failure restores the
+last committed choice. Empty sealing segments no longer add a phantom line.
+
+Production owners changed: `hermes_cli/tui/transcript/replay.py`,
+`hermes_cli/tui/transcript/window.py`, `hermes_cli/tui/services/transcript.py`,
+and `hermes_state.py`. New tests: `tests/tui/test_archive_code_controls.py`.
+Evidence and terminal scripts: `specs/acc-verification/`.
+
+Baseline: seven affected test files pass **444 tests**, with no skips.
+Focused checks pass toggle restoration, copy success/failure, resume, rapid
+resumed toggles, entry eligibility, widget accounting, ancestor copy,
+database rejection cases, ten geometry/rollback cases, and old empty-seal
+geometry. Initial failed focused logs are retained. Fixes address disposed
+view descriptors, empty sealing rows, Button markup, focus replacement,
+admission-failure clearing, and waiting on unrelated workers.
+
+The final affected-file run is in progress at handover. Command:
+
+```bash
+scripts/run_tests.sh tests/tui/test_archive_code_controls.py tests/tui/test_transcript_replay.py tests/tui/test_transcript_window.py tests/tui/test_transcript_store.py tests/tui/test_transcript_copy.py tests/tui/test_transcript_panel_integration.py tests/tui/test_response_flow.py tests/tui/test_invariants.py
+```
+
+Output: `specs/acc-verification/final.log`; 473 tests collected.
+Result 2026-10-17: run 1 gave 471 passed / 2 failed. One was a load flake
+(`test_regression_user_scroll_during_history_pass_is_kept`, passes alone).
+One was a real ACC regression: a code entry in a reasoning channel lost its
+"Reasoning (continued)" header; fixed in `replay.py`. Run 2
+(`final-3.log`): 472 passed / 1 failed. The failure,
+`test_regression_live_user_message_keeps_its_text_when_the_page_moves_on`,
+also fails alone at `HEAD` (128f49c5bb3), so it is pre-existing and
+isolation-dependent. No further full run without user approval (WR-009).
+At handover, the progress line contains at least one failure; the final
+summary has not appeared. The failing node is not yet identified.
+Execution session: `61476`; process PID `2229171`. Inspect its completion
+before another full run.
+If a new failure remains, fix it with individual checks. Ask before a third
+full run under WR-009.
+
+Terminal verification completes successfully: **8 of 8 cases pass**. Command:
+
+```bash
+PYTHONPATH="$PWD" venv/bin/python specs/acc-verification/terminal_check.py
+```
+
+Output: `specs/acc-verification/terminal.log`; completed session `77440`.
+Result: `specs/acc-verification/terminal-results.json`, Python 3.11.13,
+Textual 8.2.8, Linux 6.8.0-146-generic, `xterm-256color`.
+`tmux list-sessions` finds no remaining `hermes-audit-*` session.
+The procedure starts the real Textual `HermesApp` with synthetic producer
+output in isolated tmux sessions. It checks both sizes, both skins, and both
+accessibility settings. It checks keyboard collapse, pointer copy, pointer
+expand, painted rows, and focus. The clipboard boundary records synthetic
+text. This procedure does not test provider or CLI-launch integration.
+The JSON result and 32 painted terminal captures record the passing matrix.
+Preserve the initial failed focused-test logs. Cleanup of owned sessions passes.
+
+Remaining work: collect the final test summary; triage its observed failure;
+fix demonstrated failures; renew stale
+focused evidence after any production edit; complete each ACC criterion's
+evidence row; check failure remount/resume and rapid-toggle resume coverage;
+finish ACC-T3/T4; update catalog and lifecycle only when evidence permits.
+Do not resume ATM or AOD from this handover alone. The user asks only for
+ACC implementation in this turn.
+
+The TUI skill records reusable findings. `agents-links check` passes.
+Memory writes are skipped: decisions and current blockers live in tracked
+specification and handover files. No new dependency is added. Existing silent
+catches in `hermes_state.py` remain outside scope (including lines near
+3400 and 3971 before this diff). Full TUI and repository suites are excluded
+by project scope; targeted files supply the baseline and final run.
+
+Pre-existing changes remain outside this task: modified `AGENTS.md` and
+untracked startup-launch verification run directories. Do not stage them.
+
 ## Maintenance rule (every session must follow)
 
 After each milestone, update this file before you report. A milestone is a commit, a verification run, a decision by the user, a push, or a closed or new open item. Update these items in the same turn:

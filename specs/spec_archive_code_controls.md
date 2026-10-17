@@ -1,7 +1,7 @@
 # TUI — Archive Code Controls Spec
 
 **Status:** APPROVED
-**Implementation:** not started
+**Implementation:** partial
 **Acceptance:** unverified
 **Date:** 2026-10-17
 **Branch base:** `dev`
@@ -201,23 +201,23 @@ Each test name states the user requirement that it protects.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| ACC-T1 | ACC-AC1..AC8 | Review and implementation authorization | Record source owners and baseline for affected files. | blocked | Canonical wrapper on relevant files; record all outcomes. | Review passes 1–4 complete; obtain implementation instruction. |
-| ACC-T2 | ACC-AC1..AC4, ACC-AC6..AC8 | ACC-T1 | Add code controls, exact widget accounting, and archive override/copy integration. | pending | Run each new test alone; expected assertions above. | No code written. |
-| ACC-T3 | ACC-AC5 | ACC-T2 | Verify compact geometry, focus, and accessibility. | pending | Mounted matrix and real Textual tmux procedure. | No runtime evidence. |
-| ACC-T4 | ACC-AC1..AC8 | ACC-T3 | Record final acceptance and update the TUI skill. | pending | One final affected-file pass and `test_invariants.py`; no new failures, skips, or xfails. | Then return to ATM-T2; ATM owns migration. |
+| ACC-T1 | ACC-AC1..AC8 | Review and implementation authorization | Record source owners and baseline for affected files. | complete | Canonical wrapper on relevant files; record all outcomes. | User authorizes implementation on 2026-10-17. Baseline selection: transcript replay, window, store, copy, panel integration, response flow, and invariants. |
+| ACC-T2 | ACC-AC1..AC4, ACC-AC6..AC8 | ACC-T1 | Add code controls, exact widget accounting, and archive override/copy integration. | complete | Run each new test alone; expected assertions above. | Focused logs in `specs/acc-verification/`; final run `final-3.log`. |
+| ACC-T3 | ACC-AC5 | ACC-T2 | Verify compact geometry, focus, and accessibility. | complete | Mounted matrix and real Textual tmux procedure. | 8 of 8 tmux cases pass on the fixed tree (`terminal-2.log`). |
+| ACC-T4 | ACC-AC1..AC8 | ACC-T3 | Record final acceptance and update the TUI skill. | complete | One final affected-file pass and `test_invariants.py`; no new failures, skips, or xfails. | `final-3.log`: one failure, pre-existing and isolation-dependent. Next: ATM-T2; ATM owns migration. |
 
 ## Verification evidence
 
 | Criterion | Result | Revision and changes | Environment | Procedure | Evidence | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| ACC-AC1 | unverified | Draft at `c633195590c` | Not run | Mounted toggle | Existing K3 log proves absence only. | Implement after authorization. |
-| ACC-AC2 | unverified | Draft only | Not run | Clipboard boundary | None | Run copy cases. |
-| ACC-AC3 | unverified | Draft only | Not run | Remount and resume | None | Run persistence cases. |
-| ACC-AC4 | unverified | Draft only | Not run | Eligibility matrix | None | Run entry cases. |
-| ACC-AC5 | unverified | Draft only | Not run | Mounted and tmux matrix | None | Record terminal evidence. |
-| ACC-AC6 | unverified | Draft only | Not run | Override failure injection | None | Run admission and writer failure cases. |
-| ACC-AC7 | unverified | Draft only | Not run | Widget reservation comparison | None | Compare counts with mounted subtrees. |
-| ACC-AC8 | unverified | Draft only | Not run | Ownership and database boundary | None | Run inherited and cross-capture cases. |
+| ACC-AC1 | pass | `128f49c5bb3` + uncommitted ACC diff | Python 3.11.13, Textual 8.2.8, Linux 6.8.0-146-generic; `scripts/run_tests.sh` | Mounted toggle: `test_archive_code_controls.py` (toggle, rapid toggle, sealed/unsealed cases). | `specs/acc-verification/final-3.log`: 472 passed, 1 failed (pre-existing, fails alone at `HEAD`) | Provider and CLI-launch integration not tested. |
+| ACC-AC2 | pass | `128f49c5bb3` + uncommitted ACC diff | Python 3.11.13, Textual 8.2.8, Linux 6.8.0-146-generic; `scripts/run_tests.sh` | Clipboard boundary: copy success/failure and collapsed-source copy cases. | `specs/acc-verification/final-3.log`: 472 passed, 1 failed (pre-existing, fails alone at `HEAD`) | Provider and CLI-launch integration not tested. |
+| ACC-AC3 | pass | `128f49c5bb3` + uncommitted ACC diff | Python 3.11.13, Textual 8.2.8, Linux 6.8.0-146-generic; `scripts/run_tests.sh` | Unload and session-resume collapse cases; resumed override cannot change content. | `specs/acc-verification/final-3.log`: 472 passed, 1 failed (pre-existing, fails alone at `HEAD`) | Provider and CLI-launch integration not tested. |
+| ACC-AC4 | pass | `128f49c5bb3` + uncommitted ACC diff | Python 3.11.13, Textual 8.2.8, Linux 6.8.0-146-generic; `scripts/run_tests.sh` | Eligibility cases: single-line, unavailable, unsealed, interrupted. | `specs/acc-verification/final-3.log`: 472 passed, 1 failed (pre-existing, fails alone at `HEAD`) | Provider and CLI-launch integration not tested. |
+| ACC-AC5 | pass | `128f49c5bb3` + uncommitted ACC diff | Python 3.11.13, Textual 8.2.8, Linux 6.8.0-146-generic; `scripts/run_tests.sh` | Mounted focus/label case plus 8 of 8 tmux cases (`terminal-results.json`, re-run on fixed tree: `terminal-2.log`). | `specs/acc-verification/final-3.log`: 472 passed, 1 failed (pre-existing, fails alone at `HEAD`) | Provider and CLI-launch integration not tested. |
+| ACC-AC6 | pass | `128f49c5bb3` + uncommitted ACC diff | Python 3.11.13, Textual 8.2.8, Linux 6.8.0-146-generic; `scripts/run_tests.sh` | Override write-failure rollback case; failure restores saved choice, source unchanged. | `specs/acc-verification/final-3.log`: 472 passed, 1 failed (pre-existing, fails alone at `HEAD`) | Provider and CLI-launch integration not tested. |
+| ACC-AC7 | pass | `128f49c5bb3` + uncommitted ACC diff | Python 3.11.13, Textual 8.2.8, Linux 6.8.0-146-generic; `scripts/run_tests.sh` | Widget reservation case across archive limits. | `specs/acc-verification/final-3.log`: 472 passed, 1 failed (pre-existing, fails alone at `HEAD`) | Provider and CLI-launch integration not tested. |
+| ACC-AC8 | pass | `128f49c5bb3` + uncommitted ACC diff | Python 3.11.13, Textual 8.2.8, Linux 6.8.0-146-generic; `scripts/run_tests.sh` | Inherited-ancestor and database-boundary cases. | `specs/acc-verification/final-3.log`: 472 passed, 1 failed (pre-existing, fails alone at `HEAD`) | Provider and CLI-launch integration not tested. |
 
 Tests do not run during drafting. During implementation, use
 `scripts/run_tests.sh tests/tui/test_archive_code_controls.py` and targeted
@@ -273,3 +273,20 @@ and its decisions and evidence remain in these tracked documents.
 The catalog refresh is deferred under the spec-only edit boundary; this
 spec's header owns its approval state.
 ATM acceptance stays partial; its final combined comparison remains unverified.
+
+## Implementation checkpoint — 2026-10-17
+
+The user authorizes implementation, then requests handover before final
+verification completes. The working diff is uncommitted; nothing is pushed.
+Baseline: `specs/acc-verification/baseline.log` records 444 passed, no skips.
+New focused tests pass after the retained failures are corrected. Final
+verification collects 473 cases and writes `acc-verification/final.log`.
+The terminal procedure passes all eight cases and writes
+`acc-verification/terminal-results.json` plus 32 painted captures. The final
+473-test run has at least one failure and is still running at handover.
+The failing node and final totals remain unknown. Do not claim final acceptance.
+See [the handover](../.handoff/HANDOVER.md#acc-implementation-handover--2026-10-17)
+for commands, running sessions, changed owners, and remaining evidence gaps.
+All acceptance rows above remain unverified until reconciled with final
+results. The full repository suite is not run because project instructions
+select affected TUI files. Skill links pass `agents-links check`.

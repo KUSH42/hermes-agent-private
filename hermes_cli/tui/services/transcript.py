@@ -614,9 +614,29 @@ class TranscriptService(AppService):
         panel = self.app._output_panel
         if not panel.query(StorageFailure):
             panel.mount(StorageFailure(), before=panel._live_anchor())
+        controller = panel.history_window
+        if controller is not None and controller.local_collapse:
+            async def restore():
+                if self._ui_tail is not None:
+                    await self._ui_tail
+                for entry_id in tuple(controller.local_collapse):
+                    descriptor = await asyncio.to_thread(self.store.lookup_entry, self.store.session_id, entry_id)
+                    view = controller.views.get(entry_id)
+                    if descriptor is None or view is None or descriptor["metadata"].get("projection_kind", descriptor["kind"]) != "code":
+                        continue
+                    saved = bool(descriptor["metadata"].get("user_collapse_override"))
+                    view.set_code_collapsed(saved)
+                    controller.local_collapse.pop(entry_id, None)
+                    controller.toggle_entry = entry_id
+                    for button in view.query(".history-code-toggle"):
+                        button.focus(scroll_visible=False)
+                controller.schedule()
+            self.app.run_worker(restore, group="history-override-rollback", exclusive=True)
 
     def _writer_committed(self) -> None:
-        if self.writer is not None and not self.writer.pending:
+        ingress = getattr(self.app, "_stream_ingress", None)
+        if (self.writer is not None and not self.writer.pending and not self.writer.failed
+                and not (ingress is not None and ingress.failure)):
             self.failed = False
             self._post(self._clear_failure)
         with self._notify_lock:
@@ -998,7 +1018,7 @@ class TranscriptService(AppService):
                     part_continuation = {**part_continuation, PREVIEW_CONSUMED_RANGES: consumed}
                 segment = dict(segment_id=str(uuid.uuid4()), segment_seq=position, text=part,
                                annotations=clipped, continuation=part_continuation, source_ranges=part_ranges,
-                               logical_rows=part.count("\n") + (not part.endswith("\n")))
+                               logical_rows=part.count("\n") + bool(part and not part.endswith("\n")))
                 envelope = projection_record(self.store.session_id, entry_id, revision, segment)
                 if encoded_size_up_to({key: value for key, value in envelope.items() if key != "text"}, policy.descriptor_metadata_bytes) > policy.descriptor_metadata_bytes:
                     required = {"formatting_fallback": "plain-text"}
@@ -1421,8 +1441,36 @@ class TranscriptService(AppService):
 
     def update_overrides(self, entry_id, kind, collapsed, presentation=None):
         """Publish display preferences without materializing archived body text."""
-        return self.update_metadata(entry_id, dict(presentation or {}, user_kind_override=kind,
-                                                  user_collapse_override=collapsed))
+        if not getattr(self._ui_admission, "active", False):
+            return self.update_metadata(entry_id, dict(presentation or {}, user_kind_override=kind,
+                                                      user_collapse_override=collapsed))
+        if self.failed or self.writer.failed:
+            raise CaptureStopped("Archive override admission stopped after storage failure")
+        with self._lock:
+            descriptor = self.store.lookup_entry(self.store.session_id, entry_id)
+            if (descriptor is None or descriptor.get("source_session_id") != self.store.session_id
+                    or descriptor["metadata"].get("projection_kind", descriptor["kind"]) != "code"):
+                return self.update_metadata(entry_id, dict(presentation or {}, user_kind_override=kind,
+                                                          user_collapse_override=collapsed))
+            if not descriptor["sealed"]:
+                return
+            metadata = dict(descriptor["metadata"], user_collapse_override=collapsed)
+            receipt = self._submit([dict(record="revision", entry_id=entry_id,
+                revision=descriptor["current_revision"] + 1, sealed=True, inherit=True,
+                metadata=metadata, segments=[])])
+            # Deferred admission runs off the UI thread. Its existing tail orders choices.
+            with self.writer.condition:
+                while not receipt.done():
+                    if self.writer.failed or self.writer.stopping:
+                        raise RuntimeError("Archive override receipt failed")
+                    self.writer.condition.wait(.05)
+            receipt.result()
+            entry = self._entries.get(entry_id)
+            if entry is not None:
+                entry.update(metadata=metadata, revision=descriptor["current_revision"] + 1,
+                             committed=receipt)
+            self._post(self.app._output_panel.history_window.schedule)
+            return metadata
 
     def update_metadata(self, entry_id, updates):
         """Publish bounded display metadata for an entry of the current capture."""

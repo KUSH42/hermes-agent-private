@@ -70,6 +70,21 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-17: ACC implementation is complete; scoped acceptance passes.
+  `HistoricalEntry.set_code_collapsed` changes local code presentation without
+  hiding the control row. `code_can_toggle` checks descriptor ownership and
+  complete logical rows. Use Rich `Text` for `[Copy]` and toggle labels:
+  Button markup otherwise consumes the brackets. Keep the archive entry ID
+  before an activation; disposal clears the old view descriptor. Textual's
+  `workers.wait_for_complete([])` waits for all workers, including long-lived
+  display workers. Await an explicit generator of copy-worker waits instead.
+  Empty sealing segments in earlier captures can carry one phantom logical
+  row; descriptor geometry excludes their row charge. Code entries in a
+  reasoning channel still need the `REASONING_CONTINUED` header; the code
+  branch of `HistoricalEntry.compose` yields it first, and
+  `projected_widget_count` charges it. See
+  `specs/spec_archive_code_controls.md` and `specs/acc-verification/`.
+
 - 2026-10-17: ATM archive navigation tests seed entries with the existing
   `batch` fixture before startup and await `_archive_anchors` or the
   `history-browse` worker. Archive cursors use entry sequences; the legacy

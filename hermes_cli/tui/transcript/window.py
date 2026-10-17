@@ -826,6 +826,23 @@ class TranscriptWindowController:
         return shell is not None and shell.is_attached and view.parent is resolve_body(shell)
 
     async def reconcile(self):
+        code_choice_pending = any(entry in self.views and
+            self.views[entry].descriptor["metadata"].get("projection_kind", self.views[entry].descriptor["kind"]) == "code"
+            for entry in self.local_collapse)
+        if (code_choice_pending and (getattr(self.service, "_ui_pending", 0)
+                                     or getattr(self.service, "failed", False))):
+            return  # Retain the body and focus until the override commits or rolls back.
+        focus_entry = focus_class = None
+        focused = self.panel.app.focused
+        if focused is not None:
+            for candidate in ("history-code-toggle", "history-copy"):
+                if focused.has_class(candidate):
+                    owner = focused.parent
+                    while owner is not None and not hasattr(owner, "descriptor"):
+                        owner = owner.parent
+                    if owner is not None:
+                        focus_entry, focus_class = owner.descriptor["entry_id"], candidate
+                    break
         self._capacity_hit = False
         generation, request = self.service.generation, self.request_id
         session_id = self.service.store.session_id
@@ -1141,10 +1158,14 @@ class TranscriptWindowController:
             self.panel.move_child(self.later, before=self.panel._live_anchor())
             toggled, self.toggle_entry = self.views.get(self.toggle_entry), None
             focused = self.panel.app.focused
-            if toggled is not None and (focused is None or (
-                    focused.has_class("history-reasoning-toggle") and focused.parent is not toggled)):
+            if toggled is not None and (focused is None or focused is toggled or (
+                    (focused.has_class("history-reasoning-toggle") or focused.has_class("history-code-toggle"))
+                    and not toggled.has_focus_within)):
                 # The rebuild replaced the focused toggle. Keep keyboard focus on its replacement.
-                for button in toggled.query(".history-reasoning-toggle"):
+                for button in toggled.query(".history-reasoning-toggle, .history-code-toggle"):
+                    button.focus(scroll_visible=False)
+            if focus_entry in self.views:
+                for button in self.views[focus_entry].query("." + focus_class):
                     button.focus(scroll_visible=False)
             await self.restore_anchor(anchor, request_valid=request_valid,
                                       user_rows=None if self._requested_anchor else user_rows)
@@ -1188,7 +1209,7 @@ class TranscriptWindowController:
                 return None
             while True:
                 count = projected_widget_count(descriptor, segments, header=header,
-                                               collapsed=collapsed, unavailable=unavailable)
+                                               collapsed=collapsed, unavailable=unavailable, controller=self)
                 try:
                     charge = self.ledger.reserve("history-widgets:" + entry_id,
                                                  encoded_size(descriptor), widgets=count)
@@ -1226,7 +1247,7 @@ class TranscriptWindowController:
                 header = current_header
                 charge = self.ledger.reserve("history-widgets:" + entry_id, encoded_size(descriptor),
                     widgets=projected_widget_count(descriptor, segments, header=header,
-                                                   collapsed=collapsed, unavailable=unavailable))
+                                                   collapsed=collapsed, unavailable=unavailable, controller=self))
                 view = factory()
             await self._mount_ordered(host, view, descriptor)
             if not valid():
