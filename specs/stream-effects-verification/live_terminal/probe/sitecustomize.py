@@ -1,7 +1,8 @@
 """Test-only STE-T8 timing probe. Loaded through PYTHONPATH; patches Textual in memory only.
 
 Writes raw samples to $STE_PROBE_OUT/probe.json when the process receives SIGUSR1.
-All intervals use time.monotonic().
+SIGUSR2 writes only the state fields to probe-state.json; it is cheap enough to use inside
+the timed window. Each dump carries an increasing `seq`. All intervals use time.monotonic().
 """
 import gc
 import json
@@ -13,8 +14,13 @@ import time
 
 _out = os.environ.get("STE_PROBE_OUT")
 _mono = time.monotonic
-_samples = {"frame": [], "layout": [], "refresh": [], "write": [], "callback": [], "gc": []}
+# render: StylesCache.render_widget (the shared Widget.render_lines path); render_tui: stream effect
+# renderer calls, labelled by class; pacer: (tick time, intended interval s, scheduling delay s, chars).
+_samples = {"frame": [], "layout": [], "refresh": [], "write": [], "callback": [], "gc": [],
+            "render": [], "render_tui": [], "pacer": []}
+_hooks = []
 _bytes = [0]
+_seq = [0]
 
 
 def _wrap(cls, name, kind, label=None):
@@ -43,13 +49,15 @@ def _gc_callback(phase, info):
 
 
 def _find_app():
-    for obj in gc.get_objects():
-        if type(obj).__name__ == "HermesApp" and getattr(obj, "_event_loop", None) is not None:
-            return obj
-    return None
+    # The scan walks every live object, so it runs once; later dumps reuse the result.
+    if getattr(_find_app, "app", None) is None:
+        _find_app.app = next((obj for obj in gc.get_objects() if type(obj).__name__ == "HermesApp"
+                              and getattr(obj, "_event_loop", None) is not None), None)
+    return _find_app.app
 
 
-def _dump(*_):
+def _dump(signum, _frame=None):
+    _seq[0] += 1
     app = _find_app()
     clock = getattr(app, "_anim_clock", None)
     names = sorted(str(v) for v in getattr(clock, "_sub_names", {}).values())
@@ -67,13 +75,20 @@ def _dump(*_):
         effect_cfg = dict(_stream_effect_cfg())
     except Exception as exc:  # recorded in the evidence; a missing config read is itself a finding
         effect_cfg = {"error": f"{type(exc).__name__}: {exc}"}
+    panel = getattr(app, "_output_panel", None)
+    window = getattr(panel, "history_window", None)
     payload = {
         "effect_cfg": effect_cfg,
+        "scroll_state": str(getattr(panel, "scroll_state", None)),
+        "history_at_live_edge": getattr(window, "at_live_edge", None),
+        "output_region": list(panel.region) if panel is not None else None,
         "agent_running": getattr(app, "agent_running", None),
         "interrupt_source": getattr(app, "_interrupt_source", None),
         "browse_mode": getattr(app, "browse_mode", None),
         "focused": type(getattr(app, "focused", None)).__name__,
-        "samples": _samples,
+        "focused_text": getattr(getattr(app, "focused", None), "text", None),
+        "seq": _seq[0],
+        "hooks": list(_hooks),
         "write_bytes": _bytes[0],
         "subscribers": names,
         "frame_count": getattr(clock, "_frame", None),
@@ -81,10 +96,50 @@ def _dump(*_):
         "gc_counts": gc.get_count(),
         "clock_now": _mono(),
     }
-    path = os.path.join(_out, "probe.json")
+    if signum == signal.SIGUSR1:
+        payload["samples"] = _samples
+    path = os.path.join(_out, "probe.json" if signum == signal.SIGUSR1 else "probe-state.json")
     with open(path + ".tmp", "w") as handle:
         json.dump(payload, handle)
     os.replace(path + ".tmp", path)
+
+
+def _wrap_pacer(cls):
+    original = cls._tick
+
+    def tick(self, *args, **kwargs):
+        now, due = self._clock(), getattr(self, "_next_emit_at", None)
+        before, cps = len(self._buf), self._cps
+        try:
+            return original(self, *args, **kwargs)
+        finally:
+            emitted = before - len(self._buf)
+            if emitted > 0 and cps > 0 and due is not None:
+                _samples["pacer"].append((now, 1.0 / cps, now - due, emitted))
+
+    cls._tick = tick
+
+
+def _install_late():
+    """Modules that hermes imports on first use. Each hook is recorded in `hooks` once installed."""
+    pending = {"textual._styles_cache", "hermes_cli.stream_effects", "hermes_cli.tui.character_pacer"}
+    deadline = _mono() + 120
+    while pending and _mono() < deadline:
+        time.sleep(0.2)
+        for name in sorted(pending):
+            module = sys.modules.get(name)
+            if module is None:
+                continue
+            if name == "textual._styles_cache":
+                _wrap(module.StylesCache, "render_widget", "render")
+            elif name == "hermes_cli.stream_effects":
+                for value in list(vars(module).values()):
+                    if isinstance(value, type) and "render_tui" in vars(value):
+                        _wrap(value, "render_tui", "render_tui", label=lambda args: type(args[0]).__name__)
+            else:
+                _wrap_pacer(module.CharacterPacer)
+            pending.discard(name)
+            _hooks.append(name)
 
 
 def _install():
@@ -119,9 +174,12 @@ def _install():
     _wrap(anim_mod.AnimationClock, "_invoke", "callback",
           label=lambda args: str(args[0]._sub_names.get(args[1], "?")))
     gc.callbacks.append(_gc_callback)
+    _hooks.append("frame")
+    _install_late()
 
 
 if _out:
     os.makedirs(_out, exist_ok=True)
     signal.signal(signal.SIGUSR1, _dump)
+    signal.signal(signal.SIGUSR2, _dump)
     threading.Thread(target=_install, daemon=True).start()

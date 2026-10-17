@@ -133,6 +133,20 @@ Add the cleanup check to the audit's findings report under "Harness hygiene" —
 
 ## Changelog
 
+- 2026-10-17: Driving a live session through `tmux send-keys`: (1) Textual runs a
+  non-priority binding such as BSpace (`TextArea` → `delete_left`) in `App._on_key`
+  after the key bubbles, but `TextArea` inserts a printable key at once. A character
+  sent within about 10 ms of BSpace while the app is busy can be inserted first and
+  then deleted; wait until the pane shows the BSpace result before the next key.
+  (2) Typing and submission preserve `OutputPanel.scroll_state`; a pane scrolled up
+  during streaming stays `anchored` through later turns. Single wheel ticks (3 rows)
+  cannot catch a fast stream; groups of 40 SGR wheel-down ticks every 50 ms reach
+  `pinned` in about 0.5 s. (3) `/copy` emits OSC 52 (`\x1b]52;c;<base64>\x07`) into
+  the pane byte stream, so `pipe-pane` output can verify copied text. (4) A probe
+  that scans `gc.get_objects()` or serializes large sample lists in a signal
+  handler blocks the UI thread; cache the app and keep in-window dumps small.
+  Harness: `specs/stream-effects-verification/live_terminal/`.
+
 - 2026-10-17: Startup timing checks distinguish generator exhaustion from
   playback duration. A run can finish and cache every frame while playback
   still exceeds its timing limit. Run terminal pairs without concurrent test

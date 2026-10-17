@@ -292,3 +292,7 @@ Quick facts for TUI work:
 - 2026-10-17: `StartupBannerWidget` measures visual geometry before choosing
   paint-only updates. See the ownership note above and the timing-check
   entry in [tmux audit](references/tmux-audit.md#changelog).
+
+- 2026-10-17: Live tmux driving facts (binding-order race for BSpace, scroll-lock
+  rejoin with grouped wheel ticks, `/copy` OSC 52 in pane bytes, probe dump cost)
+  are in the [tmux audit](references/tmux-audit.md#changelog) changelog.
