@@ -130,8 +130,9 @@ class _PassiveCode:
 class ArchiveParser(ResponseFlowEngine):
     """Use the live grammar without live widgets, callbacks, timers, or producers."""
 
-    def __init__(self, service, source_id, width=100):
+    def __init__(self, service, source_id, width=100, *, reasoning=False):
         self.service = service
+        self.reasoning = reasoning
         self.source_id = source_id
         self.offset = 0
         self.projected_offset = 0
@@ -161,6 +162,21 @@ class ArchiveParser(ResponseFlowEngine):
         self._emoji_images_enabled = False
         self._inline_media_callback = lambda path: self.capture_media("image", path)
         self._mount_media_callback = self.capture_media
+
+    def process_line(self, raw):
+        """Reasoning commits each line at once, as ReasoningFlowEngine.process_line does."""
+        super().process_line(raw)
+        if self.reasoning:
+            self._flush_block_buf()
+
+    def _style_prose_line(self, line):
+        # Both markdown switches apply to archive projections, as they do to the live engine.
+        from hermes_cli.tui import response_flow
+        if not response_flow.MARKDOWN_ENABLED:
+            return line
+        if getattr(getattr(self.service, "app", None), "_markdown_enabled", True) is False:
+            return line
+        return super()._style_prose_line(line)
 
     def new_entry(self, kind):
         if not self.initial_used:

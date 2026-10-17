@@ -17,7 +17,6 @@ import pytest
 from rich.text import Text
 
 from hermes_cli.tui.app import HermesApp
-from tests.tui._non_archive import make_non_archive_app
 from tests.tui.test_browse_minimap_lifecycle import archive_app_factory
 from tests.tui.test_transcript_rollout import ready
 from tests.tui._archive_stream import kind, source, stream, turn_entries, turn_prose
@@ -645,98 +644,6 @@ async def test_space_separated_prenumbered_lines_route_to_prose(archive_app_fact
         ])
         assert not turn_entries(ctx, "code"), "IN_SOURCE_LIKE removed — pre-numbered unfenced lines go to prose"
         assert "public class HelloWorld" in turn_prose(ctx)
-
-
-# ---------------------------------------------------------------------------
-# K3 findings — still on the legacy display until the user decides
-# ---------------------------------------------------------------------------
-# The archive display ignores HERMES_MARKDOWN=0 and has no copy-flash class.
-# See specs/aod-verification/test-migration.md, "Response-flow K3 findings".
-
-def _legacy_history_cli() -> MagicMock:
-    """Mock CLI with output history off.
-
-    The default policy is windowed. Its preflight rejects a MagicMock session
-    and drops stream output, which hides the response-flow behavior under test.
-    """
-    cli = MagicMock()
-    cli.config = {"display": {}}
-    return cli
-
-
-async def _legacy_settle(pilot, delay: float = 0.3) -> None:
-    """Wait for stream ingress to deliver queued output to the widgets.
-
-    Delivery runs through the shared frame scheduler, so a 0.05 s sleep fails
-    when the machine is busy.
-    """
-    await asyncio.sleep(delay)
-    await pilot.pause()
-
-
-async def _run_turn(app: HermesApp, pilot, *, chunks: list[str] | None = None) -> None:
-    """Simulate one agent turn: activate → optional output → deactivate."""
-    app.agent_running = True
-    await pilot.pause()
-    for chunk in (chunks or []):
-        app.write_output(chunk)
-    await _settle(pilot)
-    app.agent_running = False
-    await pilot.pause()
-
-
-async def _run_turn(app: HermesApp, pilot, *, chunks: list[str] | None = None) -> None:
-    """Simulate one agent turn: activate → optional output → deactivate."""
-    app.agent_running = True
-    await pilot.pause()
-    for chunk in (chunks or []):
-        app.write_output(chunk)
-    await _legacy_settle(pilot)
-    app.agent_running = False
-    await pilot.pause()
-
-
-def test_markdown_disabled(monkeypatch):
-    """MARKDOWN_ENABLED=False → engine not created → raw text written."""
-    monkeypatch.setattr("hermes_cli.tui.response_flow.MARKDOWN_ENABLED", False)
-
-    async def _inner():
-        app = make_non_archive_app(_legacy_history_cli())
-        async with app.run_test(size=(80, 24)) as pilot:
-            await pilot.pause()
-            app.write_output("**bold**\n")
-            await _legacy_settle(pilot)
-            panel = app.query_one(OutputPanel).current_message
-            assert panel is not None
-            # engine was not created — raw text stored
-            assert panel._response_engine is None
-            assert "**bold**" in panel.response_log._plain_lines[0]
-
-    import asyncio as _asyncio
-    _asyncio.get_event_loop().run_until_complete(_inner())
-
-
-@pytest.mark.asyncio
-async def test_copy_flashes_border_class():
-    """block.flash_copy() adds --copy-flash class."""
-    from unittest.mock import patch
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
-    async with app.run_test(size=(80, 24)) as pilot:
-        await _run_turn(app, pilot, chunks=["```python\nfoo = 42\n```\n"])
-        await pilot.pause()
-
-        block = app.query_one(OutputPanel).current_message.query_one(StreamingCodeBlock)
-        assert block._state == "COMPLETE"
-
-        with patch.object(app._svc_theme, "copy_text_with_hint") as mock_copy:
-            app.ctx.copy_code_block(block)
-            await pilot.pause()
-
-        mock_copy.assert_called_once()
-        assert "foo = 42" in mock_copy.call_args[0][0]
-        assert block.has_class("--copy-flash")
 
 
 @pytest.mark.asyncio

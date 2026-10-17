@@ -1128,7 +1128,7 @@ class TranscriptService(AppService):
                                        metadata={"title": text if action == "open" else "Reasoning", "channel": "reasoning",
                                                  "display_state": "recorded", "close_status": "open"})
             source = self.reserve_source(entry, "reasoning")
-            self._parsers[source] = ArchiveParser(self, source)
+            self._parsers[source] = ArchiveParser(self, source, reasoning=True)
             if parent_id is None:
                 self._reasoning_source = source
             else:

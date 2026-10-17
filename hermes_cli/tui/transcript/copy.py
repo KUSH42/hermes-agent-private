@@ -132,7 +132,7 @@ def archive_copy(app, widget=None, *, code_only=False, prefix="", as_html=False,
         code_only=code_only,source_copy=raw or (entries is not None and not selection),
         start=endpoints[0] if endpoints else None,end=endpoints[1] if endpoints else None,raw=raw)
     app.run_worker(copy_archive(app, service, generation, entries, code_only=code_only, turn_id=turn_id,
-                                prefix=prefix, as_html=as_html, snapshot=snapshot),
+                                prefix=prefix, as_html=as_html, snapshot=snapshot, flash=getattr(widget, "flash_copy", None)),
                    group="history-copy", exclusive=True)
     return True
 
@@ -154,8 +154,11 @@ async def _worker(function, *args, **kwargs):
 
 
 async def copy_archive(app, service, generation, entries=None, *, code_only=False, turn_id=None,
-                       prefix="", as_html=False, snapshot=None):
-    """Copy an action snapshot completely or offer streaming export."""
+                       prefix="", as_html=False, snapshot=None, flash=None):
+    """Copy an action snapshot completely or offer streaming export.
+
+    ``flash`` is called after a completed copy so the source entry shows confirmation.
+    """
     from .snapshot import CopySnapshot,snapshot_plan,snapshot_text
     snapshot = snapshot or CopySnapshot.freeze(service,entries,turn_id=turn_id,
                                                code_only=code_only,source_copy=entries is not None)
@@ -190,6 +193,8 @@ async def copy_archive(app, service, generation, entries=None, *, code_only=Fals
             text = '<pre>'+html.escape(text)+'</pre>'
         if snapshot.valid(service):
             app._svc_theme.copy_text_with_hint(text)
+            if flash is not None:
+                flash()
         text = ''
     except CapacityError:
         _log.debug('Copy requires export capacity',exc_info=True)

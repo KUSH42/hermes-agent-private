@@ -368,3 +368,26 @@ def test_empty_sealing_segments_do_not_make_resumed_single_line_code_collapsible
     assert current["logical_rows"] == historical["logical_rows"] == 1
     assert current["segment_count"] == historical["segment_count"] == 2
     db.close()
+
+
+@pytest.mark.asyncio
+async def test_regression_copy_flash_1_completed_code_copy_flashes_entry(ctx, monkeypatch):
+    """A user who copies code must see confirmation on the entry, as with the live code block."""
+    view = await code(ctx)
+    monkeypatch.setattr(ctx.app._svc_theme, "copy_text_with_hint", Mock())
+    view.query_one(".history-copy", Button).press()
+    await ctx.pilot.pause()
+    await asyncio.gather(*(worker.wait() for worker in ctx.app.workers if worker.group == "history-copy"))
+    assert view.has_class("--copy-flash")
+
+
+@pytest.mark.asyncio
+async def test_regression_copy_flash_1_failed_copy_does_not_flash(ctx, monkeypatch):
+    """A failed copy must not show the success flash; it would hide the failure."""
+    view = await code(ctx)
+    monkeypatch.setattr(ctx.app._svc_theme, "copy_text_with_hint", Mock(side_effect=OSError("Synthetic")))
+    monkeypatch.setattr(ctx.app, "_flash_hint", Mock())
+    view.query_one(".history-copy", Button).press()
+    await ctx.pilot.pause()
+    await asyncio.gather(*(worker.wait() for worker in ctx.app.workers if worker.group == "history-copy"))
+    assert not view.has_class("--copy-flash")

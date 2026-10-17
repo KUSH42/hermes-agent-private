@@ -330,10 +330,18 @@ class HistoricalEntry(Vertical):
     HistoricalEntry > .history-code-controls { height: 1; width: 1fr; }
     .history-code-controls > Button { height: 1; border: none; width: auto; min-width: 0; padding: 0 1; }
     .history-code-controls > Static { height: 1; width: 1fr; }
+    HistoricalEntry.--copy-flash { outline: tall $accent; }
     """
     can_focus = True
     BINDINGS = [('j','next_tool','Next tool'),('k','previous_tool','Previous tool'),
                 ('d','detail','Details'),('r','retry_attempt','Retry')]
+
+    def flash_copy(self):
+        """Show copy confirmation; a detached entry has nothing to flash."""
+        if not self.is_attached:
+            return
+        self.add_class("--copy-flash")
+        self.set_timer(1.5, lambda: self.remove_class("--copy-flash"))  # il-timer-exempt: one-shot lambda; remove_class idempotent
 
     def action_next_tool(self):
         self.app._svc_browse.focus_tool_panel(1)
