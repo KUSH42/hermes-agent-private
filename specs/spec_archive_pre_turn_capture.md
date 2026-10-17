@@ -1,15 +1,15 @@
 # TUI — Archive Pre-Turn Capture Spec
 
-**Status:** APPROVED
-**Implementation:** not started <!-- not started | partial | complete -->
-**Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
+**Status:** IMPLEMENTED
+**Implementation:** complete <!-- not started | partial | complete -->
+**Acceptance:** passed <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `aa4d718f9fd`
 **Concept owners:** `docs/streaming-concept.md`, I-1 "Archive path" and "Stream preview"
 **Addresses:** PTC-1, PTC-2; completion plan row P3 ("Preserve startup output before capture"); OHM "Follow-up" startup-output clause
 **Test file:** `tests/tui/test_archive_pre_turn_capture.py`
-**Estimated tests:** 6
+**Estimated tests:** 7
 **Parent:** [Archive-only display (spec 6)](spec_archive_only_display.md) lists this spec as its prerequisite.
 **Depends on:** the completion plan row 4 prerequisite (pairing/boundaries and ORD archive gates pass), recorded in the parent's "Index and order"; no other spec.
 
@@ -32,7 +32,11 @@ drop for the period before capture can start.
 
 In scope: `TranscriptService.preflight`, a new latch-reset method on `StreamIngress`
 (`hermes_cli/tui/services/stream_ingress.py`), and the pre-capture branch of
-`IOService.write_output`.
+`IOService.write_output`. The user authorized the 2026-10-17 scope expansion
+to `TranscriptService.bind_turn_entry`, response-shell display keys in
+`TranscriptWindowController._entry_order`, startup status inheritance in
+`ArchiveParser.new_entry`, and the skills-print gate in `cli.py`
+`HermesCLI.run()` so AC2 and AC5 can pass.
 
 Out of scope: the startup banner, which `StartupBannerWidget` displays, and
 the resume recap, which `SessionsService.show_session_recap` mounts
@@ -130,7 +134,32 @@ run.
    unset `turn_binding` rejects the event, stop and amend this spec; do not
    add the bind without a decision.
 
-3. Do not change `begin_turn`. Its assignment at line 1063 is redundant after
+3. Keep pre-turn `status` entries independent of response shells. In
+   `bind_turn_entry`, return when the entry has no turn and its kind is
+   `status`, before selecting a response widget. The parser's
+   `projection_kind` does not make a startup entry belong to a later turn.
+   Otherwise `refresh_bindings` adds the startup entry to the first response
+   shell and its earlier display key moves that shell above the user entry.
+   `docs/reference_output_panel_mount_order.md` "Dynamic mount order" owns
+   the user-before-response contract.
+
+4. In `TranscriptWindowController._entry_order`, exclude `user` descriptors
+   when choosing the key for a shell with a non-None `_history_turn_id`.
+   Keep user entries in the response shell's tracking map: unload checks
+   depend on that membership. `UserMessagePanel` keeps its user entry key.
+   Verify the existing `TestTurnShellOwnership` tracking tests unchanged.
+
+5. In `ArchiveParser.new_entry`, retain `status` as the durable kind for
+   later entries when the initial entry is `status`. Keep the requested
+   grammar kind in `projection_kind`, so formatting still follows the parser.
+   Verify with
+   `test_startup_paragraphs_stay_status_so_first_response_follows_user`.
+
+6. In `HermesCLI.run()`, add `not _will_use_textual` to the pre-runtime
+   skills-print condition. `_tui_startup_display()` then prints and marks
+   the line after preflight. The prompt-toolkit path retains its print.
+
+7. Do not change `begin_turn`. Its assignment at line 1063 is redundant after
    a successful preflight, and `flush_assistant` at line 1058 seals the open `status`
    source before the user entry.
 
@@ -199,7 +228,7 @@ run.
   `test_ptc_1_busy_ingress_latch_fails_preflight_and_second_retry_starts_capture`,
   headless.
 
-### Tests (5)
+### Tests (6)
 
 - `test_ptc_1_startup_line_before_first_turn_is_archived_and_visible` —
   asserts AC1. Why: startup and early command output is lost without it.
@@ -215,6 +244,11 @@ run.
   including the cleared ingress latch. Why: Retry is the only recovery path
   after a failed preflight (OHM Summary), and a stale latch rejects the
   next line.
+
+- `test_startup_paragraphs_stay_status_so_first_response_follows_user` —
+  keeps parser-created startup paragraphs as `status` and verifies screen
+  order after the first response. Why: startup paragraph splitting must not
+  make the response shell inherit an earlier display key.
 
 ---
 
@@ -267,23 +301,24 @@ read.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| PTC-T1 | PTC-1-AC1..AC4, AC6, PTC-2-AC1 | None | Add the six tests; confirm that each fails at `aa4d718f9fd`. | pending | `scripts/run_tests.sh tests/tui/test_archive_pre_turn_capture.py`; expected: 6 failures before the fix. | Not run. |
-| PTC-T2 | PTC-1-AC1..AC4, AC6 | PTC-T1 | PTC-1 steps 1-2, including `StreamIngress.clear_preflight_failure`. | pending | Same file; the five PTC-1 tests pass. | Not run. |
-| PTC-T3 | PTC-2-AC1 | PTC-T2 | PTC-2 insertion. | pending | Same file; all six tests pass. | Not run. |
-| PTC-T4 | Regression | PTC-T3 | No code change. | pending | Baseline and final runs of `test_transcript_rollout.py`, `test_transcript_panel_integration.py`, `test_transcript_capture.py`, `test_transcript_window.py`, `test_stream_ingress.py`, `test_io_service.py`, `test_output_history_single_mode.py`, `test_invariants.py`; no new failures against the baseline. | Not run. |
-| PTC-T5 | PTC-1-AC5 | PTC-T4 | Live-check script and evidence under `specs/ptc-verification/`. | pending | Real PTY run as stated in AC5. | Not run. |
+| PTC-T1 | PTC-1-AC1..AC4, AC6, PTC-2-AC1 | None | Add the six tests; confirm that each fails at `aa4d718f9fd`. | complete | `scripts/run_tests.sh tests/tui/test_archive_pre_turn_capture.py`; expected: 6 failures before the fix. | Six expected failures at the current revision: `ptc-verification/red.log`; focused order failure: `ptc-verification/red-order.log`. |
+| PTC-T2 | PTC-1-AC1..AC4, AC6 | PTC-T1 | PTC-1 steps 1-2, including `StreamIngress.clear_preflight_failure`. | complete | Same file; the five PTC-1 tests pass. | Original five PTC-1 tests pass; `ptc-verification/results.json`, verified-focused run. |
+| PTC-T3 | PTC-2-AC1 | PTC-T2 | PTC-2 insertion. | complete | Same file; all seven tests pass. | PTC-2 test passes; `ptc-verification/results.json`. |
+| PTC-T2a | PTC-1-AC2, AC5 | PTC-T2 | Apply the user-authorized status-binding, parser status inheritance, and CLI skills-print fixes. | complete | Focused AC2 check and AC5 live check pass. | Authorized 2026-10-17; 11 focused cases and the final live check pass. Earlier failing attempts are retained in the evidence summary. |
+| PTC-T4 | Regression | PTC-T3 | No code change. | complete | Baseline and final runs of `test_transcript_rollout.py`, `test_transcript_panel_integration.py`, `test_transcript_capture.py`, `test_transcript_window.py`, `test_stream_ingress.py`, `test_io_service.py`, `test_output_history_single_mode.py`, `test_invariants.py`; no new failures against the baseline. | Baseline: 411 passed. First final: 416 passed, one AC2 failure fixed afterward. User declines a third set run; final ownership edits have 11 focused passes. Broad comparison after those edits is unverified. |
+| PTC-T5 | PTC-1-AC5 | PTC-T4 | Live-check script and evidence under `specs/ptc-verification/`. | complete | Real PTY run as stated in AC5. | `ptc-verification/live-result.json`: passed; startup, first-turn, and resume captures retained. |
 
 ## Verification evidence
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| PTC-1-AC1 | unverified | Not run | Not recorded | PTC-T2 | No evidence yet. | Run PTC-T2. |
-| PTC-1-AC2 | unverified | Not run | Not recorded | PTC-T2 | No evidence yet. | Run PTC-T2. |
-| PTC-1-AC3 | unverified | Not run | Not recorded | PTC-T2 | No evidence yet. | Run PTC-T2. |
-| PTC-1-AC4 | unverified | Not run | Not recorded | PTC-T2 | No evidence yet. | Run PTC-T2. |
-| PTC-1-AC5 | unverified | Not run | Not recorded | PTC-T5 | No evidence yet. | Run PTC-T5. |
-| PTC-1-AC6 | unverified | Not run | Not recorded | PTC-T2 | No evidence yet. | Run PTC-T2. |
-| PTC-2-AC1 | unverified | Not run | Not recorded | PTC-T3 | No evidence yet. | Run PTC-T3. |
+| PTC-1-AC1 | passed | `a553b9a55bb` + source hashes in `ptc-verification/results.json` | Linux; Python 3.11.13; Textual headless 120x40 | `scripts/run_tests.sh` with seven PTC tests and four ownership regression cases | `ptc-verification/results.json`, `verified-focused`: 11 passed, no skips. | Third scoped regression-set run declined by user; broad comparison after PTC-T2a is unverified. |
+| PTC-1-AC2 | passed | `a553b9a55bb` + source hashes in `ptc-verification/results.json` | Linux; Python 3.11.13; Textual headless 120x40 | `scripts/run_tests.sh` with seven PTC tests and four ownership regression cases | `ptc-verification/results.json`, `verified-focused`: 11 passed, no skips. | Third scoped regression-set run declined by user; broad comparison after PTC-T2a is unverified. |
+| PTC-1-AC3 | passed | `a553b9a55bb` + source hashes in `ptc-verification/results.json` | Linux; Python 3.11.13; Textual headless 120x40 | `scripts/run_tests.sh` with seven PTC tests and four ownership regression cases | `ptc-verification/results.json`, `verified-focused`: 11 passed, no skips. | Third scoped regression-set run declined by user; broad comparison after PTC-T2a is unverified. |
+| PTC-1-AC4 | passed | `a553b9a55bb` + source hashes in `ptc-verification/results.json` | Linux; Python 3.11.13; Textual headless 120x40 | `scripts/run_tests.sh` with seven PTC tests and four ownership regression cases | `ptc-verification/results.json`, `verified-focused`: 11 passed, no skips. | Third scoped regression-set run declined by user; broad comparison after PTC-T2a is unverified. |
+| PTC-1-AC5 | passed | `a553b9a55bb` + source hashes in `ptc-verification/results.json` | Linux; Python 3.11.13; tmux 120x40, xterm-256color | `venv/bin/python specs/ptc-verification/live_check.py` | `ptc-verification/live-result.json` and `.term` captures; all live checks pass. | Third scoped regression-set run declined by user; broad comparison after PTC-T2a is unverified. |
+| PTC-1-AC6 | passed | `a553b9a55bb` + source hashes in `ptc-verification/results.json` | Linux; Python 3.11.13; Textual headless 120x40 | `scripts/run_tests.sh` with seven PTC tests and four ownership regression cases | `ptc-verification/results.json`, `verified-focused`: 11 passed, no skips. | Third scoped regression-set run declined by user; broad comparison after PTC-T2a is unverified. |
+| PTC-2-AC1 | passed | `a553b9a55bb` + source hashes in `ptc-verification/results.json` | Linux; Python 3.11.13; Textual headless 120x40 | `scripts/run_tests.sh` with seven PTC tests and four ownership regression cases | `ptc-verification/results.json`, `verified-focused`: 11 passed, no skips. | Third scoped regression-set run declined by user; broad comparison after PTC-T2a is unverified. |
 
 ## Rollout and recovery
 
@@ -295,7 +330,34 @@ existing entry kind (`transcript/policy.py:16`). No migration runs.
 
 ## Open decisions
 
-None. The user chose the archive-as-status behavior on 2026-10-15.
+The user chose the archive-as-status behavior on 2026-10-15.
+
+Implementation findings resolved on 2026-10-17:
+
+- Pre-turn status binding and response-shell user keys reversed screen order.
+  Startup status stays independent. Response tracking retains user entries
+  for unloading, while display keys use response entries. The 11-case
+  focused run and final live check pass.
+- `HermesCLI.run()` marked the skill line shown before Textual started.
+  The Textual startup worker now owns that print. The final live check
+  shows the line before a user message and twice after resume.
+- Parser-created startup paragraphs became `prose`. They now inherit
+  `status`; the regression passes.
+- The initial live harness captured while streaming. The final harness
+  waits for idle and records a read-only widget snapshot before assertions.
+
+The user authorized these changes on 2026-10-17. No open behavior decision
+remains. The user declined a third scoped regression-set run and selected
+focused verification only. The initial baseline has 411 passes; the first
+final run has 416 passes and the AC2 failure fixed afterward. That broad
+comparison predates PTC-T2a. Two CLI failures match their separate baseline.
+`ptc-verification/results.json` owns counts, test IDs, source hashes, and
+existing pass-only exception handler locations. No existing handler changed.
+Runtime logs stay local; the result summary and terminal captures are tracked.
+
+Skill hygiene: the canonical TUI skill records the new APIs and test facts;
+`agents-links check` passes. Memory updates are skipped because code and
+this evidence record contain the durable facts. Nothing is pushed.
 
 ---
 
@@ -313,7 +375,6 @@ Follows the "Change control" section of `docs/spec-template.md`.
 # make_store from tests.tui.test_transcript_store; settle and produce from
 # tests.tui.test_transcript_panel_integration.
 
-class TestPreTurnCapture: ...     # PTC-1, 5 tests
-class TestPreCaptureDrop: ...     # PTC-2, 1 test
-# Total: 6 tests
+# Seven top-level async tests: six PTC-1 checks and one PTC-2 check.
+# The original seven runtime criteria include the separate live check.
 ```

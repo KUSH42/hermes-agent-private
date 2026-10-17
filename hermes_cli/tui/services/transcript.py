@@ -551,6 +551,9 @@ class TranscriptService(AppService):
         if not self.enabled:
             return True
         try:
+            ingress = getattr(self.app, '_stream_ingress', None)
+            if ingress is not None:
+                ingress.clear_preflight_failure()
             cli = self.app.cli
             db, session_id = cli.preflight_output_history()
             try:
@@ -568,6 +571,8 @@ class TranscriptService(AppService):
                                         self._writer_failed, self._writer_committed)
             self.ready = True
             self.failed = False
+            with self._lock:
+                self.capture_started = True
             self._post(self.activate_reader)
             return True
         except Exception:
@@ -1378,6 +1383,8 @@ class TranscriptService(AppService):
         if entry_id not in self._entries:
             return
         turn_id = self._entry_turn.get(entry_id)
+        if turn_id is None and self._entries[entry_id]["kind"] == "status":
+            return
         widget = self._turn_widgets.get(turn_id)
         if turn_id is None and self._entries[entry_id]["metadata"].get("projection_kind"):
             widget = self.app._output_panel.current_message

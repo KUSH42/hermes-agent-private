@@ -260,6 +260,12 @@ class IOService(AppService):
                 _log.debug("Assistant history admission stopped", exc_info=True)
             return
 
+        if ingress is not None and transcript is not None and transcript.enabled is True:
+            # No display path exists before archive capture; StorageFailure owns recovery.
+            _log.warning("Output dropped before archive capture started: %d bytes",
+                         len(text.encode("utf-8", errors="replace")))
+            return
+
         _submitted_at = time.monotonic()
 
         def _put_or_drop() -> None:

@@ -232,8 +232,10 @@ class TranscriptWindowController:
         value = getattr(child, "descriptor", None)
         if value:
             return value.get("_mount_order_key", display_order_key(value["entry_seq"]))
-        keys = [self._page_descriptors[entry]["entry_seq"]
-                for entry in getattr(child, "_history_entries", {}) if entry in self._page_descriptors]
+        keys = [descriptor["entry_seq"]
+                for entry in getattr(child, "_history_entries", {})
+                if (descriptor := self._page_descriptors.get(entry)) is not None
+                and (getattr(child, "_history_turn_id", None) is None or descriptor["kind"] != "user")]
         return display_order_key(min(keys)) if keys else None
 
     def _order_label(self, panel):

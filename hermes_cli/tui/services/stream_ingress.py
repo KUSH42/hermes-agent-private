@@ -763,6 +763,23 @@ class StreamIngress:
         for item in failed:
             self._release(item)
 
+    def clear_preflight_failure(self):
+        """Clear a failed startup latch before an archive writer exists."""
+        with self.condition:
+            if self.failure is None:
+                return
+            deadline = time.monotonic() + self.transcript.policy.shutdown_drain_ms / 1000
+            while self.pending or self.inflight:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise StreamDeliveryError('Prior stream prefix is still pending')
+                self.condition.wait(remaining)
+            self.failure = None
+            self.gap_recorded = False
+            self.gap_receipt = None
+            self.accepting = not self.stopping
+            self.transcript._capture_gap = False
+
     def recover_turn(self):
         with self.condition:
             if self.pending or self.inflight:

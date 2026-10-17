@@ -70,6 +70,22 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-17: PTC starts archive capture in successful preflight and logs
+  pre-capture drops. `StreamIngress.clear_preflight_failure()` waits on the
+  admission condition with the shutdown drain budget, then clears the latch
+  before preflight creates a writer. Headless Retry fixtures can use the real
+  `Button.press()` event path when the horizontal failure row puts Retry
+  outside the visible click region. Inspect `screen._compositor.render_strips()`
+  for composed screen text; `Screen.render_line()` does not show child content.
+  `ArchiveParser.new_entry` preserves startup `status` across paragraphs,
+  while `projection_kind` retains the grammar kind. `bind_turn_entry` keeps
+  startup status off response shells. Response maps retain user entries for
+  unload tracking; `_entry_order` excludes those user descriptors from the
+  response shell key. Removing user entries breaks existing unload tests.
+  Live probes must wait for idle before final order checks. CLI `run()` must
+  defer the skills-print flag to the Textual startup worker. See
+  `specs/spec_archive_pre_turn_capture.md` and `specs/ptc-verification/`.
+
 - 2026-10-17: SRJ-1. `OutputPanel.watch_scroll_y` keeps `PINNED` on a downward user move at the live
   edge, even when more than two rows remain, because the stream can grow between wheel ticks. Tests
   stage the lag with `output.scroll_to(...)` (programmatic, clears the user token, keeps the state)
@@ -334,11 +350,8 @@ Quick facts for TUI work:
   `_flush_stream` recovers retained reasoning text before `io.flush_output`.
   The archive parser owns line assembly and resource fallback. See
   [order-3 evidence](../../specs/order-3-verification/SUMMARY.md).
-- 2026-10-15: Known gap until PTC lands: archive capture starts at the first
-  user turn (`TranscriptService.begin_turn`), so `io.write_output` text
-  before it reaches no widget. The consumer only calls
-  `history_window.schedule()`. A headless probe needs a non-archive control
-  to prove that text can be seen. See
+- 2026-10-15: Historical PTC defect: capture began at the first user turn and
+  earlier output reached no widget. PTC now starts capture in preflight. See
   [PTC](../../specs/spec_archive_pre_turn_capture.md).
 
 - 2026-10-17: `StartupBannerWidget` measures visual geometry before choosing

@@ -167,8 +167,10 @@ class ArchiveParser(ResponseFlowEngine):
             self.initial_used = True
             entry = self.initial_entry
         else:
-            metadata = self.service._entries[self.initial_entry]["metadata"]
-            entry = self.service.reserve_entry(kind, parent=self.initial_entry
+            initial = self.service._entries[self.initial_entry]
+            metadata = initial["metadata"]
+            entry_kind = "status" if initial["kind"] == "status" else kind
+            entry = self.service.reserve_entry(entry_kind, parent=self.initial_entry
                 if metadata.get("channel") == "reasoning" or metadata.get("title") else None)
         self.service._entries[entry]["metadata"]["projection_kind"] = kind
         channel = self.service._entries[self.initial_entry]["metadata"].get("channel")

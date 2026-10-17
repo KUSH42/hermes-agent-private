@@ -15701,7 +15701,7 @@ class HermesCLI:
             )
         except Exception:
             pass
-        if self.preloaded_skills and not self._startup_skills_line_shown:
+        if not _will_use_textual and self.preloaded_skills and not self._startup_skills_line_shown:
             skills_label = ", ".join(self.preloaded_skills)
             self._console_print(
                 f"[bold {_accent_hex()}]Activated skills:[/] {skills_label}"

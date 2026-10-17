@@ -1,0 +1,226 @@
+{
+  "running": false,
+  "turn": null,
+  "entry_turns": {
+    "1754f22f-da0b-4d67-ab67-ffb62edcc54c": null,
+    "5298b3bf-c7c5-46cc-adfb-dbedafc87d3c": "cd35e10d-d2f4-4a13-9b19-0c4e81079fe8",
+    "d87bf83e-2d14-4dc3-a31a-0fb09ca43ecd": "cd35e10d-d2f4-4a13-9b19-0c4e81079fe8"
+  },
+  "entries": {
+    "1754f22f-da0b-4d67-ab67-ffb62edcc54c": {
+      "kind": "status",
+      "metadata": {
+        "projection_kind": "prose"
+      }
+    },
+    "5298b3bf-c7c5-46cc-adfb-dbedafc87d3c": {
+      "kind": "user",
+      "metadata": {
+        "attachments": []
+      }
+    },
+    "d87bf83e-2d14-4dc3-a31a-0fb09ca43ecd": {
+      "kind": "prose",
+      "metadata": {
+        "projection_kind": "prose",
+        "response_header": {
+          "title": "Hermes ",
+          "created_at": "2026-10-17T11:30:02Z",
+          "tok_s": 18.80435740558421,
+          "elapsed_s": 0.3190760019933805
+        }
+      }
+    }
+  },
+  "tree": {
+    "type": "OutputPanel",
+    "turn": null,
+    "entries": {},
+    "children": [
+      {
+        "type": "StartupBannerWidget",
+        "turn": null,
+        "entries": {},
+        "children": []
+      },
+      {
+        "type": "OutputPanelScrollBadge",
+        "turn": null,
+        "entries": {},
+        "children": []
+      },
+      {
+        "type": "PageControl",
+        "turn": null,
+        "entries": {},
+        "children": []
+      },
+      {
+        "type": "RangeSpacer",
+        "turn": null,
+        "entries": {},
+        "children": []
+      },
+      {
+        "type": "MessagePanel",
+        "turn": null,
+        "entries": {},
+        "children": [
+          {
+            "type": "TitledRule",
+            "turn": null,
+            "entries": {},
+            "children": []
+          },
+          {
+            "type": "CopyableBlock",
+            "turn": null,
+            "entries": {},
+            "children": [
+              {
+                "type": "InlineProseLog",
+                "turn": null,
+                "entries": {},
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "HistoricalEntry",
+        "turn": null,
+        "entries": {
+          "1754f22f-da0b-4d67-ab67-ffb62edcc54c": 1
+        },
+        "children": [
+          {
+            "type": "HistoricalSegment",
+            "turn": null,
+            "entries": {},
+            "children": []
+          }
+        ]
+      },
+      {
+        "type": "HistoricalEntry",
+        "turn": null,
+        "entries": {
+          "1754f22f-da0b-4d67-ab67-ffb62edcc54c": 2
+        },
+        "children": [
+          {
+            "type": "HistoricalSegment",
+            "turn": null,
+            "entries": {},
+            "children": []
+          },
+          {
+            "type": "HistoricalSegment",
+            "turn": null,
+            "entries": {},
+            "children": []
+          }
+        ]
+      },
+      {
+        "type": "UserMessagePanel",
+        "turn": null,
+        "entries": {
+          "5298b3bf-c7c5-46cc-adfb-dbedafc87d3c": 1
+        },
+        "children": [
+          {
+            "type": "_EchoBullet",
+            "turn": null,
+            "entries": {},
+            "children": []
+          },
+          {
+            "type": "HistoricalEntry",
+            "turn": null,
+            "entries": {
+              "5298b3bf-c7c5-46cc-adfb-dbedafc87d3c": 1
+            },
+            "children": [
+              {
+                "type": "HistoricalSegment",
+                "turn": null,
+                "entries": {},
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "MessagePanel",
+        "turn": "cd35e10d-d2f4-4a13-9b19-0c4e81079fe8",
+        "entries": {
+          "5298b3bf-c7c5-46cc-adfb-dbedafc87d3c": 1,
+          "d87bf83e-2d14-4dc3-a31a-0fb09ca43ecd": 3
+        },
+        "children": [
+          {
+            "type": "TitledRule",
+            "turn": null,
+            "entries": {},
+            "children": []
+          },
+          {
+            "type": "HistoricalEntry",
+            "turn": null,
+            "entries": {
+              "d87bf83e-2d14-4dc3-a31a-0fb09ca43ecd": 3
+            },
+            "children": [
+              {
+                "type": "HistoricalSegment",
+                "turn": null,
+                "entries": {},
+                "children": []
+              }
+            ]
+          },
+          {
+            "type": "CopyableBlock",
+            "turn": null,
+            "entries": {},
+            "children": [
+              {
+                "type": "InlineProseLog",
+                "turn": null,
+                "entries": {},
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "RangeSpacer",
+        "turn": null,
+        "entries": {},
+        "children": []
+      },
+      {
+        "type": "PageControl",
+        "turn": null,
+        "entries": {},
+        "children": []
+      },
+      {
+        "type": "LiveLineWidget",
+        "turn": null,
+        "entries": {},
+        "children": []
+      },
+      {
+        "type": "ThinkingWidget",
+        "turn": null,
+        "entries": {},
+        "children": []
+      }
+    ]
+  }
+}
