@@ -1,6 +1,6 @@
 # TUI — Archive-Only Test Migration Spec
 
-**Status:** APPROVED
+**Status:** IMPLEMENTED
 **Implementation:** complete <!-- not started | partial | complete -->
 **Acceptance:** passed <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15

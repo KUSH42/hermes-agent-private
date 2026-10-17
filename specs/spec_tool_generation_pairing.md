@@ -12,7 +12,7 @@
 **Related specs:** `spec_tool_mount_order.md` (ORD), `spec_tool_group_adjacency.md` (GRP; its GRP-3 gate scans `services/tools.py` for panel removals), `spec_output_history_single_mode.md` (OHM).
 **Amendment:** FU-2, GPR-2/GPR-3 identity supersession (2026-10-15).
 **Review baseline:** `71ef9ec73ef`; TGI/TRL implemented, TGP/TRB/TRF APPROVED.
-**Execution owner:** [Completion plan, FU-2](tool-placement-completion-plan.md#fu-2-gpr-identity-supersession).
+**Execution owner:** [Completion plan, FU-2](archive/tool-placement-completion-records.md#fu-2-gpr-identity-supersession).
 
 The header includes the implemented FU-2 amendment. GPR-1, GPR-4, GPR-5,
 and the GPR-2/3 legacy path retain their implementation and historical
@@ -38,7 +38,7 @@ Pass 8 (2026-10-15), fresh reviewer `gpr_amendment_pass8` without earlier
 context, reports 0 HIGH, 0 MEDIUM, and 0 LOW on the 798-line FU-2 draft.
 GPR-2/3's amendment moves from DRAFT to APPROVED. No findings require fixes
 or rejection. Earlier GPR issue evidence retains its original scope.
-The completion plan's FU-2 section records document verification; runtime
+The archived FU-2 records ([completion records](archive/tool-placement-completion-records.md#fu-2-gpr-identity-supersession)) hold document verification; runtime
 acceptance remains unverified. No implementation is authorized.
 
 Implementation (2026-10-15): all five issues; 23 tests in the test file pass

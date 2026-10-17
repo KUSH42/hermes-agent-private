@@ -1,24 +1,35 @@
 # Composer — Honest LOCKED text Spec
 
-**Status:** APPROVED
-**Implementation:** IMPLEMENTED 2026-10-12
+**Status:** IMPLEMENTED
+**Implementation:** complete (merged 2026-10-12)
+**Status history:** approved 2026-10-12; reset to `DRAFT` by the user on 2026-10-17 for a review loop
+**Source revision:** `9597a9650a7` (implementation, 2026-10-12). All file:line citations in this spec are from that revision and are historical (for example `browse.py:85` is now line 84). Find code by symbol (`_set_input_locked`, `_refresh_placeholder`).
+**Concept owners:** `docs/composer-concept.md`: drift §18, §19, §20, LOCKED mock, MODE table, "Keys by state"
 **Acceptance:** partial (unit tests pass; live-app display per state unverified)
 **Date:** 2026-10-12
 **Branch base:** `feat/textual-migration`
 **Addresses:** `docs/composer-concept.md` drift §18 (LOCKED legend and placeholder name a key that does nothing); this spec also adds the finding that no code path locks the composer on agent start
 **Test file:** `tests/tui/test_composer_locked_text.py`
-**Estimated tests:** 2
-**Split:** this spec is part 1 of 2. Part 2 is `~/.hermes/2026-10-12-composer-queue-send-now-spec.md` (Enter queues, Ctrl+Enter or Ctrl+S sends now). Part 1 ships first and is independent of part 2. The file name of this spec keeps its first title (`...locked-interrupt-text-spec.md`) so that links stay valid.
+**Estimated tests:** 2 (actual count)
+**Review:** loop started 2026-10-17; findings and fixes live in the git history of this file
+**Split:** part 1 of 2. Part 2: `specs/2026-10-12-composer-queue-send-now-spec.md` (depends on this spec). The file name keeps its first title so that links stay valid.
 
 ---
 
 ## Summary
 
-No code path sets `HermesInput.disabled` because an agent run started (verified by grep for `.disabled =` in `hermes_cli/tui/`, ignoring the writes inside `_set_input_locked` in `input/widget.py`). Two external code paths set `HermesInput.disabled`: the undo prompt (`hermes_cli/tui/services/watchers.py:743-751`) and browse mode (`hermes_cli/tui/services/browse.py:85`). The undo path sets it through `_set_input_locked` (`input/widget.py:446-488`), which only `watchers.py` calls and which also calls `_refresh_placeholder`. Browse mode sets `disabled` directly and does not call `_refresh_placeholder` or recompute `_mode`; no `watch_disabled` exists under `hermes_cli/tui/input/`. The current text `running…  ·  Ctrl+C to interrupt` is therefore wrong twice: it named a dead key (plain Ctrl+C does nothing while an agent runs) and it named a state that does not occur while an agent runs.
+The composer shows interrupt text (`⌃C interrupt`, `running…  ·  Ctrl+C to interrupt`) in the LOCKED state, but plain Ctrl+C does nothing there, and no code path locks the composer because an agent run started. LOCKED comes only from the undo prompt and browse mode. This spec changes two strings so that they name Esc, which closes the undo prompt and browse mode when no earlier Esc handler takes the key. The text is false in the §20 stuck lock, where Esc has no effect (LIT-3-AC4); which state shows the text in the live app is unverified. It changes no key behavior. The code trace is in LIT-3 Problem.
 
-This spec changes two strings so that they describe the LOCKED states and name Esc, which closes both. Which state displays each string in the live app is unverified (see LIT-3). It changes no key behavior.
+Concept in play: `docs/composer-concept.md` (drift §18, LOCKED mock, MODE table, "Keys by state"). This spec bumped it to v1.7 on 2026-10-12. `docs/concept.md` (tool call system) is not touched.
 
-Concept doc in play: `docs/composer-concept.md` v1.6 (drift §18, LOCKED mock, MODE table, "Keys by state"). This spec bumps it to v1.7. `docs/concept.md` (tool call system) is not touched.
+---
+
+## Scope and owners
+
+- Affected surfaces: the LOCKED legend entry (`LEGEND_ENTRIES["locked"]`, owner `widgets/input_legend_bar.py`) and the LOCKED placeholder (owner `input/widget.py`, `_refresh_placeholder`).
+- Excluded: key behavior, the status bar and keymap help sites (drift §19), and the §20 stuck lock.
+- Dependencies: none. Part 2 (`specs/2026-10-12-composer-queue-send-now-spec.md`) depends on this spec.
+- Shared definitions: the MODE table, LOCKED mock and "Keys by state" in `docs/composer-concept.md`. This spec amended that concept to v1.7 with user approval (see Status history). It needs no further concept amendment.
 
 ---
 
@@ -39,11 +50,19 @@ if self.disabled:
     self.placeholder = "running…  ·  Ctrl+C to interrupt"
 ```
 
-`disabled` is set in two cases: the undo prompt and browse mode. Browse mode does not refresh the placeholder or `_mode`, so the new text displays there only after another trigger calls `_refresh_placeholder`; the undo prompt shows the overlay hint instead of the placeholder. Whether any live state displays the new placeholder is unverified; the string is still the only text `_refresh_placeholder` writes when `disabled` is true. In the undo prompt the interrupt-overlay hint wins the placeholder (`widget.py:397`), because `services/watchers.py:731-735` presents the undo payload on the interrupt overlay. In both cases Esc closes the state when no earlier handler takes Esc (the known exception is the stuck lock, drift §20). The one state that likely shows the new placeholder is the §20 stuck lock: `_set_input_locked(False)` restores `disabled = True` and then calls `_refresh_placeholder`, and Esc has no effect there. This spec does not fix §20. The new text is accurate only when Esc has an effect; the spec reports this limit. browse mode exits at `hermes_cli/tui/services/keys.py:320-323`, and the undo prompt clears `undo_state` in the `undo_state` block (block `hermes_cli/tui/services/keys.py:146-162`; the `n`/`escape` branch spans `158-161`). The undo prompt is presented on `InterruptOverlay`, whose priority Esc bindings (`overlays/interrupt.py:234-235`) dismiss it and whose adapters clear `undo_state` (`overlays/_adapters.py:162, 172`), so either path clears it. In browse mode, earlier Esc branches in `keys.py` (`dismiss_top_modal` at 287, assist-overlay close, pane-focus return) run first.
+`disabled` is set in two cases: the undo prompt and browse mode. Browse mode does not refresh the placeholder or `_mode`, so the new text displays there only after another trigger calls `_refresh_placeholder`; the undo prompt shows the overlay hint instead of the placeholder. Whether any live state displays the new placeholder is unverified; the string is still the only text `_refresh_placeholder` writes when `disabled` is true.
+
+In the undo prompt the interrupt-overlay hint wins the placeholder (`widget.py:397`), because `services/watchers.py:731-735` presents the undo payload on the interrupt overlay. In both cases Esc closes the state when no earlier handler takes Esc (the known exception is the stuck lock, drift §20).
+
+The one state that likely shows the new placeholder is the §20 stuck lock: `_set_input_locked(False)` restores `disabled = True` and then calls `_refresh_placeholder`, and Esc has no effect there. This spec does not fix §20. The new text is accurate only when Esc has an effect; the spec reports this limit.
+
+Browse mode exits at `hermes_cli/tui/services/keys.py:320-323`, and the undo prompt clears `undo_state` in the `undo_state` block (block `hermes_cli/tui/services/keys.py:146-162`; the `n`/`escape` branch spans `158-161`). The undo prompt is presented on `InterruptOverlay`, whose priority Esc bindings (`overlays/interrupt.py:234-235`) dismiss it and whose adapters clear `undo_state` (`overlays/_adapters.py:162, 172`), so either path clears it. In browse mode, earlier Esc branches in `keys.py` (`dismiss_top_modal` at 287, assist-overlay close, pane-focus return) run first.
 
 `tests/tui/test_input_mode_safety.py:85` holds a stub copy of the placeholder string. Do not change that stub (see Out of scope).
 
-### Fix
+### Fix (historical; applied 2026-10-12)
+
+All line numbers in this section and in the "Update, do not add" list are historical. Find code by symbol.
 
 1. In `input_legend_bar.py:42` change the locked entry to `[("Esc", "close")]`.
 2. In `input/widget.py` change the `self.disabled` placeholder to `"locked  ·  Esc to close"`. Keep the two spaces around `·`.
@@ -51,11 +70,12 @@ if self.disabled:
 
 ### Acceptance criteria
 
-- Precondition: `HermesInput` stub with `disabled=True`, no overlay. Action: `_refresh_placeholder()`. Result: placeholder equals `locked  ·  Esc to close`. Fail if it contains `Ctrl+C` or `running`. Verification: `test_locked_placeholder_names_esc_and_not_ctrl_c`.
-- Precondition: `InputLegendBar`. Action: `show_legend("locked")`. Result: rendered plain text contains `Esc close`. Fail if it contains `⌃C`. Verification: `test_locked_legend_is_esc_close`.
-- Live-app acceptance (which states show the locked text) is unverified. Acceptance stays partial until a live check of browse mode and the §20 stuck lock, or the §20 fix, is done. The text is accepted as shipped because it is correct in every state where Esc works; the limit is reported in `HANDOVER.md`.
+- **LIT-3-AC1** — Precondition: `HermesInput` stub with `disabled=True`, no overlay. Action: `_refresh_placeholder()`. Result: placeholder equals `locked  ·  Esc to close`. Fail if it contains `Ctrl+C` or `running`. Verification: `test_locked_placeholder_names_esc_and_not_ctrl_c`.
+- **LIT-3-AC2** — Precondition: `InputLegendBar`. Action: `show_legend("locked")`. Result: rendered plain text contains `Esc close`. Fail if it contains `⌃C`. Verification: `test_locked_legend_is_esc_close`.
+- **LIT-3-AC3** — Precondition: a real terminal session in browse mode. Action: enter browse mode, then press Esc. Result: Esc closes browse mode. If the placeholder is displayed, it reads `locked  ·  Esc to close`. Fail if Esc does not close browse mode or a displayed locked placeholder differs. This spec adds no placeholder refresh on browse entry, so a placeholder that does not refresh there is not a failure. Verification: manual live check (unverified).
+- **LIT-3-AC4** — Precondition: the §20 stuck lock (after the undo prompt closes, `_set_input_locked(False)` restores `disabled = True`). Action: press Esc. Result: the composer becomes enabled. Expected to fail while drift §20 is open (derived from code, not run), so the locked text is false in that state. Fix owner: the input lock service (drift §20), not this spec. Verification: manual live check (unverified).
 
-### Tests (2)
+### Tests (2; procedure historical, applied 2026-10-12)
 
 New file `tests/tui/test_composer_locked_text.py`. Each test name states why the behavior matters.
 
@@ -72,45 +92,56 @@ Update, do not add:
 
 ---
 
-## Concept doc and handover edits
+## Concept doc and handover edits (historical; applied 2026-10-12)
 
-Approving this spec approves the v1.7 bump and the new §19 and §20 items.
-
-Edit `docs/composer-concept.md` (v1.6 → v1.7). Keep the box border aligned in any mock.
-
-- Header field `**Version:** 1.7`. The header `Last updated` already reads 2026-10-12; leave it.
-- Drift §18: use the closed format of the doc (strikethrough text, then `**CLOSED 2026-10-12**` and this spec name). Reword the struck text to the corrected finding: no code path locks the composer because an agent run started. Mark the live-app behavior as unverified.
-- LOCKED mock (lines 194-198): add a note under the mock that browse mode sets `disabled` without refreshing the placeholder or `_mode`, that in the undo prompt the interrupt-overlay hint wins the placeholder, and that the text displayed in each live state is unverified. The first line becomes `LOCKED · — · NONE                         (browse mode or undo prompt)`; legend `Esc close`; placeholder `locked  ·  Esc to close`.
-- LOCKED row of the MODE table (line 223): the trigger column says that the undo prompt and browse mode set `disabled`, and that an agent run does not set it (grep-verified; live-app behavior unverified). The Legend cell becomes `Esc close`. The Placeholder cell becomes the bare string `locked  ·  Esc to close` (the cells are byte-exact with code; keep the cell free of caveats). Put the caveat "written only when `_refresh_placeholder` runs with `disabled`; live display unverified" in the Notes column of that row. (The Legend cell holds the placeholder text today; this is a second drift. Fix it in this edit.)
-- Line 362 ("Lock from streaming") and line 373 ("Lock/streaming contract"): replace the streaming claims. Line 362 becomes: `Lock from undo or browse | services → input | watchers.py (undo prompt) and browse.py (browse mode) set disabled; the undo path also calls _set_input_locked(True). No code path locks the composer because an agent run started (live-app behavior unverified).` Line 373 becomes: `Lock contract. MODE = LOCKED is set by the undo prompt and by browse mode. No code path locks the composer because an agent run started (live-app behavior unverified).`
-- "Keys by state" table: the Esc row (line 124), Locked cell, becomes `Close the undo prompt or exit browse mode (when no modal, assist overlay or side pane takes Esc first)`. Preamble (the sentence at line 114 beginning `In the Locked column`): say that the Esc Locked cell is traced to `hermes_cli/tui/services/keys.py:320-323` (browse mode, when no modal, assist overlay or side pane takes Esc first) and to `overlays/interrupt.py:234-235`, `overlays/_adapters.py:162, 172` and `services/keys.py:158-161` (undo prompt); the other Locked cells stay "Ignored by expectation, not traced".
-- Line 143: delete the sentence `See drift §18.`; the drift item is closed. Leave the rest of the sentence.
-- New drift §19 (open), appended after item 18 in the drift list: the status bar names `Ctrl+C` as interrupt at `status_bar.py:137, 231, 599` (`KEY_CTRL_C`), and the keymap help tables list `Interrupt agent  Ctrl+C` (wide table) and `Interrupt  Ctrl+C` (narrow table) at `hermes_cli/tui/widgets/overlays.py:315-320` and `:372-378`; same false promise as §18; owner: status bar and help overlay. Not fixed here; check `test_help_keymap_wiring.py` when it is fixed.
-- New drift §20 (open), appended after §19: possible stuck lock after the undo prompt. `services/watchers.py:743-745` sets `disabled = True` before `_set_input_locked(True)`, so `_pre_lock_disabled` stashes `True`; `:749-751` then restores `disabled = True` on dismissal (`input/widget.py:464-465, 481`). Derived from reading the code; not run. Not fixed here; owner: input lock service.
-- Line 389 and the glossary entry at line 435 say that `_set_input_locked(False)` always sets `disabled = False` and does not preserve external state. The code restores the stashed value (`input/widget.py:464-465, 481`, CMP-4). Correct both statements to the stash-and-restore behavior and cite drift §20 for the possible stuck lock.
-- Changelog: add the v1.7 entry above the v1.6 entry, with the fields the changelog header (line 443) requires: axis changes (none; MODE trigger text corrected); drift items added or closed (§18 closed, §19 and §20 added); code references touched (`input/widget.py`, `widgets/input_legend_bar.py`); inter-concept boundary changes (none).
-
-Edit `/home/xush/.hermes/HANDOVER.md`: update the line that names this spec (about line 58), add the part 2 spec as a new entry, add drift §19 and §20, and record the `test_input_mode_safety.py:85` duplicate.
+The user approved the v1.7 bump and the new §19 and §20 items on 2026-10-12 (see Status history). `docs/composer-concept.md` owns the resulting text: see its v1.7 changelog entry, drift §18 to §20, the LOCKED mock, the MODE table and "Keys by state". This spec does not copy that text. `.handoff/HANDOVER.md` records the deferred items: the duplicate placeholder stub in `tests/tui/test_input_mode_safety.py` and the stale wording in test names and docstrings.
 
 ---
 
 ## Out of scope
+
+- Part 2 (`specs/2026-10-12-composer-queue-send-now-spec.md`) later amends drift §19 and the Enter rows of "Keys by state" in `docs/composer-concept.md`.
 
 - Changing Ctrl+C or Esc behavior. Queue and send-now behavior: part 2.
 - `tests/tui/test_input_mode_safety.py:85`: a stub that copies the placeholder string. It tests other logic and does not import the real method. Record the duplicate in `HANDOVER.md`; change it only if the user asks. Owner of the placeholder string: `input/widget.py`. Owner of the legend entry: `input_legend_bar.py` (`LEGEND_ENTRIES`).
 - Status bar and keymap help sites that say `Ctrl+C` interrupt. The concept doc owns them as drift §19.
 - Drift §8 and the live-app checks (separate handover items).
 
-## Implementation order
+## Implementation order (historical; LIT-3-T1 to LIT-3-T3 complete 2026-10-12)
 
-1. Record baselines: run the targeted tests below.
-2. LIT-3 strings.
-3. Update the existing tests listed under "Update, do not add".
-4. New tests in `test_composer_locked_text.py`.
-5. Doc and handover edits.
+| Task | Criterion | Dependencies | Change | State | Verification | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| LIT-3-T1 | LIT-3-AC1, AC2 | none | Record baselines with the targeted run below | complete | baseline recorded | `9597a9650a7` |
+| LIT-3-T2 | LIT-3-AC1, AC2 | LIT-3-T1 | Change the two strings; update the existing tests under "Update, do not add" | complete | targeted run green | `9597a9650a7` |
+| LIT-3-T3 | LIT-3-AC1, AC2 | LIT-3-T2 | Add `test_composer_locked_text.py` | complete | 2 tests pass | `9597a9650a7` |
+| LIT-3-T4 | LIT-3-AC3 | LIT-3-T2 | Live check of browse mode | pending | manual | none yet |
 
 Targeted test run: `test_composer_locked_text.py`, `test_composer_single_hint.py`, `test_audit3_input_mode_enum.py`, `test_input_status_plan_ux.py`, `test_input_feedback_completion.py`, `test_input_mode_safety.py`, `test_composer_invariants.py`, `test_invariants.py`. Do not run `tests/tui/`.
 
 ## Change control
 
 If this spec changes behavior after approval, set `Status` to `DRAFT` and mark the evidence unverified.
+
+## Rollout and recovery
+
+No deployment step, durable data, or schema changes. The change replaces two display strings. To recover, revert commit `9597a9650a7`; the result is the old strings and the updated tests must revert with it. Operational check after a rollout: none beyond the targeted tests.
+
+## Open decisions
+
+None.
+
+## Verification evidence
+
+| Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| LIT-3-AC1 (placeholder text) | passed | `9597a9650a7` | Local virtual environment, Textual 8.2.8 | `scripts/run_tests.sh` targeted files | `tests/tui/test_composer_locked_text.py` and the updated tests listed above pass | none |
+| LIT-3-AC2 (legend `Esc close`) | passed | `9597a9650a7` | Local virtual environment, Textual 8.2.8 | same | `tests/tui/test_composer_locked_text.py` passes | none |
+| LIT-3-AC3 (browse mode: Esc closes; displayed text) | unverified | none | none | none run | none | Live check (task LIT-3-T4) |
+| LIT-3-AC4 (§20 stuck lock) | unverified (expected to fail while §20 is open) | none | none | none run | none | Live check after drift §20 is fixed |
+
+Run logs are not retained in the repository (see `.handoff/HANDOVER.md`). Open items: the test docstring in `tests/tui/test_composer_locked_text.py` cites a stale spec path (next action: fix it in the next change to that file, not in this spec-only loop); the catalog rows now list `DRAFT` (reconciled 2026-10-17).
+
+## Review closure — 2026-10-17
+
+Pass 11 closes under the trend rule: 0 HIGH, 0 MEDIUM, 2 LOW across the composer pair; both LOW findings are fixed without another pass. Existing merged implementation remains complete; terminal acceptance stays partial.
+The [continuation record](2026-10-17-spec-review-continuation-plan.md) owns review evidence.

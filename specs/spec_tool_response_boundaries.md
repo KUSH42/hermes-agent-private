@@ -45,7 +45,7 @@ APPROVED under the user-adopted gate. Implementation is not started;
 runtime acceptance remains unverified. No findings are rejected.
 Only lifecycle metadata, review records, and prose wrapping change after
 this pass; the reviewed behavior and assertions stay unchanged.
-The [order-2 review record](tool-placement-completion-plan.md#order-2-review)
+The [order-2 review record](archive/tool-placement-completion-records.md#order-2-review)
 owns finding details and verification.
 
 ---

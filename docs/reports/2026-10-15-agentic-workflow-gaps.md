@@ -164,7 +164,7 @@ list. The existing plan records these unfinished groups:
 - A1–A9: streaming integrity, page-mount performance, width floors, output
   copy, and composer work remain subject to their existing owner decisions.
 
-The plan's [final acceptance section](../../specs/tool-placement-completion-plan.md#final-acceptance-and-completion)
+The plan's [final acceptance section](../../specs/archive/tool-placement-completion-records.md#final-acceptance-and-completion)
 already names real startup, provider, terminal, native-application, composer,
 and test-disposition checks. The missing result is passing evidence for those
 checks, not another acceptance document. Tool-subsystem closure also requires

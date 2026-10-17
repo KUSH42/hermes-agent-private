@@ -1,6 +1,13 @@
 # Textual agent workspace: stage and activity dock
 
-**Status:** DRAFT
+**Status:** APPROVED
+**Version:** 0.2
+**Date:** 2026-10-17
+**Source baseline:** `dev` at `75e526cfb78`
+**Authority:** approved stage/dock contracts in SA-2 through SA-12; existing composer, tool, layout, and delegation owners retain their responsibilities under SA-2 and SA-10. No production transfer is implemented.
+**Location:** keep this path stable through approval. A separate documentation migration must update incoming links and the concept table before moving it to `docs/`.
+**Clause IDs:** a clause is named `SA-<section>`, for example `SA-4` for section 4.
+**Template note:** `docs/concept-template.md` sections are merged as follows until approval: Authority and related contracts = the header and section 10; Vocabulary and Model = sections 2 to 4; Lifecycle = sections 3 and 4; Invariants = the "must" statements, named by clause `SA-<section>`; Failure and recovery = the tables in sections 3 to 5; Known drift = section 11. Review and change control, and the changelog, start at version 0.2 (this version: finding fixes from the 2026-10-17 review passes).
 **Document type:** Architecture concept, not an implementation spec
 **Scope:** Extend the existing Hermes Textual interface
 **Implementation approval:** Not requested or granted by this document
@@ -10,8 +17,8 @@ An activity dock keeps other agents visible without dividing every transcript
 into a separate pane. The harness owns execution. Changing a view must never
 start, stop, pause, or redirect an agent.
 
-This rewrite preserves the original stage-and-dock design. It defines the
-first delivery and separates future work from required behavior. Runtime and
+This concept defines the stage-and-dock design, the first delivery, and the
+boundary between required and future behavior. Runtime and
 visual acceptance remain unverified.
 
 ## 1. Scope and success criteria
@@ -48,19 +55,26 @@ input. Neither selection nor focus identifies a new message recipient.
 | Harness | Agent identity, lifecycle, tool execution, cancellation | Widget focus or scroll position |
 | Presentation state | Selection, focus, scroll anchors, open views | Claims about unreported execution outcomes |
 
-The composer always displays **To: Primary agent** in the first delivery.
+The stage header displays **To: Primary agent** for ordinary message input.
 Viewing a child must not change that recipient. Existing submission behavior,
 including primary-agent interruption or queuing, remains unchanged.
 
+`docs/composer-concept.md` owns MODE, KIND, ASSIST, the legend, placeholder,
+LOCKED, and "Keys by state". The stage header owns the **To:** label, outside
+the composer widget and its assistance surfaces. It remains visible in LOCKED
+mode. In bash mode it reads **To: Local shell** until bash mode ends. The
+existing composer bash-mode predicate owns detection; see
+`docs/composer-concept.md`, MODE axis, BASH row. Reuse that predicate. This label changes no input
+route or composer contract (OD-SA-2 resolved).
+
 ```text
 +--------------------------------------------------+---------------------+
-| Viewing: Child A / transcript                    | Agents              |
+| Viewing: Child A / To: Primary agent             | Agents              |
 |                                                  | Primary   Running   |
 | Task: inspect parser behavior                    | Child A   Running   |
 | Tool calls and output                            | Child B   Failed !  |
 |                                                  | Child C   Succeeded |
 +--------------------------------------------------+---------------------+
-| To: Primary agent                                                     |
 | Message draft                                                         |
 +-----------------------------------------------------------------------+
 ```
@@ -118,12 +132,24 @@ state. Unread content and stopped auto-scroll are separate presentation facts.
 | Queued | Harness accepted the task; execution has not started | Running, Cancel requested, Cancelled, Failed |
 | Running | Harness reports active execution | Waiting, Cancel requested, Succeeded, Failed, Cancelled |
 | Waiting | Harness reports a wait and its reason | Running, Cancel requested, Succeeded, Failed, Cancelled |
-| Cancel requested | Harness accepted a cancellation request; termination is not confirmed | Cancelled, Succeeded, Failed |
+| Cancel requested | Presentation state: the UI set it after `interrupt_subagent` returned `True` for that identity; termination is not confirmed | Cancelled, Succeeded, Failed |
 | Succeeded | Harness reports successful task completion | None |
 | Failed | Harness reports terminal task failure | None |
 | Cancelled | Harness confirms cancelled execution | None |
 
-Only show Queued or Waiting when the runtime reports those facts. A recovered
+Only show Queued or Waiting when the runtime reports those facts. Producer mapping (proposed, SA-4):
+
+`interrupt_subagent` in
+`tools/delegate_tool.py` returns a bool and sets an interrupt flag; it does
+not report acceptance. The child result statuses are `completed`, `failed`, `error`,
+`timeout` and `interrupted` (`ok` is a tool-trace status, not a child status). Map `completed` to Succeeded; `failed`, `error` and
+`timeout` to Failed. Map a terminal `interrupted` result to Cancelled regardless
+of whether a parent or user initiated it; do not infer the initiator. Queued and
+Waiting stay hidden unless the producer reports their facts. The UI, not the runtime,
+creates Cancel requested, and it leaves that state only when a result status
+arrives.
+
+A recovered
 record without a confirmed state displays **State unavailable** until a
 runtime snapshot or retained terminal event resolves it. Unavailable is a
 presentation condition, not a successful terminal outcome.
@@ -143,9 +169,9 @@ writing any file.
 | Scroll away from live output | Stop auto-follow for that view; execution continues |
 | Activate Follow output | Resume auto-follow and move to the newest output |
 | Activate Cancel child | Show the target name and stable identity; request cancellation for that child and its descendants |
-| Cancellation is accepted | Show Cancel requested until the runtime reports an outcome |
+| `interrupt_subagent` returns `True` | Show Cancel requested until the runtime reports an outcome |
 | Cancellation loses a race with completion | Show the actual terminal outcome |
-| Cancellation fails or target is missing | Show the control error; refresh runtime state; do not claim Cancelled |
+| `interrupt_subagent` returns `False` | Show the control error; refresh runtime state; do not claim Cancelled. The bool does not distinguish a missing target from an exception; show "Cancellation request failed or target unavailable" |
 
 Cancellation does not revert files already changed. The first delivery must
 not offer Pause child or Resume child. Hermes's spawn-pause control blocks
@@ -191,16 +217,16 @@ must not silently retry, overwrite, or roll back a file. Stronger conflict
 prevention or isolated workspaces require a separate harness spec.
 
 The existing owners are
-[file coordination](../.hermes/hermes-agent/tools/file_state.py),
-[file tools](../.hermes/hermes-agent/tools/file_tools.py), and
-[workspace tracking](../.hermes/hermes-agent/hermes_cli/tui/workspace_tracker.py).
+[file coordination](../tools/file_state.py),
+[file tools](../tools/file_tools.py), and
+[workspace tracking](../hermes_cli/tui/workspace_tracker.py).
 The file-tool write path owns actual write behavior, including whether a
 warning blocks a write.
 
 ## 6. Responsive layout
 
 Extend the existing
-[PaneManager](../.hermes/hermes-agent/hermes_cli/tui/pane_manager.py).
+[PaneManager](../hermes_cli/tui/pane_manager.py).
 Keep one layout resolver. Do not copy its breakpoints into the dock, stage,
 or stylesheet as independent rules.
 
@@ -217,7 +243,12 @@ horizontal scrolling; they do not guarantee that every code line fits.
 | Chrome leaves no usable content row | Show a terminal-too-small view; retain drafts and execution |
 
 Evaluate minimums against actual content space, not the outer terminal alone.
-Reuse configured thresholds and existing resize hysteresis. A hard content
+Reuse the existing thresholds by name: `PaneManager.MIN_CENTER_W` (80,
+`pane_manager.py`), `PaneManager.MIN_HEIGHT` (20) and `THRESHOLD_PANES_OFF` (120, `resize_utils.py`),
+`PaneManager.HYSTERESIS` (2) and `THRESHOLD_MIN_HEIGHT` (8, `resize_utils.py`, the MinSizeOverlay trigger). `MIN_CENTER_W` drives the stage minimum, `THRESHOLD_PANES_OFF` drives side-pane eligibility, `MIN_HEIGHT` drives the one-row summary, and `THRESHOLD_MIN_HEIGHT` drives the terminal-too-small view. The dock is a new surface inside
+`PaneManager` geometry. OD-SA-3 resolves the dock to existing right-pane geometry. If another right-pane
+view occupies that slot, retain that view and use the compact dock; do not
+replace it automatically or add a pane slot. A hard content
 minimum overrides hysteresis when keeping the old layout would hide controls.
 
 The compact dock summarizes running agents, attention, and unread activity.
@@ -230,11 +261,27 @@ Resizing preserves the selected agent, composer draft, scroll anchor, and
 logical focus. If a focused dock disappears, move focus to its compact
 replacement. Restore selection by identity, not the previous row number.
 
-`PaneManager.MIN_CENTER_W` and `resize_utils.THRESHOLD_TOOL_NARROW` currently
-repeat the same threshold. This concept follows PaneManager for pane geometry
-and flags the duplicate for separate cleanup. It does not add another copy.
+This concept follows PaneManager for pane geometry and adds no second copy of
+its thresholds.
 
 ## 7. Keyboard and attention behavior
+
+Escape precedence. The app handles Escape in this order
+(`hermes_cli/tui/services/keys.py`, `dispatch_key`): undo prompt, modal,
+assist overlay, side-pane focus return to the composer (the R2 branch, active
+whenever the focused pane is not the center), browse mode, interrupt overlay,
+then `cli.agent.interrupt()` while an agent runs. `docs/composer-concept.md`
+("Keys by state", Esc row) owns the composer meaning of Escape. The agent list
+and stage diff own their local Escape actions before pane-focus return or
+agent interruption. Route those view actions explicitly in `dispatch_key`
+after existing undo, modal, and assist-overlay handling, and before its R2
+pane-focus branch. A consumed view action stops the event and returns.
+Do not depend on widget-binding order. A nonempty agent filter clears first;
+otherwise the list closes and restores prior focus. Stage diff returns to the
+previous transcript. Existing higher-priority handlers keep their order.
+The implementation spec must name mounted tests proving that none of these
+local Escape actions interrupts an agent or reaches the R2 branch.
+This concept changes no Escape meaning in the composer.
 
 Keep the existing Hermes bindings. In particular, do not repurpose function
 keys, Alt-digit pane selection, file completion, or application interrupts.
@@ -242,7 +289,8 @@ Textual routes input through focus and binding priority; see its
 [input documentation](https://textual.textualize.io/guide/input/#bindings).
 
 Expose named actions through the existing command interface: **Show agents**,
-**Show primary agent**, **Show workspace changes**, and **Follow output**.
+**Show primary agent**, **Show workspace changes**, **Follow output**, and
+**Cancel child**.
 The implementation spec must name the existing command registration owner.
 The first delivery requires no new global shortcut.
 
@@ -255,6 +303,7 @@ The first delivery requires no new global shortcut.
 | Agent list | Enter | Open selected transcript and focus its stage |
 | Agent list | Escape | Clear a nonempty filter; otherwise close the list and restore prior focus |
 | Stage diff | Escape | Return to the previously viewed transcript |
+| Agent list, selected child | Cancel child action | Show the selected name and identity, then request cancellation of that subtree; disable for primary, terminal, or unavailable targets |
 | Other contexts | Tab, Shift+Tab, Enter, Escape | Preserve existing widget behavior |
 
 Opening a command interface records the prior focus for restoration. Do not
@@ -289,10 +338,9 @@ rate, transcript size, and input-latency target. Those measured limits belong
 in the implementation spec. This concept makes no verified throughput claim.
 
 The existing
-[tool concept](../.hermes/hermes-agent/docs/concept.md) owns tool rendering.
-Its version/freeze wording differs from the project instructions. Follow the
-project instructions for changes; do not resolve that conflict through this
-workspace concept or silently edit the tool concept.
+[tool concept](../docs/concept.md) owns tool rendering.
+Changes to the tool concept follow its approval rule in `.claude/CLAUDE.md`;
+this concept does not edit it.
 
 ## 9. Deferred views
 
@@ -304,8 +352,9 @@ a focused or pinned peek. Closing a peek affects only presentation. A resize
 can collapse an unsupported split while preserving its selected content.
 
 Split eligibility must depend on each pane's usable columns and rows. The
-later spec must define minimums and fallback order. Do not reuse the original
-30-percent pane claim or a fixed terminal-width threshold as proof of fit.
+later spec must define minimums and fallback order. Do not reuse a
+30-percent pane claim (from an earlier draft, not retained) or a fixed
+terminal-width threshold as proof of fit.
 
 An editor or embedded terminal requires separate input ownership, save,
 subprocess, and concurrent-write contracts. Isolated workspaces require a
@@ -331,29 +380,51 @@ The active-agent registry removes completed records. It is not a history
 store. The stage must retain completed outcomes through the transcript/state
 owner before relying on registry refreshes.
 
-## 11. Acceptance cases and delivery order
+## 11. Decision record and implementation dependencies
+
+These decisions resolve concept behavior under the user's approval to fix all
+findings. They authorize document edits only.
+
+- OD-SA-1: SA-4 owns status mapping and the generic cancellation-failure text.
+  Queued and Waiting require producer facts; absent facts never block showing
+  known Running or terminal outcomes. The implementation spec must provide
+  retained terminal delivery before registry removal can erase that outcome;
+  an absent terminal event displays State unavailable, never success.
+- OD-SA-2: SA-2 places recipient text in the stage header. Existing composer
+  mode and routing owners remain unchanged; no composer amendment is needed.
+- OD-SA-3: SA-6 reuses right-pane geometry and falls back to the compact dock
+  when another right-pane view occupies the slot.
+- OD-SA-4: SA-7 exposes Cancel child through the existing command interface
+  for the selected child. No new global key is required.
+
+Runtime event field names, retention storage, and concrete command registration
+belong to the bounded implementation specs in SA-12. Those specs must name
+producer changes and source owners before implementation. No behavior choice
+is delegated to an implementer through these four decisions.
+
+## 12. Acceptance cases and delivery order
 
 These are proposed test names and assertions, not tests written or executed.
 Each implementation spec must assign its cases to the relevant test files.
 
-| Proposed test | Required assertion |
-| --- | --- |
-| `test_view_switch_preserves_primary_message_recipient` | Child selection leaves draft and submission target unchanged |
-| `test_hidden_agent_continues_execution` | Removing its stage widget does not cancel the child |
-| `test_terminal_outcome_survives_late_progress` | Late progress cannot replace the recorded terminal outcome |
-| `test_old_session_event_cannot_change_current_stage` | Old generation events do not update current content |
-| `test_cancel_child_does_not_interrupt_sibling` | Only the selected child subtree receives the request |
-| `test_cancel_request_waits_for_runtime_outcome` | Accepted cancellation stays pending until a terminal report |
-| `test_completion_race_preserves_actual_outcome` | A completed task is not relabelled Cancelled |
-| `test_analysis_success_does_not_claim_file_changes` | Successful analysis reports no invented patch or verification |
-| `test_workspace_diff_does_not_claim_agent_authorship` | Pre-existing and sibling changes remain aggregate workspace content |
-| `test_stale_write_warning_does_not_claim_prevention` | Warning display does not claim that a write was blocked |
-| `test_resize_preserves_draft_selection_and_anchor` | Width and height transitions retain user context |
-| `test_agent_list_supports_more_than_nine_agents` | Search and selection reach every retained agent |
-| `test_background_failure_does_not_steal_focus` | Failure creates attention while preserving composer focus |
-| `test_existing_input_bindings_remain_available` | Composer, browse, file completion, and pane bindings retain their behavior |
-| `test_completed_agent_remains_inspectable` | Registry removal does not remove retained transcript or outcome |
-| `test_stale_workspace_result_cannot_replace_current_diff` | Changed HEAD or workspace selection rejects obsolete results |
+| Proposed test | Clause | Required assertion |
+| --- | --- | --- |
+| `test_view_switch_preserves_primary_message_recipient` | SA-2 | Child selection leaves draft and submission target unchanged |
+| `test_hidden_agent_continues_execution` | SA-3 | Removing its stage widget does not cancel the child |
+| `test_terminal_outcome_survives_late_progress` | SA-3 | Late progress cannot replace the recorded terminal outcome |
+| `test_old_session_event_cannot_change_current_stage` | SA-3 | Old generation events do not update current content |
+| `test_cancel_child_does_not_interrupt_sibling` | SA-4 | Only the selected child subtree receives the request |
+| `test_cancel_request_waits_for_runtime_outcome` | SA-4 | Accepted cancellation stays pending until a terminal report |
+| `test_completion_race_preserves_actual_outcome` | SA-4 | A completed task is not relabelled Cancelled |
+| `test_analysis_success_does_not_claim_file_changes` | SA-4 | Successful analysis reports no invented patch or verification |
+| `test_workspace_diff_does_not_claim_agent_authorship` | SA-5 | Pre-existing and sibling changes remain aggregate workspace content |
+| `test_stale_write_warning_does_not_claim_prevention` | SA-5 | Warning display does not claim that a write was blocked |
+| `test_resize_preserves_draft_selection_and_anchor` | SA-6 | Width and height transitions retain user context |
+| `test_agent_list_supports_more_than_nine_agents` | SA-6 | Search and selection reach every retained agent |
+| `test_background_failure_does_not_steal_focus` | SA-7 | Failure creates attention while preserving composer focus |
+| `test_existing_input_bindings_remain_available` | SA-7 | Composer, browse, file completion, and pane bindings retain their behavior |
+| `test_completed_agent_remains_inspectable` | SA-10 | Registry removal does not remove retained transcript or outcome |
+| `test_stale_workspace_result_cannot_replace_current_diff` | SA-5 | Changed HEAD or workspace selection rejects obsolete results |
 
 Split implementation into bounded specs before writing code. Do not turn this
 cross-system concept into one combined implementation spec.
@@ -370,5 +441,26 @@ cross-system concept into one combined implementation spec.
    cases. Keep editors and workspace isolation under separate approval.
 
 The next deliverable is an implementation spec, not production code. This
-concept remains DRAFT until its scope and remaining implementation contracts
-receive review and approval.
+concept remains DRAFT until review closes its behavior and ownership findings.
+Concrete APIs and runtime verification belong to its implementation specs.
+
+## 13. Review and change control
+
+Review findings and cumulative pass counts live in the
+[continuation plan](2026-10-17-spec-review-continuation-plan.md). Approval adopts
+the proposed contracts in SA-2 through SA-12; it authorizes no production edits.
+Existing owners retain the responsibilities assigned to them in SA-2 and
+SA-10. A behavior or ownership change returns this concept to DRAFT and needs
+explicit user approval before the contract is adopted. Implementation specs
+must cite this concept and the retained owners rather than copy contracts.
+
+## 14. Changelog
+
+- 2026-10-17, v0.2: resolve OD-SA-1 through OD-SA-4; define stage-header
+  recipient text, existing right-pane placement, cancellation mapping and
+  action, and explicit Escape dispatch without assuming binding order.
+
+## Review closure — 2026-10-17
+
+Pass 12 reports zero findings in the fix and shared-contract scope. Production implementation and runtime acceptance remain unverified.
+The [continuation record](2026-10-17-spec-review-continuation-plan.md) owns review evidence.

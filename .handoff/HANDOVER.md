@@ -749,7 +749,7 @@ AST. Next actions remain in "Drafting state" and the completion plan.
 
 Order-3 drafting continuation (2026-10-15): SFP is DRAFT against source
 `15234c51c19`, with six unverified acceptance criteria and 18 named planned
-tests. The [drafting record](../specs/tool-placement-completion-plan.md#order-3-drafting-record)
+tests. The [drafting record](../specs/archive/tool-placement-completion-records.md#order-3-drafting-record)
 owns document evidence and skipped checks. The local commit uses subject
 `docs(specs): draft stream partial-flush integrity`; after that commit,
 `private/dev..HEAD` contains 15 local commits. No push runs. Updated: SFP,

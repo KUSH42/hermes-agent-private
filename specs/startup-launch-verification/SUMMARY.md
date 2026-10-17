@@ -92,8 +92,8 @@ CLI construction, 0.06 s in the application import, and 0.03 s in application
 construction. Public dispatch before `cli` import remains partly unattributed.
 Widget composition and mount occur after takeover; banner work starts later.
 Nested spans overlap and must not be added as a critical-path total. These
-measurements locate work but justify no guessed launch patch. SLL-1-AC1 passes
-measurement with the unreproduced-delay limit; SLL-2 decisions remain open.
+measurements locate work but justify no guessed launch patch. SLL-1-AC1 is unverified
+(public dispatch before `cli` import stays partly unattributed; delay unreproduced); SLL-2 decisions remain open.
 
 Every profile covers prelaunch, hero generation, logo generation, reference
 splicing, Textual conversion, strip construction, and the playback callback.
@@ -112,14 +112,13 @@ Compilation, whitespace checks, and skill-link checks pass. The user approves
 remaining source and evidence reads on 2026-10-16. The recorder's metadata gap
 is repaired and the final retained artifacts pass replay validation. Production
 composition changes now exist separately from this launch measurement.
-Their final regression comparison and combined runtime acceptance remain
-unverified; WR-009 approval is pending before a third bounded regression run.
+The [composition report](../startup-composition-verification/SUMMARY.md) owns their regression comparison and runtime acceptance.
 
 Skill updates record reusable recorder and compositor details. Project,
 feedback, user, and reference memory additions are skipped: source, specs,
 and retained evidence own these facts; no additional lasting correction or
 external constraint requires a memory entry. Catalog refresh remains deferred.
-The unrelated `AGENTS.md` edit remains untouched. Work remains uncommitted
+The unrelated `AGENTS.md` edit remains untouched. Compositor work landed in `9e7af9513c1`; some `cli.py` edits remain uncommitted
 while final verification is pending.
 
 ## SOP-T4 attribution (2026-10-17)

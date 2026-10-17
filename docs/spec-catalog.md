@@ -34,9 +34,11 @@ no lifecycle state.
 | [2026-10-17-esc-abort-live-follow-spec.md](../specs/2026-10-17-esc-abort-live-follow-spec.md) | DRAFT |
 | [2026-10-17-scroll-rejoin-pinned-downward-spec.md](../specs/2026-10-17-scroll-rejoin-pinned-downward-spec.md) | DRAFT |
 | [2026-10-17-tui-hangup-exit-spec.md](../specs/2026-10-17-tui-hangup-exit-spec.md) | IMPLEMENTED |
-| [2026-10-16-startup-optimization-plan.md](../specs/2026-10-16-startup-optimization-plan.md) | DRAFT |
+| [2026-10-16-startup-optimization-plan.md](../specs/2026-10-16-startup-optimization-plan.md) | APPROVED |
 | [2026-10-16-startup-banner-composition-spec.md](../specs/2026-10-16-startup-banner-composition-spec.md) | DRAFT |
-| [2026-10-16-startup-launch-latency-spec.md](../specs/2026-10-16-startup-launch-latency-spec.md) | DRAFT |
+| [2026-10-16-startup-launch-latency-spec.md](../specs/2026-10-16-startup-launch-latency-spec.md) | APPROVED |
+| [2026-10-17-clear-timeout-plan.md](../specs/2026-10-17-clear-timeout-plan.md) | APPROVED |
+| [2026-10-17-startup-launch-selection-spec.md](../specs/2026-10-17-startup-launch-selection-spec.md) | APPROVED |
 | [2026-10-16-startup-tte-performance-spec.md](../specs/2026-10-16-startup-tte-performance-spec.md) | IMPLEMENTED |
 | [2026-10-16-startup-tte-timing-spec.md](../specs/2026-10-16-startup-tte-timing-spec.md) | IMPLEMENTED |
 | [startup-tte-verification/SUMMARY.md](../specs/startup-tte-verification/SUMMARY.md) | No status header |
@@ -71,8 +73,8 @@ no lifecycle state.
 | [2026-10-11-textual-animation-workers-spec-C1b.md](../specs/2026-10-11-textual-animation-workers-spec-C1b.md) | APPROVED |
 | [2026-10-11-textual-animation-workers-spec-C2.md](../specs/2026-10-11-textual-animation-workers-spec-C2.md) | DRAFT |
 | [2026-10-11-tool-rendering-lifecycle-approval-callback-spec.md](../specs/2026-10-11-tool-rendering-lifecycle-approval-callback-spec.md) | IMPLEMENTED |
-| [2026-10-12-composer-locked-interrupt-text-spec.md](../specs/2026-10-12-composer-locked-interrupt-text-spec.md) | APPROVED |
-| [2026-10-12-composer-queue-send-now-spec.md](../specs/2026-10-12-composer-queue-send-now-spec.md) | APPROVED |
+| [2026-10-12-composer-locked-interrupt-text-spec.md](../specs/2026-10-12-composer-locked-interrupt-text-spec.md) | IMPLEMENTED |
+| [2026-10-12-composer-queue-send-now-spec.md](../specs/2026-10-12-composer-queue-send-now-spec.md) | IMPLEMENTED |
 | [2026-10-13-transcript-panel-integration-repair-spec.md](../specs/2026-10-13-transcript-panel-integration-repair-spec.md) | IMPLEMENTED |
 | [2026-10-13-transcript-panel-open-items-spec.md](../specs/2026-10-13-transcript-panel-open-items-spec.md) | IMPLEMENTED |
 | [2026-10-13-web-markdown-acceptance-gap-spec.md](../specs/2026-10-13-web-markdown-acceptance-gap-spec.md) | DRAFT |
@@ -104,7 +106,7 @@ no lifecycle state.
 | [stream-effects-verification/pacing.md](../specs/stream-effects-verification/pacing.md) | No matching status header |
 | [spec_archive_only_display.md](../specs/spec_archive_only_display.md) | APPROVED |
 | [spec_archive_code_controls.md](../specs/spec_archive_code_controls.md) | DRAFT |
-| [spec_archive_only_test_migration.md](../specs/spec_archive_only_test_migration.md) | APPROVED |
+| [spec_archive_only_test_migration.md](../specs/spec_archive_only_test_migration.md) | IMPLEMENTED |
 | [spec_archive_pre_turn_capture.md](../specs/spec_archive_pre_turn_capture.md) | IMPLEMENTED |
 | [spec_file_tool_result_interpretation.md](../specs/spec_file_tool_result_interpretation.md) | IMPLEMENTED |
 | [spec_global_agents_context.md](../specs/spec_global_agents_context.md) | DRAFT |
@@ -121,13 +123,14 @@ no lifecycle state.
 | [spec_tool_response_boundaries.md](../specs/spec_tool_response_boundaries.md) | IMPLEMENTED |
 | [spec_tool_response_close_failures.md](../specs/spec_tool_response_close_failures.md) | IMPLEMENTED |
 | [spec_tool_response_identity_lifecycle.md](../specs/spec_tool_response_identity_lifecycle.md) | IMPLEMENTED |
-| [spec_tui_destructive_slash_confirm.md](../specs/spec_tui_destructive_slash_confirm.md) | DRAFT |
+| [spec_tui_destructive_slash_confirm.md](../specs/spec_tui_destructive_slash_confirm.md) | APPROVED |
 | [spec_web_native_clipboard_receipt.md](../specs/spec_web_native_clipboard_receipt.md) | DRAFT |
 | [spec_web_native_link_receipt.md](../specs/spec_web_native_link_receipt.md) | DRAFT |
 | [spec_web_output_test_harness.md](../specs/spec_web_output_test_harness.md) | DRAFT |
 | [tool-placement-completion-plan.md](../specs/tool-placement-completion-plan.md) | No matching status header |
+| [archive/tool-placement-completion-records.md](../specs/archive/tool-placement-completion-records.md) | No matching status header |
 | [tui-visual-concepts-brainstorm.md](../specs/tui-visual-concepts-brainstorm.md) | BRAINSTORM (not a spec; nothing here is approved or scheduled) |
-| [tui_subagent_architecture_concept.md](../specs/tui_subagent_architecture_concept.md) | DRAFT |
+| [tui_subagent_architecture_concept.md](../specs/tui_subagent_architecture_concept.md) | APPROVED |
 
 ## Archived paths
 
