@@ -20,8 +20,8 @@ Design:
 
 NEW_SESSION and MERGE_CONFIRM use ``countdown_s=None`` intentionally. These
 are user-initiated flows (invoked by the user pressing a session button), not
-agent-driven interrupts, so there is no agent-side timeout. Timed countdowns
-are only appropriate for prompts the agent is blocked on.
+agent-driven interrupts, so there is no agent-side timeout. SLASH_CONFIRM
+is user-initiated and uses a countdown to cancel unattended destructive commands.
 """
 
 from __future__ import annotations
@@ -72,9 +72,10 @@ class InterruptKind(str, Enum):
     UNDO = "undo"
     NEW_SESSION = "new-session"
     MERGE_CONFIRM = "merge-confirm"
+    SLASH_CONFIRM = "slash-confirm"
 
 
-_COUNTDOWN_ALLOWED: frozenset["InterruptKind"] = frozenset({InterruptKind.CLARIFY})
+_COUNTDOWN_ALLOWED: frozenset["InterruptKind"] = frozenset({InterruptKind.CLARIFY, InterruptKind.SLASH_CONFIRM})
 
 # ── Payload dataclasses ─────────────────────────────────────────────────────
 
@@ -553,7 +554,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore; _safe_focus guards is_mounted before calling focus
             _safe_focus()
 
-        # Start countdown timer if applicable (CLARIFY only — APPROVAL/SUDO/SECRET never auto-dismiss).
+        # Start countdown timer if applicable (CLARIFY and SLASH_CONFIRM; other kinds never auto-dismiss).
         self._stop_countdown_timer()
         if (
             payload.countdown_s is not None
@@ -757,6 +758,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         renderer = {
             InterruptKind.CLARIFY: self._render_clarify,
             InterruptKind.APPROVAL: self._render_approval,
+            InterruptKind.SLASH_CONFIRM: self._render_slash_confirm,
             InterruptKind.SUDO: self._render_sudo,
             InterruptKind.SECRET: self._render_secret,
             InterruptKind.UNDO: self._render_undo,
@@ -806,6 +808,11 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         body.mount(Static(self._render_choice_row(payload), id="clarify-choices"))
 
     # ── APPROVAL ────────────────────────────────────────────────────────────
+
+    def _render_slash_confirm(self, body: Vertical, payload: "InterruptPayload") -> None:
+        body.mount(Static(payload.title, id="slash-confirm-question"))
+        body.mount(Static(payload.subtitle, id="slash-confirm-detail"))
+        body.mount(Static(self._render_choice_row(payload), id="slash-confirm-choices"))
 
     def _render_approval(self, body: Vertical, payload: "InterruptPayload") -> None:
         body.mount(Static(f"[dim]![/dim]  {payload.title}", id="approval-question"))
@@ -1228,6 +1235,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         sel_id = {
             InterruptKind.CLARIFY: "clarify-choices",
             InterruptKind.APPROVAL: "approval-choices",
+            InterruptKind.SLASH_CONFIRM: "slash-confirm-choices",
             InterruptKind.UNDO: "undo-choices",
         }.get(payload.kind)
         if sel_id is not None:

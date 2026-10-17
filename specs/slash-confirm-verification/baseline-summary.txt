@@ -1,0 +1,21 @@
+FAILED tests/tui/test_slash_command_dispatch.py::test_registry_aliases_no_unknown_flash
+FAILED tests/tui/test_slash_command_dispatch.py::test_inline_model_switch_no_unknown_flash
+FAILED tests/tui/test_slash_command_dispatch.py::test_unknown_command_with_args_flashes
+FAILED tests/tui/test_interrupt.py::test_ctrl_shift_c_interrupts_running_agent
+FAILED tests/tui/test_interrupt.py::test_escape_interrupts_running_agent - As...
+FAILED tests/tui/test_interrupt.py::test_ctrl_c_does_not_interrupt_agent - As...
+FAILED tests/tui/test_interrupt.py::test_ctrl_c_no_interrupt_when_idle - Asse...
+FAILED tests/tui/test_interrupt.py::test_overlay_priority_over_interrupt - As...
+FAILED tests/tui/test_interrupt.py::test_ctrl_c_copies_when_text_selected - A...
+FAILED tests/tui/test_slash_command_dispatch.py::test_registry_command_no_unknown_flash
+FAILED tests/tui/test_slash_command_dispatch.py::test_unknown_command_flashes
+FAILED tests/tui/test_interrupt_overlay_focus_restore.py::TestInterruptOverlayMixin::test_interrupt_overlay_restores_focus_on_dismiss
+FAILED tests/tui/test_invariants.py::TestIL8ExceptHandling::test_no_silent_swallows_in_owner_paths
+FAILED tests/tui/test_interrupt.py::test_ctrl_c_no_selection_clears_or_exits
+FAILED tests/tui/test_interrupt.py::test_ctrl_c_input_selection_handled_by_input
+FAILED tests/tui/test_invariants.py::TestILEX1::test_il_ex_1_no_silent_swallow
+FAILED tests/tui/test_invariants.py::test_ilex_2_no_untagged_swallows - Asser...
+FAILED tests/tui/test_interrupt.py::test_interrupt_no_exception_when_output_panel_removed
+FAILED tests/tui/test_interrupt.py::test_ctrl_shift_c_feedback_no_crash_without_active_turn
+FAILED tests/tui/test_interrupt.py::test_escape_interrupt_feedback_no_crash_without_active_turn
+================= 20 failed, 358 passed, 2 warnings in 46.59s ==================

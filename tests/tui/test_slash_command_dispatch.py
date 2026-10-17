@@ -45,7 +45,8 @@ def _call_handle(app, text: str):
     app.query_one = MagicMock(side_effect=NoMatches("no dom"))  # type: ignore[method-assign]
     app.query = MagicMock(return_value=[])  # type: ignore[method-assign]
 
-    result = app._svc_commands.handle_tui_command(text)
+    with patch("cli.load_cli_config", return_value={}):
+        result = app._svc_commands.handle_tui_command(text)
     return result, flash_calls
 
 
@@ -129,7 +130,7 @@ def test_registry_aliases_no_unknown_flash():
     for cmd in ("/reset", "/exit", "/bg", "/fork", "/sb",
                 "/gateway", "/set-home", "/easteregg"):
         result, flashes = _call_handle(app, cmd)
-        assert result is False, f"alias {cmd} should return False"
+        assert result is (cmd == "/reset"), f"alias {cmd} dispatch result"
         assert not any("Unknown command" in f for f in flashes), (
             f"alias {cmd} should NOT flash Unknown command, but got: {flashes}"
         )

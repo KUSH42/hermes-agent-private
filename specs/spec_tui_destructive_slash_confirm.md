@@ -1,8 +1,8 @@
 # TUI — Destructive slash command confirm Spec
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-11
 **Branch base:** `dev`
 **Source revision:** `75e526cfb78`; line numbers in this spec are for this revision. The worktree held uncommitted edits (one in `services/commands.py` near line 810); none touch a cited range (checked 2026-10-17)
@@ -244,8 +244,8 @@ Each row is one criterion. The Tests column names the tests that prove it.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification | Evidence or blocker |
 |---------|-----------|------------|----------------|-------|--------------|---------------------|
-| SC-1-T1 | SC-1-AC1..AC6 | none | Add the kind, payload, renderer, key routing, and countdown | pending | `test_slash_confirm.py::TestSlashConfirmOverlay`, expected 5 pass | none yet |
-| SC-2-T1 | SC-2-AC1..AC14 | SC-1-T1 | Add `_confirm_destructive` and the two call sites; update the existing tests that call `/clear` or `/new` | pending | `test_slash_confirm.py::TestDestructiveSlashGate`, expected 26 pass; plus `tests/tui/test_slash_command_overlays.py` and `tests/tui/test_slash_command_dispatch.py` | none yet |
+| SC-1-T1 | SC-1-AC1..AC6 | none | Add the kind, payload, renderer, key routing, and countdown | complete | `test_slash_confirm.py::TestSlashConfirmOverlay`, expected 5 pass | [Passing scoped checks](slash-confirm-verification/SUMMARY.md) |
+| SC-2-T1 | SC-2-AC1..AC14 | SC-1-T1 | Add `_confirm_destructive` and the two call sites; update the existing tests that call `/clear` or `/new` | complete | `test_slash_confirm.py::TestDestructiveSlashGate`, expected 26 pass; plus `tests/tui/test_slash_command_overlays.py` and `tests/tui/test_slash_command_dispatch.py` | [Passing scoped checks](slash-confirm-verification/SUMMARY.md) |
 
 ## Open decisions
 
@@ -274,26 +274,26 @@ Targeted tests only (never `tests/tui/` whole): `tests/tui/test_slash_confirm.py
 
 | Criterion | Result | Tested revision | Environment | Command or procedure | Evidence | Skipped checks and next action |
 |---|---|---|---|---|---|---|
-| SC-1-AC1 | unverified | none (not implemented) | none | `scripts/run_tests.sh tests/tui/test_slash_confirm.py` | not written | all |
-| SC-1-AC2 | unverified | none (not implemented) | none | `scripts/run_tests.sh tests/tui/test_slash_confirm.py` | not written | all |
-| SC-1-AC3 | unverified | none (not implemented) | none | `scripts/run_tests.sh tests/tui/test_slash_confirm.py`; focus part by real-terminal check | not written | all; the focus part needs a real terminal |
-| SC-1-AC4 | unverified | none (not implemented) | none | `scripts/run_tests.sh tests/tui/test_slash_confirm.py` | not written | all |
-| SC-1-AC5 | unverified | none (not implemented) | none | `scripts/run_tests.sh tests/tui/test_slash_confirm.py` | not written | all |
-| SC-1-AC6 | unverified | none (not implemented) | none | grep of `overlays/interrupt.py` | none | all |
-| SC-2-AC1 | unverified | none (not implemented) | none | same | not written | all |
-| SC-2-AC2 | unverified | none (not implemented) | none | same | not written | all |
-| SC-2-AC3 | unverified | none (not implemented) | none | same | not written | all |
-| SC-2-AC4 | unverified | none (not implemented) | none | same | not written | all |
-| SC-2-AC5 | unverified | none (not implemented) | none | same | not written | all |
-| SC-2-AC6 | unverified | none (not implemented) | none | same | not written | all |
-| SC-2-AC7 | unverified | none (not implemented) | none | same | not written | all |
-| SC-2-AC8 | unverified | none (not implemented) | none | same | not written | all |
-| SC-2-AC9 | unverified | none (not implemented) | none | same | not written | all |
-| SC-2-AC10 | unverified | none (not implemented) | none | same | not written | all |
-| SC-2-AC11 | unverified | none (not implemented) | none | same | not written | all |
-| SC-2-AC12 | unverified | none (not implemented) | none | same | not written | all |
-| SC-2-AC13 | unverified | none (not implemented) | none | same | not written | all |
-| SC-2-AC14 | unverified | none (not implemented) | none | same | not written | all |
+| SC-1-AC1 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-1-AC2 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-1-AC3 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-1-AC4 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-1-AC5 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-1-AC6 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-2-AC1 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-2-AC2 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-2-AC3 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-2-AC4 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-2-AC5 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-2-AC6 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-2-AC7 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-2-AC8 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-2-AC9 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-2-AC10 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-2-AC11 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-2-AC12 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-2-AC13 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
+| SC-2-AC14 | passed | `7b0b2fd1bd5` plus implementation diff | Python 3.11.13, Linux | See evidence mapping | [Verification](slash-confirm-verification/SUMMARY.md) | No acceptance checks skipped; baseline regressions remain |
 
 ## Change control
 
@@ -313,3 +313,10 @@ class TestDestructiveSlashGate: ...  # 26 tests (SC-2)
 
 Pass 12 reports zero findings. Implementation is not started; acceptance is unverified.
 The [continuation record](2026-10-17-spec-review-continuation-plan.md) owns review evidence.
+
+## Implementation result — 2026-10-17
+
+Both execution tasks are complete. All acceptance criteria pass scoped tests
+and the required real-terminal focus check. The verification record owns test
+counts, baseline failures, the corrected import invariant, and remaining limits.
+[Verification evidence](slash-confirm-verification/SUMMARY.md).

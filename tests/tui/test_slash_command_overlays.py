@@ -395,9 +395,10 @@ async def test_new_flashes_and_forwards():
     app = _make_app()
     async with app.run_test(size=(80, 30)) as pilot:
         await pilot.pause()
-        with patch.object(app, "_flash_hint") as mock_flash:
+        with patch("cli.load_cli_config", return_value={}), patch.object(app, "_flash_hint") as mock_flash:
             result = app._svc_commands.handle_tui_command("/new")
-        assert result is False
+        assert result is True
+        app.cli._pending_input.put.assert_called_once_with("/new")
         mock_flash.assert_called_once()
 
 
@@ -720,9 +721,10 @@ async def test_known_cli_command_no_flash_hint():
     app = _make_app()
     async with app.run_test(size=(80, 30)) as pilot:
         await pilot.pause()
-        with patch.object(app, "_flash_hint") as mock_flash:
+        with patch("cli.load_cli_config", return_value={}), patch.object(app, "_flash_hint") as mock_flash:
             result = app._svc_commands.handle_tui_command("/new")
-        assert result is False
+        assert result is True
+        app.cli._pending_input.put.assert_called_once_with("/new")
         # /new flashes "New session started", not "Unknown command"
         if mock_flash.called:
             hint_msg = mock_flash.call_args[0][0]

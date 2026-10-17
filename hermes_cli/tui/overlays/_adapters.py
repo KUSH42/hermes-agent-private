@@ -27,6 +27,27 @@ if TYPE_CHECKING:
     )
 
 
+SLASH_CONFIRM_TIMEOUT_S: float = 30.0
+
+
+def make_slash_confirm_payload(command: str, detail: str, on_resolve) -> InterruptPayload:
+    """Cancel unattended destructive commands through the shared countdown."""
+    return InterruptPayload(
+        kind=InterruptKind.SLASH_CONFIRM,
+        title=f"/{command} destroys conversation state",
+        subtitle=detail,
+        countdown_s=SLASH_CONFIRM_TIMEOUT_S,
+        urgency="danger",
+        choices=[
+            InterruptChoice(id="once", label="Approve Once", is_primary=True),
+            InterruptChoice(id="always", label="Always Approve"),
+            InterruptChoice(id="cancel", label="Cancel"),
+        ],
+        selected=2,
+        on_resolve=on_resolve,
+    )
+
+
 def _choices_from_state(state: "ChoiceOverlayState") -> list[InterruptChoice]:
     choices = [InterruptChoice(id=c, label=c) for c in state.choices]
     return choices
@@ -218,6 +239,8 @@ def make_merge_confirm_payload(session_id: str, diff_stat: str) -> InterruptPayl
 
 
 __all__ = [
+    "make_slash_confirm_payload",
+    "SLASH_CONFIRM_TIMEOUT_S",
     "make_approval_payload",
     "make_clarify_payload",
     "make_merge_confirm_payload",

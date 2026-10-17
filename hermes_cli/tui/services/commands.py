@@ -7,7 +7,7 @@ import logging
 import queue
 import re
 import time as _time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 from rich.console import Console as _RichConsole
 from textual.css.query import NoMatches
@@ -79,6 +79,55 @@ class CommandsService(AppService):
             except Exception:  # il-ex-1-exempt: best-effort Exception from timer stop; timer already expired or cancelled, teardown continues safely
                 pass
         self._revert_timers = []
+
+    def _confirm_destructive(self, command: str, detail: str, proceed: Callable[[], None]) -> None:
+        """Confirm before destruction unless config, empty history, or missing UI bypasses it."""
+        from cli import load_cli_config, save_config_value
+        from hermes_cli.config import DEFAULT_CONFIG
+        from hermes_cli.tui.widgets.message_panel import MessagePanel
+        from hermes_cli.tui.overlays import InterruptKind, InterruptOverlay
+        # il-arc-3-exempt: SC-2 uses the overlay-owned queue limit to prevent prompt eviction; do not copy it.
+        from hermes_cli.tui.overlays.interrupt import _MAX_QUEUE_DEPTH
+        from hermes_cli.tui.overlays._adapters import make_slash_confirm_payload
+
+        app = self.app
+        required = True
+        try:
+            cfg = load_cli_config()
+            if not isinstance(cfg, dict) or not isinstance(cfg.get("approvals", {}), dict):
+                raise TypeError("approvals config must be a mapping")
+            required = bool(cfg.get("approvals", {}).get(
+                "destructive_slash_confirm", DEFAULT_CONFIG["approvals"]["destructive_slash_confirm"]
+            ))
+        except Exception:
+            _log.warning("Could not read destructive slash confirmation config", exc_info=True)
+        if not required or not app.query(MessagePanel):
+            proceed()
+            return
+        try:
+            ov = app.query_one(InterruptOverlay)
+        except NoMatches:
+            _log.warning("Destructive slash confirmation overlay is missing", exc_info=True)
+            proceed()
+            return
+        if ov.current_kind == InterruptKind.SLASH_CONFIRM or any(
+            payload.kind == InterruptKind.SLASH_CONFIRM for payload in ov._queue
+        ):
+            app._flash_hint("A confirmation is already open", 2.0)
+            return
+        if len(ov._queue) >= _MAX_QUEUE_DEPTH:
+            app._flash_hint("Too many pending prompts", 2.0)
+            return
+
+        def on_resolve(value: str) -> None:
+            if value in ("once", "always"):
+                if value == "always" and not save_config_value("approvals.destructive_slash_confirm", False):
+                    app._flash_hint("Could not save the opt-out; proceeding once", 3.0, level=_WARN)
+                proceed()
+            else:
+                app._flash_hint(f"/{command} cancelled", 2.0)
+
+        ov.present(make_slash_confirm_payload(command, detail, on_resolve), replace=False)
 
     def handle_tui_command(self, text: str) -> bool:
         """Intercept TUI-specific slash commands before agent sees them.
@@ -343,14 +392,17 @@ class CommandsService(AppService):
             return True
 
         if stripped == "/clear":
-            if not app._clear_animation_in_progress:
-                app._clear_animation_in_progress = True
-                try:
-                    app.run_worker(app._svc_commands.handle_clear_tui(), thread=False, group="clear")
-                except Exception:
-                    _log.warning("handle_clear_command: failed to schedule worker; resetting guard", exc_info=True)
-                    app._clear_animation_in_progress = False
-                    return True
+            def proceed_clear() -> None:
+                if not app._clear_animation_in_progress:
+                    app._clear_animation_in_progress = True
+                    try:
+                        app.run_worker(app._svc_commands.handle_clear_tui(), thread=False, group="clear")
+                    except Exception:
+                        _log.warning("handle_clear_command: failed to schedule worker; resetting guard", exc_info=True)
+                        app._clear_animation_in_progress = False
+            self._confirm_destructive(
+                "clear", "Clears the screen and starts a new session. The conversation is lost.", proceed_clear
+            )
             return True
 
         cmd_parts = stripped.split()
@@ -364,9 +416,21 @@ class CommandsService(AppService):
             app._flash_hint("📅  Scheduling request sent to agent…", 2.0)
             return False
 
-        if cmd_parts and cmd_parts[0] == "/new":
-            app._flash_hint("✨  New session started", 2.0)
-            return False
+        from hermes_cli.commands import resolve_command
+        command_def = resolve_command(cmd_parts[0]) if cmd_parts else None
+        if command_def is not None and command_def.name == "new":
+            def proceed_new() -> None:
+                if not hasattr(app.cli, "_pending_input"):
+                    _log.warning("/new unavailable: CLI has no pending input queue")
+                    app._flash_hint("/new unavailable", 2.0)
+                    return
+                app.cli._pending_input.put(text)
+                app._flash_hint("✨  New session started", 2.0)
+            self._confirm_destructive(
+                cmd_parts[0].lstrip("/"),
+                "Starts a new session. The current conversation is lost.", proceed_new,
+            )
+            return True
 
         # WIRE-1A-TITLE: /title persists to SessionDB + updates statusbar
         if cmd_parts and cmd_parts[0] == "/title":

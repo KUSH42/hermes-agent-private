@@ -70,6 +70,14 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-17: `SLASH_CONFIRM` uses the shared interrupt countdown and Cancel
+  default. Route Up, Down, and Enter through `KeysService`; renderer and
+  selection maps both need the new kind. Check current and queued payloads
+  before presenting, and reject a full queue to preserve agent prompts.
+  `_confirm_destructive` patches config through lazy `cli` imports; tests must
+  patch `cli.load_cli_config` to avoid reading user opt-outs. Confirmed `/new`
+  queues the original text directly and retains image attachments.
+
 - 2026-10-17: Test successful `/clear` through `handle_tui_command`, then await
   only workers in group `clear`; waiting for every app worker includes long-lived
   services. Use `make_app` and `ready` from `test_transcript_rollout` with a real

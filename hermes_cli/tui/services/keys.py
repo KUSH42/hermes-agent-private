@@ -528,14 +528,14 @@ class KeyDispatchService(AppService):
             return
 
         # Overlay key handling — route through InterruptOverlay for clarify /
-        # approval (the 2 kinds that present choice rows).
+        # approval / destructive slash confirmation.
         from hermes_cli.tui.overlays import InterruptKind, InterruptOverlay
         try:
             io = self.app.query_one(InterruptOverlay)
         except NoMatches:  # il-ex-1-exempt: swallow
             io = None
         if io is not None and io._current_payload is not None \
-                and io._current_payload.kind in (InterruptKind.CLARIFY, InterruptKind.APPROVAL):
+                and io._current_payload.kind in (InterruptKind.CLARIFY, InterruptKind.APPROVAL, InterruptKind.SLASH_CONFIRM):
             payload = io._current_payload
             # Approval diff-panel scroll + Tab focus cycling.
             if payload.kind == InterruptKind.APPROVAL:
