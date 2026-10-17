@@ -13,7 +13,7 @@ and design voice ("is the harness alive, what phase is it in");
 holds for 5 s while reasoning streams; five pre-existing targeted test
 failures (report on fix `4f905ed8fc3`, 2026-10-16)
 **Test file:** `tests/tui/test_thinking_label_liveness.py` (new)
-**Estimated tests:** 5 new, 1 changed test, 3 changed helpers
+**Estimated tests:** 6 new, 1 changed test, 3 changed helpers
 
 ---
 
@@ -82,9 +82,14 @@ def _note_agent_activity(self) -> None:
 ```
 
 Call `self._note_agent_activity()` as the first statement of
-`open_reasoning` (line 622), `append_reasoning` (line 637),
-`start_tool_call` (line 1806), and `complete_tool_call` (line 1953). It must
-run before the transcript-history early return in the reasoning methods.
+`open_reasoning` (line 622) and `append_reasoning` (line 637), before their
+transcript-history early returns. In `start_tool_call`, record activity
+after the late-duplicate-start guard, before preemption (line 1833). In
+`complete_tool_call`, record activity after all three admission guards,
+before the approval-pending block (line 1984). Duplicate starts, archived
+completions, stale-attempt completions, and completions with no live view
+leave the timestamp unchanged. This preserves terminal-event no-ops under
+`docs/concept.md` "PHASE transition model", routing rule 4.
 
 In `ThinkingWidget`:
 
@@ -124,10 +129,13 @@ slowest default mode (4 Hz LINE mode).
 - **TLL-1-AC1.** Precondition: a `ToolRenderingService` built with the
   stub pattern of `tests/tui/test_tool_call_lifecycle_regression.py`, with
   transcript history enabled so the reasoning methods take their early
-  return; `tools._time.monotonic` patched to return 1.0, 2.0, 3.0, 4.0.
+  return; an admitted tool start followed by its matching completion.
   Action: call `open_reasoning`, `append_reasoning`, `start_tool_call`, and
-  `complete_tool_call` in turn. Result: after the n-th call,
-  `last_agent_activity_at == float(n)`. Fail: any other value. Verification:
+  `complete_tool_call` in turn. Before the n-th call, set the patched
+  `tools._time.monotonic.return_value = float(n)` and keep it constant
+  throughout that call; existing internal clock reads use the same value.
+  Result: after the n-th call, `last_agent_activity_at == float(n)`.
+  Fail: any other value. Verification:
   `test_tll_service_records_activity_on_reasoning_and_tools`.
 - **TLL-1-AC2.** Precondition: a `ThinkingWidget` built as in
   `_run_activate` (`test_thinking_widget_anim.py:273-300`), with one `app`
@@ -141,8 +149,11 @@ slowest default mode (4 Hz LINE mode).
   Verification: `test_regression_tll_1_reasoning_ends_connecting_label`.
 - **TLL-1-AC3.** Precondition: as TLL-1-AC2 with `last_agent_activity_at`
   equal to `_activate_time - 2.0`. Action: `_tick_state()` at under 5 s.
-  Result: `_substate == "STARTED"`. Verification:
-  `test_tll_previous_turn_activity_does_not_skip_started`.
+  Result: `_substate == "STARTED"`. Also send each rejected tool event
+  listed in the Fix through the service, then tick the widget. The service
+  timestamp stays unchanged and STARTED remains. Verification:
+  `test_tll_previous_turn_activity_does_not_skip_started` and
+  `test_tll_rejected_tool_events_do_not_end_connecting`.
 - **TLL-1-AC4.** Precondition: the real `hermes` entry in tmux from
   `~/.hermes/tui-e2e-harness/` with `fake_server.py` (3 s delay, then
   reasoning), default `display.thinking.tick_hz`. Action: submit one prompt; sample `tmux capture-pane -p`
@@ -151,7 +162,7 @@ slowest default mode (4 Hz LINE mode).
   5 s. Verification: real PTY; record terminal type, size, and OS in
   `specs/thinking-label-verification/liveness.md`.
 
-### Tests (3)
+### Tests (4)
 
 - `test_tll_service_records_activity_on_reasoning_and_tools` — without the
   timestamp, the widget cannot see that the model answered.
@@ -159,6 +170,11 @@ slowest default mode (4 Hz LINE mode).
   during visible reasoning tells the user that no connection exists.
 - `test_tll_previous_turn_activity_does_not_skip_started` — a stale
   timestamp must not hide the connecting phase of the next turn.
+
+- `test_tll_rejected_tool_events_do_not_end_connecting` — parameterize
+  duplicate starts, archived completions, stale-attempt completions, and
+  completions without a live view; rejected events must not present an
+  earlier turn as current activity.
 
 Changed test: `test_working_hard_stall_suffix_clears_on_token_arrival`
 (`test_screenshot_audit.py:119`) replaces `w.on_token_delta()` with
@@ -294,7 +310,7 @@ behavior; this issue changes only their stubs.
 | --- | --- | --- | --- | --- | --- | --- |
 | TLL-T0 | Baseline | None | None. | pending | Bounded command on the unchanged tree. Record all failures; TLL-3 expects at least the five named. | Spec drafting run: `5 failed, 353 passed` (10 files, without the tool-block files). Rerun with the full command. |
 | TLL-T1 | TLL-3-AC1 | TLL-T0 | Two test stubs. | pending | The five tests pass alone. | Not run. |
-| TLL-T2 | TLL-1-AC1 to AC3 | TLL-T1 | Service timestamp, widget sync, `activate` reset, method removal, changed test. | pending | Three TLL-1 tests pass alone. | Not run. |
+| TLL-T2 | TLL-1-AC1 to AC3 | TLL-T1 | Service timestamp, widget sync, `activate` reset, method removal, changed test. | pending | Four TLL-1 tests pass alone. | Not run. |
 | TLL-T3 | TLL-2-AC1, AC2 | TLL-T2 | `_RUNNING_STATES`, `tool_running`, sync addition. | pending | Two TLL-2 tests pass alone; bounded run shows no new failure. | Not run. |
 | TLL-T4 | TLL-1-AC4 | TLL-T3 | None (verification). | pending | Real PTY timing meets the threshold. | Not run. |
 
@@ -353,11 +369,30 @@ their evidence unverified. Editorial fixes keep approval.
 ```python
 # tests/tui/test_thinking_label_liveness.py
 
-class TestTll1Activity: ...   # 3 tests
+class TestTll1Activity: ...   # 4 tests
 class TestTll2ToolRunning: ...  # 2 tests
-# Total: 5 tests
+# Total: 6 tests
 ```
 
 Use `ThinkingWidget.__new__` with the `_run_activate` patches and a
 `types.SimpleNamespace` service. No mounted app is needed; TLL-1-AC4 is the
 real-entry check.
+
+## Review record
+
+Pass 1 fixed ten findings in the preceding session. Pass 2 reports
+1 HIGH, 1 MEDIUM, and 0 LOW findings; both are applied. Tool activity is
+recorded only after event admission, so rejected events remain no-ops.
+The timestamp test fixes the clock value per method call instead of
+exhausting a four-value sequence on existing internal clock reads. No
+finding is rejected. Pass 3 reports 0 HIGH, 1 MEDIUM, and 0 LOW findings.
+The MEDIUM remains unapplied: TLL-2-AC1 can pass without the running-tool
+refresh. Its activation fixture leaves `_last_token_time=None`, and the
+35-second-old service timestamp fails the current-turn filter, so the
+first label hides the stall without exercising the new branch. Backdate
+`_activate_time` and seed stale current-turn activity before the first
+tick; removing the running-tool refresh must then fail the test.
+
+Next: apply this finding, then run fresh pass 4. Initial passes used:
+3 of 10. No finding is rejected. Runtime acceptance remains unverified.
+The reviewed spec has 389 lines before this handover record.

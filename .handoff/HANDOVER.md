@@ -1,7 +1,7 @@
 # Handover index
 
-Updated: 2026-10-17 (startup composition committed; STT implementation complete; live acceptance failed; SET/SEN implemented with passed scoped acceptance; nine pre-existing regression failures remain; STE-T4, STE-T5, and STE-T6 headless checks complete; combined SEA-3 acceptance (STE-T8) remains open; STE-T8 fix specs in review, see "STE-T8 fixes")
-Repo: `~/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-16). Start here. Open a deep document only for its workstream.
+Updated: 2026-10-17 (startup composition committed; STT implementation complete; live acceptance failed; SET/SEN implemented with passed scoped acceptance; nine pre-existing regression failures remain; STE-T4, STE-T5, and STE-T6 headless checks complete; combined SEA-3 acceptance (STE-T8) remains open; STE-T8 fix specs in review; reviews stopped; HUP pass 4 has 2 HIGH, TLL pass 3 has 1 MEDIUM, key-order pass 4 has 1 LOW, all unapplied; see "STE-T8 fixes")
+Repo: `~/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-17). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
 `fe443235839` on `private/dev`. The cloud spec revisions are authoritative.
@@ -663,9 +663,14 @@ scoped result. New memories and archival are skipped. No push runs.
 
 Updated 2026-10-17. User decisions this day: review each fix spec to APPROVED, then implement
 (no further approval needed); start STE-T8 run 4 only after findings 5 and 7 are fixed and a
-short live pair passes. The user stopped the session at "stop / handover"; nothing below is
-implemented. No product code or tests changed. Last commit: `5f6af5036f0` (probe trace and
-finding 2/3 corrections); the spec edits below are in the handover commit.
+short live pair passes. The user stopped work with "stop", then requested
+"handover". No product code or tests changed. All three fix specs stay
+DRAFT, with implementation not started and acceptance unverified.
+The documentation-only handover commit uses subject
+`docs(handoff): record stopped STE-T8 fix reviews`. It stays local on `dev`;
+no push runs. Before this commit, `private/dev..HEAD` contains 83 commits;
+after it, 84. Use `git log private/dev..HEAD` for the exact list. Existing
+AGENTS.md edits and untracked startup launch data remain outside the commit.
 
 Blockers for SEA-3 (owner: `specs/stream-effects-verification/live-terminal.md`):
 findings 5 and 7 (lifecycle), and control-run input latency P95 140–374 ms against the 100 ms
@@ -673,45 +678,33 @@ target ("Diagnostic run diag1" section). The latency blocker has no spec or caus
 
 | Finding | Spec | Review state | Next action |
 | --- | --- | --- | --- |
-| 1 key order | `specs/2026-10-17-composer-key-order-spec.md` | Pass 1: 9 findings fixed. Pass 2 stopped at an API weekly limit before any finding. | Run pass 2 with a fresh `spec-reviewer`. |
-| 2 Connecting… | `specs/2026-10-16-thinking-label-liveness-spec.md` (TLL) | Pass 1: 10 findings fixed. Pass 2 stopped at the API limit. | Run pass 2. |
+| 1 key order | `specs/2026-10-17-composer-key-order-spec.md` | Passes 2 and 3 fixed 1 MEDIUM and 2 MEDIUM. Pass 4: 0 HIGH, 0 MEDIUM, 1 LOW, unapplied. | Change KO-1-T1 from four tests to six; record closure under the trend stop rule before implementation. |
+| 2 Connecting… | `specs/2026-10-16-thinking-label-liveness-spec.md` (TLL) | Pass 2 fixed 1 HIGH and 1 MEDIUM. Pass 3: 0 HIGH, 1 MEDIUM, 0 LOW, unapplied. | Seed stale current-turn activity in TLL-2-AC1 before the first tick, then fresh pass 4. |
 | 3 gallery timer | none | Not a defect (live-terminal.md finding 3). | None. |
 | 5 Esc abort anchors | `specs/2026-10-17-esc-abort-live-follow-spec.md` | Not reviewed; blocked on EAF-1-T1. The probe now records each `scroll_state` writer stack (`samples.scroll` in `probe.json`); diag1 did not reproduce finding 5. | Repeat control runs until a `pinned`→`anchored` transition at Esc is captured; write Step 2. |
-| 6 hangup leak | `specs/2026-10-17-tui-hangup-exit-spec.md` (HUP) | Pass 1: 14 fixed. Pass 2: 7 findings (2 HIGH, 3 MED, 2 LOW), NOT yet applied. | Apply pass 2 (list below), then pass 3. |
+| 6 hangup leak | `specs/2026-10-17-tui-hangup-exit-spec.md` (HUP) | Passes 2 and 3 fixed all findings. Pass 4: 2 HIGH, 0 MEDIUM, 0 LOW, unapplied. | Protect watchdog startup against signal re-entry; preserve BaseException propagation in HUP-3; then fresh pass 5. |
 | 7 rejoin fails | none yet | Cause found in diag1 trace. | Write spec (outline below). |
 
-HUP pass 2 findings to apply:
-1. HIGH: the watchdog is gated on `_hermes_app._loop`, but finding 6's stuck state occurs after
-   `run()` cleared `_hermes_app` (`cli.py:17825`) and Textual cleared `_loop` (`textual/app.py:2303`).
-   Gate it on a module flag set before `_tui_app.run()` (`cli.py:17778`) and never cleared; fix
-   Problem lines on "HUP-2 bounds the exit time" and behavior-table row 4.
-2. HIGH: `_run_cleanup` sets `_cleanup_done` first (`cli.py:1031-1034`), so a watchdog that wakes
-   during the atexit cleanup kills it at once; the 3 s limit never applies. Choose: bound every
-   exit at grace, or wait `_SIGNAL_CLEANUP_LIMIT_S` on a cleanup-finished `threading.Event`. Name
-   the MCP configuration used in HUP-1-AC2.
-3. MED: the stuck-exit probe must start a non-daemon thread that blocks on an unset event, not
-   no-op `App.exit` (Textual `panic` can still close the app, `linux_driver.py:404-416`).
-4. MED: wrap `loop.call_soon_threadsafe(app.exit)` in `try/except Exception` with logging; return
-   False so the fallback runs; add a test.
-5. MED: baseline runs before HUP-T1 on `tests/cli/` and `tests/hermes_cli/test_suppress_eio_on_interrupt.py`.
-6. LOW: state `HERMES_SIGTERM_GRACE` unset (1.5 s); `_TUI_LOG_PATH` is under `Path.home()`, so no
-   other hermes TUI may run during the procedure.
-7. LOW: HUP-3 also replaces the module comment's "bare try/except Exception: pass" sentence.
+Session 2026-10-17 (third): each spec's "Review record" owns its detailed
+findings and pass counts. HUP pass-2/3 fixes, TLL pass-2 fixes, and
+key-order pass-2/3 fixes are applied. The latest pass findings above are
+unapplied. HUP pass 4 completed source checks before interruption; its
+final report was recovered for handover without further review. No
+reviewer is running. Do not reset the initial 10-pass allowance.
 
-Session 2026-10-17 (second): pass 2 for key order and TLL was started again and stopped at the
-user's "handover" before any finding; both still need pass 2. HUP pass 2 is still unapplied.
-Verified against `c0ffbb87590` before the stop:
-- Finding 1 holds: `_hermes_app = None` is the first line of the `finally` at `cli.py:17825`.
-- Finding 2 holds: `_run_cleanup` sets `_cleanup_done = True` at `cli.py:1034` before any work;
-  all its blocks catch `(Exception, KeyboardInterrupt)`, so a `threading.Event` set in a
-  `finally` around the body is the smaller fix. Callers: `atexit` (`cli.py:17565`, `18286`) and
-  direct calls (`cli.py:17679`, `17895`).
-- Finding 6: `HERMES_SIGTERM_GRACE` default is 1.5 s (`cli.py:17608`); `_TUI_LOG_PATH` is
-  `Path.home() / ".hermes" / "logs" / "tui.log"` (`cli.py:17912`).
-- Finding 7: the "bare `try/except`" sentence is also in the `_signal_handler` docstring
-  (`cli.py:17594-17595`), which HUP-1 moves to `_handle_shutdown_signal`; fix it there too.
-- Not yet checked: the test module comment, and the `config.yaml` key for MCP servers (finding 2
-  asks to name the MCP configuration in HUP-1-AC2).
+Verification: prior local-link and whitespace checks passed on the spec
+edits before the stop. Handover checks pass against `9667cc77f43` plus this documentation diff:
+Python `pathlib`/`re` checks confirm three DRAFT headers, pending-finding
+records, local spec links, and four memory-index pointers;
+`git diff --check --` on the five changed documentation paths passes.
+The first state assertion failed on a wrapped line; the corrected
+whitespace-normalized assertion passes. Final spec line counts: HUP 364,
+TLL 398, key order 213. No reviewer is running. Runtime baseline, full-suite,
+single-test, build, and live checks are skipped for documentation-only
+work. No approval or implementation is claimed. Skill updates and new
+memories are skipped: no new runtime behavior or fact outside the specs
+and history qualifies. The existing STE-T8 memory and index pointers are
+refreshed. Archival is skipped because this workstream remains open.
 
 Finding 7 cause (diag1, `~/.hermes/ste-t8-verification/diag1`, `samples.scroll`): after a wheel
 tick pins the pane, later ticks of the same group move down 3 rows while the stream has already

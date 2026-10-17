@@ -9,7 +9,7 @@
 **Concept owners:** `docs/composer-concept.md` "Keys by state", "Ctrl+C and interrupt", and "Cross-surface couplings" (TextArea inheritance). No clause states key order; see Scope.
 **Addresses:** STE-T8 finding 1 ([live-terminal.md](stream-effects-verification/live-terminal.md#findings-outside-the-effect-pipeline))
 **Test file:** `tests/tui/test_composer_key_order.py`
-**Estimated tests:** 4 (one parametrized over the 7 behavior-table rows)
+**Estimated tests:** 6 (one parametrized over the 7 behavior-table rows)
 
 ---
 
@@ -76,6 +76,7 @@ _ARRIVAL_ORDER_KEYS = frozenset({
         # KO-1: App._on_key resolves non-priority bindings only after the key bubbles back
         # (textual/app.py:4341), so a later printable key could be inserted first.
         if key in _ARRIVAL_ORDER_KEYS and self.has_focus:
+            self._restart_blink()
             if await self.app._check_bindings(key):
                 # The stopped event does not reach dispatch_key; keep its F4 timestamp
                 # (owner: services/keys.py:96).
@@ -91,7 +92,9 @@ _ARRIVAL_ORDER_KEYS = frozenset({
 `has_focus` guard makes the composer, and honors `check_action` through `run_action`, as
 `App._on_key` does. `dispatch_key` names none of the keys in `_ARRIVAL_ORDER_KEYS` (grep of
 `services/keys.py`), so stopping the event changes no `dispatch_key` behavior except the F4
-timestamp, which the block sets. The earlier branches of `_on_key` (Enter, Esc, completion
+timestamp, which the block sets. `_restart_blink()` preserves the inherited
+`TextArea._on_key` cursor reset before local binding execution; when the
+binding consumes the key, the superclass handler no longer runs. The earlier branches of `_on_key` (Enter, Esc, completion
 navigation, history ↑/↓, bash-mode BSpace, the `c` copy key) keep running first and are
 unchanged. `_check_bindings` is private; `test_ko1_app_check_bindings_signature` pins its
 signature. The alternative, copying its loop into `HermesInput`, would duplicate Textual's
@@ -122,14 +125,25 @@ binding-chain rule (engineering rule 15). Decision (2026-10-17): use the private
   the pane. Result: the composer text is `Ø` in 40 of 40 attempts. Fails on any other text,
   including `Ł`. Verification: tmux procedure recorded in this spec's evidence table.
 
-### Tests (4)
+### Tests (6)
 
 - `test_ko1_burst_order_matches_table` — parametrized over the 7 table rows; fast corrections must
   not lose typed characters, and unfocused or branch-handled keys keep their path.
-- `test_ko1_editing_key_updates_last_keypress_time` — `backspace` in the composer changes
-  `app._last_keypress_time`; the stopped event must not silence F4 notifications.
+- `test_ko1_editing_key_updates_last_keypress_time` — call the focused
+  composer's `_on_key` directly with `backspace`, without posting through
+  the app. Patch `KeysService.dispatch_key` with a recorder that must stay
+  uncalled. Assert the event is stopped and default-prevented, and
+  `app._last_keypress_time` advances. A locally consumed key must not
+  silence F4 notifications.
 - `test_ko1_ctrl_c_still_reaches_dispatch_key` — with a composer selection, `ctrl+c` still runs
   the `dispatch_key` branch (`services/keys.py:198`); the concept's interrupt rows must not change.
+- `test_ko1_editing_key_restores_hidden_cursor` — with `cursor_blink=True`
+  and `_cursor_visible=False`, a locally handled editing key makes the
+  cursor visible and resets its blink timer; editing must show the cursor.
+- `test_ko1_delete_precedes_following_printable_key` — post `delete`, then
+  `x` without an intervening await. Record calls to `action_delete_right`
+  and the printable insertion; assert deletion occurs first. Row 4's text
+  result alone is identical when those two actions are reversed.
 - `test_ko1_app_check_bindings_signature` — `App._check_bindings` exists and takes
   `(key, priority=False)`; a Textual upgrade that changes the private signature must fail loudly.
 
@@ -139,8 +153,8 @@ binding-chain rule (engineering rule 15). Decision (2026-10-17): use the private
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| KO-1-T1 | KO-1-AC1 | None | Baseline run, then add the four tests. | pending | Baseline: `scripts/run_tests.sh tests/tui/test_hermes_input.py tests/tui/test_composer_defects.py tests/tui/test_aud2_in_input_composer.py tests/tui/test_focus_nav_invariants.py` on the tree before the KO-1 block; record counts. New file before the block: rows 1–4 and the timestamp test fail. | Not run. |
-| KO-1-T2 | KO-1-AC1 | KO-1-T1 | Add `_ARRIVAL_ORDER_KEYS` and the KO-1 block. | pending | New file passes; the baseline command shows no new failures. | Not run. |
+| KO-1-T1 | KO-1-AC1 | None | Baseline run, then add the four tests. | pending | Baseline: `scripts/run_tests.sh tests/tui/test_hermes_input.py tests/tui/test_composer_defects.py tests/tui/test_aud2_in_input_composer.py tests/tui/test_focus_nav_invariants.py` on the tree before the KO-1 block; record counts. New file before the block: rows 1–3 fail; the direct-handler timestamp test fails because the composer does not consume the key or update the timestamp itself. | Not run. |
+| KO-1-T2 | KO-1-AC1 | KO-1-T1 | Add `_ARRIVAL_ORDER_KEYS` and the KO-1 block. | pending | New file, including the delete action trace and cursor visibility checks, passes; the baseline command shows no new failures. | Not run. |
 | KO-1-T3 | KO-1-AC2 | KO-1-T2 | Run the tmux procedure. | pending | 40 of 40 attempts leave `Ø`. | Not run; must not overlap a running STE-T8 matrix. |
 
 ## Verification evidence
@@ -171,6 +185,29 @@ and follow the "Change control" section of `docs/spec-template.md`.
 ```python
 # tests/tui/test_composer_key_order.py
 
-class TestKO1ArrivalOrder: ...   # 4 tests (1 parametrized x 7)
-# Total: 4 tests
+class TestKO1ArrivalOrder: ...   # 6 tests (1 parametrized x 7)
+# Total: 6 tests
 ```
+
+## Review record
+
+Pass 1 fixed nine findings in the preceding session. Pass 2 reports
+0 HIGH, 1 MEDIUM, and 0 LOW findings. The MEDIUM is applied: the timestamp
+test now calls the composer handler directly and proves that no app
+dispatch supplies the timestamp. Normal app dispatch already updates it,
+so an app-posted key alone cannot verify the new local handling. No
+finding is rejected. Pass 3 reports 0 HIGH, 2 MEDIUM, and 0 LOW findings;
+both are applied. Local handling restores the inherited cursor blink
+reset. Delete order gets an action-trace test; row 4 remains behavior
+coverage without a required baseline failure. No finding is rejected.
+Pass 4 reports 0 HIGH, 0 MEDIUM, and 1 LOW finding. The LOW remains
+unapplied: KO-1-T1 still says "add the four tests" while the Tests section
+defines six. Change the task row to six. No finding is rejected.
+
+Pass 4's total equals pass 2's total (one). Under the review trend rule
+in AGENTS.md, later review scope narrows to the last fix diff and shared
+contracts; the loop stops at no HIGH or MEDIUM and fixes LOW without
+another pass. Next: apply the LOW and record closure under that rule
+before implementation. Initial passes used: 4 of 10. Status stays DRAFT
+until the pending fix and closure are recorded. Runtime acceptance
+remains unverified. The reviewed spec has 203 lines before this record.
