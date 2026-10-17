@@ -225,3 +225,18 @@ Not applicable: this spec adds no test file.
 ## Change control
 
 Follows the "Change control" section of `docs/spec-template.md`.
+
+## Resumed control verification — 2026-10-17
+
+The user authorizes archive test adaptation that preserves visible text and
+controls. This replaces the prior review stop for test adaptation only.
+Production changes remain outside ATM.
+
+| Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| ATM-R1 | ATM-AC3 | ATM-T1 | Check the current response-flow baseline. | complete | Canonical wrapper, response-flow file; 51 passes expected. | 51 passed in 23.59 seconds at `d2872d1dd65`. |
+| ATM-R2 | Preserve visible controls | ATM-R1 | Adapt the code-collapse test to the archive entry and its buttons. | blocked | Single-test run; code has a collapse control and retains both lines. Stop if the control is absent. | Source lines pass; collapse control absent. `aod-verification/response-flow-controls.log`; trial restored. Product decision required. |
+
+The full repository suite is excluded by the targeted TUI workflow.
+
+ATM-R2 evidence and recovery: [control finding](aod-verification/test-migration.md#resumed-adaptation-code-controls).

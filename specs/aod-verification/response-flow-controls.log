@@ -1,0 +1,58 @@
+▶ running pytest with 4 workers, hermetic env, in <HOME>/.hermes/hermes-agent
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+============================= test session starts ==============================
+platform linux -- Python 3.11.13, pytest-9.0.2, pluggy-1.6.0
+rootdir: <HOME>/.hermes/hermes-agent
+configfile: pyproject.toml
+plugins: split-0.11.0, timeout-2.4.0, rerunfailures-16.1, anyio-4.13.0, platformdirs-4.12.3, xdist-3.8.0, asyncio-1.3.0
+timeout: 30.0s
+timeout method: signal
+timeout func_only: False
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+created: 4/4 workers
+4 workers [1 item]
+
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________________ test_footer_toggle_collapses_code_log _____________________
+[gw0] linux -- Python 3.11.13 <HOME>/.hermes/hermes-agent/venv/bin/python
+
+archive_app_factory = <function archive_app_factory.<locals>.create at 0x7f7d9b7a7ba0>
+
+    @pytest.mark.asyncio
+    async def test_footer_toggle_collapses_code_log(archive_app_factory):
+        """Code collapse must hide the body and allow the user to restore it."""
+        from textual.widgets import Button
+        from hermes_cli.tui.transcript.replay import HistoricalEntry, HistoricalSegment
+    
+        app = archive_app_factory()
+        async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
+            ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
+                                  window=app._output_panel.history_window)
+            await produce(ctx, app.echo_user_message, "Synthetic question")
+            app.agent_running = True
+            await produce(ctx, app.write_output, "```python\nfoo\nbar\n```\n")
+            await produce(ctx, app.flush_output)
+            app.agent_running = False
+            await settle(ctx)
+    
+            code = [entry for entry in app.query(HistoricalEntry)
+                    if entry.descriptor["metadata"].get("projection_kind",
+                                                        entry.descriptor["kind"]) == "code"]
+            assert len(code) == 1
+            entry = code[0]
+            text = "".join(body._history_segment["text"]
+                           for body in entry.query(HistoricalSegment))
+            assert "foo" in text and "bar" in text
+            controls = [button for button in entry.query(Button)
+                        if "collapse" in str(button.label).lower()]
+>           assert len(controls) == 1, "Archive code must retain its collapse control"
+E           AssertionError: Archive code must retain its collapse control
+E           assert 0 == 1
+E            +  where 0 = len([])
+
+tests/tui/test_response_flow.py:662: AssertionError
+=========================== short test summary info ============================
+FAILED tests/tui/test_response_flow.py::test_footer_toggle_collapses_code_log
+============================== 1 failed in 4.74s ===============================

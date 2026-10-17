@@ -210,3 +210,39 @@ facts. The TUI skill records reusable fixture and archive-navigation rules.
 `agents-links check` passes. Existing expected `NoMatches` test catches
 and documented best-effort application catches remain; this migration adds
 no swallowing handler. No dependencies change. No concept changes occur.
+
+## Resumed adaptation: code controls
+
+On 2026-10-17, the user authorizes: "Authorize archive test adaptation
+that preserves visible text and controls". This permits archive assertions;
+it does not authorize production changes or removal of visible controls.
+
+At `d2872d1dd65`, the current response-flow baseline passes all 51 tests
+in 23.59 seconds with `scripts/run_tests.sh tests/tui/test_response_flow.py`.
+Python 3.11.13; pytest 9.0.2; four workers; hermetic environment.
+The original blocking code-open test also passes alone (4.39 seconds).
+
+The adapted `test_footer_toggle_collapses_code_log` uses archive startup,
+producer receipts, and the existing projection settle helper. It finds one
+code entry and both source lines, then fails with
+`AssertionError: Archive code must retain its collapse control`.
+The entry contains zero collapse buttons. The single-test run reports
+one failure in 4.74 seconds; no skips or xfails.
+
+An earlier adapter attempt reads descriptor `kind` instead of metadata
+`projection_kind` and fails before reaching the control. That adapter error
+is corrected before the retained run. It is not a product finding.
+
+`response-flow-controls.log` retains the failure output.
+`response-flow-controls-attempt.patch` retains the corrected test trial.
+The working test source is restored. No failing test change is committed.
+`docs/streaming-concept.md` I-1 names the archive rendering owner.
+`HistoricalEntry.compose` exposes code copy, but its toggle event path
+handles reasoning entries only. Code collapse has no equivalent control.
+
+ATM-R2 stops as K3: preserving visible controls requires a separately
+authorized product fix, or an explicit decision to retire code collapse.
+ATM acceptance remains partial. No combined run or production change occurs.
+Skill and memory hygiene: no skill change is needed because this trial
+changes no retained TUI implementation. Memory updates are skipped because
+the code, retained patch, and this evidence own the finding.

@@ -1,0 +1,78 @@
+diff --git a/tests/tui/test_response_flow.py b/tests/tui/test_response_flow.py
+index 7f047318a70..bb9345d2fce 100644
+--- a/tests/tui/test_response_flow.py
++++ b/tests/tui/test_response_flow.py
+@@ -18,6 +18,10 @@ from rich.text import Text
+ 
+ from hermes_cli.tui.app import HermesApp
+ from tests.tui._non_archive import make_non_archive_app
++from tests.tui.test_browse_minimap_lifecycle import archive_app_factory
++from tests.tui.test_transcript_rollout import ready
++from tests.tui.test_transcript_panel_integration import produce, settle
++from types import SimpleNamespace
+ from hermes_cli.tui.widgets import (
+     CopyableBlock,
+     CopyableRichLog,
+@@ -628,27 +632,43 @@ async def test_copy_flashes_border_class():
+ 
+ 
+ @pytest.mark.asyncio
+-async def test_footer_toggle_collapses_code_log():
+-    """toggle_collapsed() collapses then re-expands the code log."""
+-    from hermes_cli.tui.widgets import StreamingCodeBlock
++async def test_footer_toggle_collapses_code_log(archive_app_factory):
++    """Code collapse must hide the body and allow the user to restore it."""
++    from textual.widgets import Button
++    from hermes_cli.tui.transcript.replay import HistoricalEntry, HistoricalSegment
+ 
+-    app = make_non_archive_app(_legacy_history_cli())
++    app = archive_app_factory()
+     async with app.run_test(size=(80, 24)) as pilot:
+-        await _run_turn(app, pilot, chunks=["```python\nfoo\nbar\n```\n"])
+-        await pilot.pause()
+-
+-        block = app.query_one(OutputPanel).current_message.query_one(StreamingCodeBlock)
+-        assert not block._collapsed
+-
+-        block.toggle_collapsed()
+-        await pilot.pause()
+-        assert block._collapsed
+-        assert "expand" in block._controls_text_plain
+-
+-        block.toggle_collapsed()
+-        await pilot.pause()
+-        assert not block._collapsed
+-        assert "collapse" in block._controls_text_plain
++        await ready(app)
++        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
++                              window=app._output_panel.history_window)
++        await produce(ctx, app.echo_user_message, "Synthetic question")
++        app.agent_running = True
++        await produce(ctx, app.write_output, "```python\nfoo\nbar\n```\n")
++        await produce(ctx, app.flush_output)
++        app.agent_running = False
++        await settle(ctx)
++
++        code = [entry for entry in app.query(HistoricalEntry)
++                if entry.descriptor["metadata"].get("projection_kind",
++                                                    entry.descriptor["kind"]) == "code"]
++        assert len(code) == 1
++        entry = code[0]
++        text = "".join(body._history_segment["text"]
++                       for body in entry.query(HistoricalSegment))
++        assert "foo" in text and "bar" in text
++        controls = [button for button in entry.query(Button)
++                    if "collapse" in str(button.label).lower()]
++        assert len(controls) == 1, "Archive code must retain its collapse control"
++        controls[0].press()
++        await settle(ctx)
++        assert not any(body.display for body in entry.query(HistoricalSegment))
++        expand = [button for button in entry.query(Button)
++                  if "expand" in str(button.label).lower()]
++        assert len(expand) == 1
++        expand[0].press()
++        await settle(ctx)
++        assert any(body.display for body in entry.query(HistoricalSegment))
+ 
+ 
+ @pytest.mark.asyncio
