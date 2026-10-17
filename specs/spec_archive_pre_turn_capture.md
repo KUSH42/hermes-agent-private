@@ -30,8 +30,7 @@ drop for the period before capture can start.
 
 ## Scope and owners
 
-In scope: `TranscriptService.preflight`, a new capture-start method on
-`TranscriptService`, a new latch-reset method on `StreamIngress`
+In scope: `TranscriptService.preflight`, a new latch-reset method on `StreamIngress`
 (`hermes_cli/tui/services/stream_ingress.py`), and the pre-capture branch of
 `IOService.write_output`.
 
@@ -88,7 +87,7 @@ run.
    (`transcript.py:596-601`), which calls `ingress.fail('storage')`. That call
    sets `failure` and `accepting = False`, and sets `transcript._capture_gap`.
    No capture and no queued item exist then, and `writer` is `None`, so
-   `_record_gap` returns without recording a gap (`stream_ingress.py:746`) and
+   `_record_gap` returns without recording a gap (`stream_ingress.py:743-744`) and
    `recover_turn` would raise (`stream_ingress.py:769-771`). The admission
    worker can hold `inflight` above zero for a moment while it tries
    `_record_gap` (`stream_ingress.py:633-646`). The new method does nothing if
@@ -189,13 +188,14 @@ run.
   Verification: a live-check script under `specs/ptc-verification/`,
   modeled on `specs/order-3-verification/live_check.py`; captures and the
   log excerpt stored there.
-- **PTC-1-AC6.** Precondition: AC4 state, but `clear_preflight_failure`
-  raises `StreamDeliveryError` once (patched with `side_effect`). Action:
-  press Retry twice. Result: after the first Retry, `capture_started` is
-  False, `writer` is `None`, and the log holds one ERROR "Archive startup
-  preflight failed"; after the second Retry, `capture_started` is True and a
-  later `write_output` line is archived and shown. Failure: capture is on
-  after the first Retry, or off after the second. Verification:
+- **PTC-1-AC6.** Precondition: AC4 state after the failed startup
+  preflight. The test then wraps `clear_preflight_failure` once: the first
+  call raises `StreamDeliveryError`, and later calls run the real method.
+  Action: press Retry twice. Result: after the first Retry,
+  `capture_started` is False, `writer` is `None`, and the log holds one new
+  ERROR "Archive startup preflight failed" record; after the second Retry,
+  `capture_started` is True and a later `write_output` line is archived and
+  shown. Failure: any Result item is false. Verification:
   `test_ptc_1_busy_ingress_latch_fails_preflight_and_second_retry_starts_capture`,
   headless.
 
@@ -301,9 +301,7 @@ None. The user chose the archive-as-status behavior on 2026-10-15.
 
 ## Change control
 
-If an `APPROVED` or `IMPLEMENTED` version of this spec changes required
-behavior, set `Status` back to `DRAFT`, name the changed issue IDs, and mark
-their evidence unverified. Editorial fixes keep approval and evidence.
+Follows the "Change control" section of `docs/spec-template.md`.
 
 ---
 

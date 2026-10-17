@@ -17,7 +17,8 @@ Review log (all three files; fresh reviewer each pass, 2026-10-17):
 | --- | --- | --- | --- | --- |
 | 1 | 3 | 8 | 6 | All applied (`0ac5f2ec230`). |
 | 2 | 3 | 10 | 8 | All applied (`1d6763757c3`); findings centre on tests that use `IOService` with mock apps (ATM-3) and PTC-1 latch handling. |
-| 3 | 4 | 9 | 10 | All applied; the user stopped the loop after this pass ("no pass 4"), so the fixes are unreviewed and the specs stay `DRAFT`. |
+| 3 | 4 | 9 | 10 | All applied (`09dae3944b9`). The loop paused here and resumed on 2026-10-17; pass 3 found more issues than pass 1, so later passes cover the last fix diff plus shared contracts. |
+| 4 | 1 | 9 | 6 | 15 applied; 1 LOW rejected: line 90 already assigns `output_panel.py:635` to AOD-3. |
 
 ---
 
@@ -150,7 +151,7 @@ Lines that need a specific result:
 | `app.py:1051` | `self._run_startup()` without a condition. |
 | `cli.py:7329` | `if getattr(_hermes_app, '_svc_transcript', None) is not None:` (R4 with the trailing `is True` removed; the classic CLI keeps its console recap because `_hermes_app` is `None` there). |
 | `cli.py:7351` | `if service is None:` (the deleted `and` clause is always False in production). |
-| `tests/tui/test_thinking_label_liveness.py:48` | Delete the `svc.app._svc_transcript.enabled = True` line (ATM keeps it until this task). |
+| `tests/tui/test_thinking_label_liveness.py:48` (line at `09dae3944b9`; the file postdates `aa4d718f9fd`) | Delete the `svc.app._svc_transcript.enabled = True` line (ATM keeps it until this task). |
 | `transcript/live.py:86`, `transcript/copy.py:100` | `if service is None:` where the line has a `None` test; otherwise delete the branch (R2). |
 
 `io.py:158` belongs to AOD-2.
@@ -364,7 +365,7 @@ Tests of the deleted method, changed in the same commit:
   that rises by exactly one across the `agent_running` True to False
   transition, after `await pilot.pause()` before and after, with the IO
   consumer idle and `TranscriptService._apply_display_notification`
-  (`transcript.py:636-640`, which also calls `schedule()` on a writer commit)
+  (`transcript.py:637-642`, which also calls `schedule()` on a writer commit)
   stubbed to a no-op; if another caller raises the count, the test stubs
   that caller by name and records it in the evidence;
   `OutputPanel` has no `evict_old_turns` attribute. Failure:
@@ -447,8 +448,9 @@ Targeted set (per `.claude/CLAUDE.md` "Testing"): `test_stream_ingress.py`,
 `test_aud_h_services_resource.py`, `test_r3_vocab.py`, `test_streaming_perf.py`,
 `test_stream_flush_cadence.py`, `test_streaming_response.py`,
 `test_typewriter.py`, `test_app_services_iv.py`, `test_app_services_v.py`,
-`test_services_wiring.py`, the `test_transcript_*.py` files, the files in ATM-1,
-ATM-2, and ATM-3 (list: `specs/aod-verification/mock-io-tests.txt`),
+`test_services_wiring.py`, the `test_transcript_*.py` files, the files in ATM-1
+and ATM-2, the ATM-3 files in `specs/aod-verification/mock-io-tests.txt`,
+`test_thinking_label_liveness.py`,
 `test_archive_pre_turn_capture.py`, `test_archive_only_display.py`, and
 `test_invariants.py`. Also run `ruff check --select=F841,F821,F811 hermes_cli/tui/`
 and `vulture hermes_cli/tui/ --min-confidence 80`; record new hits.
@@ -482,9 +484,7 @@ implementation.
 
 ## Change control
 
-If an `APPROVED` or `IMPLEMENTED` version of this spec changes required
-behavior, set `Status` back to `DRAFT`, name the changed issue IDs, and mark
-their evidence unverified. Editorial fixes keep approval and evidence.
+Follows the "Change control" section of `docs/spec-template.md`.
 
 ---
 

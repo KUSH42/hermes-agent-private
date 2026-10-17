@@ -151,9 +151,10 @@ AOD-1 rule R1 flips every branch that tested `enabled is True`, not only the
 `IOService` branches: a `MagicMock` `_svc_transcript` passed `history is not
 None` but failed `enabled is True`, and now passes both. Example:
 `tests/tui/test_r3_vocab.py` calls `svc.open_reasoning("title")` on a
-`MagicMock` app, and `tools.py:639` now returns early. ATM-T1 therefore
+`MagicMock` app, and `tools.py:626` now returns early. ATM-T1 therefore
 finds the affected tests by running the targeted set (AOD "Implementation
-order") plus the candidate files below in a scratch checkout with the AOD-1
+order"), without `test_archive_only_display.py`, which AOD-T2 creates later,
+plus the candidate files below in a scratch checkout with the AOD-1
 and AOD-2 production edits applied:
 `git worktree add --detach <scratch dir> HEAD`, then apply the edits there
 and discard the checkout after the run. Each test that fails there and builds
@@ -169,14 +170,18 @@ For every ATM-3 test, and every test that builds a `MagicMock` app and calls
    as the tests already do for the `ingress is None` fallbacks.
 3. For `consume_output` harnesses, set `app._anim_clock = None` so
    `dispatch()` runs directly (`io.py:202-209`).
-4. Run the file once. A test that still fails is classified by the K1-K3
-   table in "Migration procedure".
+4. Run the file once in the main checkout; this run is part of ATM-AC3.
+   Then run it once in a new scratch checkout made as in ATM-T1, with the
+   stub change applied, and record the result in `mock-io-tests.txt`. A test
+   that fails in either run is classified by the K1-K3 table in "Migration
+   procedure".
 
-ATM-T1 writes the candidate list to `specs/aod-verification/mock-io-tests.txt`
-with
-`git grep -lE "IOService" -- tests | xargs grep -l MagicMock`,
-adds the files from the scratch run, and marks each file as needing a stub
-change or not, with a reason. The file written in ATM-T1 is authoritative.
+ATM-T1 writes `specs/aod-verification/mock-io-tests.txt`. The file lists the
+candidate files from
+`git grep -lE "IOService" -- tests | xargs grep -l MagicMock`
+and the ATM-3 tests from the scratch run by test ID. It marks each candidate
+file as needing a stub change or not, with a reason. The file written in
+ATM-T1 is authoritative.
 At `aa4d718f9fd` the command lists 26 files, among them `test_io_service.py`,
 `test_io_service_queue_overflow.py`, `test_streaming_io_hardening.py`,
 `test_aud4_al_fixes.py`, `test_aud2_st_streaming_tools.py`,
@@ -232,7 +237,7 @@ and `make_non_archive_app`.
 - **ATM-AC2.** Precondition: ATM-T2 complete. Action:
   `git grep -nE "(_svc_transcript|transcript|history|service)\.enabled\b" -- tests/`.
   Result: no output except `tests/tui/test_thinking_label_liveness.py`,
-  which AOD-1 changes. Failure: any match. Verification: as AC1.
+  which AOD-1 changes. Failure: any other match. Verification: as AC1.
 - **ATM-AC3.** Precondition: ATM-T2 complete. Action: run the files in
   ATM-1, ATM-2, and ATM-3 with `scripts/run_tests.sh`. Result: no failure that is
   new against the ATM-T1 baseline; no new skip or xfail. Failure: a new
@@ -243,15 +248,15 @@ and `make_non_archive_app`.
   test with its class (K1, K2a, K2b, K3), and for K2b the covering archive
   test or the gap. The K3 count is zero, or each K3 row cites a user
   decision. Failure: a missing test, or an undecided K3 row. Verification:
-  row count equals the tests in the ATM-1 and ATM-2 tables plus one row per
-  ATM-3 file, recounted at the tested revision. A test in both tables
+  row count equals the tests in the ATM-1 and ATM-2 tables plus the ATM-3
+  tests in `mock-io-tests.txt`, recounted at the tested revision. A test in both tables
   appears once.
 
 ## Implementation order
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| ATM-T1 | ATM-AC3 baseline | PTC acceptance | No change. | pending | Run the files in ATM-1, ATM-2, and the ATM-3 candidate list once; record failures by test ID. | Not run. |
+| ATM-T1 | ATM-AC3 baseline; ATM-3 discovery | PTC acceptance | ATM-3 scratch run; write `specs/aod-verification/mock-io-tests.txt`. No tracked code or test change. | pending | Run the files in ATM-1, ATM-2, and the ATM-3 candidate list once in the main checkout; record failures by test ID. The list file names every ATM-3 test from the scratch run. | Not run. |
 | ATM-T2 | ATM-AC1..AC4 | ATM-T1 | ATM-3 stub changes, then the migration procedure, one file per commit or per related group. | pending | Per file: one run after the change; classification rows added. | Not run. Stop on any K3. |
 | ATM-T3 | ATM-AC3 | ATM-T2 | No change. | pending | Final run of those files and `test_invariants.py`; no new failures. | Not run. |
 
@@ -284,6 +289,4 @@ Not applicable: this spec adds no test file.
 
 ## Change control
 
-If an `APPROVED` or `IMPLEMENTED` version of this spec changes required
-behavior, set `Status` back to `DRAFT`, name the changed issue IDs, and mark
-their evidence unverified. Editorial fixes keep approval and evidence.
+Follows the "Change control" section of `docs/spec-template.md`.
