@@ -70,6 +70,16 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-17: Textual 8.2.8 `LinuxDriver` starts `textual-input` as a non-daemon
+  thread (`drivers/linux_driver.py:295`) and stops it only in the `finally` of
+  `App._process_messages`. A `KeyboardInterrupt` raised from a signal handler
+  (the TUI path of `cli.py` `_signal_handler`) can leave the process alive in
+  `threading._shutdown` after a terminal hangup; schedule `app.exit` on
+  `app._loop` instead (spec `2026-10-17-tui-hangup-exit-spec.md`). The
+  `OutputPanelScrollBadge` hides while `scroll_state` is still `anchored`
+  (pending count reset), so test follow state from `scroll_state`, not the
+  badge. `OutputPanel.action_pause_scroll` toggles: calling it on a pinned pane
+  anchors it.
 - 2026-10-17: Custom widget and app attribute names can clash with Textual
   8.2.8 internals. `Widget.log` is a read-only property, so `self.log = ...`
   raises `AttributeError`. `App._timers` is the set that `set_interval`
