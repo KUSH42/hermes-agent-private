@@ -70,6 +70,14 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-17: Interrupt key tests need successful archive preflight before
+  counting `agent.interrupt` calls. Use `make_store` and the rollout `make_app`
+  helper; a bare mock CLI causes storage startup failures that interrupt the
+  agent before the key action. Fixtures created with `InterruptOverlay.__new__`
+  must set `_modal_registered` to match their simulated modal stack. Unknown
+  slash messages belong to `dispatch_input_submitted` under WIRE-UNK-A;
+  direct dispatcher tests must assert no warning rather than duplicate it.
+
 - 2026-10-17: `SLASH_CONFIRM` uses the shared interrupt countdown and Cancel
   default. Route Up, Down, and Enter through `KeysService`; renderer and
   selection maps both need the new kind. Check current and queued payloads

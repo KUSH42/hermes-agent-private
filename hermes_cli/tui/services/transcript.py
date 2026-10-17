@@ -255,7 +255,6 @@ class TranscriptService(AppService):
 
     def set_history_selection(self,start,end):
         """Retain logical endpoints independently of unloaded selection widgets."""
-        from ..transcript.policy import encoded_size
         if self._selection_charge is not None:
             self._selection_charge.release()
             self._selection_charge = None
@@ -328,7 +327,7 @@ class TranscriptService(AppService):
                     while True:
                         try:
                             return receipt.result(timeout=self.policy.shutdown_drain_ms / 1000)['commit_seq']
-                        except TimeoutError:
+                        except TimeoutError:  # il-ex-1-exempt: expected receipt polling; healthy commits keep the parent gated
                             if self.writer.failed or self.writer.stopping:
                                 raise CaptureStopped('Session archive barrier cannot commit')
                             # A healthy session commit can outlast the shutdown drain interval.

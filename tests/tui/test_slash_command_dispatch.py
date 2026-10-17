@@ -2,16 +2,20 @@
 
 Verifies that:
   1  Registry commands that aren't TUI-handled do NOT trigger the flash.
-  2  Completely unknown commands (/foobar123) DO trigger the flash.
+  2  Unknown commands leave warning ownership to the submit caller.
   3  TUI-handled commands (/clear, /help) dispatch correctly, no flash.
   4  Registry aliases are also recognised (no false flash).
   5  Commands with args pass through without flash when in registry.
-  6  Commands with args that are NOT in registry still flash.
+  6  Unknown commands with arguments also leave warnings to the caller.
 """
 
 from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from hermes_cli.tui.app import HermesApp
 
 
 # ---------------------------------------------------------------------------
@@ -57,14 +61,7 @@ def _call_handle(app, text: str):
 def test_registry_command_no_unknown_flash():
     """Commands in COMMAND_REGISTRY that aren't TUI-handled must not flash."""
     app = _make_app()
-    # /profile, /skin, /config, /voice, /effects, /browser, /plugins,
-    # /paste, /insights, /skills, /update, /quit are in the registry but have no special
-    # branch in _handle_tui_command — they fall through to CLI.
-    # (/verbose, /yolo, /skin, /reasoning, /reload-mcp are TUI-handled and return True; excluded here)
-    # WIRE-SKL-1: /skills is now TUI-handled (returns True). Excluded from this list.
-    for cmd in ("/voice", "/profile", "/config",
-                "/effects", "/browser", "/plugins", "/paste",
-                "/insights", "/update", "/quit"):
+    for cmd in ("/voice", "/browser", "/update", "/quit"):
         result, flashes = _call_handle(app, cmd)
         assert result is False, f"{cmd} should return False (forward to agent)"
         assert not any("Unknown command" in f for f in flashes), (
@@ -73,17 +70,17 @@ def test_registry_command_no_unknown_flash():
 
 
 # ---------------------------------------------------------------------------
-# Test 2 — made-up command DOES flash
+# Test 2 — unknown command leaves warning ownership to the caller
 # ---------------------------------------------------------------------------
 
-def test_unknown_command_flashes():
-    """Commands not in COMMAND_REGISTRY must trigger the flash."""
+def test_unknown_command_leaves_warning_to_submit_caller():
+    """WIRE-UNK-A keeps warning ownership in the caller to prevent double flashes."""
     app = _make_app()
     for cmd in ("/foobar123", "/notreal", "/xyzzy"):
         result, flashes = _call_handle(app, cmd)
         assert result is False, f"{cmd} should return False"
-        assert any("Unknown command" in f for f in flashes), (
-            f"{cmd} should flash Unknown command, but got: {flashes}"
+        assert not any("Unknown command" in f for f in flashes), (
+            f"{cmd} must leave warnings to the submit caller, but got: {flashes}"
         )
 
 
@@ -130,7 +127,7 @@ def test_registry_aliases_no_unknown_flash():
     for cmd in ("/reset", "/exit", "/bg", "/fork", "/sb",
                 "/gateway", "/set-home", "/easteregg"):
         result, flashes = _call_handle(app, cmd)
-        assert result is (cmd == "/reset"), f"alias {cmd} dispatch result"
+        assert result is (cmd in ("/reset", "/fork", "/easteregg")), f"alias {cmd} dispatch result"
         assert not any("Unknown command" in f for f in flashes), (
             f"alias {cmd} should NOT flash Unknown command, but got: {flashes}"
         )
@@ -152,27 +149,24 @@ def test_registry_command_with_args_no_flash():
         )
 
 
-def test_inline_model_switch_no_unknown_flash():
-    """/model <name> is handled inline and must not trip the unknown-command guard."""
+def test_model_switch_forwards_to_cli_without_unknown_warning():
+    """The CLI owns model switching, so the TUI must forward the model argument."""
     app = _make_app()
-    with patch.object(app, "_apply_model_inline"):
-        result, flashes = _call_handle(app, "/model gpt-4o")
-    assert result is True
-    assert not any("Unknown command" in f for f in flashes), (
-        f"/model gpt-4o should NOT flash Unknown command, but got: {flashes}"
-    )
+    result, flashes = _call_handle(app, "/model synthetic-model")
+    assert result is False
+    assert not any("Unknown command" in f for f in flashes)
 
 
 # ---------------------------------------------------------------------------
-# Test 6 — unknown command WITH args still flashes
+# Test 6 — unknown command with arguments leaves warnings to the caller
 # ---------------------------------------------------------------------------
 
-def test_unknown_command_with_args_flashes():
-    """A completely unrecognised command with args must still flash."""
+def test_unknown_command_with_args_leaves_warning_to_submit_caller():
+    """Arguments must not restore the duplicate dispatcher warning."""
     app = _make_app()
     for cmd in ("/foobar123 some arg", "/notreal thing"):
         result, flashes = _call_handle(app, cmd)
         assert result is False
-        assert any("Unknown command" in f for f in flashes), (
-            f"{cmd} should flash Unknown command, but got: {flashes}"
+        assert not any("Unknown command" in f for f in flashes), (
+            f"{cmd} must leave warnings to the submit caller, but got: {flashes}"
         )

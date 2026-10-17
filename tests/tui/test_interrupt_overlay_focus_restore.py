@@ -45,6 +45,7 @@ class TestInterruptOverlayMixin:
         overlay = InterruptOverlay.__new__(InterruptOverlay)
         overlay._focus_caller = None
         overlay._push_modal_on_mount = False
+        overlay._modal_registered = True
         return overlay
 
     def test_interrupt_overlay_pushes_modal_on_activate(self):

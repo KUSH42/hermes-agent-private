@@ -866,7 +866,7 @@ class CommandsService(AppService):
                 from hermes_cli.tui.input.widget import HermesInput as _HI
                 try:
                     app.query_one(_HI).focus()
-                except NoMatches:
+                except NoMatches:  # il-ex-1-exempt: composer absent during teardown; reset failure is already logged
                     # The composer can be absent during teardown.
                     pass
                 return

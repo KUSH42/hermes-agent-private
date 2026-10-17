@@ -12,24 +12,32 @@ import queue
 
 import pytest
 
-from hermes_cli.tui.app import HermesApp
 from hermes_cli.tui.state import ChoiceOverlayState, SecretOverlayState
 from hermes_cli.tui.widgets import OutputPanel
 
 
-def _app_with_agent():
-    """Create an app with a mock CLI that has an agent with interrupt()."""
-    cli = MagicMock()
-    cli.agent = MagicMock()
-    cli.agent.interrupt = MagicMock()
-    app = HermesApp(cli=cli)
-    return app, cli
+@pytest.fixture
+def archive(tmp_path):
+    """Real archive preflight prevents storage failures from polluting key assertions."""
+    from tests.tui.test_transcript_store import make_store
+    db, store = make_store(tmp_path)
+    yield db, store.session_id
+    db.close()
+
+
+def _app_with_agent(archive):
+    """Create a healthy archive app so only tested key actions interrupt the agent."""
+    from tests.tui.test_transcript_rollout import make_app
+    db, session_id = archive
+    app = make_app(db, session_id)
+    app.cli.agent = MagicMock()
+    return app, app.cli
 
 
 @pytest.mark.asyncio
-async def test_ctrl_shift_c_interrupts_running_agent():
+async def test_ctrl_shift_c_interrupts_running_agent(archive):
     """ctrl+shift+c calls agent.interrupt() when agent is running."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -40,9 +48,9 @@ async def test_ctrl_shift_c_interrupts_running_agent():
 
 
 @pytest.mark.asyncio
-async def test_escape_interrupts_running_agent():
+async def test_escape_interrupts_running_agent(archive):
     """Escape calls agent.interrupt() when agent is running."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -53,9 +61,9 @@ async def test_escape_interrupts_running_agent():
 
 
 @pytest.mark.asyncio
-async def test_ctrl_c_does_not_interrupt_agent():
+async def test_ctrl_c_does_not_interrupt_agent(archive):
     """ctrl+c does NOT interrupt agent — that's ctrl+shift+c's job."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -66,9 +74,9 @@ async def test_ctrl_c_does_not_interrupt_agent():
 
 
 @pytest.mark.asyncio
-async def test_ctrl_c_no_interrupt_when_idle():
+async def test_ctrl_c_no_interrupt_when_idle(archive):
     """ctrl+c does NOT call interrupt when agent is not running."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         await pilot.press("ctrl+c")
@@ -77,9 +85,9 @@ async def test_ctrl_c_no_interrupt_when_idle():
 
 
 @pytest.mark.asyncio
-async def test_ctrl_c_cancels_approval_overlay():
+async def test_ctrl_c_cancels_approval_overlay(archive):
     """ctrl+c cancels an active approval overlay with 'deny'."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         import time
@@ -101,9 +109,9 @@ async def test_ctrl_c_cancels_approval_overlay():
 
 
 @pytest.mark.asyncio
-async def test_escape_cancels_approval_overlay_with_none():
+async def test_escape_cancels_approval_overlay_with_none(archive):
     """Escape cancels an active approval overlay with None."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         import time
@@ -125,9 +133,9 @@ async def test_escape_cancels_approval_overlay_with_none():
 
 
 @pytest.mark.asyncio
-async def test_ctrl_c_cancels_sudo_overlay():
+async def test_ctrl_c_cancels_sudo_overlay(archive):
     """ctrl+c cancels an active sudo overlay."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         import time
@@ -147,9 +155,9 @@ async def test_ctrl_c_cancels_sudo_overlay():
 
 
 @pytest.mark.asyncio
-async def test_overlay_priority_over_interrupt():
+async def test_overlay_priority_over_interrupt(archive):
     """When overlay is active, ctrl+c cancels overlay rather than interrupting."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -173,9 +181,9 @@ async def test_overlay_priority_over_interrupt():
 
 
 @pytest.mark.asyncio
-async def test_double_ctrl_shift_c_exits():
+async def test_double_ctrl_shift_c_exits(archive):
     """Double ctrl+shift+c within 2s exits the app."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -190,9 +198,9 @@ async def test_double_ctrl_shift_c_exits():
 
 
 @pytest.mark.asyncio
-async def test_ctrl_c_clears_input_when_idle():
+async def test_ctrl_c_clears_input_when_idle(archive):
     """ctrl+c clears input content when idle (no agent running, no overlay)."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         inp = app.query_one("#input-area")
@@ -204,9 +212,9 @@ async def test_ctrl_c_clears_input_when_idle():
 
 
 @pytest.mark.asyncio
-async def test_ctrl_c_copies_when_text_selected():
+async def test_ctrl_c_copies_when_text_selected(archive):
     """ctrl+c copies selected output text when screen has a selection."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         # Mock theming.get_selected_text to simulate selected output text
@@ -220,9 +228,9 @@ async def test_ctrl_c_copies_when_text_selected():
 
 
 @pytest.mark.asyncio
-async def test_ctrl_c_no_selection_clears_or_exits():
+async def test_ctrl_c_no_selection_clears_or_exits(archive):
     """ctrl+c without selection clears input or exits — never interrupts agent."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -234,9 +242,9 @@ async def test_ctrl_c_no_selection_clears_or_exits():
 
 
 @pytest.mark.asyncio
-async def test_ctrl_c_input_selection_handled_by_input():
+async def test_ctrl_c_input_selection_handled_by_input(archive):
     """ctrl+c with Input-level selection copies via Input's action_copy."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         from hermes_cli.tui.input import HermesInput
@@ -258,9 +266,9 @@ async def test_ctrl_c_input_selection_handled_by_input():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_interrupt_flush_live_called_immediately():
+async def test_interrupt_flush_live_called_immediately(archive):
     """ctrl+shift+c calls OutputPanel.flush_live() on the event loop thread right after interrupt()."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -273,9 +281,9 @@ async def test_interrupt_flush_live_called_immediately():
 
 
 @pytest.mark.asyncio
-async def test_escape_interrupt_flush_live_called_immediately():
+async def test_escape_interrupt_flush_live_called_immediately(archive):
     """Escape calls OutputPanel.flush_live() on the event loop thread right after interrupt()."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -292,9 +300,9 @@ async def test_escape_interrupt_flush_live_called_immediately():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_interrupt_no_exception_when_output_panel_removed():
+async def test_interrupt_no_exception_when_output_panel_removed(archive):
     """ctrl+shift+c does not propagate exceptions if OutputPanel is absent."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -309,9 +317,9 @@ async def test_interrupt_no_exception_when_output_panel_removed():
 
 
 @pytest.mark.asyncio
-async def test_ctrl_shift_c_feedback_no_crash_without_active_turn():
+async def test_ctrl_shift_c_feedback_no_crash_without_active_turn(archive):
     """Interrupt feedback silently skips write when current_message is None (no active turn)."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -323,9 +331,9 @@ async def test_ctrl_shift_c_feedback_no_crash_without_active_turn():
 
 
 @pytest.mark.asyncio
-async def test_escape_interrupt_feedback_no_crash_without_active_turn():
+async def test_escape_interrupt_feedback_no_crash_without_active_turn(archive):
     """Escape interrupt feedback silently skips write when current_message is None."""
-    app, cli = _app_with_agent()
+    app, cli = _app_with_agent(archive)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
