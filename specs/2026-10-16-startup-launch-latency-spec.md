@@ -310,10 +310,10 @@ composition.
 
 ## Open decisions
 
-SOP-T4 (2026-10-17): the user must choose one. (a) Accept the AST-scan
-candidate with a relaxed target (about 13% takeover gain), then define its cache
-scope and tests. (b) Keep the 70% target and select no change; close SLL-2 as
-not reproduced. (c) Wait for a reproduced delay. Earlier text below still applies.
+SOP-T4 (2026-10-17): the user chooses (c). No production change is selected.
+SLL-2 stays open until someone reproduces the delay; then repeat SLL-1 and
+re-evaluate the AST-scan candidate against the reproduced owner.
+Earlier text below still applies.
 
 The launch-delay cause, exact replacement, affected owner tests, and recovery
 details remain unknown. SLL-1 evidence must resolve them before production
