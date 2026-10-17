@@ -261,19 +261,20 @@ Focused runs, Python 3.11.13, `scripts/run_tests.sh`, four workers:
 `test_output_panel.py` 23 passed; `test_reasoning_panel.py` with the
 streaming file 67 passed; `test_stream_ingress.py` 20 passed.
 
-### Response-flow K3 findings
+### Resolved K3 findings (2026-10-17)
 
-- **MARKDOWN-OFF-1.** `test_markdown_disabled`: with `MARKDOWN_ENABLED` False
-  the archive prose shows `bold`, not `**bold**`. The archive ignores the setting.
-- **COPY-FLASH-1.** `test_copy_flashes_border_class`: pressing archive code copy
-  copies the source but adds no `--copy-flash` class to the entry.
+The user asked for product fixes for all three findings. Each fix has regression
+tests that fail on the previous code.
 
-### Streaming-integration K3 finding
-
-- **REASONING-LAG-1.** The archive commits a reasoning line only when the next
-  line or the close arrives. Three tests expect each completed line at once:
-  `test_reasoning_open_close_lifecycle`, `test_reasoning_partial_line_buffering`,
-  `test_reasoning_via_app_helpers`. The user decides whether this is intended.
+- **MARKDOWN-OFF-1.** `ArchiveParser._style_prose_line` now returns the line
+  unchanged when `response_flow.MARKDOWN_ENABLED` is False or
+  `app._markdown_enabled` is False (the `/markdown off` switch).
+- **COPY-FLASH-1.** `copy_archive` calls `HistoricalEntry.flash_copy` after a
+  completed copy. The entry gets `--copy-flash` (an outline, so geometry stays
+  fixed) for 1.5 s. A failed copy does not flash.
+- **REASONING-LAG-1.** `ArchiveParser(reasoning=True)` flushes the block buffer
+  after each line, as `ReasoningFlowEngine.process_line` does. Setext headings
+  and pipe tables in reasoning render as plain lines, the live behavior.
 
 ### ATM-2 finding for `make_live`
 
@@ -288,7 +289,7 @@ ATM-AC2 therefore still reports `test_stream_ingress.py:40`.
 
 | Test | Class | Evidence or archive coverage |
 | --- | --- | --- |
-| `tests/tui/test_response_flow.py::test_markdown_disabled` | K3 (open) | Archive ignores the setting or lacks the feedback; test stays on the legacy helper. See "Resolved response-flow adaptation". |
+| `tests/tui/test_response_flow.py::test_markdown_disabled` | K2b | Product gap fixed 2026-10-17; legacy test deleted. Archive coverage: `test_regression_markdown_off_1_kill_switch_keeps_raw_markup`, `test_regression_markdown_off_1_markdown_command_off_keeps_raw_markup`. |
 | `tests/tui/test_response_flow.py::test_horizontal_rule_emits_rich_rule` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
 | `tests/tui/test_response_flow.py::test_code_block_opens_streaming_block` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
 | `tests/tui/test_response_flow.py::test_code_block_streams_lines` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
@@ -307,7 +308,7 @@ ATM-AC2 therefore still reports `test_stream_ingress.py:40`.
 | `tests/tui/test_response_flow.py::test_copy_prose_plain_text` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
 | `tests/tui/test_response_flow.py::test_complete_code_block_has_syntax` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
 | `tests/tui/test_response_flow.py::test_footer_absent_during_streaming` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
-| `tests/tui/test_response_flow.py::test_copy_flashes_border_class` | K3 (open) | Archive ignores the setting or lacks the feedback; test stays on the legacy helper. See "Resolved response-flow adaptation". |
+| `tests/tui/test_response_flow.py::test_copy_flashes_border_class` | K2b | Product gap fixed 2026-10-17; legacy test deleted. Archive coverage: `test_regression_copy_flash_1_completed_code_copy_flashes_entry`, `test_regression_copy_flash_1_failed_copy_does_not_flash`. |
 | `tests/tui/test_response_flow.py::test_footer_toggle_collapses_code_log` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
 | `tests/tui/test_response_flow.py::test_block_toggle_collapsed_updates_footer_and_log` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
 | `tests/tui/test_response_flow.py::test_single_line_code_block_no_controls` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
@@ -334,10 +335,10 @@ ATM-AC2 therefore still reports `test_stream_ingress.py:40`.
 | `tests/tui/test_streaming_integration.py::test_multiple_turns_create_separate_panels` | K2a | Rewritten to read archive entries; passes. |
 | `tests/tui/test_streaming_integration.py::test_output_immediately_after_turn_start` | K2a | Rewritten to read archive entries; passes. |
 | `tests/tui/test_streaming_integration.py::test_reasoning_panel_hidden_by_default` | K2a | Rewritten to read archive entries; passes. |
-| `tests/tui/test_streaming_integration.py::test_reasoning_open_close_lifecycle` | K3 (open) | Archive commits a reasoning line only when the next line or the close arrives; the test stays on the legacy helper. |
-| `tests/tui/test_streaming_integration.py::test_reasoning_partial_line_buffering` | K3 (open) | Archive commits a reasoning line only when the next line or the close arrives; the test stays on the legacy helper. |
+| `tests/tui/test_streaming_integration.py::test_reasoning_open_close_lifecycle` | K2b | Product gap fixed 2026-10-17; legacy test deleted. Archive coverage: `test_regression_reasoning_lag_1_completed_lines_commit_without_next_line`. |
+| `tests/tui/test_streaming_integration.py::test_reasoning_partial_line_buffering` | K2b | Product gap fixed 2026-10-17; legacy test deleted. Archive coverage: `test_regression_reasoning_lag_1_completed_lines_commit_without_next_line`. |
 | `tests/tui/test_streaming_integration.py::test_reasoning_close_flushes_partial` | K2a | Rewritten to read archive entries; passes. |
-| `tests/tui/test_streaming_integration.py::test_reasoning_via_app_helpers` | K3 (open) | Archive commits a reasoning line only when the next line or the close arrives; the test stays on the legacy helper. |
+| `tests/tui/test_streaming_integration.py::test_reasoning_via_app_helpers` | K2b | Product gap fixed 2026-10-17; legacy test deleted. Archive coverage: `test_regression_reasoning_lag_1_completed_lines_commit_without_next_line`. |
 | `tests/tui/test_streaming_integration.py::test_reasoning_then_response_streaming` | K2a | Rewritten to read archive entries; passes. |
 | `tests/tui/test_streaming_integration.py::test_rapid_streaming_does_not_lose_content` | K2a | Rewritten to read archive entries; passes. |
 | `tests/tui/test_streaming_integration.py::test_interleaved_output_and_flush` | K2a | Rewritten to read archive entries; passes. |
@@ -377,7 +378,6 @@ ATM-AC2 therefore still reports `test_stream_ingress.py:40`.
 
 ### Open after this checkpoint
 
-`tests/tui/_non_archive.py` stays: five K3 tests still call it. ATM-AC1 and
-ATM-AC2 stay unverified. The combined comparison and `test_invariants.py` are
-not run (user selects focused checks, 2026-10-17). `test_streaming_integration.py`
-and `test_response_flow.py` keep their legacy K3 tests until the user decides.
+The three K3 findings are fixed and their five legacy tests are deleted.
+`tests/tui/_non_archive.py` and `test_stream_ingress.py:40` stay until the
+`make_live` fixture design is decided. ATM-AC1 and ATM-AC2 stay unverified.

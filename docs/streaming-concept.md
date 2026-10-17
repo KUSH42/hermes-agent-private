@@ -154,8 +154,10 @@ row mounted and keeps focus on the activated control.
 
 [ACC](../specs/spec_archive_code_controls.md) owns the product change and
 acceptance. [ATM](../specs/spec_archive_only_test_migration.md) owns test
-migration and classification. Other K3 findings need separate evidence;
-this contract does not retire existing visible behavior.
+migration and classification. This contract does not retire existing visible
+behavior. Archive projections keep three live behaviors: both markdown switches
+(`HERMES_MARKDOWN=0` and `/markdown off`) leave prose unstyled, a completed code
+copy flashes the entry, and reasoning commits each completed line at once.
 
 ### I-2 — Exactly-once paragraph delivery
 

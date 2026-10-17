@@ -1,6 +1,6 @@
 # Handover index
 
-Updated: 2026-10-17 (continuation; order-4 PTC IMPLEMENTED with scoped acceptance passed; AOD APPROVED and unstarted; ATM migrated on all files with four open K3 findings; key-order and TLL IMPLEMENTED with scoped acceptance passed; HUP code/tests complete after zero-issue pass 7; acceptance failed; user defers live retries; SEA-3 blocked on findings 5/7 and input latency).
+Updated: 2026-10-17 (continuation; order-4 PTC IMPLEMENTED with scoped acceptance passed; AOD APPROVED and unstarted; ATM migrated on all files; three K3 product gaps fixed, `make_live` decision open; key-order and TLL IMPLEMENTED with scoped acceptance passed; HUP code/tests complete after zero-issue pass 7; acceptance failed; user defers live retries; SEA-3 blocked on findings 5/7 and input latency).
 Repo: `~/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-17). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
@@ -31,6 +31,15 @@ Local state: `feat/textual-migration` is pushed to `private` up to `6e09df89e5c`
 The local model-guidance follow-up uses commit subject
 `docs(repo): clarify handover model guidance`; find the commit in the outer
 workspace repository with `git log --grep="clarify handover model guidance"`.
+
+## K3 product-gap fixes — 2026-10-17
+
+MARKDOWN-OFF-1, COPY-FLASH-1, and REASONING-LAG-1 are fixed in
+`transcript/parser.py`, `transcript/copy.py`, `transcript/replay.py`, and
+`services/transcript.py`. Four regression tests fail on the old code and pass
+now. Five legacy tests and `tests/tui/_non_archive.py` are deleted. Next:
+decide the `make_live` fixture design, then finish ATM-T2 and start AOD.
+Detail: `specs/aod-verification/test-migration.md`.
 
 ## ACC implementation handover — 2026-10-17
 
@@ -249,7 +258,7 @@ owns its review log, pass count, and recommended profile.
 | `spec_file_tool_result_interpretation.md` (FRI) | Read summary size; `search_files` files/count/empty/truncated summary and body | A10; order 3a, complete; next is order 4 (AOD, APPROVED) | Pass 8: 0/0/0; IMPLEMENTED; loop complete after 8 passes; 96 FRI cases pass; acceptance passed after RFB-1 (re-run 2026-10-17); post-change full suite times out at 98%, full comparison unverified; D1-D4 resolved | No (18 tests, two owners) |
 | `spec_archive_only_display.md` (AOD) | Spec 6 index: delete `enabled`, live output route, `evict_old_turns` | P3; order 4 | APPROVED after 11 passes (2026-10-17); pass 11: 0/0/0; implementation not started; runtime acceptance unverified; D1 closed; see the AOD review log | Split into PTC and ATM at drafting |
 | `spec_archive_pre_turn_capture.md` (PTC) | Archive pre-turn output as `status` entries; logged drop before capture | P3; order 4, first | IMPLEMENTED 2026-10-17; seven runtime criteria passed; 11 focused cases and live startup/order/resume pass; final broad regression comparison unverified at user request; `ptc-verification/results.json` owns evidence | No |
-| `spec_archive_only_test_migration.md` (ATM) | Move about 190 tests off the non-archive path | P3; order 4, second | APPROVED; implementation partial; acceptance partial. All files have focused passing evidence after ACC (2026-10-17). Open user decisions: MARKDOWN-OFF-1, COPY-FLASH-1, REASONING-LAG-1, and the `make_live` fixture design; five tests still use `_non_archive.py`. Combined comparison unverified. See `specs/aod-verification/test-migration.md`. | No |
+| `spec_archive_only_test_migration.md` (ATM) | Move about 190 tests off the non-archive path | P3; order 4, second | APPROVED; implementation partial; acceptance partial. All files have focused passing evidence after ACC (2026-10-17). MARKDOWN-OFF-1, COPY-FLASH-1, and REASONING-LAG-1 are fixed (2026-10-17) and `_non_archive.py` is deleted; ATM-AC1 passes. Open user decision: the `make_live` fixture design (`test_stream_ingress.py:40`, ATM-AC2). Combined comparison unverified. See `specs/aod-verification/test-migration.md`. | No |
 | `spec_tool_panel_width_floor_resolver.md` (WFR) | Resolver floor decisions (split from WG-1) | A3; order 7 | Split after WG-1 pass 5; no own pass yet | No |
 | `2026-10-13-web-markdown-acceptance-gap-spec.md` (WG-1) | Panel presentation of floors | A3; order 7 | Pass 6: 2/6/5; finding 9 rejected | Candidate (see below) |
 | `spec_web_output_test_harness.md` (WH) | Harness and native capture scene | FU-3 | Pass 3: 0/1/1 | No |

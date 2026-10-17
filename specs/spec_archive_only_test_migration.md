@@ -216,17 +216,17 @@ AOD deletion stays blocked by ATM acceptance. No new task list replaces T1–T3.
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | ATM-T1 | ATM-AC3 baseline | PTC acceptance | No tracked code or test change. | complete | Run the files in ATM-1 and ATM-2 once; record failures by test ID. | `4654536db92`: 410 passed, 5 failed, 1 xfailed; `aod-verification/baseline.log` and `baseline-results.json`. |
-| ATM-T2 | ATM-AC1..AC4 | ATM-T1 | The migration procedure, one file per commit or per related group. | blocked | Per file: one run after the change; classification rows added. | All 17 files have focused evidence in `aod-verification/test-migration.md` (2026-10-17, after ACC acceptance). Open user decisions: MARKDOWN-OFF-1, COPY-FLASH-1, REASONING-LAG-1 (five tests stay on `_non_archive.py`) and the `make_live` fixture design (`test_stream_ingress.py:40`). |
+| ATM-T2 | ATM-AC1..AC4 | ATM-T1 | The migration procedure, one file per commit or per related group. | blocked | Per file: one run after the change; classification rows added. | All 17 files have focused evidence in `aod-verification/test-migration.md` (2026-10-17, after ACC acceptance). The three K3 findings are fixed and `_non_archive.py` is deleted. Open user decision: the `make_live` fixture design (`test_stream_ingress.py:40`). |
 | ATM-T3 | ATM-AC3 | ATM-T2 | No change. | blocked | Final run of those files and `test_invariants.py`; no new failures. | User selects focused checks only (2026-10-17); combined comparison unverified. |
 
 ## Verification evidence
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| ATM-AC1 | unverified | Not run | Not recorded | ATM-AC1 grep | No evidence yet. | Run after ATM-T2. |
-| ATM-AC2 | unverified | Not run | Not recorded | ATM-AC2 grep | No evidence yet. | Run after ATM-T2. |
+| ATM-AC1 | pass | Working tree after K3 fixes | git grep | ATM-AC1 grep | `aod-verification/atm-ac1-ac2.log`: no match, file deleted. | None. |
+| ATM-AC2 | partial | Working tree after K3 fixes | git grep | ATM-AC2 grep | `aod-verification/atm-ac1-ac2.log`: one match, `test_stream_ingress.py:40`. | Needs the `make_live` decision. |
 | ATM-AC3 | unverified | `4654536db92` baseline; partial migration worktree | Python 3.11.13; four workers | Canonical wrapper; focused files | `aod-verification/test-migration.md`; twelve migrated files have passing focused evidence. | User selects focused checks only; final combined comparison is unverified. |
-| ATM-AC4 | partial | Migration worktree after ACC | Static table review | Per-test classification | `aod-verification/test-migration.md` has a row for every test in the five last files. | Four K3 findings await a user decision; the response-flow trial rows above the 2026-10-17 section are superseded by it. |
+| ATM-AC4 | partial | Migration worktree after ACC | Static table review | Per-test classification | `aod-verification/test-migration.md` has a row for every test in the five last files. | Three K3 findings are fixed; the `make_live` fixture decision remains; the response-flow trial rows above the 2026-10-17 section are superseded by it. |
 
 ## Rollout and recovery
 
@@ -235,9 +235,9 @@ migration commits; the helper and its callers return.
 
 ## Open decisions
 
-Open K3 findings: MARKDOWN-OFF-1, COPY-FLASH-1, REASONING-LAG-1, and the
-`make_live` fixture design. Each needs a user decision before `_non_archive.py`
-and `test_stream_ingress.py:40` can go. See
+MARKDOWN-OFF-1, COPY-FLASH-1, and REASONING-LAG-1 are fixed (2026-10-17). One
+decision remains: the `make_live` fixture design. It must be made before
+`_non_archive.py` and `test_stream_ingress.py:40` can go. See
 `aod-verification/test-migration.md`, section "Resolved response-flow adaptation".
 
 ---

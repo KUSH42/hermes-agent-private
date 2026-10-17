@@ -70,6 +70,15 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-17: Archive display parity fixes. `ArchiveParser._style_prose_line`
+  honors both markdown switches (`response_flow.MARKDOWN_ENABLED` read at call
+  time, and `app._markdown_enabled`); its `panel.app` is None, so the base
+  method cannot see the app. `ArchiveParser(reasoning=True)` flushes the block
+  buffer per line, like `ReasoningFlowEngine`; setext and table lookahead are
+  off for reasoning. `copy_archive(flash=...)` calls `HistoricalEntry.flash_copy`
+  only after a completed copy; `--copy-flash` uses `outline`, not `border`, so
+  the reserved row count stays exact. Test helpers: `tests/tui/_archive_stream.py`;
+  `tests/tui/_non_archive.py` is deleted.
 - 2026-10-17: ACC implementation is complete; scoped acceptance passes.
   `HistoricalEntry.set_code_collapsed` changes local code presentation without
   hiding the control row. `code_can_toggle` checks descriptor ownership and
