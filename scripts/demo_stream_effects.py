@@ -13,12 +13,15 @@ Usage examples:
 
 Keys: space pause, r restart, b burst arrival, a all effects, g glitch set,
 s solo target, c copy target YAML, q quit. Click a pane to make it the target.
+Each number has an input and a slider: drag or click the slider, or focus it
+and use left/right (shift for steps of 10).
 """
 from __future__ import annotations
 
 import argparse
 import dataclasses
 import logging
+import math
 import re
 import sys
 import time
@@ -27,10 +30,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from rich.text import Text
-from textual import on
+from textual import events, on
 from textual.app import App, ComposeResult
 from textual.binding import Binding
+from textual.css.query import NoMatches
 from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
+from textual.message import Message
+from textual.widget import Widget
 from textual.widgets import Checkbox, Footer, Input, Label, Select, Static
 
 from hermes_cli import stream_effects as se_mod
@@ -45,6 +51,16 @@ _FINITE = se_mod._FINITE_EFFECTS
 _CONTINUOUS = se_mod._CONTINUOUS_EFFECTS
 _GLITCH_SET = ("glitch_morph", "nier", "zalgo", "generator")
 _HEX = re.compile(r"#[0-9a-fA-F]{6}")
+# Slider (low, high, log scale) for numbers outside STREAM_EFFECT_SCHEMA.
+# The inputs still accept any positive value.
+_DEMO_RANGES = {
+    "speed": (0.05, 20.0, True),
+    "tps": (1.0, 2000.0, True),
+    "scale": (0.01, 10.0, True),
+    "nominal_hz": (1, 240, False),
+    "max_duration_s": (0.1, 60.0, True),
+    "active_clusters": (1, 8192, True),
+}
 
 PRESETS = {
     "Uplink log": (
@@ -100,6 +116,97 @@ def tokenize(text: str, mode: str, rng) -> list[str]:
     return pieces
 
 
+class Slider(Widget, can_focus=True):
+    """One-line number slider: click or drag, arrows step, shift+arrows step 10."""
+
+    COMPONENT_CLASSES = {"slider--fill", "slider--knob", "slider--track"}
+    DEFAULT_CSS = """
+    Slider { height: 1; width: 1fr; }
+    Slider:focus { background: $boost; }
+    Slider > .slider--fill { color: $accent; }
+    Slider > .slider--knob { color: $text; text-style: bold; }
+    Slider > .slider--track { color: $panel-lighten-2; }
+    """
+    BINDINGS = [
+        Binding("left", "step(-1)", show=False),
+        Binding("right", "step(1)", show=False),
+        Binding("shift+left", "step(-10)", show=False),
+        Binding("shift+right", "step(10)", show=False),
+    ]
+
+    class Changed(Message):
+        def __init__(self, slider: Slider, value: float) -> None:
+            super().__init__()
+            self.slider = slider
+            self.value = value
+
+        @property
+        def control(self) -> Slider:
+            return self.slider
+
+    def __init__(self, low: float, high: float, value: float, *,
+                 integer: bool, log: bool = False, id: str | None = None) -> None:
+        super().__init__(id=id)
+        self.low, self.high, self.integer, self.log_scale = low, high, integer, log
+        self.value = self._clamp(value)
+
+    def _clamp(self, value: float) -> float:
+        value = min(self.high, max(self.low, value))
+        return round(value) if self.integer else value
+
+    def _fraction(self, value: float) -> float:
+        if self.log_scale:
+            return math.log(value / self.low) / math.log(self.high / self.low)
+        return (value - self.low) / (self.high - self.low)
+
+    def _value_at(self, fraction: float) -> float:
+        fraction = min(1.0, max(0.0, fraction))
+        if self.log_scale:
+            return self._clamp(self.low * (self.high / self.low) ** fraction)
+        return self._clamp(self.low + fraction * (self.high - self.low))
+
+    def set_value(self, value: float) -> None:
+        """Move the knob without posting Changed."""
+        self.value = self._clamp(value)
+        self.refresh()
+
+    def _change(self, value: float) -> None:
+        value = self._clamp(value)
+        if value != self.value:
+            self.value = value
+            self.refresh()
+            self.post_message(self.Changed(self, value))
+
+    def render(self) -> Text:
+        width = max(2, self.size.width)
+        knob = round(self._fraction(self.value) * (width - 1))
+        return Text.assemble(
+            ("━" * knob, self.get_component_rich_style("slider--fill")),
+            ("●", self.get_component_rich_style("slider--knob")),
+            ("─" * (width - 1 - knob), self.get_component_rich_style("slider--track")),
+        )
+
+    def action_step(self, steps: int) -> None:
+        if self.integer and not self.log_scale:
+            self._change(self.value + steps)
+        else:
+            self._change(self._value_at(self._fraction(self.value) + steps / 100))
+
+    def _drag_to(self, x: int) -> None:
+        self._change(self._value_at(x / max(1, self.size.width - 1)))
+
+    def on_mouse_down(self, event: events.MouseDown) -> None:
+        self.capture_mouse()
+        self._drag_to(event.x)
+
+    def on_mouse_move(self, event: events.MouseMove) -> None:
+        if self.app.mouse_captured is self:
+            self._drag_to(event.x)
+
+    def on_mouse_up(self, event: events.MouseUp) -> None:
+        self.release_mouse()
+
+
 class EffectPane(VerticalScroll):
     """One renderer and its live line."""
 
@@ -141,13 +248,14 @@ class EffectPane(VerticalScroll):
 class StreamEffectsDemo(App):
     CSS = """
     Screen { layout: horizontal; }
-    #sidebar { width: 44; border-right: solid $panel-lighten-2; padding: 0 1; }
+    #sidebar { width: 64; border-right: solid $panel-lighten-2; padding: 0 1; }
     #sidebar Label.section { color: $accent; text-style: bold; margin-top: 1; }
     #sidebar Checkbox { border: none; padding: 0; height: 1; }
     #sidebar .row { height: 1; }
-    #sidebar .row Label { width: 18; }
-    #sidebar .row Input { width: 1fr; height: 1; border: none; padding: 0 1; background: $boost; }
+    #sidebar .row Label { width: 16; }
+    #sidebar .row Input { width: 10; height: 1; border: none; padding: 0 1; background: $boost; }
     #sidebar .row Input:focus { background: $accent 30%; }
+    #sidebar .row Slider { margin-left: 1; }
     #sidebar .hint { color: $text-muted; }
     #warn { color: $error; }
     #yaml { border: round $panel-lighten-2; padding: 0 1; }
@@ -195,13 +303,20 @@ class StreamEffectsDemo(App):
         self.done_at: float | None = None
         self.burst = False
         self._last = time.monotonic()
+        self._apply_timer = None
         import random
         self.rng = random.Random()
 
     # -- layout --------------------------------------------------------------
 
-    def _row(self, key: str, label: str, value: str, kind: str) -> Horizontal:
-        return Horizontal(Label(label), Input(value, id=f"in-{key}", type=kind), classes="row")
+    def _row(self, key: str, label: str, value: str, kind: str, bounds: tuple | None = None) -> Horizontal:
+        widgets = [Label(label), Input(value, id=f"in-{key}", type=kind)]
+        if bounds is None and key in _DEMO_RANGES:
+            bounds = _DEMO_RANGES[key]
+        if bounds is not None:
+            low, high, log = bounds
+            widgets.append(Slider(low, high, float(value), integer=kind == "integer", log=log, id=f"sl-{key}"))
+        return Horizontal(*widgets, classes="row")
 
     def compose(self) -> ComposeResult:
         with VerticalScroll(id="sidebar"):
@@ -211,7 +326,8 @@ class StreamEffectsDemo(App):
             yield Label("Effect parameters", classes="section")
             for key, field in STREAM_EFFECT_SCHEMA.items():
                 kind = "integer" if field.value_type is int else "number"
-                yield self._row(key, key, str(field.default), kind)
+                yield self._row(key, key, str(field.default), kind,
+                                (field.minimum, field.maximum, field.value_type is float))
                 yield Static(f"{', '.join(field.effects)} · {field.minimum:g}–{field.maximum:g}", classes="hint")
             yield Static("", id="warn")
             yield Label("Stream", classes="section")
@@ -311,11 +427,32 @@ class StreamEffectsDemo(App):
     @on(Input.Blurred)
     def _input(self, event) -> None:
         key = (event.input.id or "").removeprefix("in-")
-        value = event.input.value.strip()
+        self.commit(key, event.input.value.strip())
+
+    @on(Slider.Changed)
+    def _slider(self, event: Slider.Changed) -> None:
+        key = (event.slider.id or "").removeprefix("sl-")
+        text = str(int(event.value)) if event.slider.integer else f"{round(event.value, 3):g}"
+        self.query_one(f"#in-{key}", Input).value = text
+        self.commit(key, text, from_slider=True)
+
+    def _apply_later(self, callback) -> None:
+        """Run callback once a slider drag pauses, not on every knob move."""
+        if self._apply_timer is not None:
+            self._apply_timer.stop()
+        self._apply_timer = self.set_timer(0.2, callback)
+
+    def commit(self, key: str, value: str, *, from_slider: bool = False) -> None:
+        """Apply one sidebar value typed in an input or set by a slider."""
+        if not from_slider:
+            try:
+                self.query_one(f"#sl-{key}", Slider).set_value(float(value))
+            except (NoMatches, ValueError):
+                pass  # Color rows have no slider; text that is not a number leaves the knob in place.
         if key in STREAM_EFFECT_SCHEMA:
             if self.raw[key] != value:
                 self.raw[key] = value
-                self.apply_config()
+                self._apply_later(self.apply_config) if from_slider else self.apply_config()
             return
         if key == "accent" and _HEX.fullmatch(value):
             self.accent = value
@@ -331,7 +468,7 @@ class StreamEffectsDemo(App):
                 self.notify(f"{key} must be positive", severity="error")
                 return
             se_mod.STREAM_EFFECT_POLICY = dataclasses.replace(se_mod.STREAM_EFFECT_POLICY, **{key: number})
-            self.restart()
+            self._apply_later(self.restart) if from_slider else self.restart()
         elif key in ("speed", "tps", "scale"):
             try:
                 number = float(value)
