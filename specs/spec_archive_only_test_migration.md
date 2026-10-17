@@ -34,8 +34,9 @@ In scope: the files in ATM-1, ATM-2, and ATM-3, and deletion of
 parent deletes (`evict_old_turns`, `LiveOutput`) is class K2b here. Out of
 scope: tests that do not use the helper or an `enabled` stub and that assert
 on a symbol the parent deletes (`record_raw_output`, the IO consumer feed,
-`evict_old_turns` mocks); the parent spec owns those in AOD-2 and AOD-3, in
-the same change as the code.
+`evict_old_turns` mocks); the parent spec owns those assertion changes in
+AOD-2 and AOD-3, in the same change as the code. ATM-3 still adds their
+mock stubs.
 
 The archive test fixtures already exist; this spec adds no second
 definition (`CLAUDE.md` rule 15):
@@ -166,11 +167,15 @@ Definitions:
   AOD-1 and AOD-2 production edits there; run the AOD targeted set
   ("Implementation order") without `test_archive_only_display.py` and
   without the `mock-io-tests.txt` entry, plus the candidate files; discard
-  the checkout. The scratch run classifies nothing and edits no tracked file.
-- ATM-3 test: a test that is not in the AOD-2 or AOD-3 test tables (the
-  parent owns those) and either fails in the scratch run and builds a
-  `MagicMock` transcript, or builds a `MagicMock` app and calls
-  `consume_output`, `write_output`, `flush_output`, or `_handle_turn_abort`.
+  the checkout. The scratch run classifies nothing and edits no tracked file
+  in the main checkout.
+- ATM-3 test: a test that is not in the ATM-1 or ATM-2 tables and either
+  fails in the scratch run with a `MagicMock` `_svc_transcript` (assigned,
+  or auto-created by a `MagicMock` app), or sits in a candidate file, builds
+  a `MagicMock` app, and calls `consume_output`, `write_output`,
+  `flush_output`, or `_handle_turn_abort`, directly or through a helper.
+  Tests whose IDs an AOD-2 or AOD-3 table row names are included: ATM-3 adds
+  their stubs, and the parent owns only the row change.
 - ATM-3 files: the candidate files plus every file that holds an ATM-3 test.
 
 ATM-T1 writes `specs/aod-verification/mock-io-tests.txt`: the candidate
@@ -187,10 +192,11 @@ For every ATM-3 test:
    `dispatch()` runs directly (`io.py:202-209`).
 4. Run the file once in the main checkout as the ATM-T2 per-file
    verification, and classify every ATM-3 test in it with the K1-K3 table in
-   "Migration procedure". Then repeat the scratch run for that file with the
-   stub change applied. If an ATM-3 test fails there, stop the migration of
-   that file and record the failure output in `mock-io-tests.txt`; the user
-   decides before work continues.
+   "Migration procedure". Then run that file in a new checkout set up as for
+   the scratch run, with the stub change applied. If an ATM-3 test fails
+   there and no AOD-2 or AOD-3 row names it, stop the migration of that file
+   and record the failure output in `mock-io-tests.txt`; the user decides
+   before work continues.
 
 These steps do not change the behavior any ATM-3 test asserts.
 
@@ -243,7 +249,7 @@ and `make_non_archive_app`.
   Result: no output except `tests/tui/test_thinking_label_liveness.py`,
   which AOD-1 changes. Failure: any other match. Verification: as AC1.
 - **ATM-AC3.** Precondition: ATM-T2 complete. Action: run the files in
-  ATM-1, ATM-2, and ATM-3 with `scripts/run_tests.sh`. Result: no failure that is
+  ATM-1 and ATM-2 and the ATM-3 files with `scripts/run_tests.sh`. Result: no failure that is
   new against the ATM-T1 baseline; no new skip or xfail. Failure: a new
   failure, skip, or xfail. Verification: run log in
   `specs/aod-verification/`.
@@ -261,7 +267,7 @@ and `make_non_archive_app`.
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | ATM-T1 | ATM-AC3 baseline; ATM-3 discovery | PTC acceptance | ATM-3 scratch run; write `specs/aod-verification/mock-io-tests.txt`. No tracked code or test change. | pending | After the list exists, run the files in ATM-1 and ATM-2 and the ATM-3 files once in the main checkout; record failures by test ID. The list file names every ATM-3 test. | Not run. |
-| ATM-T2 | ATM-AC1..AC4 | ATM-T1 | ATM-3 stub changes, then the migration procedure, one file per commit or per related group. | pending | Per file: one run after the change; classification rows added. | Not run. Stop on any K3. |
+| ATM-T2 | ATM-AC1..AC4 | ATM-T1 | ATM-3 stub changes, then the migration procedure, one file per commit or per related group. | pending | Per file: one run after the change; classification rows added; for ATM-3 files, the stubbed scratch-checkout run (ATM-3 step 4). | Not run. Stop on any K3 or ATM-3 step 4 stop. |
 | ATM-T3 | ATM-AC3 | ATM-T2 | No change. | pending | Final run of those files and `test_invariants.py`; no new failures. | Not run. |
 
 ## Verification evidence

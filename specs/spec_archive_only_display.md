@@ -19,7 +19,8 @@ Review log (all three files; fresh reviewer each pass, 2026-10-17):
 | 2 | 3 | 10 | 8 | All applied (`1d6763757c3`); findings centre on tests that use `IOService` with mock apps (ATM-3) and PTC-1 latch handling. |
 | 3 | 4 | 9 | 10 | All applied (`09dae3944b9`). The loop paused here and resumed on 2026-10-17; pass 3 found more issues than pass 1, so later passes cover the last fix diff plus shared contracts. |
 | 4 | 1 | 9 | 6 | 15 applied (`6374cade4c0`); 1 LOW rejected: the AOD-1 "Problem" line count already assigns `output_panel.py:635` to AOD-3. |
-| 5 | 1 | 3 | 2 | All applied; ATM-3 "Fix" rewritten around four defined terms. |
+| 5 | 1 | 3 | 2 | All applied (`f20163f0a53`); ATM-3 "Fix" rewritten around four defined terms. |
+| 6 | 1 | 4 | 1 | All applied; ATM-3 now stubs the AOD-2 and AOD-3 table tests too, and AOD-2 owns only their assertion changes. |
 
 ---
 
