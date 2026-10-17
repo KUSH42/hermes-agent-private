@@ -23,7 +23,8 @@ Review log (all three files; fresh reviewer each pass, 2026-10-17):
 | 6 | 1 | 4 | 1 | All applied (`9261654c2dc`); ATM-3 stubbed the AOD-2 and AOD-3 table tests. |
 | 7 | 2 | 4 | 2 | All applied, and 1 out-of-scope line fix (`io.py:197-204`). The ATM-3 and AOD-2/AOD-3 boundary is restructured: a test that an AOD row names by ID is parent-owned, and ATM-3 touches it only through shared helpers (`0f798ae0107`). |
 | 8 | 2 | 6 | 2 | Recorded (`bddd5f00086`), then all applied after the user accepted D1 on 2026-10-17: ATM-3 moved into AOD-1 "Test changes"; the scratch checkout, the parent-owned definition, and `mock-io-tests.txt` are deleted (`4f55f2713c1`). |
-| 9 | 1 | 5 | 4 | All applied. Scope: the pass-8 fix diff plus shared contracts. HIGH: the AOD-2 consumer rewrites lacked `_io_dropped_chunks_this_turn = 0` and, for the WRK test, a `NoMatches` `query_one`. AOD-T3 and AOD-T4 now end with a targeted run, and AOD-T5 compares against AOD-T4. The user stopped the loop after this pass (no pass 10); no fresh pass has verified these fixes. |
+| 9 | 1 | 5 | 4 | All applied. Scope: the pass-8 fix diff plus shared contracts. HIGH: the AOD-2 consumer rewrites lacked `_io_dropped_chunks_this_turn = 0` and, for the WRK test, a `NoMatches` `query_one`. AOD-T3 and AOD-T4 now end with a targeted run, and AOD-T5 compares against AOD-T4. The user stopped the loop here, then authorized up to five further passes on 2026-10-17; pass 10 checks these fixes. |
+| 10 | 1 | 0 | 1 | Both applied. Scope: the pass-9 fix diff plus shared contracts. HIGH: the sweep fixture does not assign its returned panel to `app._output_panel`; the test now requires that assignment. LOW: reference-run task and evidence links now match AOD-T3 and AOD-T4. Reviewed 1,115 lines; 1,116 after fixes. `git diff --check` passes on `dev`; runtime checks skipped (spec-only). Fixes await pass 11. |
 
 ---
 
@@ -323,7 +324,7 @@ at AOD-T3, also when it failed at baseline.
 
 | Test | Change |
 | --- | --- |
-| `test_streaming_exception_sweep.py::TestH1IOServiceConsumeLoop::test_io_consume_continues_after_feed_error` | Set `panel.history_window.schedule.side_effect = [None, RuntimeError("boom"), None]` and drop the `engine.feed` mock. Assert `logger.exception` is called once and `schedule.call_count == 3`. Keep the name. |
+| `test_streaming_exception_sweep.py::TestH1IOServiceConsumeLoop::test_io_consume_continues_after_feed_error` | Set `panel.history_window.schedule.side_effect = [None, RuntimeError("boom"), None]` and drop the `engine.feed` mock. Set `app._output_panel = panel` in the test body: the fixture returns `panel` but does not assign it to the attribute read by the consumer (`io.py:157`). Assert `logger.exception` is called once and `schedule.call_count == 3`. Keep the name. |
 | `test_streaming_exception_sweep.py::TestH1IOServiceConsumeLoop::test_io_consume_warns_on_engine_feed_exception`, `test_streaming_exception_sweep.py::TestH1IOServiceConsumeLoop::test_io_consume_does_not_reraise` | Delete. They assert the `engine.feed` warning format (`chunk_len=`, `head=`) that step 10 deletes. |
 | `test_worker_exception_discipline.py::TestConsumeOutput::test_consume_output_continues_after_dispatch_exception` (lines 46-80) | Replace the `record_raw_output.side_effect` with `history_window.schedule.side_effect = [ValueError("boom"), None]`. Set `app.query_one = MagicMock(side_effect=NoMatches("no DOM"))`, because `io.py:141-149` catches only `NoMatches` on the first chunk of a turn. Assert `schedule.call_count >= 2`. Keep the name. |
 | `test_aud_c_core_services.py:340` | Delete the `panel.record_raw_output = MagicMock()` stub line only. |
@@ -493,7 +494,7 @@ Tests of the deleted method, changed in the same commit:
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | AOD-T0 | PTC, ATM | None | Implement and accept the two child specs in index order. | pending | Child spec evidence tables. | Not started. |
-| AOD-T1 | Baseline for AOD-1-AC2, AOD-2-AC3 | AOD-T0 | No production or test change; write `specs/aod-verification/feed-tests.txt` (AOD-2 completeness rule). | pending | Targeted set below, once; record failures by test ID. | Not run. |
+| AOD-T1 | Baseline for AOD-2-AC3 | AOD-T0 | No production or test change; write `specs/aod-verification/feed-tests.txt` (AOD-2 completeness rule). | pending | Targeted set below, once; record failures by test ID. | Not run. |
 | AOD-T2 | AOD-1-AC1, AOD-2-AC1, AOD-3-AC1 | AOD-T1 | Add `test_aod_2_...`, `test_aod_3_...`, `test_no_transcript_enabled_flag`; confirm each fails before its fix. | pending | Single-test runs; expected failures. | Not run. |
 | AOD-T3 | AOD-2-AC1..AC3 | AOD-T2 | AOD-2 steps 1-12 and its test table. | pending | `test_aod_2_...` and the rewritten table tests pass; AC2 grep empty; targeted set has no new failure against AOD-T1 (AOD-2-AC3). | Not run. |
 | AOD-T4 | AOD-3-AC1..AC2 | AOD-T3 | AOD-3 steps 1-4 and its test table. | pending | `test_aod_3_...` passes; AC2 grep as stated; targeted set has no new failure against the AOD-T3 run, apart from the tests the AOD-3 table deletes. | Not run. Stop on a new failure. |
@@ -526,12 +527,12 @@ and `vulture hermes_cli/tui/ --min-confidence 80`; record new hits.
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | AOD-1-AC1 | unverified | Not run | Not recorded | AOD-T5 | No evidence yet. | Run AOD-T5. |
-| AOD-1-AC2 | unverified | Not run | Not recorded | AOD-T1, AOD-T5 | No evidence yet. | Run AOD-T1. |
+| AOD-1-AC2 | unverified | Not run | Not recorded | AOD-T4, AOD-T5 | No evidence yet. | Record the AOD-T4 reference run, then run AOD-T5. |
 | AOD-1-AC3 | unverified | Not run | Not recorded | AOD-T5 | No evidence yet. | Run AOD-T5. |
 | AOD-1-AC4 | unverified | Not run | Not recorded | AOD-T5 | No evidence yet. | Run AOD-T5. |
 | AOD-2-AC1 | unverified | Not run | Not recorded | AOD-T3 | No evidence yet. | Run AOD-T3. |
 | AOD-2-AC2 | unverified | Not run | Not recorded | AOD-T3 | No evidence yet. | Run AOD-T3. |
-| AOD-2-AC3 | unverified | Not run | Not recorded | AOD-T1, AOD-T5 | No evidence yet. | Run AOD-T1. |
+| AOD-2-AC3 | unverified | Not run | Not recorded | AOD-T1, AOD-T3 | No evidence yet. | Run AOD-T1. |
 | AOD-3-AC1 | unverified | Not run | Not recorded | AOD-T4 | No evidence yet. | Run AOD-T4. |
 | AOD-3-AC2 | unverified | Not run | Not recorded | AOD-T4 | No evidence yet. | Run AOD-T4. |
 | AOD-4-AC1 | unverified | Not run | Not recorded | AOD-T6 | No evidence yet. | Run AOD-T6. |
