@@ -33,7 +33,6 @@ from rich.text import Text
 from textual import events, on
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.css.query import NoMatches
 from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
 from textual.message import Message
 from textual.widget import Widget
@@ -51,6 +50,7 @@ _FINITE = se_mod._FINITE_EFFECTS
 _CONTINUOUS = se_mod._CONTINUOUS_EFFECTS
 _GLITCH_SET = ("glitch_morph", "nier", "zalgo", "generator")
 _HEX = re.compile(r"#[0-9a-fA-F]{6}")
+_POLICY_KEYS = ("nominal_hz", "max_duration_s", "active_clusters")
 # Slider (low, high, log scale) for numbers outside STREAM_EFFECT_SCHEMA.
 # The inputs still accept any positive value.
 _DEMO_RANGES = {
@@ -190,7 +190,10 @@ class Slider(Widget, can_focus=True):
         if self.integer and not self.log_scale:
             self._change(self.value + steps)
         else:
-            self._change(self._value_at(self._fraction(self.value) + steps / 100))
+            value = self._value_at(self._fraction(self.value) + steps / 100)
+            if self.integer and value == self.value:
+                value += 1 if steps > 0 else -1  # Low log-scale integers round back to the same value.
+            self._change(value)
 
     def _drag_to(self, x: int) -> None:
         self._change(self._value_at(x / max(1, self.size.width - 1)))
@@ -303,7 +306,7 @@ class StreamEffectsDemo(App):
         self.done_at: float | None = None
         self.burst = False
         self._last = time.monotonic()
-        self._apply_timer = None
+        self._debounce: dict = {}
         import random
         self.rng = random.Random()
 
@@ -369,6 +372,9 @@ class StreamEffectsDemo(App):
         self.capture.messages.clear()
         self.cfg = normalize_stream_effect_config({**self.raw, "enabled": self.target})
         self.query_one("#warn", Static).update("\n".join(self.capture.messages))
+        for key, field in STREAM_EFFECT_SCHEMA.items():
+            # The knob shows the value in effect, which is the default after a rejection.
+            self.query_one(f"#sl-{key}", Slider).set_value(self.cfg[field.internal_key])
         self.rebuild()
 
     def rebuild(self) -> None:
@@ -438,46 +444,50 @@ class StreamEffectsDemo(App):
 
     def _apply_later(self, callback) -> None:
         """Run callback once a slider drag pauses, not on every knob move."""
-        if self._apply_timer is not None:
-            self._apply_timer.stop()
-        self._apply_timer = self.set_timer(0.2, callback)
+        name = callback.__name__  # One timer per callback, so a restart never cancels a config apply.
+        if name in self._debounce:
+            self._debounce[name].stop()
+        self._debounce[name] = self.set_timer(0.2, callback)
+
+    def _positive(self, key: str, value: str, integer: bool) -> float | None:
+        """Parse a positive finite number, or notify and return None."""
+        try:
+            number = int(value) if integer else float(value)
+        except ValueError:
+            # Text that is not a number is a user typing error; the notify reports it.
+            self.notify(f"{key}: {value!r} is not a number", severity="error")
+            return None
+        if not math.isfinite(number) or number <= 0:
+            self.notify(f"{key} must be a positive finite number", severity="error")
+            return None
+        return number
 
     def commit(self, key: str, value: str, *, from_slider: bool = False) -> None:
         """Apply one sidebar value typed in an input or set by a slider."""
-        if not from_slider:
-            try:
-                self.query_one(f"#sl-{key}", Slider).set_value(float(value))
-            except (NoMatches, ValueError):
-                pass  # Color rows have no slider; text that is not a number leaves the knob in place.
         if key in STREAM_EFFECT_SCHEMA:
             if self.raw[key] != value:
                 self.raw[key] = value
                 self._apply_later(self.apply_config) if from_slider else self.apply_config()
             return
-        if key == "accent" and _HEX.fullmatch(value):
-            self.accent = value
-        elif key == "text" and _HEX.fullmatch(value):
-            self.text_hex = value
-        elif key in ("nominal_hz", "max_duration_s", "active_clusters"):
-            try:
-                number = int(value) if key != "max_duration_s" else float(value)
-            except ValueError:
-                self.notify(f"{key}: {value!r} is not a number", severity="error")
-                return
-            if number <= 0:
-                self.notify(f"{key} must be positive", severity="error")
-                return
+        if key in ("accent", "text"):
+            if not _HEX.fullmatch(value):
+                self.notify(f"{key}: {value!r} is not a #rrggbb color", severity="error")
+            elif key == "accent":
+                self.accent = value
+            else:
+                self.text_hex = value
+            return
+        number = self._positive(key, value, integer=key in ("nominal_hz", "active_clusters"))
+        if number is None:
+            return
+        if not from_slider:
+            self.query_one(f"#sl-{key}", Slider).set_value(number)
+        if key in _POLICY_KEYS:
+            if getattr(se_mod.STREAM_EFFECT_POLICY, key) == number:
+                return  # A blur without an edit must not restart the stream.
             se_mod.STREAM_EFFECT_POLICY = dataclasses.replace(se_mod.STREAM_EFFECT_POLICY, **{key: number})
             self._apply_later(self.restart) if from_slider else self.restart()
-        elif key in ("speed", "tps", "scale"):
-            try:
-                number = float(value)
-            except ValueError:
-                self.notify(f"{key}: {value!r} is not a number", severity="error")
-                return
-            if number <= 0:
-                self.notify(f"{key} must be positive", severity="error")
-                return
+        else:
             setattr(self, key, number)
             self.render_yaml()
 
@@ -584,6 +594,8 @@ def main() -> None:
     parser.add_argument("--text-file", type=Path, help="stream this file instead of the preset")
     parser.add_argument("--tps", type=float, default=30.0, help="token arrivals per second")
     args = parser.parse_args()
+    if not math.isfinite(args.tps) or args.tps <= 0:
+        parser.error("--tps must be a positive finite number")
     effects = [name.strip() for name in args.effects.split(",") if name.strip()]
     unknown = [name for name in effects if name not in VALID_EFFECTS]
     if unknown or not effects:
