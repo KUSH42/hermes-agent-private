@@ -1,0 +1,4 @@
+ATM-AC1 grep, 2026-10-17, after deleting tests/tui/_non_archive.py:
+git grep -nE "make_non_archive_app|\b_non_archive\b" -- tests/  -> no output (exit 1)
+ATM-AC2 grep, 2026-10-17, after the make_live rebuild:
+git grep -nE "(_svc_transcript|transcript|history|service)\.enabled\b" -- tests/ -> only tests/tui/test_thinking_label_liveness.py:48 (allowed; AOD-1 changes it).

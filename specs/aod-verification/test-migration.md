@@ -392,5 +392,6 @@ Run: `test_invariants.py`, `test_output_history_single_mode.py`,
 ### Open after this checkpoint
 
 The three K3 findings are fixed and their five legacy tests are deleted.
-ATM-AC1 and ATM-AC2 pass (log: `atm-ac1-ac2.log`). ATM-AC3 combined
-comparison stays unverified.
+ATM-AC1 and ATM-AC2 pass (log: `atm-ac1-ac2.log`). ATM-AC3 passes
+(2026-10-17, `5cac01cfae3`): 662 passed, no skip or xfail
+(`atm-t3-final.log`).

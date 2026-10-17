@@ -216,8 +216,8 @@ AOD deletion stays blocked by ATM acceptance. No new task list replaces T1–T3.
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | ATM-T1 | ATM-AC3 baseline | PTC acceptance | No tracked code or test change. | complete | Run the files in ATM-1 and ATM-2 once; record failures by test ID. | `4654536db92`: 410 passed, 5 failed, 1 xfailed; `aod-verification/baseline.log` and `baseline-results.json`. |
-| ATM-T2 | ATM-AC1..AC4 | ATM-T1 | The migration procedure, one file per commit or per related group. | blocked | Per file: one run after the change; classification rows added. | All 17 files have focused evidence in `aod-verification/test-migration.md` (2026-10-17, after ACC acceptance). The three K3 findings are fixed and `_non_archive.py` is deleted. Open user decision: the `make_live` fixture design (`test_stream_ingress.py:40`). |
-| ATM-T3 | ATM-AC3 | ATM-T2 | No change. | blocked | Final run of those files and `test_invariants.py`; no new failures. | User selects focused checks only (2026-10-17); combined comparison unverified. |
+| ATM-T2 | ATM-AC1..AC4 | ATM-T1 | The migration procedure, one file per commit or per related group. | blocked | Per file: one run after the change; classification rows added. | All 17 files have focused evidence in `aod-verification/test-migration.md` (2026-10-17, after ACC acceptance). The three K3 findings are fixed and `_non_archive.py` is deleted. `make_live` uses a real store (decided 2026-10-17). ATM-AC4's table recount stays open. |
+| ATM-T3 | ATM-AC3 | ATM-T2 | No change. | complete | Final run of those files and `test_invariants.py`; no new failures. | 2026-10-17 at `5cac01cfae3`: 662 passed, 0 skipped, 0 xfailed; `aod-verification/atm-t3-final.log`. |
 
 ## Verification evidence
 
@@ -225,7 +225,7 @@ AOD deletion stays blocked by ATM acceptance. No new task list replaces T1–T3.
 | --- | --- | --- | --- | --- | --- | --- |
 | ATM-AC1 | pass | Working tree after K3 fixes | git grep | ATM-AC1 grep | `aod-verification/atm-ac1-ac2.log`: no match, file deleted. | None. |
 | ATM-AC2 | pass | Working tree after `make_live` rebuild | git grep | ATM-AC2 grep | `aod-verification/atm-ac1-ac2.log`: one match, the allowed `test_thinking_label_liveness.py:48`. | None. |
-| ATM-AC3 | unverified | `4654536db92` baseline; partial migration worktree | Python 3.11.13; four workers | Canonical wrapper; focused files | `aod-verification/test-migration.md`; twelve migrated files have passing focused evidence. | User selects focused checks only; final combined comparison is unverified. |
+| ATM-AC3 | pass | `5cac01cfae3` | Python 3.11.13; four workers | `scripts/run_tests.sh` on the ATM-1/ATM-2 files, `test_stream_storage_isolation.py`, `test_invariants.py` | `aod-verification/atm-t3-final.log`: 662 passed; baseline had 5 failed and 1 xfailed, now all pass; no skip or xfail. | None. Real-terminal checks stay with AOD-T7. |
 | ATM-AC4 | partial | Migration worktree after ACC | Static table review | Per-test classification | `aod-verification/test-migration.md` has a row for every test in the five last files. | Three K3 findings are fixed; the `make_live` fixture is rebuilt (2026-10-17); the response-flow trial rows above the 2026-10-17 section are superseded by it. |
 
 ## Rollout and recovery
