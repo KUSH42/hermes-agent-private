@@ -167,13 +167,19 @@ in `samples.scroll` of `probe.json`. Results:
 1. **Typed keys reorder under load.** In a mounted session that is scrolled up during streaming,
    BSpace followed within about 10 ms by a character leaves the input unchanged: the trace shows
    `TextArea._on_key('Ł')` before `action_delete_left`, which then deletes `Ł`. Fast typing with
-   corrections can lose characters. Reproduced 2 of 3 times; not fixed. Spec: [2026-10-17-composer-key-order-spec.md](../2026-10-17-composer-key-order-spec.md).
+   corrections can lose characters. Reproduced 2 of 3 times before the fix.
+   Fixed 2026-10-17: KO-1 acceptance passes, including 40/40 live key-order checks.
+   Spec: [2026-10-17-composer-key-order-spec.md](../2026-10-17-composer-key-order-spec.md).
+   Evidence: [KO verification](../composer-key-order-verification/SUMMARY.md).
 2. **"Connecting…" holds while reasoning streams.** Corrected 2026-10-17: no retained capture shows
    the block after a completed turn. Every `▎Connecting…` capture has the status bar at
    "● streaming": 21 at 3 s, with streamed rows already on screen (in runs 2 and 3, reasoning
    starts about 1.9 s after the request), and 9 at 41–58 s while request 3 waits (7 of them in
    base runs or the run 2 OOM stall). Cause: `ThinkingWidget.on_token_delta` has no production caller, so the label waits
-   for its 5 s fallback. Spec: [2026-10-16-thinking-label-liveness-spec.md](../2026-10-16-thinking-label-liveness-spec.md).
+   for its 5 s fallback before the fix. Fixed 2026-10-17: TLL acceptance passes;
+   the live probe records reasoning and connecting removal at 4.106 s.
+   Spec: [2026-10-16-thinking-label-liveness-spec.md](../2026-10-16-thinking-label-liveness-spec.md).
+   Evidence: [TLL liveness verification](../thinking-label-verification/liveness.md).
 3. **Hidden gallery preview subscription: not a defect.** Corrected 2026-10-17:
    `_GalleryPreview._preview_tick` (`widgets/anim_config_panel.py`) stays in the clock's
    subscriber list while its overlay is hidden, but `AnimationClock.visibility_changed` marks it
@@ -194,7 +200,14 @@ in `samples.scroll` of `probe.json`. Results:
    non-daemon thread: Textual's `textual-input` thread (`textual/drivers/linux_driver.py:295`),
    still in `select` because the driver did not stop. Banner rendering failed first with
    `OSError: [Errno 5] Input/output error`. Seen in 4 of 15 hangups on 2026-10-17 (HEAD and
-   `bd3df504454`); a closed terminal window can leave hermes running. Not fixed. Spec: [2026-10-17-tui-hangup-exit-spec.md](../2026-10-17-tui-hangup-exit-spec.md).
+   `bd3df504454`); a closed terminal window can leave hermes running.
+   On 2026-10-17, 23 automated cases and 60/60 ordinary hangups pass:
+   20 each during launch, idle, and streaming. The forced-exit trial ends
+   in 5.026 s but lacks the required log. `_cleanup_finished` is already set,
+   so `os._exit` races the logging thread. Forced-exit acceptance fails;
+   resume behavior remains unverified. The spec returns to DRAFT, and the
+   bounded-join proposal awaits review pass 7.
+   Spec: [2026-10-17-tui-hangup-exit-spec.md](../2026-10-17-tui-hangup-exit-spec.md).
 
 7. **The pane cannot rejoin a fast stream.** After 6 wheel-up ticks at 14 s, the wheel-down
    groups left the pane `anchored` in 4 of 10 HEAD runs on 2026-10-17 (run 3, pairs 1 and 2; two

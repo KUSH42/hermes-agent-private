@@ -531,7 +531,7 @@ _LabelLine   { height: 1;   width: 1fr; }
         # Label text
         self._base_label: str = "Thinking…"
 
-        # SS-2: stall tracking — updated by on_token_delta()
+        # SS-2: stall tracking — updated by _sync_agent_activity()
         self._last_token_time: float | None = None
 
     def compose(self):
@@ -922,6 +922,7 @@ _LabelLine   { height: 1;   width: 1fr; }
         self.app.add_class("thinking-active")
 
         # Set substate
+        self._last_token_time = None
         self._activate_time = time.monotonic()
         self._substate = "STARTED"
         # STR-11: capture terminal width so on_resize can distinguish height-only changes
@@ -1037,9 +1038,14 @@ _LabelLine   { height: 1;   width: 1fr; }
             return False
         return (time.monotonic() - self._activate_time) >= 5.0  # deadline fallback
 
-    def on_token_delta(self) -> None:
-        """Called by the streaming path on each token arrival to reset stall timer."""
-        self._last_token_time = time.monotonic()
+    def _sync_agent_activity(self) -> None:
+        """Copy current-turn activity into the stall and STARTED state."""
+        svc = getattr(self.app, "_svc_tools", None)  # il-gal-exempt: _svc_tools assigned in app.py HermesApp.__init__, not within hermes_cli/tui/
+        at = getattr(svc, "last_agent_activity_at", None)
+        if isinstance(at, float) and self._activate_time is not None and at >= self._activate_time:
+            self._last_token_time = max(at, self._last_token_time or at)
+        if self._substate != "STARTED" and getattr(svc, "tool_running", False) is True:
+            self._last_token_time = time.monotonic()
 
     def _get_label_text(self, elapsed: float | None = None) -> str:
         """A9: derive label text for current substate."""
@@ -1079,6 +1085,7 @@ _LabelLine   { height: 1;   width: 1fr; }
         if self._substate is None:
             return
 
+        self._sync_agent_activity()
         elapsed = self.elapsed_s()
 
         if (getattr(getattr(self, '_anim_timer', None), 'suspended', False)

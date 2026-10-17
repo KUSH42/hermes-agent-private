@@ -70,6 +70,42 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-17: A pre-set cleanup-completion event cannot prove a new forcing
+  log worker has run. Initial HUP forced-exit acceptance exposes this race:
+  `os._exit` can run before the healthy logger writes. The DRAFT HUP amendment
+  proposes a bounded worker join, then an event wait within the remaining
+  shared monotonic budget. That amendment is not implemented or reviewed.
+
+- 2026-10-17: A first painted "Type a message" prompt does not prove input
+  readiness. Real-terminal probes need the existing harness's two-second
+  startup settle and a synthetic prompt echo before Enter. Preserve failed
+  readiness attempts separately from valid behavior trials. For key order,
+  poll exact composer text and painted text within a bounded wait; a fixed
+  200 ms capture can sample stale state or paint under the known latency gap.
+
+- 2026-10-17: The initial HUP worktree patch guards the complete signal handler with a
+  nonblocking lock. Main-thread signal masking alone permits Python handler
+  re-entry through an unmasked worker. Schedule exit on `App._loop`; retain
+  the process-lifetime `_tui_run_started` flag after app references clear.
+  Watchdog logging and cleanup need a separate daemon thread; only completed
+  cleanup sets its completion event. CLI test module resets can leave a
+  collected `cli_module` different from the module used by helper imports;
+  compare focused failures against unchanged source before attributing them.
+
+- 2026-10-17: Thinking labels read admitted service activity on each state
+  tick and refresh stall timing while a tool runs. Standalone `__new__`
+  fixtures need one stable app across activation and ticks. Set an unmounted
+  `_label_line` to `None` for state-only tests: `_LabelLine.update_static`
+  needs Textual visual conversion. Transcript-enabled service fixtures need
+  a real `TranscriptPolicy`; mock byte limits fail canonical slicing.
+
+- 2026-10-17: `HermesInput._on_key` resolves `_ARRIVAL_ORDER_KEYS` through
+  `App._check_bindings` before printable events can overtake bubbled edits.
+  Restore cursor blink and the key activity timestamp when stopping an edit.
+  Pin the private API signature. Trace `_replace_via_keyboard` for TextArea
+  printable insertion; `insert` is not that path. For mounted focus tests,
+  wait for deferred startup focus before selecting and checking the target.
+
 - 2026-10-17: Textual 8.2.8 `LinuxDriver` starts `textual-input` as a non-daemon
   thread (`drivers/linux_driver.py:295`) and stops it only in the `finally` of
   `App._process_messages`. A `KeyboardInterrupt` raised from a signal handler

@@ -1,0 +1,335 @@
+{
+  "recorded": "2026-10-17T06:22:26.779Z",
+  "term": "tmux-256color",
+  "size": "80x24",
+  "attempts": [
+    {
+      "attempt": 1,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.1555887459544465
+    },
+    {
+      "attempt": 2,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15483291097916663
+    },
+    {
+      "attempt": 3,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.1542480579810217
+    },
+    {
+      "attempt": 4,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15456978301517665
+    },
+    {
+      "attempt": 5,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.1569204319966957
+    },
+    {
+      "attempt": 6,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15552849904634058
+    },
+    {
+      "attempt": 7,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15597638895269483
+    },
+    {
+      "attempt": 8,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15446496498771012
+    },
+    {
+      "attempt": 9,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15432496508583426
+    },
+    {
+      "attempt": 10,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15471681708004326
+    },
+    {
+      "attempt": 11,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15499388403259218
+    },
+    {
+      "attempt": 12,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15553852799348533
+    },
+    {
+      "attempt": 13,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.30503757600672543
+    },
+    {
+      "attempt": 14,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15511459903791547
+    },
+    {
+      "attempt": 15,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15404543606564403
+    },
+    {
+      "attempt": 16,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.154005024000071
+    },
+    {
+      "attempt": 17,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.1542255620006472
+    },
+    {
+      "attempt": 18,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15567451703827828
+    },
+    {
+      "attempt": 19,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15393623104318976
+    },
+    {
+      "attempt": 20,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.1543016650248319
+    },
+    {
+      "attempt": 21,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.20446360297501087
+    },
+    {
+      "attempt": 22,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15425290598068386
+    },
+    {
+      "attempt": 23,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15546794701367617
+    },
+    {
+      "attempt": 24,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.35466019599698484
+    },
+    {
+      "attempt": 25,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.35839923401363194
+    },
+    {
+      "attempt": 26,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15520028700120747
+    },
+    {
+      "attempt": 27,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.25670313590671867
+    },
+    {
+      "attempt": 28,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.1540070199407637
+    },
+    {
+      "attempt": 29,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15554725390393287
+    },
+    {
+      "attempt": 30,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15474218898452818
+    },
+    {
+      "attempt": 31,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.3684306740760803
+    },
+    {
+      "attempt": 32,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.254759227973409
+    },
+    {
+      "attempt": 33,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15486609598156065
+    },
+    {
+      "attempt": 34,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15384061296936125
+    },
+    {
+      "attempt": 35,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.3052498259348795
+    },
+    {
+      "attempt": 36,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.2042344930814579
+    },
+    {
+      "attempt": 37,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.15525556995999068
+    },
+    {
+      "attempt": 38,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.2547605889849365
+    },
+    {
+      "attempt": 39,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.1546664929483086
+    },
+    {
+      "attempt": 40,
+      "pane_has_expected": true,
+      "focused_text": "\u00d8",
+      "scroll_state": "anchored",
+      "agent_running": true,
+      "observed_after_s": 0.1543411579914391
+    }
+  ],
+  "passed": true,
+  "revision": "c48b8da41a5 plus implementation diff",
+  "first_run": {
+    "fixed_capture_delay_s": 0.2,
+    "stale_input_samples": 1,
+    "stale_pane_samples": 2,
+    "artifacts": "/tmp/hermes-ko1-20261017-live1"
+  }
+}

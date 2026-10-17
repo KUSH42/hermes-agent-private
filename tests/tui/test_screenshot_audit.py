@@ -116,7 +116,7 @@ class TestSS2WorkingHardStall:
         text = w._get_label_text(self._elapsed_s(w))
         assert "◌" in text
         # token arrives
-        w.on_token_delta()
+        w._last_token_time = time.monotonic()
         text2 = w._get_label_text(self._elapsed_s(w))
         assert "◌" not in text2
 

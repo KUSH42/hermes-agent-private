@@ -687,7 +687,9 @@ def test_long_wait_choice_picked_once_on_transition() -> None:
     w._anim_surface._engine_key = "dna"
     w._label_line = MagicMock()
     w._label_line._lock = MagicMock()
-    with patch("hermes_cli.tui.widgets.thinking.random.choice", side_effect=lambda pool: pool[0]) as mock_choice:
+    app = MagicMock()
+    with patch.object(type(w), "app", property(lambda self: app)), \
+         patch("hermes_cli.tui.widgets.thinking.random.choice", side_effect=lambda pool: pool[0]) as mock_choice:
         with patch("hermes_cli.stream_effects.make_stream_effect", return_value=object()):
             w._tick()
             w._tick()

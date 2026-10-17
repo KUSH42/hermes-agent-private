@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 import os
 import shutil as _shutil
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -42,6 +43,12 @@ from ._mode import InputMode
 from ._path_completion import _PathCompletionMixin
 
 _log = logging.getLogger(__name__)
+
+# KO-1: these editing keys have no KeyDispatchService branch.
+_ARRIVAL_ORDER_KEYS = frozenset({
+    "backspace", "delete", "left", "right", "home", "end", "ctrl+left", "ctrl+right",
+    "ctrl+w", "ctrl+backspace", "alt+backspace", "alt+delete",
+})
 
 
 def _primary_selection_cmd() -> "list[str] | None":
@@ -924,6 +931,16 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                     return
             except Exception:  # il-ex-1-exempt: UsageOverlay absent — "c" processed normally by TextArea, intentional_fire_and_forget
                 pass
+
+        # Resolve edits before a later printable key reaches this widget queue.
+        if key in _ARRIVAL_ORDER_KEYS and self.has_focus:
+            self._restart_blink()
+            if await self.app._check_bindings(key):
+                # The stopped event bypasses services/keys.py's activity timestamp.
+                self.app._last_keypress_time = time.monotonic()
+                event.stop()
+                event.prevent_default()
+                return
 
         await super()._on_key(event)
 

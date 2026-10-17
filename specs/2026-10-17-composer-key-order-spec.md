@@ -1,8 +1,8 @@
 # Composer — Key Arrival Order Spec
 
-**Status:** DRAFT
-**Implementation:** not started <!-- not started | partial | complete -->
-**Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
+**Status:** IMPLEMENTED
+**Implementation:** complete <!-- not started | partial | complete -->
+**Acceptance:** passed <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-17
 **Branch base:** `dev`
 **Source revision:** `5f6af5036f0` (Textual 8.2.8 in `venv/`)
@@ -153,16 +153,16 @@ binding-chain rule (engineering rule 15). Decision (2026-10-17): use the private
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| KO-1-T1 | KO-1-AC1 | None | Baseline run, then add the four tests. | pending | Baseline: `scripts/run_tests.sh tests/tui/test_hermes_input.py tests/tui/test_composer_defects.py tests/tui/test_aud2_in_input_composer.py tests/tui/test_focus_nav_invariants.py` on the tree before the KO-1 block; record counts. New file before the block: rows 1–3 fail; the direct-handler timestamp test fails because the composer does not consume the key or update the timestamp itself. | Not run. |
-| KO-1-T2 | KO-1-AC1 | KO-1-T1 | Add `_ARRIVAL_ORDER_KEYS` and the KO-1 block. | pending | New file, including the delete action trace and cursor visibility checks, passes; the baseline command shows no new failures. | Not run. |
-| KO-1-T3 | KO-1-AC2 | KO-1-T2 | Run the tmux procedure. | pending | 40 of 40 attempts leave `Ø`. | Not run; must not overlap a running STE-T8 matrix. |
+| KO-1-T1 | KO-1-AC1 | None | Baseline run, then add the six tests. | complete | Baseline: `scripts/run_tests.sh tests/tui/test_hermes_input.py tests/tui/test_composer_defects.py tests/tui/test_aud2_in_input_composer.py tests/tui/test_focus_nav_invariants.py` on the tree before the KO-1 block; record counts. New file before the block: rows 1–3 fail; the direct-handler timestamp test fails because the composer does not consume the key or update the timestamp itself. | Baseline: 98 passed, 11 failed; `composer-key-order-verification/baseline.log`. Before-fix: 5 failed / 7 passed; delete trace observed wrong insertion API and is corrected. |
+| KO-1-T2 | KO-1-AC1 | KO-1-T1 | Add `_ARRIVAL_ORDER_KEYS` and the KO-1 block. | complete | New file, including the delete action trace and cursor visibility checks, passes; the baseline command shows no new failures. | Six individual test commands pass (12 cases). Final bounded run: 110 passed / same 11 baseline failures, no skips. Mutation without local handling fails the corrected delete trace. |
+| KO-1-T3 | KO-1-AC2 | KO-1-T2 | Run the tmux procedure. | complete | 40 of 40 attempts leave `Ø`. | 40/40 pass in Linux tmux, 80×24; exact composer state and pane captures agree while anchored and streaming. See `composer-key-order-verification/terminal-result.json`. |
 
 ## Verification evidence
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| KO-1-AC1 | unverified | Not run | Not recorded | Pilot test file above. | No evidence yet. | Run KO-1-T1 and KO-1-T2. |
-| KO-1-AC2 | unverified | Not run | Not recorded | tmux procedure in KO-1-AC2. | No evidence yet. | Run KO-1-T3. |
+| KO-1-AC1 | passed | `c48b8da41a5` plus KO source/test diff | Linux, Python 3.11.13, Textual 8.2.8 | Six individually selected tests, final bounded run, and delete-order mutation. | `composer-key-order-verification/`: 12 new cases pass; final 110 passed / same 11 failures, zero skips. | Full TUI suite excluded by project rule; KO-1-AC2 remains open. |
+| KO-1-AC2 | passed | `c48b8da41a5` plus KO source/test diff | Linux, tmux-256color, 80×24, Python 3.11.13, Textual 8.2.8 | `composer-key-order-verification/live_probe.py` | 40/40 pass; `composer-key-order-verification/terminal-result.json`. | Real provider and latency target remain outside this criterion. |
 
 ## Rollout and recovery
 
@@ -200,14 +200,17 @@ finding is rejected. Pass 3 reports 0 HIGH, 2 MEDIUM, and 0 LOW findings;
 both are applied. Local handling restores the inherited cursor blink
 reset. Delete order gets an action-trace test; row 4 remains behavior
 coverage without a required baseline failure. No finding is rejected.
-Pass 4 reports 0 HIGH, 0 MEDIUM, and 1 LOW finding. The LOW remains
-unapplied: KO-1-T1 still says "add the four tests" while the Tests section
-defines six. Change the task row to six. No finding is rejected.
+Pass 4 reports 0 HIGH, 0 MEDIUM, and 1 LOW finding. The LOW is
+applied: KO-1-T1 now names six tests, matching the Tests section. No
+finding is rejected.
 
 Pass 4's total equals pass 2's total (one). Under the review trend rule
-in AGENTS.md, later review scope narrows to the last fix diff and shared
-contracts; the loop stops at no HIGH or MEDIUM and fixes LOW without
-another pass. Next: apply the LOW and record closure under that rule
-before implementation. Initial passes used: 4 of 10. Status stays DRAFT
-until the pending fix and closure are recorded. Runtime acceptance
-remains unverified. The reviewed spec has 203 lines before this record.
+in AGENTS.md, the loop stops at no HIGH or MEDIUM and fixes LOW without
+another pass. The review is closed with zero remaining findings; Status
+is APPROVED. Initial passes used: 4 of 10. Implementation has not started;
+runtime acceptance remains unverified.
+
+Implementation checkpoint: KO-1-T1 and KO-1-T2 are complete. Existing silent
+catches in `input/widget.py` retain their exception-rationale comments; no
+exception handling changes. The private binding API remains pinned by its
+signature test. Ruff F821/F841/F811 passes for the changed KO paths.

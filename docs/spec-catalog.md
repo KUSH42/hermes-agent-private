@@ -30,7 +30,7 @@ no lifecycle state.
 
 | Source file | First source status header |
 | --- | --- |
-| [2026-10-17-composer-key-order-spec.md](../specs/2026-10-17-composer-key-order-spec.md) | DRAFT |
+| [2026-10-17-composer-key-order-spec.md](../specs/2026-10-17-composer-key-order-spec.md) | IMPLEMENTED |
 | [2026-10-17-esc-abort-live-follow-spec.md](../specs/2026-10-17-esc-abort-live-follow-spec.md) | DRAFT |
 | [2026-10-17-tui-hangup-exit-spec.md](../specs/2026-10-17-tui-hangup-exit-spec.md) | DRAFT |
 | [2026-10-16-startup-optimization-plan.md](../specs/2026-10-16-startup-optimization-plan.md) | DRAFT |
@@ -93,7 +93,7 @@ no lifecycle state.
 | [2026-10-16-stream-effects-residue-spec.md](../specs/2026-10-16-stream-effects-residue-spec.md) | DRAFT |
 | [2026-10-16-stream-effects-tte-spec.md](../specs/2026-10-16-stream-effects-tte-spec.md) | DRAFT |
 | [2026-10-16-streaming-text-effects-plan.md](../specs/2026-10-16-streaming-text-effects-plan.md) | DRAFT |
-| [2026-10-16-thinking-label-liveness-spec.md](../specs/2026-10-16-thinking-label-liveness-spec.md) | DRAFT |
+| [2026-10-16-thinking-label-liveness-spec.md](../specs/2026-10-16-thinking-label-liveness-spec.md) | IMPLEMENTED |
 | [agent-config-links-completion-plan.md](../specs/agent-config-links-completion-plan.md) | No matching status header |
 | [fri-verification/SUMMARY.md](../specs/fri-verification/SUMMARY.md) | No matching status header |
 | [order-1-verification/SUMMARY.md](../specs/order-1-verification/SUMMARY.md) | No matching status header |

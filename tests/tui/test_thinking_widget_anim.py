@@ -38,6 +38,12 @@ def _make_surface(engine_key: str = "dna") -> _AnimSurface:
 
 def _make_widget() -> ThinkingWidget:
     w = ThinkingWidget.__new__(ThinkingWidget)
+    w._timer = None
+    w._anim_timer = None
+    w._label_timer = None
+    w._cfg_progressive_reveal = False
+    w._effects_lock = None
+    w._app_bg_hex = "#1e1e1e"
     w._cfg_loaded = False
     w._cfg_mode = "default"
     w._cfg_engine = "dna"

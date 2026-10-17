@@ -1,8 +1,8 @@
 # Thinking widget — Label liveness signals Spec
 
-**Status:** DRAFT
-**Implementation:** not started <!-- not started | partial | complete -->
-**Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
+**Status:** IMPLEMENTED
+**Implementation:** complete <!-- not started | partial | complete -->
+**Acceptance:** passed <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-16
 **Branch base:** `dev`
 **Source revision:** `bbb25f9289c` (code claims rechecked on `186331488fd`)
@@ -13,7 +13,7 @@ and design voice ("is the harness alive, what phase is it in");
 holds for 5 s while reasoning streams; five pre-existing targeted test
 failures (report on fix `4f905ed8fc3`, 2026-10-16)
 **Test file:** `tests/tui/test_thinking_label_liveness.py` (new)
-**Estimated tests:** 6 new, 1 changed test, 3 changed helpers
+**Estimated tests:** 6 new (9 parameterized cases), 2 changed tests, 3 changed helpers
 
 ---
 
@@ -234,8 +234,11 @@ STARTED stays with this turn's activity timestamp (TLL-1).
 
 ### Acceptance criteria
 
-- **TLL-2-AC1.** Precondition: the TLL-1-AC2 fixture in LONG_WAIT;
-  `last_agent_activity_at` 35 s before now. Action: `_tick_state()` with
+- **TLL-2-AC1.** Precondition: the TLL-1-AC2 fixture in LONG_WAIT, with the
+  patched monotonic clock fixed at `now`. Set `_activate_time = now - 40.0`,
+  `last_agent_activity_at = now - 35.0`, and
+  `_last_token_time = now - 35.0` before the first tick. This is stale
+  activity from the current turn. Action: `_tick_state()` with
   `tool_running=True`, then with `tool_running=False` after
   `_last_token_time` is reset to the stale value. Result: the first label
   has no "◌"; the second label has "◌". Fail: either result differs.
@@ -308,11 +311,11 @@ behavior; this issue changes only their stubs.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TLL-T0 | Baseline | None | None. | pending | Bounded command on the unchanged tree. Record all failures; TLL-3 expects at least the five named. | Spec drafting run: `5 failed, 353 passed` (10 files, without the tool-block files). Rerun with the full command. |
-| TLL-T1 | TLL-3-AC1 | TLL-T0 | Two test stubs. | pending | The five tests pass alone. | Not run. |
-| TLL-T2 | TLL-1-AC1 to AC3 | TLL-T1 | Service timestamp, widget sync, `activate` reset, method removal, changed test. | pending | Four TLL-1 tests pass alone. | Not run. |
-| TLL-T3 | TLL-2-AC1, AC2 | TLL-T2 | `_RUNNING_STATES`, `tool_running`, sync addition. | pending | Two TLL-2 tests pass alone; bounded run shows no new failure. | Not run. |
-| TLL-T4 | TLL-1-AC4 | TLL-T3 | None (verification). | pending | Real PTY timing meets the threshold. | Not run. |
+| TLL-T0 | Baseline | None | None. | complete | Bounded command on the unchanged tree. Record all failures; TLL-3 expects at least the five named. | `thinking-label-verification/baseline.log`: 13 failed, 526 passed; new test file omitted because it did not exist. |
+| TLL-T1 | TLL-3-AC1 | TLL-T0 | Two test stubs. | complete | The five tests pass alone. | `thinking-label-verification/stubs.log`: 5 passed. |
+| TLL-T2 | TLL-1-AC1 to AC3 | TLL-T1 | Service timestamp, widget sync, `activate` reset, method removal, changed test. | complete | Four TLL-1 tests pass alone. | `thinking-label-verification/focused-verified.log`: 10 total focused cases passed. |
+| TLL-T3 | TLL-2-AC1, AC2 | TLL-T2 | `_RUNNING_STATES`, `tool_running`, sync addition. | complete | Two TLL-2 tests pass alone; bounded run shows no new failure. | Focused cases pass; final run has one corrected fixture failure, then its single-test check passes. Eight baseline failures remain. |
+| TLL-T4 | TLL-1-AC4 | TLL-T3 | None (verification). | complete | Real PTY timing meets the threshold. | `thinking-label-verification/liveness.md`: connecting ends in the first reasoning sample at 4.106 s. |
 
 Bounded test command (baseline and final):
 
@@ -328,13 +331,13 @@ the count must not exceed the baseline.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TLL-1-AC1 | unverified | Not run | Not recorded | `test_tll_service_records_activity_on_reasoning_and_tools` | No evidence yet. | Implement TLL-T2. |
-| TLL-1-AC2 | unverified | Not run | Not recorded | `test_regression_tll_1_reasoning_ends_connecting_label` | No evidence yet. | Implement TLL-T2. |
-| TLL-1-AC3 | unverified | Not run | Not recorded | `test_tll_previous_turn_activity_does_not_skip_started` | No evidence yet. | Implement TLL-T2. |
-| TLL-1-AC4 | unverified | Not run | Not recorded | tmux harness timing | No evidence yet. | Run TLL-T4. |
-| TLL-2-AC1 | unverified | Not run | Not recorded | `test_tll_running_tool_hides_stall_marker` | No evidence yet. | Implement TLL-T3. |
-| TLL-2-AC2 | unverified | Not run | Not recorded | `test_tll_tool_running_counts_started_streaming_completing` | No evidence yet. | Implement TLL-T3. |
-| TLL-3-AC1 | unverified | `bbb25f9289c` with unrelated uncommitted startup edits | Linux, Python venv, `scripts/run_tests.sh` | 10 thinking and stream-effect files (names not recorded) | Baseline only: the 5 failures above. | Implement TLL-T1. |
+| TLL-1-AC1 | passed | `c48b8da41a5` plus TLL edits | Linux, Python 3.11.13 | `test_tll_service_records_activity_on_reasoning_and_tools` | `thinking-label-verification/focused-verified.log`: all focused cases pass. | No automated check skipped. |
+| TLL-1-AC2 | passed | Same TLL tree | Linux, Python 3.11.13 | `test_regression_tll_1_reasoning_ends_connecting_label` | `thinking-label-verification/focused-verified.log`: all focused cases pass. | No automated check skipped. |
+| TLL-1-AC3 | passed | Same TLL tree | Linux, Python 3.11.13 | `test_tll_previous_turn_activity_does_not_skip_started` | `thinking-label-verification/focused-verified.log`: all focused cases pass. | No automated check skipped. |
+| TLL-1-AC4 | passed | `c48b8da41a5` plus approved TLL, KO, and HUP changes | Linux 6.8.0-146, Python 3.11.13, tmux-256color 160x40 | `live_probe.py`, real `venv/bin/hermes`, 50 ms pane samples | `thinking-label-verification/liveness.md`: reasoning and connecting removal at 4.106 s. | Two fixture attempts retained; no production retry changes. |
+| TLL-2-AC1 | passed | Same TLL tree | Linux, Python 3.11.13 | `test_tll_running_tool_hides_stall_marker` | `thinking-label-verification/focused-verified.log`: both TLL-2 cases pass. | No automated check skipped. |
+| TLL-2-AC2 | passed | Same TLL tree | Linux, Python 3.11.13 | `test_tll_tool_running_counts_started_streaming_completing` | `thinking-label-verification/focused-verified.log`: both TLL-2 cases pass. | No automated check skipped. |
+| TLL-3-AC1 | passed with regression limits | `c48b8da41a5` plus TLL edits | Linux, Python 3.11.13 | Five focused stub tests and bounded final command | `stubs.log`: 5 pass; `final.log`: 539 pass, 9 fail; `standalone-verified.log`: corrected new fixture failure passes alone. | Eight unrelated baseline failures remain. No third bounded run. |
 
 ## Rollout and recovery
 
@@ -386,13 +389,72 @@ recorded only after event admission, so rejected events remain no-ops.
 The timestamp test fixes the clock value per method call instead of
 exhausting a four-value sequence on existing internal clock reads. No
 finding is rejected. Pass 3 reports 0 HIGH, 1 MEDIUM, and 0 LOW findings.
-The MEDIUM remains unapplied: TLL-2-AC1 can pass without the running-tool
+The MEDIUM is applied on 2026-10-17: TLL-2-AC1 can pass without the running-tool
 refresh. Its activation fixture leaves `_last_token_time=None`, and the
 35-second-old service timestamp fails the current-turn filter, so the
 first label hides the stall without exercising the new branch. Backdate
 `_activate_time` and seed stale current-turn activity before the first
 tick; removing the running-tool refresh must then fail the test.
 
-Next: apply this finding, then run fresh pass 4. Initial passes used:
+TLL-2-AC1 now backdates activation and seeds both timestamps before the
+first tick. Removing the running-tool refresh must show the stall marker
+and fail the first assertion. Next: run fresh pass 4. Initial passes used:
 3 of 10. No finding is rejected. Runtime acceptance remains unverified.
 The reviewed spec has 389 lines before this handover record.
+
+Pass 4 reports 0 HIGH, 0 MEDIUM, and 0 LOW findings. The reviewer checks
+the stale current-turn seed, source logic, fixtures, and concept contracts.
+No finding is rejected. Review closes at 4 of 10 initial passes; Status is
+APPROVED. Implementation has not started; acceptance remains unverified.
+
+Implementation checkpoint: `c48b8da41a5` baseline records `13 failed, 526 passed`
+in `thinking-label-verification/baseline.log`; the new test file is omitted.
+Ruff records 36 existing errors in `thinking-label-verification/ruff-baseline.log`.
+The first ruff invocation used an absent `.venv/bin/ruff`; the PATH command ran.
+No full TUI suite or real PTY run is performed at this checkpoint.
+
+TLL-T1 passes: `stubs.log` records five passing tests. TLL-T2 focused checks
+pass: `focused-verified.log` records 10 passing cases, including four rejected
+event variants and the changed screenshot test. Initial focused failures
+(`focused.log`) exposed test fixtures: a mock transcript policy and an
+unmounted label. The fixtures now use `TranscriptPolicy` and remove the
+label after activation. `focused-fixed.log` records no tests because the
+screenshot class name was wrong; the corrected node runs in the passing log.
+
+TLL-T3 automated result: `final.log` records `9 failed, 539 passed`, with
+no skipped tests. Eight failures match `baseline.log`: three `test_stream_ux`
+cases (banner removal and both resize cases), and five screenshot cases
+(auto height, both completion legend cases, session copy, model switching).
+TLL fixes all five named baseline failures. The ninth final failure is
+`test_thinking_widget_v2.py::test_long_wait_choice_picked_once_on_transition`:
+its `__new__` fixture lacks an app, which activity sync now reads. The fixture
+now supplies one app across both ticks. Its single-test run exits zero in
+`standalone-verified.log`; the bounded suite is not rerun after this fixture
+change. `standalone-fixed.log` retains the failed run after the first edit
+script stopped at a non-unique-match assertion without changing the file.
+
+The fixture correction adds `tests/tui/test_thinking_widget_v2.py` to the
+changed test scope. Its existing engine-choice assertions remain unchanged.
+`mutation-running-tool.log` records the expected failing first assertion when
+the running-tool refresh is removed. The refresh is restored before the final
+run. Ruff remains at 36 existing errors (`ruff-final.log`); the new test file
+passes `ruff check --select=F841,F821,F811`. `git diff --check` passes.
+
+TLL-3-AC1 has passing focused evidence in `stubs.log` (five passes), with the
+bounded regression limits above. TLL-1-AC4 remains unverified pending the
+sequential real PTY phase. Full TUI-suite execution is excluded by project
+instructions. No deployment or durable data migration occurs.
+
+The final standalone fixture correction passes its single test
+(`standalone-verified.log`: `1 passed`); no third bounded suite is run.
+New code contains no error-handling blocks. Existing pass-only exception
+handlers in `services/tools.py` remain unchanged and retain their local
+explanations. `thinking.py` has no pass-only exception handler.
+
+TLL-T4 passes on 2026-10-17T06:24:44Z. The real terminal first shows
+"Connecting…" at 0.551 s after submission. First reasoning text and removal
+of "Connecting…" appear in the same 50 ms sample at 4.106 s. This meets
+TLL-1-AC4. See `thinking-label-verification/liveness.md` for environment,
+command, raw sample locations, both failed fixture attempts, and default drift.
+All TLL criteria have passing evidence; the eight unrelated baseline failures
+remain explicit. `Status` stays `APPROVED` until the implementation commit.

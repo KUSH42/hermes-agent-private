@@ -120,6 +120,8 @@ _TERMINAL_STATES = frozenset({
     ToolCallState.REMOVED,
 })
 
+_RUNNING_STATES = frozenset({ToolCallState.STARTED, ToolCallState.STREAMING, ToolCallState.COMPLETING})
+
 # F-1: phases in which output lines are accepted (STARTED transitions to STREAMING on
 # first line; STREAMING accepts subsequent lines). Any other phase rejects the line.
 _STREAMING_PERMITTED_PHASES = frozenset({
@@ -498,6 +500,7 @@ class ToolRenderingService(AppService):
 
     def __init__(self, app: "HermesApp") -> None:
         super().__init__(app)
+        self.last_agent_activity_at: float | None = None
         self._streaming_map: dict = {}
         self._turn_tool_calls: dict = {}
         self._subagent_panels: dict = {}
@@ -619,8 +622,18 @@ class ToolRenderingService(AppService):
                 return
             service.defer(getattr(service, method), *args)
 
+    def _note_agent_activity(self) -> None:
+        """Record model or tool activity for the thinking state tick."""
+        self.last_agent_activity_at = _time.monotonic()
+
+    @property
+    def tool_running(self) -> bool:
+        """True while a live tool has started without reaching a terminal state."""
+        return any(view.state in _RUNNING_STATES for view in self._tool_views_by_id.values())
+
     def open_reasoning(self, title: str = "Reasoning") -> None:
         """Open the reasoning panel. Safe to call from any thread via call_from_thread."""
+        self._note_agent_activity()
         self._capture_history("reasoning", "open", title)
         history = getattr(self.app, "_svc_transcript", None)
         if history is not None and history.enabled is True:
@@ -636,6 +649,7 @@ class ToolRenderingService(AppService):
 
     def append_reasoning(self, delta: str) -> None:
         """Append reasoning delta. Safe to call from any thread via call_from_thread."""
+        self._note_agent_activity()
         self._capture_history("reasoning", "append", delta)
         history = getattr(self.app, "_svc_transcript", None)
         if history is not None and history.enabled is True:
@@ -1828,6 +1842,7 @@ class ToolRenderingService(AppService):
             if any(v.attempt == attempt for v in known):
                 logger.debug("start_tool_call: late duplicate start for %s; dropped", tool_call_id)
                 return
+        self._note_agent_activity()
         # Preemption: existing live view for same id → archive it
         if existing is not None:
             # M-TB-7: flash is now in _terminalize_tool_view (REMOVED branch) — single source.
@@ -1980,6 +1995,7 @@ class ToolRenderingService(AppService):
             self.mark_plan_done(tool_call_id, is_error=is_error, dur_ms=0)
             return
 
+        self._note_agent_activity()
         # APV-C-5: clear approval-pending state on result arrival.
         if getattr(view, "awaiting_user_input", False):
             view.awaiting_user_input = False

@@ -1,15 +1,15 @@
 # CLI — TUI Exit on Terminal Hangup Spec
 
 **Status:** DRAFT
-**Implementation:** not started <!-- not started | partial | complete -->
-**Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
+**Implementation:** partial <!-- not started | partial | complete -->
+**Acceptance:** failed <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-17
 **Branch base:** `dev`
 **Source revision:** `5f6af5036f0` (Textual 8.2.8, CPython 3.11.13 in `venv/`)
 **Concept owners:** none. Process lifecycle on signals has no concept document; the change is local to `cli.py` and needs no shared contract.
 **Addresses:** STE-T8 finding 6 ([live-terminal.md](stream-effects-verification/live-terminal.md#findings-outside-the-effect-pipeline))
 **Test file:** `tests/cli/test_tui_hangup_exit.py` (new); `tests/hermes_cli/test_suppress_eio_on_interrupt.py` (changed)
-**Estimated tests:** 11 new, 6 changed
+**Estimated tests:** 13 new, 6 changed
 
 ---
 
@@ -58,13 +58,21 @@ Move the body of `_signal_handler` into a module-level function; the closure kee
             _handle_shutdown_signal(self, signum)
 ```
 
-`_handle_shutdown_signal(cli, signum)` keeps the existing docstring, the guarded `logger.debug`,
+Define `_shutdown_signal_lock = threading.Lock()` at module scope. In
+`_handle_shutdown_signal(cli, signum)`, acquire it with `blocking=False`
+before any other work. If acquisition fails, return immediately: the outer
+handler already owns shutdown. Enclose the complete handler body in
+`try/finally` and release the lock in `finally`. A signal during watchdog
+construction must not enter logging, grace sleep, or fallback and interrupt
+the outer startup. Do not use a blocking lock or `RLock`.
+
+Inside this guard, `_handle_shutdown_signal(cli, signum)` keeps the existing docstring, the guarded `logger.debug`,
 the agent interrupt with the `HERMES_SIGTERM_GRACE` sleep, the prompt_toolkit branch, and the
 final `raise KeyboardInterrupt()`, in that order, with `self` renamed to `cli`.
 Replace the docstring's "bare ``try/except``" wording with the current behavior:
 logging failures print their traceback to stderr. It adds two calls:
 
-1. First statement: if `_tui_run_started` is true, call
+1. First statement inside the guarded body: if `_tui_run_started` is true, call
    `_start_signal_exit_watchdog(signum)` (HUP-2). Define this module flag
    as false; set it immediately before `_tui_app.run()` (`cli.py:17778`),
    and never clear it. The watchdog counts from the signal, including
@@ -168,9 +176,6 @@ _cleanup_finished = threading.Event()
 def _start_signal_exit_watchdog(signum: int) -> threading.Thread:
     """HUP-2: end the process if the clean exit does not finish in time. One per process."""
     global _signal_exit_watchdog
-    if _signal_exit_watchdog is not None:
-        return _signal_exit_watchdog
-
     def _watch() -> None:
         time.sleep(_SIGNAL_EXIT_GRACE_S)
         def _cleanup_and_log() -> None:
@@ -183,14 +188,19 @@ def _start_signal_exit_watchdog(signum: int) -> threading.Thread:
                 _run_cleanup()
 
         try:
+            deadline = time.monotonic() + _SIGNAL_CLEANUP_LIMIT_S
             cleanup = threading.Thread(target=_cleanup_and_log, name="signal-exit-cleanup", daemon=True)
             cleanup.start()
-            _cleanup_finished.wait(_SIGNAL_CLEANUP_LIMIT_S)
+            cleanup.join(max(0.0, deadline - time.monotonic()))
+            _cleanup_finished.wait(max(0.0, deadline - time.monotonic()))
         finally:
             os._exit(128 + signum)
 
-    _signal_exit_watchdog = threading.Thread(target=_watch, name="signal-exit-watchdog", daemon=True)
-    _signal_exit_watchdog.start()
+    if _signal_exit_watchdog is None:
+        _signal_exit_watchdog = threading.Thread(
+            target=_watch, name="signal-exit-watchdog", daemon=True
+        )
+        _signal_exit_watchdog.start()
     return _signal_exit_watchdog
 ```
 
@@ -199,10 +209,18 @@ in `try/finally`; set `_cleanup_finished` in that `finally`. A second
 caller that finds `_cleanup_done` true returns without setting the event.
 The event therefore means cleanup finished, even when `atexit` started it.
 Logging runs only on the cleanup thread; a blocked or failed logger cannot
-block the watchdog. Its `finally` guarantees forced exit even if starting
-the cleanup thread fails. Both threads are daemon threads, so a clean exit
+block the watchdog past the cleanup limit. The watchdog first joins that
+thread, then waits for actual cleanup completion. Both waits share one
+monotonic deadline. Joining prevents a pre-set completion event from
+skipping the healthy logging worker. The event wait still covers cleanup
+that another caller started before the watchdog. The watchdog's `finally`
+guarantees forced exit even if starting the cleanup thread fails. Both threads are daemon threads, so a clean exit
 ends them. The signal
-handler runs on the main thread only, so the watchdog guard needs no lock.
+handler runs on the main thread only. HUP-1's nonblocking guard prevents
+nested Python signal handlers from interrupting construction, publication,
+and start. Sequential calls reuse the published watchdog. Masking signals
+on the main thread alone is insufficient: another unmasked thread can
+receive a process signal and queue a Python callback on the main thread.
 Decision (2026-10-17): 5 s grace, then at most 3 s waiting for cleanup to
 finish. After that wait, force exit even if cleanup remains blocked. This
 limit also applies when cleanup started before the watchdog woke.
@@ -219,12 +237,31 @@ limit also applies when cleanup started before the watchdog woke.
   is unset, the watchdog still waits for completion or the timeout.
   Also run the watchdog with `logger.error` raising and with it blocked
   on an unset event; forced exit still occurs within the cleanup limit.
+  When `_cleanup_finished` is already set, use a logger recorder that
+  signals entry and blocks on a release event. After logger entry, require
+  that forced exit has not occurred during a 0.02 s observation interval.
+  Release the logger before the cleanup limit, join both watchdog and
+  logging threads, and require that the forcing-log record precedes
+  `os._exit(129)`. Release every blocked thread in `finally`. The existing
+  permanently blocked logger case must still exit within the same shared
+  cleanup limit, including both waits.
   Separately call the real `_run_cleanup` with resource operations patched:
   the event is set after normal return and after a propagated `SystemExit`.
   While the first caller blocks inside a resource operation, a duplicate
   call returns without setting the event; release and join the first
   caller, then assert the event is set. Restore all global guards and
-  release every blocked test thread in `finally`. Verification: unit tests.
+  release every blocked test thread in `finally`. In an isolated subprocess,
+  start an unmasked worker before installing the handler. Wrap watchdog
+  `threading.Thread` construction to deliver SIGHUP to that worker once
+  (`signal.pthread_kill`). The registered handler calls the real
+  `_handle_shutdown_signal` with a stub app loop and zero agent grace.
+  Record nested handler entry, constructed threads, started threads, and
+  app-exit scheduling. Require actual nested handler entry before outer
+  construction completes, exactly one watchdog start, and exactly one
+  app-exit scheduling call. The nested handler returns without fallback.
+  Patch watchdog sleep and forced exit so this test cannot exit the runner;
+  bound the subprocess timeout and release and join its worker in `finally`.
+  Verification: unit tests.
 - **HUP-2-AC2.** Precondition: real `hermes` in tmux as in HUP-1-AC2, launched with
   `PYTHONPATH=specs/tui-hangup-verification/stuck_exit` (a test-only `sitecustomize.py` that
   starts a non-daemon thread blocked on an unset `threading.Event`, so
@@ -234,8 +271,15 @@ limit also applies when cleanup started before the watchdog woke.
   `_SIGNAL_EXIT_GRACE_S` + `_SIGNAL_CLEANUP_LIMIT_S` + 1 s each time, and the copied
   `_TUI_LOG_PATH` has the "forcing exit" line. Verification: tmux procedure, recorded here.
 
-### Tests (6)
+### Tests (8)
 
+- `test_hup2_signal_during_construction_reuses_watchdog` — an isolated
+  subprocess with an unmasked worker delivers SIGHUP during construction;
+  nested handler entry must leave the outer watchdog startup intact.
+- `test_hup2_completed_cleanup_waits_for_log_before_exit` — with completion
+  already set, a logger that enters and blocks must prevent early exit.
+  After release, its forcing record precedes exit. A completed cleanup
+  must not let `os._exit` race the logging worker.
 - `test_hup2_watchdog_runs_cleanup_then_exits` — cleanup runs before
   `os._exit(129)` when logging works; parametrized failed and blocked
   logging cases still reach forced exit. Shutdown logging must not disable
@@ -274,7 +318,10 @@ result; patch `_tui_run_started=False` and make `get_app_or_none` return
 `None` so the fallback is deterministic. Replace both the module comment's
 "bare ``try/except Exception: pass``" sentence and its contract: logging
 failures print their traceback to stderr; without a Textual or
-prompt_toolkit app, the handler raises `KeyboardInterrupt` and nothing else.
+prompt_toolkit app, the handler raises `KeyboardInterrupt` after ordinary
+logging failures (`Exception`). Logger `BaseException` subclasses, including
+`SystemExit`, propagate unchanged; keep
+`test_base_exception_from_logger_is_not_swallowed` as that check.
 
 ### Acceptance criteria
 
@@ -287,20 +334,20 @@ prompt_toolkit app, the handler raises `KeyboardInterrupt` and nothing else.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| HUP-T0 | HUP-1-AC1, HUP-2-AC1, HUP-3-AC1 | None | Record the unchanged baseline. | pending | `scripts/run_tests.sh tests/cli/ tests/hermes_cli/test_suppress_eio_on_interrupt.py`: record every failure ID before changing tests or code. | Not run. |
-| HUP-T1 | HUP-1-AC1, HUP-2-AC1, HUP-3-AC1 | HUP-T0 | Add the eleven new tests; change the six HUP-3 tests. | pending | `scripts/run_tests.sh tests/cli/test_tui_hangup_exit.py tests/hermes_cli/test_suppress_eio_on_interrupt.py` before HUP-T2: new tests and the six changed tests fail (names missing). | Not run. |
-| HUP-T2 | HUP-1-AC1, HUP-2-AC1, HUP-3-AC1 | HUP-T1 | Add the three functions, constants, lifecycle flag, and completion event; reduce the closure to the call. | pending | Same command: all pass. Final run of the HUP-T0 command shows no new failures. Run each added or changed test alone between baseline and final runs. | Not run. |
-| HUP-T3 | HUP-1-AC2, HUP-2-AC2 | HUP-T2 | Add `specs/tui-hangup-verification/` (procedure script and stuck-exit probe); run it. | pending | 60 of 60 hangups within the limits; 5 of 5 forced exits within the limit. | Not run; must not overlap a running STE-T8 matrix. |
+| HUP-T0 | HUP-1-AC1, HUP-2-AC1, HUP-3-AC1 | None | Record the unchanged baseline. | complete | `scripts/run_tests.sh tests/cli/ tests/hermes_cli/test_suppress_eio_on_interrupt.py`: record every failure ID before changing tests or code. | `specs/tui-hangup-verification/baseline.log`: 76 failed, 926 passed; unchanged baseline at `c48b8da41a50`. |
+| HUP-T1 | HUP-1-AC1, HUP-2-AC1, HUP-3-AC1 | HUP-T0 | Add the thirteen new tests; change the six HUP-3 tests. | in-progress | `scripts/run_tests.sh tests/cli/test_tui_hangup_exit.py tests/hermes_cli/test_suppress_eio_on_interrupt.py` before the initial HUP-T2: new tests and the six changed tests fail (names missing). Before the reopened HUP-T2: the completed-cleanup logging regression fails against the completion-only wait. | Initial red evidence: `specs/tui-hangup-verification/red.log` (7 failed, 9 passed, 16 setup errors). Twelve new methods exist; add the thirteenth regression after approval. |
+| HUP-T2 | HUP-1-AC1, HUP-2-AC1, HUP-3-AC1 | HUP-T1 | Add the three functions, constants, lifecycle flag, and completion event; reduce the closure to the call. Reopen: fix completed-cleanup logging order with one shared monotonic deadline. | in-progress | Same command: all pass. Final run of the HUP-T0 command shows no new failures. Run each added or changed test alone between baseline and final runs. | Initial 23 HUP cases pass; live forced-01 exposes an early-exit logging race. After approval, add the regression and verify the bounded join plus remaining event wait. |
+| HUP-T3 | HUP-1-AC2, HUP-2-AC2 | HUP-T2 | Add `specs/tui-hangup-verification/` (procedure script and stuck-exit probe); run it. | in-progress | 60 of 60 hangups within the limits; 5 of 5 forced exits within the limit. | 60 clean-path trials pass. Forced-01 exits in 5.026 s but lacks the required log; resume remains unverified. Preserve clean evidence and retry five forced trials plus resume after HUP-T2. |
 
 ## Verification evidence
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| HUP-1-AC1 | unverified | Not run | Not recorded | Unit tests. | No evidence yet. | Run HUP-T1, HUP-T2. |
-| HUP-1-AC2 | unverified | Not run | Not recorded | tmux hangups. | Defect recorded in live-terminal.md finding 6. | Run HUP-T3. |
-| HUP-2-AC1 | unverified | Not run | Not recorded | Unit tests. | No evidence yet. | Run HUP-T2. |
-| HUP-2-AC2 | unverified | Not run | Not recorded | tmux forced case. | No evidence yet. | Run HUP-T3. |
-| HUP-3-AC1 | unverified | Not run | Not recorded | Test run and grep. | No evidence yet. | Run HUP-T2. |
+| HUP-1-AC1 | passed | `c48b8da41a50` with HUP code and tests in the worktree | CPython 3.11.13; pytest 9.0.2; four workers | Each added or changed method alone; final CLI command. | [Automated evidence](tui-hangup-verification/SUMMARY.md). | Full repository suite excluded by this CLI plan; live criteria remain pending. |
+| HUP-1-AC2 | passed | `c48b8da41a50` with HUP worktree changes | Linux, tmux-256color, 80×24, scratch profiles, fake server | 20 launch, 20 idle, 20 confirmed streaming hangups. | Raw evidence under ignored `tui-hangup-verification/runs/`; all 60 pass without forcing. | Initial streaming prerequisite was invalid; settled prompt-echo trials replace it. |
+| HUP-2-AC1 | partial | `c48b8da41a50` with initial HUP worktree changes | CPython 3.11.13; pytest 9.0.2 | Initial methods pass individually. | [Automated evidence](tui-hangup-verification/SUMMARY.md). | New completed-cleanup logging regression and the shared-deadline fix await approval and verification. |
+| HUP-2-AC2 | failed | `c48b8da41a50` with initial HUP worktree changes | Linux, tmux, non-daemon stuck-thread probe | First forced trial after a completed synthetic turn. | `tui-hangup-verification/runs/forced-echo-verified/forced-01/result.json`: exit 5.026 s; no forcing line in any log. | Runtime logging-order defect; reopen HUP-T2, then retry five forced trials and resume recovery. |
+| HUP-3-AC1 | passed | `c48b8da41a50` with HUP code and tests in the worktree | CPython 3.11.13; pytest 9.0.2; four workers | Each added or changed method alone; final CLI command. | [Automated evidence](tui-hangup-verification/SUMMARY.md). | Full repository suite excluded by this CLI plan; live criteria remain pending. |
 
 ## Rollout and recovery
 
@@ -325,10 +372,10 @@ and follow the "Change control" section of `docs/spec-template.md`.
 ```python
 # tests/cli/test_tui_hangup_exit.py
 class TestHUP1RequestExit: ...     # 5 tests
-class TestHUP2ExitWatchdog: ...    # 6 tests
+class TestHUP2ExitWatchdog: ...    # 8 tests
 # tests/hermes_cli/test_suppress_eio_on_interrupt.py
 class TestSignalHandlerLoggingRace: ...  # 6 tests, changed (HUP-3)
-# Total: 11 new, 6 changed
+# Total: 13 new, 6 changed
 ```
 
 ## Review record
@@ -346,7 +393,7 @@ completion event, including a duplicate caller and an exceptional exit.
 No finding is rejected. Pass 4 completed its source checks before the
 user stopped the session; the reviewer delivered its final report for
 this handover. It reports 2 HIGH, 0 MEDIUM, and 0 LOW findings. Both HIGH
-findings remain unapplied:
+findings are applied on 2026-10-17:
 
 1. The guard at lines 171–193 permits signal re-entry during thread
    construction, before `_signal_exit_watchdog` is published. Main-thread
@@ -359,6 +406,61 @@ findings remain unapplied:
    expects `SystemExit`. Limit the logging-failure contract to `Exception`
    and state that `BaseException` propagates.
 
-Next: apply both HIGH fixes, then run fresh pass 5. Initial passes used:
+The watchdog starter now masks both shutdown signals across its guarded
+startup and restores the mask in `finally`; the subprocess regression
+checks pending signal delivery during construction. HUP-3 now limits the
+fallback contract to ordinary logging exceptions and preserves
+`BaseException` propagation. Next: run fresh pass 5. Initial passes used:
 4 of 10. No finding is rejected. Runtime acceptance remains unverified.
 The reviewed spec has 347 lines before this handover record.
+
+Pass 5 reports 1 HIGH, 0 MEDIUM, and 0 LOW findings. The HIGH is applied:
+main-thread signal masking is replaced by a nonblocking guard around the
+complete shutdown handler. The regression now requires an existing
+unmasked worker and actual Python handler re-entry during construction.
+No finding is rejected. Next: fresh pass 6 over this fix and shared
+shutdown contracts. Initial passes used: 5 of 10. Status stays DRAFT;
+implementation has not started and acceptance remains unverified.
+
+Pass 6 reports 0 HIGH, 0 MEDIUM, and 0 LOW findings in the last fix and
+shared shutdown contracts. No finding is rejected. Review closes at 6 of
+10 initial passes; Status is APPROVED. Implementation has not started;
+acceptance remains unverified.
+
+## Implementation checkpoint
+
+2026-10-17T06:21:52Z: HUP-T0 through HUP-T2 are complete.
+The baseline has 76 failures; the final CLI run has 84 failures. All 23 HUP
+parameter cases pass. A two-test reproduction fails identically against
+current and unchanged CLI source, proving the stream module-cache defect
+predates HUP. HUP-T3 is prepared but waits for serialized live execution.
+No live acceptance or recovery claim is made before its evidence exists.
+
+## Live defect and reopened implementation
+
+The 60 clean-path hangups pass on 2026-10-17. An initial streaming attempt
+has no fake-server POST and is an invalid readiness attempt, not a
+shutdown trial. The verified streaming procedure waits two seconds after
+the first prompt paint, checks the synthetic prompt echo, then submits.
+A settle-only retry is stopped before acceptance and remains excluded.
+
+The first forced trial ends its PID after 5.026 s but has no forcing record
+in the copied TUI log or any scratch-profile log. `HermesCLI.run` calls
+`_run_cleanup` in its `finally`, so `_cleanup_finished` is already set.
+The watchdog starts the new logging worker, observes the pre-set event,
+and calls `os._exit` before the worker records its forcing message.
+This is a runtime ordering defect, not a wrong evidence-log location.
+
+HUP-T2 is reopened. The fix joins the new worker and waits for original
+cleanup using the remaining time from one monotonic deadline. A new
+regression covers a pre-set completion event and a temporarily blocked
+logger. The existing permanently blocked logger case retains the total
+cleanup limit. HUP-2-AC2 remains failed and resume recovery remains
+unverified until corrected runtime evidence exists. The spec returns to
+DRAFT for fresh pass 7; production and tests do not change before approval.
+
+Handover stop: the user stops implementation and live verification before
+pass 7. Production and tests retain the initial HUP implementation. The
+bounded-join fix exists only in this DRAFT spec. No owned process remains.
+The exact trial ledger and current limits are in
+[tui-hangup-verification/SUMMARY.md](tui-hangup-verification/SUMMARY.md).

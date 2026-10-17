@@ -1,0 +1,5 @@
+{
+  "hermes_cli/tui/input/widget.py": "6f781d78332c16bc4ed8bf1b300697cce626e61808a1b2b32e5ab7f40de9f9b6",
+  "tests/tui/test_composer_key_order.py": "bd7715b1ee54092f73b34f7a441893e72160427468af5854d92e31dbfd8eef94",
+  "specs/composer-key-order-verification/live_probe.py": "c94c21f59768c5fd558e015dce82643e11ad526326b5cfd161052224d3176f9a"
+}

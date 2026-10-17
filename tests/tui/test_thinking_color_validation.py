@@ -57,6 +57,7 @@ def _make_widget(css_vars: dict | None = None, raises: Exception | None = None) 
     widget._accent_hex = _DEFAULT_ACCENT_HEX
     widget._text_hex = _DEFAULT_TEXT_HEX
     mock_app = MagicMock()
+    mock_app.styles.background.hex = "#1e1e1e"
     if raises is not None:
         mock_app.get_css_variables.side_effect = raises
     else:
