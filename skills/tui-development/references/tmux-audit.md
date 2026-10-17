@@ -130,3 +130,19 @@ tmux ls 2>/dev/null | grep hermes-audit
 ```
 
 Add the cleanup check to the audit's findings report under "Harness hygiene" — leaks are themselves findings about the audit tooling.
+
+## Changelog
+
+- 2026-10-17: Startup timing checks distinguish generator exhaustion from
+  playback duration. A run can finish and cache every frame while playback
+  still exceeds its timing limit. Run terminal pairs without concurrent test
+  load. `StartupBannerWidget.set_frame` uses Textual `Static.update` with
+  `layout=False` only for equal measured visual geometry; Rich text and size
+  changes retain layout. Verify final-banner height and terminal resize in
+  mounted tests before claiming that repeated layout work is removable.
+  Textual 8.2.8 `Timer._run` skips late deadlines by default. Startup retains
+  those callbacks through `Timer._skip=False` because `App.set_interval`
+  exposes no public skip option. The interval stays at the resolved rate;
+  every generated frame still receives a callback. Locked and local package
+  versions need separate terminal pairs because their random frame counts
+  differ between starts.

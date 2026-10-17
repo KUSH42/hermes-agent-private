@@ -29,7 +29,8 @@ review loop. No requirement moves out of the
 [timing spec](2026-10-16-startup-tte-timing-spec.md) or
 [completed investigation](2026-10-16-startup-tte-performance-spec.md).
 The [investigation summary](startup-tte-performance-verification/SUMMARY.md)
-owns prior observations. STT-3-AC3 remains failed.
+owns prior observations. STT-3-AC3 passes after the [timing repair](startup-tte-verification/repair-2026-10-17/SUMMARY.md).
+The composition and launch criteria remain separate and open.
 
 ## Implementation order
 

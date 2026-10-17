@@ -120,11 +120,21 @@ class TestStt1StartupRate:
     def test_stt1_playback_interval_and_hero_producer_share_rate(self):
         """The producer and timer must run the hero at equal speed."""
         obj, app = _instance()
+        timers = []
+        original_interval = app.set_interval.side_effect
+
+        def keep_timer(interval, callback):
+            timer = original_interval(interval, callback)
+            timers.append(timer)
+            return timer
+
+        app.set_interval.side_effect = keep_timer
         with _playback(obj, app, lambda *a, **kw: iter(["frame"] * 4)) as (_, frames):
             assert obj._play_startup_text_effect(tui=True)
         hero = next(c for c in frames.call_args_list if c.args[0] == "beams")
         assert hero.kwargs["params"]["_frame_rate"] == 60
         assert app.set_interval.call_args.args[0] == 1 / 60
+        assert timers[0]._skip is False, "Late deadlines must retain startup frames at the configured rate"
 
     def test_stt1_logo_producer_uses_hero_rate(self):
         """The logo shares hero frame indices, so it must share the rate."""

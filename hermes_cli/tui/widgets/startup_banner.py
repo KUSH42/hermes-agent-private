@@ -6,6 +6,7 @@ from typing import Any
 from rich.text import Text
 from textual.binding import Binding
 from textual.widgets import Static
+from textual.visual import Visual, VisualType
 
 from ._events import STARTUP_BANNER_READY, STARTUP_TTE_SKIP  # noqa: F401 — re-exported by __init__
 
@@ -43,6 +44,7 @@ class StartupBannerWidget(Static):
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(Text(""), **kwargs)
         self._frame_count: int = 0
+        self._frame_geometry: tuple[int, int] | None = None
 
     # il-super-chain-1-exempt: Static base has no lifecycle ops; event set done here
     def on_mount(self) -> None:
@@ -61,15 +63,21 @@ class StartupBannerWidget(Static):
     def action_open_skill_picker(self) -> None:
         self.app._open_skill_picker(trigger_source="banner")
 
-    def set_frame(self, rich_text: Text) -> None:
-        # Always layout=True: animation frames are the same size as each other
-        # but the final static banner is taller. Without layout=True on the final
-        # frame, height:auto stays locked to the first animation frame's height,
-        # making max_scroll_y=0 so scroll_end is a no-op.
+    def set_frame(self, rich_text: VisualType) -> None:
+        # Equal-size visuals need only repaint. Size changes and Rich text must
+        # relayout so the taller final banner retains its scroll range.
+        width = self.content_size.width
+        geometry = (
+            (width, rich_text.get_height(self.styles, width))
+            if width > 0 and isinstance(rich_text, Visual)
+            else None
+        )
+        layout = geometry is None or geometry != self._frame_geometry
+        self._frame_geometry = geometry
         self._frame_count += 1
         if not self.display:
             self.display = True
-        self.update(rich_text, layout=True)
+        self.update(rich_text, layout=layout)
 
     def write_static_content(self, rich_text: Text) -> None:
         """Write the post-TTE static banner content without making the widget visible.
@@ -80,4 +88,5 @@ class StartupBannerWidget(Static):
         before the animation begins.  After TTE, when the widget is already visible,
         callers should use set_frame() directly instead.
         """
+        self._frame_geometry = None
         self.update(rich_text, layout=True)

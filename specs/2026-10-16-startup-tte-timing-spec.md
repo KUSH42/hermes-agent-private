@@ -2,7 +2,7 @@
 
 **Status:** IMPLEMENTED
 **Implementation:** complete <!-- not started | partial | complete -->
-**Acceptance:** failed <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
+**Acceptance:** passed <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-16
 **Branch base:** `dev`
 **Source revision:** `8ea7a46a813`
@@ -574,8 +574,23 @@ STT-2 is independent of STT-1 in code, but STT-3-AC3 reads its log line.
 | STT-1-T2 | `docs/motion-concept.md` M-3, D-10 | STT-1-T1 | Factual corrections: remove the "until … STT-1 lands" clause from M-3; in D-10, state that playback runs at the rate `_get_startup_text_effect_config` returns, not at `display.startup_text_effect.fps` | complete | `grep -n "STT-1 lands" docs/motion-concept.md` prints nothing; D-10 names the resolver | See [verification summary](startup-tte-verification/SUMMARY.md). Automated checks pass with no new regression failures. |
 | STT-2-T1 | STT-2-AC1 to AC4 | None | Stop reasons, WARNING, write-back guard, INFO line in both producers and `_tick` | complete | `scripts/run_tests.sh tests/tui/test_startup_tte_timing.py -k stt2`; 6 pass | See [verification summary](startup-tte-verification/SUMMARY.md). Automated checks pass with no new regression failures. |
 | STT-3-T1 | STT-3-AC1, AC2 | STT-1-T1 | Hermes `total_glitch_time`, tick helper, known-overrun set | complete | `scripts/run_tests.sh tests/tui/test_startup_tte_timing.py -k stt3`; 2 pass | See [verification summary](startup-tte-verification/SUMMARY.md). Automated checks pass with no new regression failures. |
-| STT-3-T2 | STT-3-AC3 | STT-1-T1, STT-2-T1, STT-3-T1 | Live tmux check, no code | complete | Procedure in STT-3-AC3; both starts within range | See [verification summary](startup-tte-verification/SUMMARY.md). Live check fails: both starts hit max_wall_s; D-1 timing decision needs follow-up. |
+| STT-3-T2 | STT-3-AC3 | STT-1-T1, STT-2-T1, STT-3-T1 | Live tmux check, no code | complete | Procedure in STT-3-AC3; both starts within range | See [verification summary](startup-tte-verification/SUMMARY.md). The [2026-10-17 repair](startup-tte-verification/repair-2026-10-17/SUMMARY.md) passes unchanged live acceptance on TTE 0.14.0 and 0.14.2. |
 | STT-3-T3 | All criteria | STT-1-T1, STT-2-T1, STT-3-T1 | Targeted regression set, no code | complete | `scripts/run_tests.sh` on `test_tte_runner.py`, `test_per_skin_startup_tte.py`, `test_startup_tte_pipeline.py`, `test_startup_tte_config.py`, `test_startup_prelaunch.py`, `test_tte_cache.py`, `test_tte_banner_race.py`, `test_logo_tte.py`, `test_startup_banner_polish.py`, `test_startup_geo_cache.py`, `test_startup_parallel_tte.py`, `test_tte_settle_direction.py`, `test_perf_and_io.py`, `test_skin_animation_v.py`, `test_bundled_skin_tte_stops.py`, `test_design_md_skin.py`, `test_skin_correctness.py`, `test_invariants.py`, and `tests/cli/test_startup_text_effect.py`; no failure that is new against a baseline run | See [verification summary](startup-tte-verification/SUMMARY.md). Automated checks pass with no new regression failures. |
+
+## Acceptance repair execution — 2026-10-17
+
+The user authorizes fixes for failed acceptance. Preserve STT-3-AC3 and
+D-1 unchanged. The existing prepared-compositor integration belongs to the
+[composition spec](2026-10-16-startup-banner-composition-spec.md); this repair
+first verifies that integration before adding code. Existing unrelated
+working-tree changes remain outside this repair commit.
+
+| Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| STT-R1 | STT-1, STT-2, STT-3-AC1 and AC2 | Existing integration | Verify the unchanged acceptance module with locked TTE 0.14.0. | complete | `PYTHONPATH=/tmp/hermes-stt-tte-0140:. scripts/run_tests.sh tests/tui/test_startup_tte_timing.py`; all cases pass without skips. | 17 passed, no skips; `/tmp/hermes-stt-repair-acceptance.log`. |
+| STT-R2 | STT-3-AC3 | STT-R1 | Repeat an isolated first/second terminal pair against current production code. | complete | Existing runtime harness; both starts meet the original timing, stop, redraw, and cache predicates. | Locked pair passes at 6.38/6.47 s. Local pair fails at 6.80/6.66 s; both exhaust and cache. See repair runtime evidence. |
+| STT-R4 | STT-3-AC3; output pane height contract | STT-R2 | Avoid repeated layout for equal-size startup visuals; preserve layout for size changes and Rich text. Retain late startup timer callbacks at the resolved rate. Add mounted height and resize checks. | complete | Baseline/final bounded regression, individual mounted tests, then unchanged terminal pairs. | [Repair evidence](startup-tte-verification/repair-2026-10-17/SUMMARY.md): mounted checks pass; 760 regression passes with the same 37 baseline failure IDs; 17 locked acceptance cases pass; all four final terminal starts pass. |
+| STT-R3 | All criteria | STT-R1, STT-R4 | Update acceptance evidence and durable context. | complete | Every criterion retains passing evidence or an explicit failure. | Evidence, skill, and memory mirrors updated; commit excludes pre-existing edits. |
 
 ## Verification evidence
 
@@ -592,7 +607,7 @@ STT-2 is independent of STT-1 in code, but STT-3-AC3 reads its log line.
 | STT-2-AC4 | passed | dd5d6df1f25 + implementation diff | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 gate / 0.14.2 terminal | STT-2-T1 | [Verification summary](startup-tte-verification/SUMMARY.md): 17 acceptance cases pass; no new regression failures. | No criterion check skipped. |
 | STT-3-AC1 | passed | dd5d6df1f25 + implementation diff | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 gate / 0.14.2 terminal | STT-3-T1 | [Verification summary](startup-tte-verification/SUMMARY.md): 17 acceptance cases pass; no new regression failures. | No criterion check skipped. |
 | STT-3-AC2 | passed | dd5d6df1f25 + implementation diff | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 gate / 0.14.2 terminal | STT-3-T1 | [Verification summary](startup-tte-verification/SUMMARY.md): 17 acceptance cases pass; no new regression failures. | No criterion check skipped. |
-| STT-3-AC3 | failed | dd5d6df1f25 + implementation diff | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 gate / 0.14.2 terminal | STT-3-T2 | [Verification summary](startup-tte-verification/SUMMARY.md): 7.25 s / 7.20 s; both max_wall_s; no cached second run. | Revise D-1 or measure composition cost; acceptance stays failed. |
+| STT-3-AC3 | passed | a9017a15853 + recorded working-tree hashes | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 and 0.14.2; tmux 3.4 | STT-R4; unchanged STT-3-AC3 procedure | [Repair evidence](startup-tte-verification/repair-2026-10-17/SUMMARY.md): locked 6.45/5.93 s; local 6.25/5.81 s. Fresh exhausted; second cached; all white redraw checks pass. | Full repository suite excluded by project TUI policy; composition and launch gates remain separate. |
 
 ## Rollout and recovery
 

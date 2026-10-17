@@ -6891,7 +6891,11 @@ class HermesCLI:
                 logger.debug("TTE: set_frame failed in tick", exc_info=True)
 
         async def _install_timer() -> None:
-            timer_ref.append(app.set_interval(1.0 / DISPLAY_FPS, _tick))
+            timer = app.set_interval(1.0 / DISPLAY_FPS, _tick)
+            # Textual's set_interval does not expose Timer.skip. Keep late
+            # callbacks so event-loop jitter does not slow complete playback.
+            timer._skip = False
+            timer_ref.append(timer)
 
         app.call_from_thread(_install_timer)
         playback_done.wait(timeout=MAX_WALL_S + 5.0)

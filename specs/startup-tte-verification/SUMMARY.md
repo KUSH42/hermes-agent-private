@@ -1,7 +1,8 @@
 # Startup TTE verification
 
-Implementation is complete. Automated acceptance passes. STT-3-AC3 fails
-on the real terminal; startup still cuts the Hermes effect under this load.
+STT-3-AC3 passes after the [2026-10-17 repair](repair-2026-10-17/SUMMARY.md).
+The sections below preserve the original 2026-10-16 evidence, including its
+failed terminal checks; the repair report owns current acceptance.
 The full repository suite is not run: project instructions prohibit the full
 TUI suite and require the bounded owner set instead.
 

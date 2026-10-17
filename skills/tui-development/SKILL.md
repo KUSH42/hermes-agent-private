@@ -24,6 +24,16 @@ Edit this repo directory. Shared agent skill paths resolve here through
 Read the project instructions and the concept that owns the changed surface.
 Then read only the references relevant to the task.
 
+Startup banner visuals use paint-only updates when width and height match.
+`StartupBannerWidget` requests layout for the first measured frame, geometry
+changes, Rich text, and content after static preload. The hidden widget has
+zero width until its first visible layout; mounted tests must establish that
+layout before checking repeated equal-size frames.
+Startup playback retains late timer callbacks through `Timer._skip=False`.
+Textual 8.2.8 `set_interval` does not expose the constructor's `skip` option;
+its default skips deadlines and slows playback that consumes one frame per
+callback. Keep the rate assertion and terminal completion check together.
+
 ## Reference files
 
 Use the table to select detail without loading the full implementation history.
@@ -241,3 +251,7 @@ Quick facts for TUI work:
   `history_window.schedule()`. A headless probe needs a non-archive control
   to prove that text can be seen. See
   [PTC](../../specs/spec_archive_pre_turn_capture.md).
+
+- 2026-10-17: `StartupBannerWidget` measures visual geometry before choosing
+  paint-only updates. See the ownership note above and the timing-check
+  entry in [tmux audit](references/tmux-audit.md#changelog).

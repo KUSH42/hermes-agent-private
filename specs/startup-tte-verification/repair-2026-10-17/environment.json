@@ -1,0 +1,24 @@
+{
+  "revision": "a9017a15853c2e4dfc8c37472d884a4e57f08fca",
+  "branch": "dev",
+  "os": "Linux 6.8.0-146-generic x86_64 GNU/Linux",
+  "tmux": "tmux 3.4",
+  "terminal": "xterm-256color; COLORTERM=truecolor; 140 columns x 45 rows",
+  "production_changes": "Existing uncommitted prepared-compositor integration plus this repair: stable banner geometry and retained late timer callbacks.",
+  "before_sha256": {
+    "cli.py": "3165b1d432e57dceea07d89e6aca4b56b8cacfe04c98e6330ba82544897de5c9",
+    "hermes_cli/tui/startup_compositor.py": "6f30f2294c28fbbac4be61a502a901dcca4890bfb4efab448051ed8abbe3de7a",
+    "tests/tui/test_startup_tte_timing.py": "e41710edb3260d03b52ef2d35b8937242a78997641424e47827e3375b4297968",
+    "specs/startup-composition-verification/runtime.py": "581b148153f424372f1af4cb04725408985d54b6a5b9fb66de9e008d1c4c6e80",
+    "hermes_cli/skins/hermes/DESIGN.md": "aeb7aab96149728c4bee7189662396ae6b873234079f9d99a9a2e3eb751764c0"
+  },
+  "sha256": {
+    "cli.py": "9830bfc43e780ca06cb39073719c8c8483031aeb1426a092b8d351da42547cc9",
+    "hermes_cli/tui/startup_compositor.py": "6f30f2294c28fbbac4be61a502a901dcca4890bfb4efab448051ed8abbe3de7a",
+    "tests/tui/test_startup_tte_timing.py": "52fe845897f004d5cc782cdb78fc530dcab3d20369b8bbac2e3e61fd047a04a5",
+    "specs/startup-composition-verification/runtime.py": "581b148153f424372f1af4cb04725408985d54b6a5b9fb66de9e008d1c4c6e80",
+    "hermes_cli/skins/hermes/DESIGN.md": "aeb7aab96149728c4bee7189662396ae6b873234079f9d99a9a2e3eb751764c0",
+    "hermes_cli/tui/widgets/startup_banner.py": "485c8494fa166f68678bcad7f37ef58103e2a09ac319dc0ee6a111ec8b733f88",
+    "tests/tui/test_startup_banner_layout.py": "d4aa37f93b21745806fa380d831397bf87012cfd585d5e07256ef962c8ea5b48"
+  }
+}
