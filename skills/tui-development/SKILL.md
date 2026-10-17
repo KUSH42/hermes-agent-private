@@ -70,6 +70,18 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-17: Retain the IO service before entering
+  `HermesApp._process_messages_loop`: `on_unmount` can remove registry
+  attributes before the loop returns. Cleanup must use the retained service.
+  Reduced motion leaves `ThinkingWidget._label_timer` as `None` when no
+  effect subscription is needed. A partial-stream assertion must include
+  `StreamPresentationInput.pending_raw`, which retains the provisional final
+  grapheme. Disable typewriter pacing when testing retention independently
+  of animation timing. The keymap card owns minimap shortcut help through
+  `_KM_BROWSE_ROWS` shared by both widths; test mounted content instead of
+  importing a nonexistent browse-only overlay. See
+  `specs/aod-verification/preexisting-fixes-plan.md`.
+
 - 2026-10-17: PTC starts archive capture in successful preflight and logs
   pre-capture drops. `StreamIngress.clear_preflight_failure()` waits on the
   admission condition with the shutdown drain budget, then clears the latch

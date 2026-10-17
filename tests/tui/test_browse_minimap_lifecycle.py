@@ -5,7 +5,7 @@ Covers:
   - MMP-M5: toggle serialised on _browse_minimap flag (no double-mount)
   - MMP-M6: unified _mount_minimap helper; mount_minimap_default deleted
   - MMP-M7: hint flashed when toggle blocked by disabled markers
-  - MMP-M8: browse help overlay gap — xfail placeholder
+  - MMP-M8: minimap keys in the keyboard reference
 """
 
 from __future__ import annotations
@@ -273,18 +273,31 @@ class TestBlockedToggleHint:
 
 
 # ---------------------------------------------------------------------------
-# TestHelpOverlay — MMP-M8 (xfail — no browse help overlay yet)
+# TestHelpOverlay — MMP-M8 (browse keys in the keyboard reference)
 # ---------------------------------------------------------------------------
 
 class TestHelpOverlay:
-    """MMP-M8: browse help overlay showing \\ binding — DEFERRED (BHO spec)."""
+    """MMP-M8: users can find minimap keys in the existing keyboard reference."""
 
-    @pytest.mark.xfail(
-        reason="MMP-M8 DEFERRED: no browse-mode-specific help overlay exists yet; "
-               "tracked for BHO spec implementation",
-        strict=True,
-    )
-    def test_browse_help_overlay_exists_or_documented(self):
-        """A browse-mode help overlay class should be importable and list the \\ binding."""
-        # This will fail until the BHO spec is implemented.
-        from hermes_cli.tui.overlays import BrowseHelpOverlay  # noqa: F401 — expected ImportError
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("width", [60, 100])
+    async def test_browse_help_overlay_exists_or_documented(self, width):
+        """Browse help must list both minimap keys at narrow and wide widths."""
+        from textual.app import App
+        from textual.widgets import Static
+        from rich.text import Text
+        from hermes_cli.tui.widgets.overlays import KeymapOverlay
+
+        class Host(App):
+            def compose(self):
+                yield KeymapOverlay()
+
+        async with Host().run_test(size=(width, 40)) as pilot:
+            overlay = pilot.app.query_one(KeymapOverlay)
+            overlay.show_overlay()
+            await pilot.pause()
+            content = overlay.query_one("#keymap-content", Static).content
+            text = Text.from_markup(str(content)).plain
+            assert "Browse mode (Ctrl+B)" in text
+            assert "Toggle minimap" in text
+            assert "\\" in text and "|" in text

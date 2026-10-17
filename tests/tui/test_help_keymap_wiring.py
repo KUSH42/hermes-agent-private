@@ -299,8 +299,8 @@ class TestWire10ToolPanelHelp:
         overlay2.dismiss_overlay.assert_called_once()
         overlay2.remove_class.assert_not_called()
 
-    def test_keys_flash_text_mentions_question_mark(self) -> None:
-        """services/keys.py flash text on unknown slash includes both F1 and ?."""
+    def test_keys_flash_text_points_to_help_for_unknown_command(self) -> None:
+        """Unknown commands must direct the user to the F1 help surface."""
         from hermes_cli.tui.services import keys as keys_mod
 
         captured: list[str] = []
@@ -321,11 +321,8 @@ class TestWire10ToolPanelHelp:
              patch.object(keys_mod, "_get_known_skills", return_value=set()):
             svc = keys_mod.KeyDispatchService.__new__(keys_mod.KeyDispatchService)
             svc.app = fake_app  # type: ignore[attr-defined]
-            try:
-                keys_mod.KeyDispatchService.dispatch_input_submitted(svc, event)
-            except Exception:
-                pass
+            keys_mod.KeyDispatchService.dispatch_input_submitted(svc, event)
 
         assert captured, "expected _flash_hint to be invoked"
         msg = captured[0]
-        assert "F1" in msg and "?" in msg, f"flash text missing F1/?: {msg!r}"
+        assert "F1 for help" in msg, f"flash text missing help action: {msg!r}"

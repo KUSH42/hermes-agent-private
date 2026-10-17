@@ -307,6 +307,9 @@ def _km_render_sections(
     return "\n".join(lines)
 
 
+_KM_BROWSE_ROWS = [("Toggle minimap", "\\", "|")]
+
+
 # Full-width layout (≥ 80 cols).
 # Title may contain Rich markup (exception to plain-strings convention).
 _KM_SECTIONS_WIDE: list = [
@@ -326,6 +329,7 @@ _KM_SECTIONS_WIDE: list = [
         ("Next / prev search hit",      "n", "N"),
         ("Cycle pane forward / backward", "F9", "Shift+F9"),
     ]),
+    ("Browse mode (Ctrl+B)", _KM_BROWSE_ROWS),
     ("Overlays & Modes", [
         ("Browse mode",                 "Ctrl+B"),
         ("Sessions",                    "Ctrl+J"),
@@ -381,6 +385,7 @@ _KM_SECTIONS_NARROW: list = [
         ("History search",    "Ctrl+F"),
         ("Cycle pane",        "F9"),
     ]),
+    ("Browse mode (Ctrl+B)", _KM_BROWSE_ROWS),
     ("Overlays & Modes", [
         ("Browse mode",       "Ctrl+B"),
         ("Sessions",          "Ctrl+J"),

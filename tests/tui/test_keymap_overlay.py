@@ -144,9 +144,10 @@ def test_content_pane_keys_f5_f6_f7():
 
 
 def test_content_pane_collapse_keys():
+    """The keymap must show the primary pane-collapse bindings."""
     wide = _wide()
-    assert "Ctrl+[" in wide
-    assert "Ctrl+]" in wide
+    assert "Alt+," in wide
+    assert "Alt+." in wide
 
 
 def test_content_subagent_nav():

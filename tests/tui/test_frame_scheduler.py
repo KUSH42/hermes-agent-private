@@ -165,7 +165,7 @@ async def test_thinking_state_tick_writes_label_when_effect_cannot_run():
         for _ in range(10):
             now.advance(1 / FRAME_POLICY.hz)
             app._anim_clock.frame()
-        assert not widget._label_timer.eligible
+        assert widget._label_timer is None
         assert str(widget._label_line.content) == widget._get_label_text()
         widget.deactivate()
 

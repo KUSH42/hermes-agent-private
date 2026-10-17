@@ -1406,10 +1406,11 @@ class HermesApp(App):
 
     async def _process_messages_loop(self) -> None:
         """Drain terminal playback before Textual cancels workers and its driver."""
+        io = self._svc_io
         try:
             await super()._process_messages_loop()
         finally:
-            await self._svc_io.drain_effects()
+            await io.drain_effects()
 
     def shutdown_services(self) -> None:
         """Iterate the service registry in TEARDOWN_ORDER and call shutdown()/teardown().

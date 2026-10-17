@@ -72,8 +72,9 @@ async def test_complete_line_committed_to_richlog():
 
 
 @pytest.mark.asyncio
-async def test_partial_line_stays_in_live_buffer():
+async def test_partial_line_stays_in_live_buffer(monkeypatch):
     """Text without \\n stays in the live line buffer, not committed to RichLog."""
+    monkeypatch.setattr("hermes_cli.tui.widgets._typewriter_enabled", lambda: False)
     app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
@@ -87,7 +88,8 @@ async def test_partial_line_stays_in_live_buffer():
         msg = panel.current_message
         assert msg is not None
         assert len(msg.response_log._plain_lines) == 0
-        assert panel.live_line._buf == "partial"
+        live = panel.live_line
+        assert live._buf + live._presentation_input.pending_raw == "partial"
 
 
 @pytest.mark.asyncio
