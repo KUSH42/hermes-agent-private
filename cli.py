@@ -6437,32 +6437,7 @@ class HermesCLI:
                                 except Exception:
                                     _logo_early_settle[0] = ""
                             _logo_frame_for_splice = _logo_early_settle[0] or None
-                    rich_frame = (
-                        self._splice_startup_banner_frame(
-                            template_cell[0], raw_frame,
-                            logo_frame_text=_logo_frame_for_splice,
-                        )
-                        if template_cell[0] is not None
-                        else Text.from_ansi(raw_frame)
-                    )
-                    rich_frame.no_wrap = True
-                    rich_frame.overflow = "ignore"
-                    # Phase 1: Text → Content
-                    try:
-                        content = _Content.from_rich_text(rich_frame, console=None)
-                    except Exception:
-                        content = rich_frame  # type: ignore[assignment]
-                    # Phase 1.5 inlined: Content → CachedStripsVisual (zero GC at render time)
-                    frame: object = content
-                    if _render_w > 0 and isinstance(content, _Content):
-                        try:
-                            _lines = content._wrap_and_format(
-                                _render_w, no_wrap=True, overflow="fold"
-                            )
-                            _strips = [_Strip(*_ln.to_strip(_base_style)) for _ln in _lines]
-                            frame = _CachedStripsVisual(_strips, _render_w, source=content)
-                        except Exception:
-                            pass  # content fallback is fine
+                    frame = _process_raw_frame(raw_frame, _logo_frame_for_splice)
                     anim_frames.append(frame)
                     if not rendered_any_flag[0]:
                         rendered_any_flag[0] = True
@@ -6551,12 +6526,22 @@ class HermesCLI:
             "set" if template_cell[0] is not None else "none",
         )
 
+        prepared_banner = None
+        if template_cell[0] is not None:
+            try:
+                from hermes_cli.tui.startup_compositor import PreparedStartupBanner
+                prepared_banner = PreparedStartupBanner(template_cell[0], _render_w, _base_style)
+            except Exception:
+                logger.exception("TTE: static strip preparation failed; use reference composition")
+
         # Helper: convert one raw ANSI frame to a renderable (Phase 1 + 1.5).
         # Used by both the cache-hit prefetch+bg path here and the cache-miss
         # producer thread.  Pulled out so the two paths apply identical
         # splicing/wrapping behaviour against the now-populated template.
         def _process_raw_frame(raw_frame: str, logo_frame: str | None = None):
             raw_frame = _strip_ansi_bg(raw_frame)
+            if prepared_banner is not None:
+                return prepared_banner.compose(raw_frame, logo_frame)
             rich_frame = (
                 self._splice_startup_banner_frame(
                     template_cell[0], raw_frame, logo_frame_text=logo_frame
@@ -6723,31 +6708,7 @@ class HermesCLI:
                     raw_frame = _strip_ansi_bg(raw_frame)
                     _raw_for_cache.append(raw_frame)
                     _logo_frame_drain = _get_logo_frame_at(len(anim_frames))
-                    rich_frame = (
-                        self._splice_startup_banner_frame(
-                            template_cell[0], raw_frame,
-                            logo_frame_text=_logo_frame_drain,
-                        )
-                        if template_cell[0] is not None
-                        else Text.from_ansi(raw_frame)
-                    )
-                    rich_frame.no_wrap = True
-                    rich_frame.overflow = "ignore"
-                    try:
-                        content = _Content.from_rich_text(rich_frame, console=None)
-                    except Exception:
-                        # EH-OK: content fallback renders correctly without Phase 1.5
-                        content = rich_frame  # type: ignore[assignment]
-                    frame: object = content
-                    if _render_w > 0 and isinstance(content, _Content):
-                        try:
-                            _lines = content._wrap_and_format(
-                                _render_w, no_wrap=True, overflow="fold"
-                            )
-                            _strips = [_Strip(*_ln.to_strip(_base_style)) for _ln in _lines]
-                            frame = _CachedStripsVisual(_strips, _render_w, source=content)
-                        except Exception:
-                            pass  # EH-OK: content fallback renders correctly
+                    frame = _process_raw_frame(raw_frame, _logo_frame_drain)
                     anim_frames.append(frame)
                 if anim_frames:
                     rendered_any_flag[0] = True

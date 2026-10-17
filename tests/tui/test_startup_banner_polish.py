@@ -152,6 +152,11 @@ def test_T_SBP_02_first_tte_frame_is_the_first_splice(cli_instance, monkeypatch)
     """T-SBP-02: The first spliced frame is a TTE frame, not a pre-flight placeholder,
     so the banner never shows a blank hero before the animation starts."""
     cli, cli_module, mock_app = cli_instance
+    from rich.text import Text
+    cli._build_startup_banner_template.return_value = {
+        "lines": [Text("X" * 16)], "hero_row": 0, "hero_col": 0,
+        "hero_width": 12, "hero_height": 1,
+    }
     monkeypatch.setattr("cli.time.monotonic", lambda: 0.0)
     monkeypatch.setattr("cli.time.sleep", MagicMock())
 
@@ -159,10 +164,10 @@ def test_T_SBP_02_first_tte_frame_is_the_first_splice(cli_instance, monkeypatch)
         yield "frame line 1"
 
     with patch("hermes_cli.tui.tte_runner.iter_frames", one_frame):
-        cli._play_tte_in_output_panel(_tte_cfg(cli_module), "hero")
+        cli._play_tte_in_output_panel(_tte_cfg(cli_module, params={"_post_fade_frames": 0}), "hero")
 
-    first_call = cli._splice_startup_banner_frame.call_args_list[0]
-    assert "frame line 1" in first_call.args
+    first_frame = mock_app.query_one.return_value.set_frame.call_args_list[0].args[0]
+    assert first_frame.plain.startswith("frame line 1")
 
 
 # ---------------------------------------------------------------------------
@@ -227,6 +232,11 @@ def test_T_SBP_05_banner_freezes_on_last_tte_frame(cli_instance, monkeypatch):
     """T-SBP-05: After TTE the banner freezes on the last TTE frame (de01a08d074):
     its smooth gradient looks better than the static banner, so no hold frame is spliced."""
     cli, cli_module, mock_app = cli_instance
+    from rich.text import Text
+    cli._build_startup_banner_template.return_value = {
+        "lines": [Text("X" * 16)], "hero_row": 0, "hero_col": 0,
+        "hero_width": 12, "hero_height": 1,
+    }
 
     monkeypatch.setattr("cli.time.monotonic", lambda: 0.0)
     monkeypatch.setattr("cli.time.sleep", MagicMock())
@@ -235,10 +245,12 @@ def test_T_SBP_05_banner_freezes_on_last_tte_frame(cli_instance, monkeypatch):
         yield "frame line 1"
 
     with patch("hermes_cli.tui.tte_runner.iter_frames", one_frame):
-        result = cli._play_tte_in_output_panel(_tte_cfg(cli_module), "hero")
+        result = cli._play_tte_in_output_panel(_tte_cfg(cli_module, params={"_post_fade_frames": 0}), "hero")
 
     assert result is True
-    assert cli._splice_startup_banner_frame.call_count == 1
+    frames = mock_app.query_one.return_value.set_frame.call_args_list
+    assert len(frames) == 1
+    assert frames[0].args[0].plain.startswith("frame line 1")
 
 
 def test_T_SBP_06_no_tte_frames_skips_hold_frame(cli_instance, monkeypatch):

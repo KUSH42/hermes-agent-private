@@ -1,7 +1,7 @@
 # Startup optimization — execution index
 
 **Status:** APPROVED
-**Implementation:** not started
+**Implementation:** partial
 **Acceptance:** unverified
 **Date:** 2026-10-16
 **Branch base:** `dev`
@@ -34,20 +34,43 @@ The composition and launch criteria remain separate and open.
 
 ## Implementation order
 
-All tasks remain pending. Review and explicit implementation authorization must
-precede code changes. The shared profile can support both children, but each
-child needs its own acceptance evidence.
+The user authorizes implementation on 2026-10-16. Execution starts with
+SOP-T1. Production selection retains both children's measurement gates and
+the launch child's fresh-review gate. Each child needs separate evidence.
 
 | Task ID | Criterion or owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SOP-T1 | SBC-1-AC1; SLL-1-AC1 | None | Collect startup thread profiles and launch milestones in an external harness. | pending | Child measurement procedures distinguish sleep, composition, callbacks, and terminal takeover. | No new measurements; authorize investigation after review. |
-| SOP-T2 | SBC-1-AC2 | SOP-T1 | Build a scratch static-strip compositor and compare identical raw frames. | pending | Exact cell/style parity and composition target pass. | No candidate or paired benchmark exists. |
-| SOP-T3 | SBC-1-AC3 | SOP-T2 | Route the startup frame preparation paths through the accepted compositor. | pending | Focused tests, bounded regression set, and real terminal gates pass. | Production selection remains conditional on SOP-T2. |
+| SOP-T1 | SBC-1-AC1; SLL-1-AC1 | None | Collect startup thread profiles and launch milestones in an external harness. | complete | Child measurement procedures distinguish sleep, composition, callbacks, and terminal takeover. | [Launch evidence](startup-launch-verification/SUMMARY.md): 30 validated starts; all relevant profile owners covered. Delay does not reproduce; callback cause remains unresolved. |
+| SOP-T2 | SBC-1-AC2 | SOP-T1 | Build a scratch static-strip compositor and compare identical raw frames. | complete | Exact cell/style parity and composition target pass. | [Composition evidence](startup-composition-verification/SUMMARY.md): 1,054 fixture comparisons, 309 public-entry comparisons, 74.2% lower median composition time. |
+| SOP-T3 | SBC-1-AC3 | SOP-T2 | Route the startup frame preparation paths through the accepted compositor. | complete | Focused tests, bounded regression set, and real terminal gates pass. | Integration present; 17 new cases and two repaired legacy cases pass individually. Third bounded regression: 758 passed, 37 baseline failure IDs, no new failure IDs or skips. Terminal batch: 12 of 12 starts pass on both TTE versions (see the composition report). Code is uncommitted. |
 | SOP-T4 | SLL-2-AC1 | SOP-T1 | Amend the launch child with the measured owner, bounded diff, and recovery. | pending | Every required decision in SLL-2 has an evidence-backed answer. | Production selection awaits measured decisions and fresh review of the amended child. |
 | SOP-T5 | SLL-2-AC2 | SOP-T4 | Implement only the reviewed launch change after explicit authorization. | pending | Launch target and readiness checks pass without shifting delay after takeover. | No production diff is selected. |
 | SOP-T6 | SBC-1-AC3; SLL-2-AC2 | SOP-T3, SOP-T5 | Verify the combined revision and record acceptance separately. | pending | Both child gates pass on the same revision and environment. | Individual results do not prove combined behavior. |
 
 ## Progress and verification evidence
+
+Implementation starts from `bbb25f9289c` on `dev`, with the existing
+`AGENTS.md` edit untouched. The external recorder lives in
+`startup-launch-verification/`. Pilot controls reach terminal takeover and
+banner completion. The readiness pilot preserves synthetic input and verifies
+Ctrl+U clearing. The sampler pilot produces a py-spy 0.4.1 speedscope artifact
+and garbage-collection markers. Pilot results prove neither sampler coverage
+nor acceptance. The user authorizes remaining reads on 2026-10-16. Replacement
+collection supplies 30 validated starts and three covered all-thread profiles.
+Post-observation metadata replaces unreliable exit hooks. Approximately
+one-second takeover does not reproduce the reported several-second delay;
+SOP-T4 retains open launch decisions and selects no guessed patch.
+The scratch compositor passes selection and now supplies the production
+integration. The baseline bounded regression has 739 passes and 39 failures;
+the first post-change run has 756 passes and 39 failures, with two new failure
+IDs. Both tests now inspect displayed frames and pass individually. All 17 new
+cases pass individually. The authorized third bounded run on 2026-10-17 has
+758 passes and 37 baseline failure IDs, with no new failure IDs, skips, or
+xfails. Command, environment, output, and comparison links are in the composition
+report. Runtime acceptance remains open. The terminal batch stops during its second start; one first start passes the
+visual/timing predicate. Remaining runtime and same-process version evidence
+are unverified. The [composition report](startup-composition-verification/SUMMARY.md)
+owns trial values, failure IDs, fixes, and the next verification procedure.
 
 The draft uses source revision `28aa05f02738` on `dev`. The working tree already
 contains an unrelated `AGENTS.md` edit. This draft leaves that edit untouched.

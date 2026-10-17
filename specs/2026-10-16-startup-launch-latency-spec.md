@@ -1,8 +1,8 @@
 # Startup launch — measure and remove terminal takeover delay
 
 **Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Implementation:** partial
+**Acceptance:** partial
 **Date:** 2026-10-16
 **Branch base:** `dev`
 **Source revision:** `28aa05f02738`
@@ -255,11 +255,14 @@ Use `scripts/run_tests.sh`. Do not run the full TUI directory.
 
 ## Verification evidence
 
-No launch measurement or production test runs during drafting.
+The [launch report](startup-launch-verification/SUMMARY.md) records execution
+after user authorization on 2026-10-16. Takeover measures about one second;
+the reported several-second delay does not reproduce. No production launch
+change is selected.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SLL-1-AC1 | unverified | Source inspected at `28aa05f02738`; documents only | Not measured | Hooked starts and unhooked PTY controls | No launch attribution exists. | Collect evidence after authorization. |
+| SLL-1-AC1 | passed | `bbb25f9289c` plus external harness | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 | Twenty-four baseline starts, three profiles and controls, raw PTY replay | [Launch evidence](startup-launch-verification/SUMMARY.md): zero replay failures; hook overhead below 10%; import/construction stages precede takeover. | Reported delay does not reproduce; public dispatch remains partly unattributed. No guessed launch patch. |
 | SLL-2-AC1 | unverified | No production diff selected | Not measured | Complete the six selection decisions | Open decisions below block production approval. | Select only from SLL-1 evidence. |
 | SLL-2-AC2 | unverified | No candidate | Not measured | Paired launch procedure and selected tests | No startup speedup demonstrated. | Run after selection and authorized implementation. |
 

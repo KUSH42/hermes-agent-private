@@ -80,6 +80,33 @@ Quick facts for TUI work:
   closing tag such as `[/x]` raises `MarkupError` in the toast render.
   See `scripts/demo_stream_effects.py::Slider`.
 
+- 2026-10-16: `startup_compositor.py::PreparedStartupBanner` prepares static
+  strips per playback and keeps one selected logo conversion. `compose`
+  returns a visual whose paint path only reads prepared strips; `.plain`
+  joins original row fragments on demand. The reference splice remains in
+  `cli.py`; unsafe geometry, tabs, folding, and overlap use that reference.
+  Fresh, prelaunch, cached, and post-fade paths share `_process_raw_frame`.
+  Playback tests must supply a resolved template: a mock artefact event can
+  leave it unset and exercise only the legacy conversion. Assert displayed
+  frames instead of reference-splice calls after composition is replaced.
+  The frozen scratch candidate preserves selection evidence; the snapshot
+  test checks its production copy. See
+  [composition evidence](../../specs/startup-composition-verification/SUMMARY.md).
+
+- 2026-10-16: External startup recorders must pin the existing public Hermes
+  executable. `uv run --no-project --with ...` can put a temporary Hermes
+  executable first on PATH; `shutil.which("hermes")` then measures another
+  environment. Record the child interpreter, loaded module paths, and
+  distribution versions. Exit-time metadata can be absent when an early
+  readiness shutdown needs a forced kill; treat that evidence as incomplete.
+  Request runtime metadata with a child-only signal after the observation
+  window, before teardown. Resolve the pinned py-spy executable before the
+  spawn timestamp so package-runner setup stays outside sampling overhead.
+  Classify hero/logo cache lookups from the key: logo lookup runs outside
+  `_produce_logo`. Replay retained PTY bytes separately from measurement;
+  exclude and repeat trials that overlap verification load.
+  See [launch measurement](../../specs/startup-launch-verification/SUMMARY.md).
+
 - 2026-10-16: Startup performance probes must time TTE's intentional sleep
   separately from iterator work. Measure prelaunch frames even when playback
   cannot adopt their generator. `cli.py` imports logo cache loading as

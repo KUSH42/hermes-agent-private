@@ -1,8 +1,8 @@
 # Startup banner — prepare static strips once
 
 **Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Implementation:** partial
+**Acceptance:** partial
 **Date:** 2026-10-16
 **Branch base:** `dev`
 **Source revision:** `28aa05f02738`
@@ -222,13 +222,15 @@ The full TUI directory is excluded by project instructions.
 
 ## Verification evidence
 
-No candidate, profile, test, or terminal measurement runs during drafting.
+Execution begins after user authorization on 2026-10-16. The
+[composition report](startup-composition-verification/SUMMARY.md) owns current
+measurements, selection, and pending verification.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SBC-1-AC1 | unverified | Source inspected at `28aa05f02738`; documents only | Not measured | Three locked-version profiles and controls | No new evidence; prior summary owns historical data. | Collect samples after authorization. |
-| SBC-1-AC2 | unverified | No candidate | Not measured | Parity fixtures and paired benchmark above | No speedup demonstrated. | Build scratch candidate after AC1. |
-| SBC-1-AC3 | unverified | No production change | Not measured | Focused wrapper runs, STT-3-T3, and STT-3-AC3 pairs | Historical STT failure remains open. | Verify selected candidate after authorization. |
+| SBC-1-AC1 | passed | `bbb25f9289c` plus external harness | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 | Three all-thread profiles and controls | [Composition evidence](startup-composition-verification/SUMMARY.md): required owners covered; callback cause unresolved. | No causal claim from inclusive weights. |
+| SBC-1-AC2 | passed | `bbb25f9289c` plus scratch candidate | Same locked-version environment | 1,054 fixture comparisons; 309 public-entry comparisons; five timed pairs; separate allocation pair | [Composition evidence](startup-composition-verification/SUMMARY.md): exact output; 74.2% lower median composition time; lower CPU and allocation. | Production acceptance remains separate. |
+| SBC-1-AC3 | unverified | `bbb25f9289c` plus production integration | Same machine; local TTE for regression | Individual tests, bounded regression baseline/final, interrupted tmux batch | [Composition evidence](startup-composition-verification/SUMMARY.md): 17 new cases pass; two changed failure IDs fixed and pass individually; one terminal first start passes. | Third bounded run awaits WR-009 approval. Remaining terminal trials and same-process version proof are unverified. |
 
 ## Rollout and recovery
 
@@ -240,8 +242,8 @@ states. Scratch benchmark data is the only new durable data in this scope.
 
 ## Open decisions
 
-The candidate has no profile or passing paired benchmark yet. Production
-selection is blocked until SBC-1-AC1 and SBC-1-AC2 pass. Document approval
+The candidate passes SBC-1-AC1 and SBC-1-AC2. Production integration is present;
+SBC-1-AC3 remains unverified pending final regression and terminal evidence. Document approval
 covers the candidate contract and selection procedure, not a production
 selection or permission to run measurements or write code. If the proposed 30%
 target or exact output parity cannot pass, revise this spec before selecting
