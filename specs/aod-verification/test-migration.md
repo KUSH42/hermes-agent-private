@@ -246,3 +246,138 @@ ATM acceptance remains partial. No combined run or production change occurs.
 Skill and memory hygiene: no skill change is needed because this trial
 changes no retained TUI implementation. Memory updates are skipped because
 the code, retained patch, and this evidence own the finding.
+
+## Resolved response-flow adaptation and remaining files — 2026-10-17
+
+ACC is accepted, so its code controls exist. The user authorizes archive
+test adaptation that preserves visible text and controls. The retained
+setup-only trial is reapplied and each failing test is rewritten to read
+archive entries (`tests/tui/_archive_stream.py` owns the helpers). Classes
+below come from the assertions read and the post-change run, not from a
+separate setup-only run per file. No skip, xfail, or lint exemption is added.
+
+Focused runs, Python 3.11.13, `scripts/run_tests.sh`, four workers:
+`test_response_flow.py` 51 passed; `test_streaming_integration.py` 26 passed;
+`test_output_panel.py` 23 passed; `test_reasoning_panel.py` with the
+streaming file 67 passed; `test_stream_ingress.py` 20 passed.
+
+### Response-flow K3 findings
+
+- **MARKDOWN-OFF-1.** `test_markdown_disabled`: with `MARKDOWN_ENABLED` False
+  the archive prose shows `bold`, not `**bold**`. The archive ignores the setting.
+- **COPY-FLASH-1.** `test_copy_flashes_border_class`: pressing archive code copy
+  copies the source but adds no `--copy-flash` class to the entry.
+
+### Streaming-integration K3 finding
+
+- **REASONING-LAG-1.** The archive commits a reasoning line only when the next
+  line or the close arrives. Three tests expect each completed line at once:
+  `test_reasoning_open_close_lifecycle`, `test_reasoning_partial_line_buffering`,
+  `test_reasoning_via_app_helpers`. The user decides whether this is intended.
+
+### ATM-2 finding for `make_live`
+
+Removing `history.enabled` from `make_live` (`test_stream_ingress.py:39`) makes
+six tests fail: the bare namespace app has no archive store, so admission calls
+`_writer_failed` and `_show_failure` reads the missing `app._output_panel`.
+The ATM-2 step 2 text does not cover this. The line stays until the user picks
+a fixture design (a real store with `ArchiveWriter`, or an AOD decision).
+ATM-AC2 therefore still reports `test_stream_ingress.py:40`.
+
+### Per-test classes
+
+| Test | Class | Evidence or archive coverage |
+| --- | --- | --- |
+| `tests/tui/test_response_flow.py::test_markdown_disabled` | K3 (open) | Archive ignores the setting or lacks the feedback; test stays on the legacy helper. See "Resolved response-flow adaptation". |
+| `tests/tui/test_response_flow.py::test_horizontal_rule_emits_rich_rule` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_code_block_opens_streaming_block` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_code_block_streams_lines` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_code_block_complete_on_close` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_code_block_flush_incomplete` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_multiple_code_blocks_in_one_turn` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_code_fence_after_pending_prose` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_prose_after_code_block_in_new_section` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_multiple_fences_correct_prose_sections` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_all_prose_text_empty_sections` | K1 | Passes on the archive setup; assertions read archive entries or an unchanged widget. |
+| `tests/tui/test_response_flow.py::test_streaming_bold_visible_in_log` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_raw_response_text_preserves_unprocessed_tail` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_code_block_streams_live` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_code_block_finalizes_on_close` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_code_block_flush_on_agent_stop` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_copy_prose_plain_text` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_complete_code_block_has_syntax` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_footer_absent_during_streaming` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_copy_flashes_border_class` | K3 (open) | Archive ignores the setting or lacks the feedback; test stays on the legacy helper. See "Resolved response-flow adaptation". |
+| `tests/tui/test_response_flow.py::test_footer_toggle_collapses_code_log` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_block_toggle_collapsed_updates_footer_and_log` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_single_line_code_block_no_controls` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_code_block_followed_by_prose` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_indented_code_block_mounts_widget` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_source_like_prose_routes_to_prose_not_code` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_unfenced_source_and_bullets_all_route_to_prose` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_source_like_lines_followed_by_prose_all_route_to_prose` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_output_label_promotes_single_plain_line_to_code_block` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_inline_output_label_value_promotes_single_line_code_block` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_prenumbered_source_lines_route_to_prose` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_space_separated_prenumbered_lines_route_to_prose` | K2a | Rewritten to read archive entries and controls through `_archive_stream.py`; passes. |
+| `tests/tui/test_response_flow.py::test_code_block_copy_content_strips_ansi_sequences` | K1 | Passes on the archive setup; assertions read archive entries or an unchanged widget. |
+| `tests/tui/test_streaming_integration.py::test_complete_line_committed_to_richlog` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_partial_line_stays_in_live_buffer` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_mixed_complete_and_partial_lines` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_streaming_token_by_token` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_cprint_auto_appends_newline_for_tui` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_flush_commits_partial_line` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_flush_is_idempotent` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_flush_after_complete_lines` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_output_creates_message_panel_on_demand` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_agent_running_creates_new_message_panel` | K1 | Setup changed only; passes. |
+| `tests/tui/test_streaming_integration.py::test_multiple_turns_create_separate_panels` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_output_immediately_after_turn_start` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_reasoning_panel_hidden_by_default` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_reasoning_open_close_lifecycle` | K3 (open) | Archive commits a reasoning line only when the next line or the close arrives; the test stays on the legacy helper. |
+| `tests/tui/test_streaming_integration.py::test_reasoning_partial_line_buffering` | K3 (open) | Archive commits a reasoning line only when the next line or the close arrives; the test stays on the legacy helper. |
+| `tests/tui/test_streaming_integration.py::test_reasoning_close_flushes_partial` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_reasoning_via_app_helpers` | K3 (open) | Archive commits a reasoning line only when the next line or the close arrives; the test stays on the legacy helper. |
+| `tests/tui/test_streaming_integration.py::test_reasoning_then_response_streaming` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_rapid_streaming_does_not_lose_content` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_interleaved_output_and_flush` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_chunks_render_incrementally_on_new_message` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_write_output_uses_call_soon_threadsafe` | K2b | Deleted: legacy queue and `_stream_ingress=None` path. Archive coverage: `test_stream_ingress.py::test_all_stream_callbacks_avoid_ui_waits`. |
+| `tests/tui/test_streaming_integration.py::test_echo_user_message_mounts_panel` | K1 | Setup changed only; passes. |
+| `tests/tui/test_streaming_integration.py::test_echo_user_message_before_response` | K1 | Setup changed only; passes. |
+| `tests/tui/test_streaming_integration.py::test_user_echo_has_no_plain_rules` | K1 | Setup changed only; passes. |
+| `tests/tui/test_streaming_integration.py::test_user_echo_does_not_pollute_response_log` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_streaming_integration.py::test_backpressure_does_not_crash` | K2b | Deleted: legacy queue and `_stream_ingress=None` path. Archive coverage: `test_stream_ingress.py::test_one_wake_bounds_ui_message_growth`. |
+| `tests/tui/test_streaming_integration.py::test_write_output_before_event_loop` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_layout_scroll_does_not_navigate_away_from_live_messages` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_output_panel_composes_children` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_cprint_routes_to_queue` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_output_panel.py::test_queue_sentinel_flushes_live_line` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_live_line_commits_complete_lines` | K2a | Rewritten to read archive entries; passes. |
+| `tests/tui/test_output_panel.py::test_queue_backpressure_does_not_crash` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_thinking_widget_hidden_by_default` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_thinking_widget_activates_on_submit` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_thinking_widget_deactivates_on_first_chunk` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_thinking_widget_deactivate_idempotent` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_thinking_widget_deactivates_on_flush_live` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_thinking_widget_render_line_width` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_thinking_widget_render_line_nonzero_y` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_message_panel_fade_in_starts_at_zero` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_message_panel_fade_in_completes` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_submit_activates_shimmer_first_chunk_hides_it` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_agent_running_triggers_pulse` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_copyable_rich_log_render_line_has_offsets` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_copyable_rich_log_widget_and_offset_resolves` | K1 | Setup changed only; passes. |
+| `tests/tui/test_output_panel.py::test_evict_old_turns_no_eviction_under_threshold` | K2b | Deleted as ATM-1 requires. Archive residency coverage: `test_transcript_window.py::test_standalone_output_obeys_history_bounds`. |
+| `tests/tui/test_output_panel.py::test_evict_old_turns_removes_beyond_threshold` | K2b | Deleted as ATM-1 requires. Archive residency coverage: `test_transcript_window.py::test_standalone_output_obeys_history_bounds`. |
+| `tests/tui/test_output_panel.py::test_output_panel_content_width_stable_when_overflow_starts` | K1 | Setup changed only; passes. |
+| `tests/tui/test_reasoning_panel.py::test_app_reasoning_helpers` | K2a | Rewritten to read archive reasoning entries; passes. |
+| `tests/tui/test_stream_ingress.py::test_live_output_keeps_its_charge_until_the_consumer_finishes` | K2b | Deleted as ATM-1 requires: it reads `LiveOutput`. Ledger release coverage: `test_ui_stall_cannot_hold_reader`. |
+| `tests/tui/test_stream_ingress.py::test_textual_projection_preserves_tool_arguments_without_duplicate_capture` | K1 | Rebuilt with `make_app` and `ready` as ATM-2 step 3 requires; passes. |
+
+### Open after this checkpoint
+
+`tests/tui/_non_archive.py` stays: five K3 tests still call it. ATM-AC1 and
+ATM-AC2 stay unverified. The combined comparison and `test_invariants.py` are
+not run (user selects focused checks, 2026-10-17). `test_streaming_integration.py`
+and `test_response_flow.py` keep their legacy K3 tests until the user decides.

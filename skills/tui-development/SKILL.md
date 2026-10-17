@@ -398,3 +398,4 @@ Quick facts for TUI work:
 - 2026-10-17: Live tmux driving facts (binding-order race for BSpace, scroll-lock
   rejoin with grouped wheel ticks, `/copy` OSC 52 in pane bytes, probe dump cost)
   are in the [tmux audit](references/tmux-audit.md#changelog) changelog.
+- 2026-10-17: `tests/tui/_archive_stream.py` owns archive-display test helpers: `stream(app, pilot, chunks, end=)` starts a user turn and streams output; `turn_entries`, `turn_prose`, `reasoning_text` read `HistoricalEntry` views (the window unloads old ones, so use `stored_prose` for long turns). Reasoning entries carry `metadata["channel"] == "reasoning"`; code entries have `projection_kind == "code"`. Unsealed streams show no text until the next line or flush. Removing `history.enabled` from a bare `make_live` app fails: admission needs a real archive store.

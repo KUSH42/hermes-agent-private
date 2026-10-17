@@ -18,10 +18,17 @@ from rich.text import Text
 
 from hermes_cli.tui.app import HermesApp
 from tests.tui._non_archive import make_non_archive_app
+from tests.tui.test_browse_minimap_lifecycle import archive_app_factory
+from tests.tui.test_transcript_rollout import ready
+from tests.tui._archive_stream import kind, source, stream, turn_entries, turn_prose
+from tests.tui.test_transcript_panel_integration import produce, settle
+from types import SimpleNamespace
+from textual.widgets import Button
+
+from hermes_cli.tui.constants import GLYPH_COLLAPSE, GLYPH_EXPAND
+from hermes_cli.tui.transcript.replay import HistoricalSegment
 from hermes_cli.tui.widgets import (
-    CopyableBlock,
     CopyableRichLog,
-    MessagePanel,
     OutputPanel,
 )
 
@@ -30,15 +37,6 @@ from hermes_cli.tui.widgets import (
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _legacy_history_cli() -> MagicMock:
-    """Mock CLI with output history off.
-
-    The default policy is windowed. Its preflight rejects a MagicMock session
-    and drops stream output, which hides the response-flow behavior under test.
-    """
-    cli = MagicMock()
-    cli.config = {"display": {}}
-    return cli
 
 
 def make_engine():
@@ -74,17 +72,9 @@ async def _settle(pilot, delay: float = 0.3) -> None:
     """
     await asyncio.sleep(delay)
     await pilot.pause()
-
-
-async def _run_turn(app: HermesApp, pilot, *, chunks: list[str] | None = None) -> None:
-    """Simulate one agent turn: activate → optional output → deactivate."""
-    app.agent_running = True
-    await pilot.pause()
-    for chunk in (chunks or []):
-        app.write_output(chunk)
-    await _settle(pilot)
-    app.agent_running = False
-    await pilot.pause()
+    app = pilot.app
+    await settle(SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
+                                 window=app._output_panel.history_window))
 
 
 # ---------------------------------------------------------------------------
@@ -152,26 +142,6 @@ def test_setext_heading_lookahead():
     assert "Section" in log._plain_lines[0]
 
 
-def test_markdown_disabled(monkeypatch):
-    """MARKDOWN_ENABLED=False → engine not created → raw text written."""
-    monkeypatch.setattr("hermes_cli.tui.response_flow.MARKDOWN_ENABLED", False)
-
-    async def _inner():
-        app = make_non_archive_app(_legacy_history_cli())
-        async with app.run_test(size=(80, 24)) as pilot:
-            await pilot.pause()
-            app.write_output("**bold**\n")
-            await _settle(pilot)
-            panel = app.query_one(OutputPanel).current_message
-            assert panel is not None
-            # engine was not created — raw text stored
-            assert panel._response_engine is None
-            assert "**bold**" in panel.response_log._plain_lines[0]
-
-    import asyncio as _asyncio
-    _asyncio.get_event_loop().run_until_complete(_inner())
-
-
 def test_make_rule_uses_log_width():
     """Horizontal rules use the log width resolution path, not terminal Rule width."""
     from hermes_cli.tui.response_flow import _make_rule
@@ -188,420 +158,562 @@ def test_make_rule_uses_log_width():
     assert rule.plain == "─" * 37
 
 
+
 # ---------------------------------------------------------------------------
-# Widget tests — require app.run_test() (DOM operations: mount, call_after_refresh)
+# Archive tests — write_output() → archive entries and their controls
 # ---------------------------------------------------------------------------
 
+async def _press(ctx, entry, selector: str):
+    entry_id = entry.descriptor["entry_id"]
+    button = entry.query_one(selector, Button)
+    button.focus()
+    button.press()
+    await settle(ctx)
+    return ctx.window.views[entry_id]
+
+
 @pytest.mark.asyncio
-async def test_horizontal_rule_emits_rich_rule():
-    """process_line('---') emits a Rich Rule renderable to the prose log.
+async def test_horizontal_rule_emits_rich_rule(archive_app_factory):
+    """A '---' line stays visible in the turn once the turn ends.
 
     StreamingBlockBuffer buffers '---' as a potential setext-H2 underline.
-    The pending line is flushed when the turn ends (flush_live → engine.flush).
+    The pending line is flushed when the turn ends.
     """
-    from rich.rule import Rule as RichRule
-
-    app = make_non_archive_app(_legacy_history_cli())
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        # start a turn so MessagePanel exists
-        app.agent_running = True
-        await pilot.pause()
-        app.write_output("---\n")
-        await _settle(pilot)
-        # End turn — triggers flush_live() → engine.flush() → _flush_block_buf()
-        app.agent_running = False
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        # _plain_lines gets "---" from _emit_rule
-        assert "---" in msg.response_log._plain_lines
+        await ready(app)
+        ctx = await stream(app, pilot, ["---\n"])
+        assert "---" in turn_prose(ctx)
 
 
 @pytest.mark.asyncio
-async def test_code_block_opens_streaming_block():
-    """Opening a code fence mounts a StreamingCodeBlock in MessagePanel."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
+async def test_code_block_opens_streaming_block(archive_app_factory):
+    """Opening a code fence creates one code entry that names its language."""
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        app.agent_running = True
-        await pilot.pause()
-        app.write_output("```python\n")
-        await _settle(pilot)
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        blocks = msg.query(StreamingCodeBlock)
+        await ready(app)
+        ctx = await stream(app, pilot, ["```python\n", "x = 1\n"], end=False)
+        blocks = turn_entries(ctx, "code")
         assert len(blocks) == 1
-        assert blocks.first()._lang == "python"
+        assert blocks[0].segments[0]["continuation"]["language"] == "python"
 
 
 @pytest.mark.asyncio
-async def test_code_block_streams_lines():
-    """Lines inside a code fence go to StreamingCodeBlock._code_lines."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
+async def test_code_block_streams_lines(archive_app_factory):
+    """Lines inside a code fence go to the code entry in order."""
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        app.agent_running = True
-        await pilot.pause()
-        app.write_output("```python\n")
-        app.write_output("x = 1\n")
-        app.write_output("y = 2\n")
-        app.write_output("z = 3\n")
-        await _settle(pilot)
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        block = msg.query_one(StreamingCodeBlock)
-        assert len(block._code_lines) == 3
-        assert len(block._log.lines) == 3
+        await ready(app)
+        ctx = await stream(app, pilot, ["```python\n", "x = 1\n", "y = 2\n", "z = 3\n"], end=False)
+        block = turn_entries(ctx, "code")[0]
+        assert source(block) == "x = 1\ny = 2\nz = 3\n"
 
 
 @pytest.mark.asyncio
-async def test_code_block_complete_on_close():
-    """Closing fence transitions StreamingCodeBlock to COMPLETE state."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
+async def test_code_block_complete_on_close(archive_app_factory):
+    """Closing fence seals the code entry and keeps the whole source."""
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        app.agent_running = True
-        await pilot.pause()
-        app.write_output("```python\n")
-        app.write_output("line1\n")
-        app.write_output("line2\n")
-        app.write_output("```\n")
-        await _settle(pilot)
-        await pilot.pause()  # let call_after_refresh fire
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        block = msg.query_one(StreamingCodeBlock)
-        assert block._state == "COMPLETE"
-        assert block.has_class("--complete")
-        # Final syntax body remains in the log (rich.Syntax renders as single line).
-        assert len(block._log._plain_lines) == 1
-        assert "line1" in block._log._plain_lines[0]
-        assert "line2" in block._log._plain_lines[0]
+        await ready(app)
+        ctx = await stream(app, pilot, ["```python\n", "line1\n", "line2\n", "```\n"], end=False)
+        block = turn_entries(ctx, "code")[0]
+        assert block.descriptor["sealed"]
+        assert source(block) == "line1\nline2\n"
 
 
 @pytest.mark.asyncio
-async def test_code_block_flush_incomplete():
-    """engine.flush() on mid-fence transition marks StreamingCodeBlock FLUSHED with rich.Syntax."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
+async def test_code_block_flush_incomplete(archive_app_factory):
+    """Ending the turn mid-fence seals the code entry with the lines received."""
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        app.agent_running = True
-        await pilot.pause()
-        app.write_output("```python\n")
-        app.write_output("x = 1\n")
-        app.write_output("y = 2\n")
-        await _settle(pilot)
-        # end the turn without closing the fence
-        app.agent_running = False
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        block = msg.query_one(StreamingCodeBlock)
-        assert block._state == "FLUSHED"
-        assert block.has_class("--flushed")
-        assert block.has_class("--complete")  # FLUSHED now renders same as COMPLETE
+        await ready(app)
+        ctx = await stream(app, pilot, ["```python\n", "x = 1\n", "y = 2\n"])
+        block = turn_entries(ctx, "code")[0]
+        assert block.descriptor["sealed"]
+        assert source(block) == "x = 1\ny = 2\n"
 
 
 @pytest.mark.asyncio
-async def test_multiple_code_blocks_in_one_turn():
-    """Two code fences produce two StreamingCodeBlocks, both COMPLETE."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
+async def test_multiple_code_blocks_in_one_turn(archive_app_factory):
+    """Two code fences produce two code entries, both sealed."""
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        app.agent_running = True
-        await pilot.pause()
-        app.write_output("```python\nfoo\n```\n")
-        app.write_output("between\n")
-        app.write_output("```bash\necho hi\n```\n")
-        await _settle(pilot)
-        await pilot.pause()  # let call_after_refresh fire
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        blocks = list(msg.query(StreamingCodeBlock))
-        assert len(blocks) == 2
-        assert all(b._state == "COMPLETE" for b in blocks)
+        await ready(app)
+        ctx = await stream(app, pilot, ["```python\nfoo\n```\n", "between\n", "```bash\necho hi\n```\n"])
+        blocks = turn_entries(ctx, "code")
+        assert [source(block) for block in blocks] == ["foo\n", "echo hi\n"]
+        assert all(block.descriptor["sealed"] for block in blocks)
 
 
 @pytest.mark.asyncio
-async def test_code_fence_after_pending_prose():
+async def test_code_fence_after_pending_prose(archive_app_factory):
     """Setext lookahead line is flushed to prose before code block opens."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        app.agent_running = True
-        await pilot.pause()
+        await ready(app)
         # "potential heading" followed immediately by fence — StreamingBlockBuffer must flush
-        app.write_output("potential heading\n")
-        app.write_output("```python\n")
-        app.write_output("x = 1\n")
-        app.write_output("```\n")
-        await _settle(pilot)
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        # "potential heading" landed in prose log (flushed before fence opened)
-        assert any("potential heading" in ln for ln in msg.response_log._plain_lines)
-        # code block was mounted
-        assert len(list(msg.query(StreamingCodeBlock))) == 1
+        ctx = await stream(app, pilot, ["potential heading\n", "```python\n", "x = 1\n", "```\n"], end=False)
+        assert [kind(entry) for entry in turn_entries(ctx)] == ["prose", "code"]
+        assert "potential heading" in turn_prose(ctx)
 
 
 @pytest.mark.asyncio
-async def test_prose_after_code_block_in_new_section():
+async def test_prose_after_code_block_in_new_section(archive_app_factory):
     """Post-code prose renders below the code block in timeline order."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        app.agent_running = True
-        await pilot.pause()
-        app.write_output("```python\n")
-        app.write_output("x = 1\n")
-        app.write_output("```\n")
-        app.write_output("post-code prose\n")
-        await _settle(pilot)
-        await pilot.pause()
-        # End turn — flushes the buffered "post-code prose" line
-        app.agent_running = False
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        assert len(msg._prose_blocks) >= 1
-        post = msg._prose_blocks[-1]
-        assert any("post-code prose" in ln for ln in post.log._plain_lines)
+        await ready(app)
+        ctx = await stream(app, pilot, ["```python\n", "x = 1\n", "```\n", "post-code prose\n"])
+        entries = turn_entries(ctx)
+        assert [kind(entry) for entry in entries] == ["code", "prose"]
+        assert "post-code prose" in source(entries[-1])
 
 
 @pytest.mark.asyncio
-async def test_multiple_fences_correct_prose_sections():
+async def test_multiple_fences_correct_prose_sections(archive_app_factory):
     """prose1 → fence1 → prose2 → fence2 → prose3 lands in 3 separate sections."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        app.agent_running = True
-        await pilot.pause()
-        app.write_output("prose1\n")
-        app.write_output("```python\ncode1\n```\n")
-        app.write_output("prose2\n")
-        app.write_output("```bash\ncode2\n```\n")
-        app.write_output("prose3\n")
-        await _settle(pilot)
-        await pilot.pause()
-        # End turn — flushes buffered prose lines (setext lookahead)
-        app.agent_running = False
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        assert len(msg._prose_blocks) == 3
-        assert any("prose1" in ln for ln in msg._prose_blocks[0].log._plain_lines)
-        assert any("prose2" in ln for ln in msg._prose_blocks[1].log._plain_lines)
-        assert any("prose3" in ln for ln in msg._prose_blocks[2].log._plain_lines)
-        full = msg.all_prose_text()
-        assert "prose1" in full
-        assert "prose2" in full
-        assert "prose3" in full
-        # correct DOM order: CopyableBlock SCB CopyableBlock SCB CopyableBlock
-        children = list(msg.children)
-        cb_idxs = [i for i, c in enumerate(children) if isinstance(c, CopyableBlock)]
-        scb_idxs = [i for i, c in enumerate(children) if isinstance(c, StreamingCodeBlock)]
-        assert len(cb_idxs) == 3
-        assert len(scb_idxs) == 2
+        await ready(app)
+        ctx = await stream(app, pilot, [
+            "prose1\n", "```python\ncode1\n```\n", "prose2\n", "```bash\ncode2\n```\n", "prose3\n",
+        ])
+        entries = turn_entries(ctx)
+        assert [kind(entry) for entry in entries] == ["prose", "code", "prose", "code", "prose"]
+        assert [source(entry).strip() for entry in entries if kind(entry) == "prose"] == [
+            "prose1", "prose2", "prose3",
+        ]
 
 
 @pytest.mark.asyncio
-async def test_all_prose_text_empty_sections():
-    """Consecutive fences with no prose keep prose storage empty."""
+async def test_all_prose_text_empty_sections(archive_app_factory):
+    """Consecutive fences with no prose between them create no prose entry."""
 
-    app = make_non_archive_app(_legacy_history_cli())
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        app.agent_running = True
-        await pilot.pause()
+        await ready(app)
         # fence immediately followed by fence — no prose between them
-        app.write_output("```python\nfoo\n```\n")
-        app.write_output("```bash\nbar\n```\n")
-        await _settle(pilot)
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        for block in msg._prose_blocks:
-            assert block.log._plain_lines == []
-        assert msg.all_prose_text() == ""
+        ctx = await stream(app, pilot, ["```python\nfoo\n```\n", "```bash\nbar\n```\n"], end=False)
+        assert [kind(entry) for entry in turn_entries(ctx)] == ["code", "code"]
+        assert turn_prose(ctx) == ""
 
 
 # ---------------------------------------------------------------------------
-# Integration tests — full Pilot, write_output() → DOM visible
+# Integration tests — full Pilot, write_output() → archive visible
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_streaming_bold_visible_in_log():
-    """**bold** text has no ** markers in the stored plain line."""
-    app = make_non_archive_app(_legacy_history_cli())
+async def test_streaming_bold_visible_in_log(archive_app_factory):
+    """**bold** text has no ** markers in the visible prose."""
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await _run_turn(app, pilot, chunks=["**bold** text\n"])
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        assert "**" not in msg.response_log._plain_lines[0]
-        assert "bold" in msg.response_log._plain_lines[0]
+        await ready(app)
+        ctx = await stream(app, pilot, ["**bold** text\n"])
+        assert "**" not in turn_prose(ctx)
+        assert "bold" in turn_prose(ctx)
 
 
 @pytest.mark.asyncio
-async def test_raw_response_text_preserves_unprocessed_tail():
-    """Turn-end raw capture keeps the original unprocessed text, including no-newline tails."""
-    app = make_non_archive_app(_legacy_history_cli())
+async def test_raw_response_text_preserves_unprocessed_tail(archive_app_factory):
+    """Turn end keeps a tail that has no newline."""
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        app.agent_running = True
-        await pilot.pause()
-        app.write_output("**bold** tail")
-        await _settle(pilot)
-        app.agent_running = False
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        assert msg.raw_response_text() == "**bold** tail"
-        assert "bold tail" in msg.all_prose_text()
+        await ready(app)
+        ctx = await stream(app, pilot, ["**bold** tail"])
+        assert "bold tail" in turn_prose(ctx)
 
 
 @pytest.mark.asyncio
-async def test_code_block_streams_live():
-    """Lines inside a code fence appear in StreamingCodeBlock before fence closes."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
+async def test_code_block_streams_live(archive_app_factory):
+    """Lines inside a code fence appear before the fence closes."""
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        app.agent_running = True
-        await pilot.pause()
-        app.write_output("```python\n")
-        app.write_output("print('hello')\n")
-        await _settle(pilot)
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        block = msg.query_one(StreamingCodeBlock)
-        assert block._state == "STREAMING"
-        assert len(block._log.lines) == 1
+        await ready(app)
+        ctx = await stream(app, pilot, ["```python\n", "print('hello')\n"], end=False)
+        block = turn_entries(ctx, "code")[0]
+        assert not block.descriptor["sealed"]
+        assert source(block) == "print('hello')\n"
 
 
 @pytest.mark.asyncio
-async def test_code_block_finalizes_on_close():
-    """Complete code block: COMPLETE state; plain lines hold raw source code."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
+async def test_code_block_finalizes_on_close(archive_app_factory):
+    """Complete code block is sealed; its source holds raw code without escapes."""
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await _run_turn(app, pilot, chunks=["```python\n", "x = 1\n", "```\n"])
-        await pilot.pause()  # let call_after_refresh fire
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        block = msg.query_one(StreamingCodeBlock)
-        assert block._state == "COMPLETE"
-        assert "x = 1" in block._log._plain_lines[0]
-        # no ANSI escape codes in the plain source
-        assert "\x1b" not in block._log._plain_lines[0]
+        await ready(app)
+        ctx = await stream(app, pilot, ["```python\n", "x = 1\n", "```\n"])
+        block = turn_entries(ctx, "code")[0]
+        assert block.descriptor["sealed"]
+        assert source(block) == "x = 1\n"
+        assert "\x1b" not in source(block)
 
 
 @pytest.mark.asyncio
-async def test_code_block_flush_on_agent_stop():
-    """Agent stops mid-fence → FLUSHED, content preserved with rich.Syntax."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
+async def test_code_block_flush_on_agent_stop(archive_app_factory):
+    """Agent stops mid-fence → the code entry is sealed and content preserved."""
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        app.agent_running = True
-        await pilot.pause()
-        app.write_output("```python\n")
-        app.write_output("x = 1\n")
-        await _settle(pilot)
-        app.agent_running = False  # triggers flush_live → engine.flush()
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        block = msg.query_one(StreamingCodeBlock)
-        assert block._state == "FLUSHED"
-        assert block.has_class("--complete")
+        await ready(app)
+        ctx = await stream(app, pilot, ["```python\n", "x = 1\n"])
+        block = turn_entries(ctx, "code")[0]
+        assert block.descriptor["sealed"]
+        assert source(block) == "x = 1\n"
 
 
 @pytest.mark.asyncio
-async def test_copy_prose_plain_text():
-    """Plain text stored in _plain_lines has no ** markers and no ANSI codes."""
-    app = make_non_archive_app(_legacy_history_cli())
+async def test_copy_prose_plain_text(archive_app_factory):
+    """Visible prose has no ** markers and no ANSI codes."""
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await _run_turn(app, pilot, chunks=["**bold** text\n"])
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        plain = msg.response_log._plain_lines[0]
-        assert "**" not in plain
-        assert "\x1b" not in plain
+        await ready(app)
+        ctx = await stream(app, pilot, ["**bold** text\n"])
+        assert "**" not in turn_prose(ctx)
+        assert "\x1b" not in turn_prose(ctx)
 
 
 @pytest.mark.asyncio
-async def test_complete_code_block_has_syntax():
-    """Completed code block has --complete class and renders rich.Syntax."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
+async def test_complete_code_block_has_syntax(archive_app_factory):
+    """Completed single-line code is sealed, highlighted by language, and cannot collapse."""
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await _run_turn(app, pilot, chunks=["```python\nfoo\n```\n"])
-        await pilot.pause()
-
-        block = app.query_one(OutputPanel).current_message.query_one(StreamingCodeBlock)
-        assert block._state == "COMPLETE"
-        assert block.has_class("--complete")
-        assert not block.can_toggle()  # single line
+        await ready(app)
+        ctx = await stream(app, pilot, ["```python\nfoo\n```\n"])
+        block = turn_entries(ctx, "code")[0]
+        assert block.descriptor["sealed"]
+        assert block.segments[0]["continuation"]["language"] == "python"
+        assert not block.query(".history-code-toggle")
 
 
 @pytest.mark.asyncio
-async def test_footer_absent_during_streaming():
-    """No controls row is rendered while still streaming."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
+async def test_footer_absent_during_streaming(archive_app_factory):
+    """No collapse control is offered while the code is still streaming."""
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        app.agent_running = True
-        await pilot.pause()
-        app.write_output("```python\n")
-        app.write_output("x = 1\n")
-        await _settle(pilot)
+        await ready(app)
+        ctx = await stream(app, pilot, ["```python\n", "x = 1\n", "y = 2\n"], end=False)
+        block = turn_entries(ctx, "code")[0]
+        assert not block.descriptor["sealed"], "block must still be streaming"
+        assert not block.query(".history-code-toggle")
 
-        block = app.query_one(OutputPanel).current_message.query_one(StreamingCodeBlock)
-        assert block._state == "STREAMING"
-        assert not block.has_class("--complete")
-        assert not block.has_class("--complete"), "block must still be STREAMING"
-        assert block._controls_text_plain == ""
+
+@pytest.mark.asyncio
+async def test_footer_toggle_collapses_code_log(archive_app_factory):
+    """Code collapse must hide the body and allow the user to restore it."""
+    app = archive_app_factory()
+    async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
+        ctx = await stream(app, pilot, ["```python\nfoo\nbar\n```\n"])
+        block = turn_entries(ctx, "code")[0]
+        assert str(block.query_one(".history-code-toggle", Button).label) == GLYPH_COLLAPSE
+        assert not block.collapsed
+
+        block = await _press(ctx, block, ".history-code-toggle")
+        assert block.collapsed
+        assert str(block.query_one(".history-code-toggle", Button).label) == GLYPH_EXPAND
+        assert not block.query(HistoricalSegment)
+
+        block = await _press(ctx, block, ".history-code-toggle")
+        assert not block.collapsed
+        assert str(block.query_one(".history-code-toggle", Button).label) == GLYPH_COLLAPSE
+        assert source(block) == "foo\nbar\n"
+
+
+@pytest.mark.asyncio
+async def test_block_toggle_collapsed_updates_footer_and_log(archive_app_factory):
+    """The collapse control updates its accessible action name together with the body."""
+    app = archive_app_factory()
+    async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
+        ctx = await stream(app, pilot, ["```python\nfoo\nbar\n```\n"])
+        block = turn_entries(ctx, "code")[0]
+        assert "collapse" in block.query_one(".history-code-toggle", Button).tooltip.lower()
+
+        block = await _press(ctx, block, ".history-code-toggle")
+        assert "expand" in block.query_one(".history-code-toggle", Button).tooltip.lower()
+        assert not block.query(HistoricalSegment)
+
+        block = await _press(ctx, block, ".history-code-toggle")
+        assert "collapse" in block.query_one(".history-code-toggle", Button).tooltip.lower()
+        assert block.query(HistoricalSegment)
+
+
+@pytest.mark.asyncio
+async def test_single_line_code_block_no_controls(archive_app_factory):
+    """Single-line code cannot collapse; it keeps only its copy control."""
+    app = archive_app_factory()
+    async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
+        ctx = await stream(app, pilot, ["```python\nfoo\n```\n"])
+        block = turn_entries(ctx, "code")[0]
+        assert not block.query(".history-code-toggle")
+        assert len(block.query(".history-copy")) == 1
+
+
+@pytest.mark.asyncio
+async def test_code_block_followed_by_prose(archive_app_factory):
+    """Code block and trailing prose both render correctly."""
+    app = archive_app_factory()
+    async with app.run_test(size=(100, 40)) as pilot:
+        await ready(app)
+        ctx = await stream(app, pilot, [
+            "```java\npublic class HelloWorld {\n  public static void main(String[] args) {\n    System.out.println(\"Hello\");\n  }\n}\n```\n",
+            "Explanation:\nfoo\nbar\n",
+        ])
+        entries = turn_entries(ctx)
+        assert kind(entries[0]) == "code"
+        assert entries[0].descriptor["sealed"]
+        assert {kind(entry) for entry in entries[1:]} == {"prose"}
+        assert turn_prose(ctx) == "Explanation:\nfoo\nbar"
+
+
+@pytest.mark.asyncio
+async def test_indented_code_block_mounts_widget(archive_app_factory):
+    """Markdown-style indented code blocks should render as code entries."""
+    app = archive_app_factory()
+    async with app.run_test(size=(100, 40)) as pilot:
+        await ready(app)
+        ctx = await stream(app, pilot, [
+            "Here's a classic Java Hello World:\n",
+            "\n",
+            "    public class HelloWorld {\n",
+            "        public static void main(String[] args) {\n",
+            "            System.out.println(\"Hello, World!\");\n",
+            "        }\n",
+            "    }\n",
+            "\n",
+            "Run it:\n",
+        ])
+        entries = turn_entries(ctx)
+        block = turn_entries(ctx, "code")[0]
+        assert block.descriptor["sealed"]
+        assert "public class HelloWorld" in source(block)
+        assert len([entry for entry in entries if kind(entry) == "prose"]) >= 2
+        assert source(entries[-1]) == "Run it:"
+
+
+@pytest.mark.asyncio
+async def test_source_like_prose_routes_to_prose_not_code(archive_app_factory):
+    """Unfenced source-looking lines must go to prose, NOT a synthetic code block.
+
+    IN_SOURCE_LIKE heuristic removed (PFR-1): any unfenced content that looks
+    like source code is rendered as prose — preserving word-wrap and emoji
+    shortcode expansion.
+    """
+    app = archive_app_factory()
+    async with app.run_test(size=(100, 40)) as pilot:
+        await ready(app)
+        ctx = await stream(app, pilot, [
+            "Sure, here's a classic Java Hello World:\n",
+            "public class HelloWorld {\n",
+            "    public static void main(String[] args) {\n",
+            "        System.out.println(\"Hello, World!\");\n",
+            "    }\n",
+            "}\n",
+            "\n",
+            "To run it:\n",
+            "javac HelloWorld.java\n",
+            "java HelloWorld\n",
+            "\n",
+            "Output:\n",
+            "Hello, World!\n",
+        ])
+        blocks = turn_entries(ctx, "code")
+        # The "Output:\n" + "Hello, World!\n" pair triggers the intro-label
+        # code-block promotion (separate from IN_SOURCE_LIKE). Java source and
+        # "javac" command lines go to prose because IN_SOURCE_LIKE is removed.
+        assert len(blocks) <= 1, (
+            f"At most 1 block expected (intro-label only, not IN_SOURCE_LIKE); got {len(blocks)}"
+        )
+        if blocks:
+            assert "Hello, World!" in source(blocks[0])
+        prose = turn_prose(ctx)
+        assert "To run it:" in prose
+        assert "public class HelloWorld" in prose
+
+
+@pytest.mark.asyncio
+async def test_unfenced_source_and_bullets_all_route_to_prose(archive_app_factory):
+    """All unfenced content — source-like lines and bullets — must land in prose.
+
+    IN_SOURCE_LIKE heuristic removed (PFR-1): there are zero synthetic code blocks.
+    """
+    app = archive_app_factory()
+    async with app.run_test(size=(100, 50)) as pilot:
+        await ready(app)
+        ctx = await stream(app, pilot, [
+            "Sure, here's a simple Java Hello World example:\n",
+            "public class HelloWorld {\n",
+            "    public static void main(String[] args) {\n",
+            "        System.out.println(\"Hello, World!\");\n",
+            "    }\n",
+            "}\n",
+            "\n",
+            "How it works:\n",
+            "• public class HelloWorld - defines a public class named HelloWorld\n",
+            "• public static void main(String[] args) - the entry point Java looks for\n",
+            "• System.out.println(\"Hello, World!\"); - prints to the console\n",
+            "\n",
+            "Want to see something more interesting next?\n",
+        ])
+        assert not turn_entries(ctx, "code"), "IN_SOURCE_LIKE removed — no synthetic code blocks"
+        prose = turn_prose(ctx)
+        assert "How it works:" in prose
+        assert "defines a public class named HelloWorld" in prose
+        assert "the entry point Java looks for" in prose
+        assert "Want to see something more interesting next?" in prose
+
+
+@pytest.mark.asyncio
+async def test_source_like_lines_followed_by_prose_all_route_to_prose(archive_app_factory):
+    """Source-looking lines followed by plain prose all land in prose — no crash, no code block.
+
+    IN_SOURCE_LIKE removed (PFR-1): the old heuristic that opened a synthetic
+    code block on consecutive 'source-ish' lines is gone.
+    """
+    app = archive_app_factory()
+    async with app.run_test(size=(100, 40)) as pilot:
+        await ready(app)
+        ctx = await stream(app, pilot, [
+            "javac HelloWorld.java\n",
+            "java HelloWorld\n",
+            "Let me run the relevant TUI tests to verify nothing is broken.\n",
+        ])
+        assert not turn_entries(ctx, "code"), "IN_SOURCE_LIKE removed — no synthetic code blocks"
+        prose = turn_prose(ctx)
+        assert "javac HelloWorld.java" in prose
+        assert "Let me run the relevant TUI tests to verify nothing is broken." in prose
+
+
+@pytest.mark.asyncio
+async def test_output_label_promotes_single_plain_line_to_code_block(archive_app_factory):
+    """`Output:` followed by a single plain line should still get a code block."""
+    app = archive_app_factory()
+    async with app.run_test(size=(100, 40)) as pilot:
+        await ready(app)
+        ctx = await stream(app, pilot, ["Output:\n", "Hello, World!\n", "\n", "Next line of prose.\n"])
+        assert source(turn_entries(ctx, "code")[0]).rstrip("\n") == "Hello, World!"
+        assert "Next line of prose." in turn_prose(ctx)
+
+
+@pytest.mark.asyncio
+async def test_inline_output_label_value_promotes_single_line_code_block(archive_app_factory):
+    """`Output: value` on one line should still render a one-line code block."""
+    app = archive_app_factory()
+    async with app.run_test(size=(100, 40)) as pilot:
+        await ready(app)
+        ctx = await stream(app, pilot, ["Output: Hello, World!\n", "Next line of prose.\n"])
+        assert source(turn_entries(ctx, "code")[0]).rstrip("\n") == "Hello, World!"
+        assert "Output:" in turn_prose(ctx)
+        assert "Next line of prose." in turn_prose(ctx)
+
+
+@pytest.mark.asyncio
+async def test_prenumbered_source_lines_route_to_prose(archive_app_factory):
+    """Pre-numbered unfenced lines must route to prose (no synthetic code block).
+
+    IN_SOURCE_LIKE removed (PFR-1): lines like '1 │ public class …' are prose.
+    """
+    app = archive_app_factory()
+    async with app.run_test(size=(100, 40)) as pilot:
+        await ready(app)
+        ctx = await stream(app, pilot, [
+            "1 │ public class HelloWorld {\n",
+            "2 │     public static void main(String[] args) {\n",
+            "3 │         System.out.println(\"Hello\");\n",
+            "4 │     }\n",
+            "5 │ }\n",
+        ])
+        assert not turn_entries(ctx, "code"), "IN_SOURCE_LIKE removed — pre-numbered unfenced lines go to prose"
+        assert "public class HelloWorld" in turn_prose(ctx)
+
+
+@pytest.mark.asyncio
+async def test_space_separated_prenumbered_lines_route_to_prose(archive_app_factory):
+    """Space-separated pre-numbered unfenced lines route to prose (no synthetic code block).
+
+    IN_SOURCE_LIKE removed (PFR-1): lines like '1  public class …' are prose.
+    """
+    app = archive_app_factory()
+    async with app.run_test(size=(100, 40)) as pilot:
+        await ready(app)
+        ctx = await stream(app, pilot, [
+            "1  public class HelloWorld {\n",
+            "2      public static void main(String[] args) {\n",
+            "3          System.out.println(\"Hello\");\n",
+            "4      }\n",
+            "5  }\n",
+        ])
+        assert not turn_entries(ctx, "code"), "IN_SOURCE_LIKE removed — pre-numbered unfenced lines go to prose"
+        assert "public class HelloWorld" in turn_prose(ctx)
+
+
+# ---------------------------------------------------------------------------
+# K3 findings — still on the legacy display until the user decides
+# ---------------------------------------------------------------------------
+# The archive display ignores HERMES_MARKDOWN=0 and has no copy-flash class.
+# See specs/aod-verification/test-migration.md, "Response-flow K3 findings".
+
+def _legacy_history_cli() -> MagicMock:
+    """Mock CLI with output history off.
+
+    The default policy is windowed. Its preflight rejects a MagicMock session
+    and drops stream output, which hides the response-flow behavior under test.
+    """
+    cli = MagicMock()
+    cli.config = {"display": {}}
+    return cli
+
+
+async def _legacy_settle(pilot, delay: float = 0.3) -> None:
+    """Wait for stream ingress to deliver queued output to the widgets.
+
+    Delivery runs through the shared frame scheduler, so a 0.05 s sleep fails
+    when the machine is busy.
+    """
+    await asyncio.sleep(delay)
+    await pilot.pause()
+
+
+async def _run_turn(app: HermesApp, pilot, *, chunks: list[str] | None = None) -> None:
+    """Simulate one agent turn: activate → optional output → deactivate."""
+    app.agent_running = True
+    await pilot.pause()
+    for chunk in (chunks or []):
+        app.write_output(chunk)
+    await _settle(pilot)
+    app.agent_running = False
+    await pilot.pause()
+
+
+async def _run_turn(app: HermesApp, pilot, *, chunks: list[str] | None = None) -> None:
+    """Simulate one agent turn: activate → optional output → deactivate."""
+    app.agent_running = True
+    await pilot.pause()
+    for chunk in (chunks or []):
+        app.write_output(chunk)
+    await _legacy_settle(pilot)
+    app.agent_running = False
+    await pilot.pause()
+
+
+def test_markdown_disabled(monkeypatch):
+    """MARKDOWN_ENABLED=False → engine not created → raw text written."""
+    monkeypatch.setattr("hermes_cli.tui.response_flow.MARKDOWN_ENABLED", False)
+
+    async def _inner():
+        app = make_non_archive_app(_legacy_history_cli())
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.pause()
+            app.write_output("**bold**\n")
+            await _legacy_settle(pilot)
+            panel = app.query_one(OutputPanel).current_message
+            assert panel is not None
+            # engine was not created — raw text stored
+            assert panel._response_engine is None
+            assert "**bold**" in panel.response_log._plain_lines[0]
+
+    import asyncio as _asyncio
+    _asyncio.get_event_loop().run_until_complete(_inner())
 
 
 @pytest.mark.asyncio
@@ -628,371 +740,17 @@ async def test_copy_flashes_border_class():
 
 
 @pytest.mark.asyncio
-async def test_footer_toggle_collapses_code_log():
-    """toggle_collapsed() collapses then re-expands the code log."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
-    async with app.run_test(size=(80, 24)) as pilot:
-        await _run_turn(app, pilot, chunks=["```python\nfoo\nbar\n```\n"])
-        await pilot.pause()
-
-        block = app.query_one(OutputPanel).current_message.query_one(StreamingCodeBlock)
-        assert not block._collapsed
-
-        block.toggle_collapsed()
-        await pilot.pause()
-        assert block._collapsed
-        assert "expand" in block._controls_text_plain
-
-        block.toggle_collapsed()
-        await pilot.pause()
-        assert not block._collapsed
-        assert "collapse" in block._controls_text_plain
-
-
-@pytest.mark.asyncio
-async def test_block_toggle_collapsed_updates_footer_and_log():
-    """StreamingCodeBlock.toggle_collapsed() drives integrated controls + body."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
-    async with app.run_test(size=(80, 24)) as pilot:
-        await _run_turn(app, pilot, chunks=["```python\nfoo\nbar\n```\n"])
-        await pilot.pause()
-
-        block = app.query_one(OutputPanel).current_message.query_one(StreamingCodeBlock)
-        assert not block._collapsed
-
-        block.toggle_collapsed()
-        await pilot.pause()
-        assert block._collapsed
-        assert "expand" in block._controls_text_plain
-
-        block.toggle_collapsed()
-        await pilot.pause()
-        assert not block._collapsed
-        assert "collapse" in block._controls_text_plain
-
-
-@pytest.mark.asyncio
-async def test_single_line_code_block_no_controls():
-    """Single-line code block has empty controls text, cannot toggle."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
-    async with app.run_test(size=(80, 24)) as pilot:
-        await _run_turn(app, pilot, chunks=["```python\nfoo\n```\n"])
-        await pilot.pause()
-
-        block = app.query_one(OutputPanel).current_message.query_one(StreamingCodeBlock)
-        assert block._controls_text_plain == ""
-        assert not block.can_toggle()
-
-
-@pytest.mark.asyncio
-async def test_code_block_followed_by_prose():
-    """Code block and trailing prose both render correctly."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock, CopyableBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
-    async with app.run_test(size=(100, 40)) as pilot:
-        await _run_turn(
-            app,
-            pilot,
-            chunks=[
-                "```java\npublic class HelloWorld {\n  public static void main(String[] args) {\n    System.out.println(\"Hello\");\n  }\n}\n```\n",
-                "Explanation:\nfoo\nbar\n",
-            ],
-        )
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        block = msg.query_one(StreamingCodeBlock)
-        prose_blocks = list(msg.query(CopyableBlock))
-
-        assert block._state == "COMPLETE"
-        assert len(prose_blocks) >= 1
-        assert prose_blocks[-1].log.copy_content() == "Explanation:\nfoo\nbar"
-
-
-@pytest.mark.asyncio
-async def test_indented_code_block_mounts_widget():
-    """Markdown-style indented code blocks should render as StreamingCodeBlock widgets."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock, CopyableBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
-    async with app.run_test(size=(100, 40)) as pilot:
-        await _run_turn(
-            app,
-            pilot,
-            chunks=[
-                "Here's a classic Java Hello World:\n",
-                "\n",
-                "    public class HelloWorld {\n",
-                "        public static void main(String[] args) {\n",
-                "            System.out.println(\"Hello, World!\");\n",
-                "        }\n",
-                "    }\n",
-                "\n",
-                "Run it:\n",
-            ],
-        )
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        block = msg.query_one(StreamingCodeBlock)
-        prose_blocks = list(msg.query(CopyableBlock))
-
-        assert block._state == "COMPLETE"
-        assert "public class HelloWorld" in block.copy_content()
-        assert len(prose_blocks) >= 2
-        assert prose_blocks[-1].log.copy_content() == "Run it:"
-
-
-@pytest.mark.asyncio
-async def test_source_like_prose_routes_to_prose_not_code():
-    """Unfenced source-looking lines must go to prose, NOT a synthetic code block.
-
-    IN_SOURCE_LIKE heuristic removed (PFR-1): any unfenced content that looks
-    like source code is rendered as prose — preserving word-wrap and emoji
-    shortcode expansion.
-    """
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
-    async with app.run_test(size=(100, 40)) as pilot:
-        await _run_turn(
-            app,
-            pilot,
-            chunks=[
-                "Sure, here's a classic Java Hello World:\n",
-                "public class HelloWorld {\n",
-                "    public static void main(String[] args) {\n",
-                "        System.out.println(\"Hello, World!\");\n",
-                "    }\n",
-                "}\n",
-                "\n",
-                "To run it:\n",
-                "javac HelloWorld.java\n",
-                "java HelloWorld\n",
-                "\n",
-                "Output:\n",
-                "Hello, World!\n",
-            ],
-        )
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        blocks = list(msg.query(StreamingCodeBlock))
-        # The "Output:\n" + "Hello, World!\n" pair triggers the intro-label
-        # code-block promotion (separate from IN_SOURCE_LIKE). Java source and
-        # "javac" command lines go to prose because IN_SOURCE_LIKE is removed.
-        assert len(blocks) <= 1, (
-            f"At most 1 block expected (intro-label only, not IN_SOURCE_LIKE); got {len(blocks)}"
-        )
-        if blocks:
-            assert "Hello, World!" in blocks[0].copy_content()
-        prose = msg.all_prose_text()
-        assert "To run it:" in prose
-        assert "public class HelloWorld" in prose
-
-
-@pytest.mark.asyncio
-async def test_unfenced_source_and_bullets_all_route_to_prose():
-    """All unfenced content — source-like lines and bullets — must land in prose.
-
-    IN_SOURCE_LIKE heuristic removed (PFR-1): there are zero synthetic code blocks.
-    """
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
-    async with app.run_test(size=(100, 50)) as pilot:
-        await _run_turn(
-            app,
-            pilot,
-            chunks=[
-                "Sure, here's a simple Java Hello World example:\n",
-                "public class HelloWorld {\n",
-                "    public static void main(String[] args) {\n",
-                "        System.out.println(\"Hello, World!\");\n",
-                "    }\n",
-                "}\n",
-                "\n",
-                "How it works:\n",
-                "• public class HelloWorld - defines a public class named HelloWorld\n",
-                "• public static void main(String[] args) - the entry point Java looks for\n",
-                "• System.out.println(\"Hello, World!\"); - prints to the console\n",
-                "\n",
-                "Want to see something more interesting next?\n",
-            ],
-        )
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        blocks = list(msg.query(StreamingCodeBlock))
-        assert len(blocks) == 0, "IN_SOURCE_LIKE removed — no synthetic code blocks"
-        prose = msg.all_prose_text()
-        assert "How it works:" in prose
-        assert "defines a public class named HelloWorld" in prose
-        assert "the entry point Java looks for" in prose
-        assert "Want to see something more interesting next?" in prose
-
-
-@pytest.mark.asyncio
-async def test_source_like_lines_followed_by_prose_all_route_to_prose():
-    """Source-looking lines followed by plain prose all land in prose — no crash, no code block.
-
-    IN_SOURCE_LIKE removed (PFR-1): the old heuristic that opened a synthetic
-    code block on consecutive 'source-ish' lines is gone.
-    """
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
-    async with app.run_test(size=(100, 40)) as pilot:
-        await _run_turn(
-            app,
-            pilot,
-            chunks=[
-                "javac HelloWorld.java\n",
-                "java HelloWorld\n",
-                "Let me run the relevant TUI tests to verify nothing is broken.\n",
-            ],
-        )
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        blocks = list(msg.query(StreamingCodeBlock))
-        assert len(blocks) == 0, "IN_SOURCE_LIKE removed — no synthetic code blocks"
-        prose = msg.all_prose_text()
-        assert "javac HelloWorld.java" in prose
-        assert "Let me run the relevant TUI tests to verify nothing is broken." in prose
-
-
-@pytest.mark.asyncio
-async def test_output_label_promotes_single_plain_line_to_code_block():
-    """`Output:` followed by a single plain line should still get a code block."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
-    async with app.run_test(size=(100, 40)) as pilot:
-        await _run_turn(
-            app,
-            pilot,
-            chunks=[
-                "Output:\n",
-                "Hello, World!\n",
-                "\n",
-                "Next line of prose.\n",
-            ],
-        )
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        block = msg.query_one(StreamingCodeBlock)
-        assert block.copy_content() == "Hello, World!"
-        assert "Next line of prose." in msg.all_prose_text()
-
-
-@pytest.mark.asyncio
-async def test_inline_output_label_value_promotes_single_line_code_block():
-    """`Output: value` on one line should still render a one-line code block."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
-    async with app.run_test(size=(100, 40)) as pilot:
-        await _run_turn(
-            app,
-            pilot,
-            chunks=[
-                "Output: Hello, World!\n",
-                "Next line of prose.\n",
-            ],
-        )
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        block = msg.query_one(StreamingCodeBlock)
-        assert block.copy_content() == "Hello, World!"
-        assert "Output:" in msg.all_prose_text()
-        assert "Next line of prose." in msg.all_prose_text()
-
-
-@pytest.mark.asyncio
-async def test_prenumbered_source_lines_route_to_prose():
-    """Pre-numbered unfenced lines must route to prose (no synthetic code block).
-
-    IN_SOURCE_LIKE removed (PFR-1): lines like '1 │ public class …' are prose.
-    """
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
-    async with app.run_test(size=(100, 40)) as pilot:
-        await _run_turn(
-            app,
-            pilot,
-            chunks=[
-                "1 │ public class HelloWorld {\n",
-                "2 │     public static void main(String[] args) {\n",
-                "3 │         System.out.println(\"Hello\");\n",
-                "4 │     }\n",
-                "5 │ }\n",
-            ],
-        )
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        blocks = list(msg.query(StreamingCodeBlock))
-        assert len(blocks) == 0, "IN_SOURCE_LIKE removed — pre-numbered unfenced lines go to prose"
-        prose = msg.all_prose_text()
-        assert "public class HelloWorld" in prose
-
-
-@pytest.mark.asyncio
-async def test_space_separated_prenumbered_lines_route_to_prose():
-    """Space-separated pre-numbered unfenced lines route to prose (no synthetic code block).
-
-    IN_SOURCE_LIKE removed (PFR-1): lines like '1  public class …' are prose.
-    """
-    from hermes_cli.tui.widgets import StreamingCodeBlock
-
-    app = make_non_archive_app(_legacy_history_cli())
-    async with app.run_test(size=(100, 40)) as pilot:
-        await _run_turn(
-            app,
-            pilot,
-            chunks=[
-                "1  public class HelloWorld {\n",
-                "2      public static void main(String[] args) {\n",
-                "3          System.out.println(\"Hello\");\n",
-                "4      }\n",
-                "5  }\n",
-            ],
-        )
-        await pilot.pause()
-
-        msg = app.query_one(OutputPanel).current_message
-        assert msg is not None
-        blocks = list(msg.query(StreamingCodeBlock))
-        assert len(blocks) == 0, "IN_SOURCE_LIKE removed — pre-numbered unfenced lines go to prose"
-        prose = msg.all_prose_text()
-        assert "public class HelloWorld" in prose
-
-
-@pytest.mark.asyncio
-async def test_code_block_copy_content_strips_ansi_sequences():
+async def test_code_block_copy_content_strips_ansi_sequences(archive_app_factory):
     """Code-block clipboard content must use plain source text, not terminal escapes."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = make_non_archive_app(_legacy_history_cli())
+    app = archive_app_factory()
     async with app.run_test(size=(100, 40)) as pilot:
+        await ready(app)
+        ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
+                              window=app._output_panel.history_window)
+        await produce(ctx, app.echo_user_message, "Synthetic question")
+        await settle(ctx)
         await pilot.pause()
         msg = app.query_one(OutputPanel).new_message()
         block = StreamingCodeBlock(lang="python")

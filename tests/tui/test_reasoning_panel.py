@@ -6,19 +6,12 @@ import pytest
 from rich.console import Console
 
 from hermes_cli.tui.app import HermesApp
-from tests.tui._non_archive import make_non_archive_app
+from tests.tui._archive_stream import reasoning_entries, reasoning_text, stream
+from tests.tui.test_browse_minimap_lifecycle import archive_app_factory
+from tests.tui.test_transcript_panel_integration import produce, settle
+from tests.tui.test_transcript_rollout import ready
 from hermes_cli.tui.widgets import OutputPanel, ReasoningPanel, StreamingCodeBlock, _safe_widget_call
 from textual.widgets import RichLog
-
-
-def _legacy_cli():
-    """Windowed output history owns reasoning capture and skips direct panel routing.
-
-    Tests that drive app.tools.open_reasoning need the legacy display path.
-    """
-    cli = MagicMock()
-    cli.config = {"display": {}}
-    return cli
 
 
 def _ensure_message(app):
@@ -193,22 +186,19 @@ async def test_safe_widget_call_swallows_no_matches():
 
 
 @pytest.mark.asyncio
-async def test_app_reasoning_helpers():
-    """HermesApp convenience methods for reasoning panel work correctly."""
-    app = make_non_archive_app(_legacy_cli())
+async def test_app_reasoning_helpers(archive_app_factory):
+    """HermesApp convenience methods for reasoning route to the archive."""
+    app = archive_app_factory()
     async with app.run_test(size=(80, 24)) as pilot:
-        await pilot.pause()
-        msg = _ensure_message(app)
-        await pilot.pause()
-        app.tools.open_reasoning("Test")
-        await pilot.pause()
-        assert msg.reasoning.has_class("visible")
-        app.tools.append_reasoning("thinking...\n")
-        await pilot.pause()
-        app.tools.close_reasoning()
-        await pilot.pause()
-        # Panel stays visible as message history after close
-        assert msg.reasoning.has_class("visible")
+        await ready(app)
+        ctx = await stream(app, pilot, [], end=False)
+        await produce(ctx, app.open_reasoning, "Test")
+        await produce(ctx, app.append_reasoning, "thinking...\n")
+        await produce(ctx, app.close_reasoning)
+        await settle(ctx)
+        # Reasoning stays visible as message history after close
+        assert reasoning_text(ctx) == ["thinking..."]
+        assert reasoning_entries(ctx)[0].descriptor["metadata"]["title"] == "Test"
 
 
 @pytest.mark.asyncio

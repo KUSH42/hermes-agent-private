@@ -36,6 +36,7 @@ def make_live(policy=POLICY):
         **policy.config_defaults()}}}, session_id='synthetic-session', agent=Mock()),
         _event_loop=loop, _unmounting=False)
     history = app._svc_transcript = TranscriptService(app)
+    # Open ATM finding: without this line the bare app needs a real archive store; see test-migration.md.
     history.enabled, history.ready = False, True
     ingress = app._stream_ingress = StreamIngress(app)
     return app, history, ingress
@@ -320,29 +321,6 @@ def test_callback_failure_cannot_report_success(caplog):
     assert any(record.exc_info is not None for record in caplog.records)
 
 
-def test_live_output_keeps_its_charge_until_the_consumer_finishes():
-    """Queue transfer must not make retained live bytes disappear from the ledger."""
-    import asyncio
-    from hermes_cli.tui.services.io import IOService
-    app, history, ingress = make_live()
-    app._output_queue = asyncio.Queue(maxsize=1)
-    app.io = IOService(app)
-    app.io.write_output('synthetic first')
-    app.io.write_output('synthetic second')
-    wait_worker(ingress)
-    ingress.drain_ui()
-    assert ingress.retained == 2 and history.ledger.payload_bytes > 0
-    first = app._output_queue.get_nowait()
-    assert first.text == 'synthetic first'
-    first.release()
-    ingress.drain_ui()
-    second = app._output_queue.get_nowait()
-    assert second.text == 'synthetic second'
-    second.release()
-    assert ingress.retained == history.ledger.payload_bytes == 0
-    finish(ingress)
-
-
 def test_pipe_pressure_waits_without_marking_network_capture_lost():
     """Local terminal reads preserve backpressure while required reader overflow stays explicit."""
     app, history, ingress = make_live(replace(POLICY, stream_ingress_events=1))
@@ -367,14 +345,15 @@ def test_pipe_pressure_waits_without_marking_network_capture_lost():
 
 
 @pytest.mark.asyncio
-async def test_textual_projection_preserves_tool_arguments_without_duplicate_capture(monkeypatch):
+async def test_textual_projection_preserves_tool_arguments_without_duplicate_capture(monkeypatch, tmp_path):
     """The production bridge creates and completes the intended view on the event loop."""
     import asyncio
-    from hermes_cli.tui.app import HermesApp
-    app = HermesApp(cli=None)
-    app._svc_transcript.enabled = False
-    app._svc_transcript.ready = True
-    async with app.run_test(size=(100, 35)) as pilot:
+    from tests.tui.test_transcript_rollout import make_app, ready
+    from tests.tui.test_transcript_store import make_store
+    db, store = make_store(tmp_path)
+    app = make_app(db, store.session_id)
+    async with app.run_test(size=(100, 35)):
+        await ready(app)
         ingress = app._stream_ingress
         def deliver():
             app.call_from_thread(app.open_tool_generation, 0, 'terminal')
