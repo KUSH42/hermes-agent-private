@@ -31,9 +31,8 @@ spec deletes that path. Production code does not change here.
 In scope: the tests in the ATM-1 and ATM-2 tables, and deletion of
 `tests/tui/_non_archive.py`. A test in ATM-1 or ATM-2 that reads a symbol the
 parent deletes (`evict_old_turns`, `LiveOutput`) is class K2b here. Out of
-scope: every other test change. The parent owns them: the AOD-2 and AOD-3
-test tables, and AOD-1 "Test changes" for tests whose `MagicMock` app
-reached the non-archive path by accident.
+scope: every other test change. The parent's "Index and order" names the
+AOD sections that own them.
 
 The archive test fixtures already exist; this spec adds no second
 definition (`CLAUDE.md` rule 15):

@@ -22,7 +22,8 @@ Review log (all three files; fresh reviewer each pass, 2026-10-17):
 | 5 | 1 | 3 | 2 | All applied (`f20163f0a53`); ATM-3 "Fix" rewritten around four defined terms. |
 | 6 | 1 | 4 | 1 | All applied (`9261654c2dc`); ATM-3 stubbed the AOD-2 and AOD-3 table tests. |
 | 7 | 2 | 4 | 2 | All applied, and 1 out-of-scope line fix (`io.py:197-204`). The ATM-3 and AOD-2/AOD-3 boundary is restructured: a test that an AOD row names by ID is parent-owned, and ATM-3 touches it only through shared helpers (`0f798ae0107`). |
-| 8 | 2 | 6 | 2 | Recorded (`bddd5f00086`), then all applied after the user accepted D1 on 2026-10-17: ATM-3 moved into AOD-1 "Test changes"; the scratch checkout, the parent-owned definition, and `mock-io-tests.txt` are deleted. |
+| 8 | 2 | 6 | 2 | Recorded (`bddd5f00086`), then all applied after the user accepted D1 on 2026-10-17: ATM-3 moved into AOD-1 "Test changes"; the scratch checkout, the parent-owned definition, and `mock-io-tests.txt` are deleted (`4f55f2713c1`). |
+| 9 | 1 | 5 | 4 | All applied. Scope: the pass-8 fix diff plus shared contracts. HIGH: the AOD-2 consumer rewrites lacked `_io_dropped_chunks_this_turn = 0` and, for the WRK test, a `NoMatches` `query_one`. AOD-T3 and AOD-T4 now end with a targeted run, and AOD-T5 compares against AOD-T4. The user stopped the loop after this pass (no pass 10); no fresh pass has verified these fixes. |
 
 ---
 
@@ -44,7 +45,7 @@ This spec is an index for three changes. Each child owns its own criteria.
 | --- | --- | --- | --- |
 | 1 | [Archive pre-turn capture](spec_archive_pre_turn_capture.md) (PTC) | Startup and early output becomes archived `status` entries; logged drop before capture | Completion plan row 4 prerequisite: pairing/boundaries and ORD archive gates pass (met, per the plan) |
 | 2 | [Archive-only test migration](spec_archive_only_test_migration.md) (ATM) | The tests in the ATM-1 and ATM-2 tables move off `make_non_archive_app()` and `enabled = False` stubs, or are deleted as K2b. | PTC accepted, so migrated tests see the final startup behavior |
-| 3 | This spec, AOD-1..AOD-4 | Production deletion, documents, and every other test change: the AOD-2 and AOD-3 test tables and the AOD-1 "Test changes" | PTC and ATM |
+| 3 | This spec, AOD-1..AOD-4 | Production deletion, documents, and every other test change: the test lines in AOD-1 "Fix", AOD-1 "Test changes", AOD-2 "Fix", and AOD-3 "Fix" | PTC and ATM |
 
 ATM lands before the deletion as its own change and reverts alone. Plan
 row 4 states this order.
@@ -167,37 +168,43 @@ Rule R1 flips every branch that tested `enabled is True`. A `MagicMock`
 `enabled is True` before AOD-1 and passes every remaining term after it.
 Examples: `consume_output` awaits `transcript.next_display()` on a mock, and
 the recovery `continue` spins with no `await` (`io.py:85`, `210-221`);
-`write_output`, `flush_output`, and `_handle_turn_abort` call mock ingress
-and transcript methods instead of the queue (`io.py:246`, `303`, `361`);
+`write_output`, `flush_output`, and `_handle_turn_abort` call mock
+transcript methods instead of the queue (`io.py:246`, `303`, `361`);
 `tests/tui/test_r3_vocab.py` calls `svc.open_reasoning("title")` on a
 `MagicMock` app, and `tools.py:626` now returns early.
 
 Candidate files: the output of
 `git grep -lE "IOService" -- tests | xargs grep -l MagicMock`. At
-`aa4d718f9fd` it lists 26 files. The targeted set includes them, so AOD-T1
-records their baseline.
+`aa4d718f9fd` it lists 26 files. The targeted set includes them.
+
+Reference run: the AOD-T4 targeted run. A changed test is a test whose body
+gets a stub line, or that calls a helper that gets one.
 
 AOD-T5 procedure:
 
-1. Apply the AOD-1 production edits.
+1. Apply the AOD-1 production edits and the line results above.
 2. Run the targeted set. A test that hits the 30-second `pytest-timeout`
    limit (`scripts/run_tests.sh`) counts as a failure.
-3. For each failure that is new against the AOD-T1 baseline:
+3. For each failure that is new against the reference run:
    - If the test builds a `MagicMock` app or assigns a `MagicMock`
-     `_svc_transcript`, set `app._svc_transcript = None`. A `None`
-     transcript takes the branches that the mock took before AOD-1. If the
-     test calls `write_output`, `flush_output`, or `_handle_turn_abort`,
+     `_svc_transcript`, set `app._svc_transcript = None`. At the
+     `enabled is True` sites, a `None` transcript takes the branches that
+     the mock took before AOD-1. At a truthy `enabled` read (for example
+     `app.py:1631`), it does not; step 4 then shows a different result. If
+     the test calls `write_output`, `flush_output`, or `_handle_turn_abort`,
      also set `app._stream_ingress = None`, as the tests of the
      `ingress is None` fallbacks already do. Make no other change.
-   - Put a stub in a shared helper only if every test that uses the helper
-     keeps its AOD-T1 result in step 4. Otherwise put it in the test body.
+   - Put a stub in the test body, or in a shared helper when every test
+     that calls the helper is in the targeted set.
    - Any other new failure stops AOD-T5. Record a finding; the user decides
      before work continues.
-4. Rerun each changed file. Each changed test must have its AOD-T1 result.
-   If it does not, stop AOD-T5 as in step 3.
+4. Rerun every file that holds a changed test. Each changed test must have
+   its reference-run result. If it does not, stop AOD-T5 as in step 3.
 5. Write `specs/aod-verification/aod-1-test-changes.md`: one row per changed
    test with its `file::Class::test` ID, the first error line before the
-   change, the stub lines added, and the result after the change.
+   change (or "passed"), the stub lines added to its body or helper, and
+   the result after the change.
+6. Run the targeted set again. This run is the AOD-1-AC2 run.
 
 ### Acceptance criteria
 
@@ -206,8 +213,8 @@ AOD-T5 procedure:
   `enabled` on a transcript service in `hermes_cli/tui/` or `cli.py`.
   Failure: any match. Verification: single-test run; output in
   `specs/aod-verification/`.
-- **AOD-1-AC2.** Precondition: AOD-1 applied. Action: the targeted run in
-  AOD-T5. Result: no failure that is new against the AOD-T1 baseline.
+- **AOD-1-AC2.** Precondition: AOD-1 applied. Action: the AOD-T5 step 6
+  run. Result: no failure that is new against the AOD-T4 targeted run.
   Failure: a new failure. Verification: run log in
   `specs/aod-verification/`.
 - **AOD-1-AC3.** Precondition: AOD-1 applied. Action:
@@ -216,8 +223,9 @@ AOD-T5 procedure:
   `specs/aod-verification/`.
 - **AOD-1-AC4.** Precondition: AOD-T5 complete. Action: read
   `specs/aod-verification/aod-1-test-changes.md`. Result: each changed test
-  has its AOD-T1 result, and its diff adds only the step 3 stub lines.
-  Failure: a missing row, a different result, or another diff line.
+  has its AOD-T4 result, and the AOD-1 commit changes no test line except
+  the step 3 stub lines and the line results above.
+  Failure: a missing row, a different result, or another test diff line.
   Verification: the file and `git show` of the AOD-1 commit.
 
 ### Tests (1)
@@ -305,6 +313,8 @@ of these that the test does not already set:
 - `app._unmounting = False` and `app.is_mounted = True`; otherwise
   `consume_output` returns at `io.py:74-75`, because `MagicMock` attributes
   are truthy;
+- `app._io_dropped_chunks_this_turn = 0`; otherwise the first-chunk check at
+  `io.py:131` compares a `MagicMock` with `0` and raises `TypeError`;
 - `app._anim_clock = None`, so `dispatch()` runs directly (`io.py:197-204`);
 - `app._svc_transcript = None`, so AOD-1 does not change the test.
 
@@ -315,7 +325,7 @@ at AOD-T3, also when it failed at baseline.
 | --- | --- |
 | `test_streaming_exception_sweep.py::TestH1IOServiceConsumeLoop::test_io_consume_continues_after_feed_error` | Set `panel.history_window.schedule.side_effect = [None, RuntimeError("boom"), None]` and drop the `engine.feed` mock. Assert `logger.exception` is called once and `schedule.call_count == 3`. Keep the name. |
 | `test_streaming_exception_sweep.py::TestH1IOServiceConsumeLoop::test_io_consume_warns_on_engine_feed_exception`, `test_streaming_exception_sweep.py::TestH1IOServiceConsumeLoop::test_io_consume_does_not_reraise` | Delete. They assert the `engine.feed` warning format (`chunk_len=`, `head=`) that step 10 deletes. |
-| `test_worker_exception_discipline.py::TestConsumeOutput::test_consume_output_continues_after_dispatch_exception` (lines 46-80) | Replace the `record_raw_output.side_effect` with `history_window.schedule.side_effect = [ValueError("boom"), None]`. Assert `schedule.call_count >= 2`. Keep the name. |
+| `test_worker_exception_discipline.py::TestConsumeOutput::test_consume_output_continues_after_dispatch_exception` (lines 46-80) | Replace the `record_raw_output.side_effect` with `history_window.schedule.side_effect = [ValueError("boom"), None]`. Set `app.query_one = MagicMock(side_effect=NoMatches("no DOM"))`, because `io.py:141-149` catches only `NoMatches` on the first chunk of a turn. Assert `schedule.call_count >= 2`. Keep the name. |
 | `test_aud_c_core_services.py:340` | Delete the `panel.record_raw_output = MagicMock()` stub line only. |
 | `test_aud_h_services_resource.py:446` | Delete the comment line that names `record_raw_output`. |
 | `test_aud_h_services_resource.py::test_yield_batching_does_not_drop_chunks` (about lines 535-590) | Replace `panel.live_line.feed` recording with `panel.history_window.schedule` recording. Assert 7 `schedule` calls for 7 chunks. Keep the name. |
@@ -485,9 +495,9 @@ Tests of the deleted method, changed in the same commit:
 | AOD-T0 | PTC, ATM | None | Implement and accept the two child specs in index order. | pending | Child spec evidence tables. | Not started. |
 | AOD-T1 | Baseline for AOD-1-AC2, AOD-2-AC3 | AOD-T0 | No production or test change; write `specs/aod-verification/feed-tests.txt` (AOD-2 completeness rule). | pending | Targeted set below, once; record failures by test ID. | Not run. |
 | AOD-T2 | AOD-1-AC1, AOD-2-AC1, AOD-3-AC1 | AOD-T1 | Add `test_aod_2_...`, `test_aod_3_...`, `test_no_transcript_enabled_flag`; confirm each fails before its fix. | pending | Single-test runs; expected failures. | Not run. |
-| AOD-T3 | AOD-2-AC1..AC3 | AOD-T2 | AOD-2 steps 1-12 and its test table. | pending | `test_aod_2_...` and the rewritten table tests pass; AC2 grep empty. | Not run. |
-| AOD-T4 | AOD-3-AC1..AC2 | AOD-T3 | AOD-3 steps 1-3 and its test table. | pending | `test_aod_3_...` passes; AC2 grep as stated. | Not run. |
-| AOD-T5 | AOD-1-AC1..AC4 | AOD-T4 | AOD-1 rules, line results, and "Test changes", in one commit. | pending | `test_no_transcript_enabled_flag` passes; targeted set has no new failures. | Not run. Stop on a "Test changes" stop. |
+| AOD-T3 | AOD-2-AC1..AC3 | AOD-T2 | AOD-2 steps 1-12 and its test table. | pending | `test_aod_2_...` and the rewritten table tests pass; AC2 grep empty; targeted set has no new failure against AOD-T1 (AOD-2-AC3). | Not run. |
+| AOD-T4 | AOD-3-AC1..AC2 | AOD-T3 | AOD-3 steps 1-4 and its test table. | pending | `test_aod_3_...` passes; AC2 grep as stated; targeted set has no new failure against the AOD-T3 run, apart from the tests the AOD-3 table deletes. | Not run. Stop on a new failure. |
+| AOD-T5 | AOD-1-AC1..AC4 | AOD-T4 | AOD-1 rules, line results, and "Test changes", in one commit. | pending | `test_no_transcript_enabled_flag` passes; step 6 run has no new failure against the AOD-T4 run. | Not run. Stop on a "Test changes" stop. |
 | AOD-T6 | AOD-4-AC1 | AOD-T5 | AOD-4 documents. | pending | AC1 grep. | Not run. |
 | AOD-T7 | Plan row P3 | AOD-T6 | No change. | pending | Real PTY: rerun PTC-1-AC5 and the ORD tmux procedure at the final revision. | Not run. |
 
@@ -505,7 +515,7 @@ Targeted set (per `.claude/CLAUDE.md` "Testing"): `test_stream_ingress.py`,
 `test_stream_flush_cadence.py`, `test_streaming_response.py`,
 `test_typewriter.py`, `test_app_services_iv.py`, `test_app_services_v.py`,
 `test_services_wiring.py`, the `test_transcript_*.py` files, the files in ATM-1
-and ATM-2, the AOD-1 candidate files, `test_r3_vocab.py`,
+and ATM-2, the AOD-1 candidate files,
 `test_thinking_label_liveness.py`,
 `test_archive_pre_turn_capture.py`, `test_archive_only_display.py`, and
 `test_invariants.py`. Also run `ruff check --select=F841,F821,F811 hermes_cli/tui/`
@@ -518,6 +528,7 @@ and `vulture hermes_cli/tui/ --min-confidence 80`; record new hits.
 | AOD-1-AC1 | unverified | Not run | Not recorded | AOD-T5 | No evidence yet. | Run AOD-T5. |
 | AOD-1-AC2 | unverified | Not run | Not recorded | AOD-T1, AOD-T5 | No evidence yet. | Run AOD-T1. |
 | AOD-1-AC3 | unverified | Not run | Not recorded | AOD-T5 | No evidence yet. | Run AOD-T5. |
+| AOD-1-AC4 | unverified | Not run | Not recorded | AOD-T5 | No evidence yet. | Run AOD-T5. |
 | AOD-2-AC1 | unverified | Not run | Not recorded | AOD-T3 | No evidence yet. | Run AOD-T3. |
 | AOD-2-AC2 | unverified | Not run | Not recorded | AOD-T3 | No evidence yet. | Run AOD-T3. |
 | AOD-2-AC3 | unverified | Not run | Not recorded | AOD-T1, AOD-T5 | No evidence yet. | Run AOD-T1. |
