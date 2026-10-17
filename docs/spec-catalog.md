@@ -25,11 +25,14 @@ catalog's `specs/` scope. Refresh paths and headers under
 
 ## Active paths
 
-This group contains 87 tracked Markdown files. Location alone proves
+This group contains 90 tracked Markdown files. Location alone proves
 no lifecycle state.
 
 | Source file | First source status header |
 | --- | --- |
+| [2026-10-17-composer-key-order-spec.md](../specs/2026-10-17-composer-key-order-spec.md) | DRAFT |
+| [2026-10-17-esc-abort-live-follow-spec.md](../specs/2026-10-17-esc-abort-live-follow-spec.md) | DRAFT |
+| [2026-10-17-tui-hangup-exit-spec.md](../specs/2026-10-17-tui-hangup-exit-spec.md) | DRAFT |
 | [2026-10-16-startup-optimization-plan.md](../specs/2026-10-16-startup-optimization-plan.md) | DRAFT |
 | [2026-10-16-startup-banner-composition-spec.md](../specs/2026-10-16-startup-banner-composition-spec.md) | DRAFT |
 | [2026-10-16-startup-launch-latency-spec.md](../specs/2026-10-16-startup-launch-latency-spec.md) | DRAFT |

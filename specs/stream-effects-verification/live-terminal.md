@@ -137,7 +137,7 @@ prompt in 2.8–3.1 s, so network delay is not the cause. Do not use run 2 for a
 1. **Typed keys reorder under load.** In a mounted session that is scrolled up during streaming,
    BSpace followed within about 10 ms by a character leaves the input unchanged: the trace shows
    `TextArea._on_key('Ł')` before `action_delete_left`, which then deletes `Ł`. Fast typing with
-   corrections can lose characters. Reproduced 2 of 3 times; not fixed.
+   corrections can lose characters. Reproduced 2 of 3 times; not fixed. Spec: [2026-10-17-composer-key-order-spec.md](../2026-10-17-composer-key-order-spec.md).
 2. **Stale "Connecting…" block.** After a completed turn, a `▎Connecting…` block with a braille row
    stays under the response in both HEAD and base. Not fixed.
 3. **Hidden gallery preview subscription.** `_GalleryPreview._preview_tick`
@@ -150,14 +150,14 @@ prompt in 2.8–3.1 s, so network delay is not the cause. Do not use run 2 for a
 5. **Esc abort can drop live follow.** In 1 of 7 smoke runs (80×24 `hermes` normal, control of the
    `nier` pair), `scroll_state` went from `pinned` to `anchored` at the Esc abort, 24 s after the
    wheel rejoin. The second turn then streamed off-screen ("↓ 678 new" at 44 s). Cause not
-   established. The scroll-lock behavior table allows `anchored` only after upward user movement.
+   established. The scroll-lock behavior table allows `anchored` only after upward user movement. Spec: [2026-10-17-esc-abort-live-follow-spec.md](../2026-10-17-esc-abort-live-follow-spec.md).
 
 6. **Hermes survives a terminal hangup.** After `tmux kill-session`, the process can stay alive
    with its main thread in `threading._shutdown`. A `faulthandler` dump shows the waited-for
    non-daemon thread: Textual's `textual-input` thread (`textual/drivers/linux_driver.py:295`),
    still in `select` because the driver did not stop. Banner rendering failed first with
    `OSError: [Errno 5] Input/output error`. Seen in 4 of 15 hangups on 2026-10-17 (HEAD and
-   `bd3df504454`); a closed terminal window can leave hermes running. Not fixed.
+   `bd3df504454`); a closed terminal window can leave hermes running. Not fixed. Spec: [2026-10-17-tui-hangup-exit-spec.md](../2026-10-17-tui-hangup-exit-spec.md).
 
 ## Limits
 
