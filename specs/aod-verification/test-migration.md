@@ -281,9 +281,22 @@ tests that fail on the previous code.
 Removing `history.enabled` from `make_live` (`test_stream_ingress.py:39`) makes
 six tests fail: the bare namespace app has no archive store, so admission calls
 `_writer_failed` and `_show_failure` reads the missing `app._output_panel`.
-The ATM-2 step 2 text does not cover this. The line stays until the user picks
-a fixture design (a real store with `ArchiveWriter`, or an AOD decision).
-ATM-AC2 therefore still reports `test_stream_ingress.py:40`.
+**Decision (2026-10-17): real store.** `make_live` now builds a `SessionDB`
+in `tmp_path`, a `TranscriptStore`, and an `ArchiveWriter`, and the bare app
+gets `_svc_tools` and `_output_panel` stubs for the projection path. A store
+alone was not enough: projection also reads `app._svc_tools`. The `enabled`
+line is gone. ATM-AC2 reports only `test_thinking_label_liveness.py:48`.
+
+`test_legacy_transition_drains_live_delivery_before_session_mutation` tested
+the storage-disabled branch of `prepare_session_transition`. Class K2b: the
+test is deleted. Archive coverage: `test_transcript_sessions.py`,
+`test_transcript_rollout.py`, and `test_stream_storage_isolation.py`.
+Result: `test_stream_ingress.py` 19 passed. Five failures in
+`test_stream_storage_isolation.py` existed without this change (stash check).
+Cause: `StreamIngress._capture` gained an `item` argument and five test
+wrappers took only `event`. The wrappers now pass `item` and return the result.
+Run: `test_invariants.py`, `test_output_history_single_mode.py`,
+`test_stream_ingress.py`, `test_stream_storage_isolation.py`: 288 passed.
 
 ### Per-test classes
 
@@ -379,5 +392,5 @@ ATM-AC2 therefore still reports `test_stream_ingress.py:40`.
 ### Open after this checkpoint
 
 The three K3 findings are fixed and their five legacy tests are deleted.
-`tests/tui/_non_archive.py` and `test_stream_ingress.py:40` stay until the
-`make_live` fixture design is decided. ATM-AC1 and ATM-AC2 stay unverified.
+ATM-AC1 and ATM-AC2 pass (log: `atm-ac1-ac2.log`). ATM-AC3 combined
+comparison stays unverified.

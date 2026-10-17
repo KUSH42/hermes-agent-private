@@ -224,9 +224,9 @@ AOD deletion stays blocked by ATM acceptance. No new task list replaces T1–T3.
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | ATM-AC1 | pass | Working tree after K3 fixes | git grep | ATM-AC1 grep | `aod-verification/atm-ac1-ac2.log`: no match, file deleted. | None. |
-| ATM-AC2 | partial | Working tree after K3 fixes | git grep | ATM-AC2 grep | `aod-verification/atm-ac1-ac2.log`: one match, `test_stream_ingress.py:40`. | Needs the `make_live` decision. |
+| ATM-AC2 | pass | Working tree after `make_live` rebuild | git grep | ATM-AC2 grep | `aod-verification/atm-ac1-ac2.log`: one match, the allowed `test_thinking_label_liveness.py:48`. | None. |
 | ATM-AC3 | unverified | `4654536db92` baseline; partial migration worktree | Python 3.11.13; four workers | Canonical wrapper; focused files | `aod-verification/test-migration.md`; twelve migrated files have passing focused evidence. | User selects focused checks only; final combined comparison is unverified. |
-| ATM-AC4 | partial | Migration worktree after ACC | Static table review | Per-test classification | `aod-verification/test-migration.md` has a row for every test in the five last files. | Three K3 findings are fixed; the `make_live` fixture decision remains; the response-flow trial rows above the 2026-10-17 section are superseded by it. |
+| ATM-AC4 | partial | Migration worktree after ACC | Static table review | Per-test classification | `aod-verification/test-migration.md` has a row for every test in the five last files. | Three K3 findings are fixed; the `make_live` fixture is rebuilt (2026-10-17); the response-flow trial rows above the 2026-10-17 section are superseded by it. |
 
 ## Rollout and recovery
 
@@ -235,10 +235,10 @@ migration commits; the helper and its callers return.
 
 ## Open decisions
 
-MARKDOWN-OFF-1, COPY-FLASH-1, and REASONING-LAG-1 are fixed (2026-10-17). One
-decision remains: the `make_live` fixture design. It must be made before
-`_non_archive.py` and `test_stream_ingress.py:40` can go. See
-`aod-verification/test-migration.md`, section "Resolved response-flow adaptation".
+MARKDOWN-OFF-1, COPY-FLASH-1, and REASONING-LAG-1 are fixed (2026-10-17). The
+`make_live` fixture now uses a real `TranscriptStore` and `ArchiveWriter`
+(decided 2026-10-17). No decision remains. See
+`aod-verification/test-migration.md`, section "ATM-2 finding for `make_live`".
 
 ---
 

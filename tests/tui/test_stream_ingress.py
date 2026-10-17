@@ -9,8 +9,11 @@ from unittest.mock import Mock
 
 import pytest
 
+from hermes_state import SessionDB
+
 from hermes_cli.tui.services.stream_ingress import StreamIngress, StreamDeliveryError, DRAIN_EVENTS
-from hermes_cli.tui.services.transcript import TranscriptService, producer_call_from_thread
+from hermes_cli.tui.services.transcript import ArchiveWriter, TranscriptService, producer_call_from_thread
+from hermes_cli.tui.transcript.store import TranscriptStore
 from hermes_cli.tui.transcript.policy import POLICY
 
 
@@ -30,14 +33,32 @@ class HeldLoop:
             fn(*args)
 
 
+_STORE_DIR = [None]
+
+
+@pytest.fixture(autouse=True)
+def _store_dir(tmp_path):
+    """Each live fixture needs its own archive database, or tests would share captures."""
+    _STORE_DIR[0] = tmp_path
+    yield
+    _STORE_DIR[0] = None
+
+
 def make_live(policy=POLICY):
     loop = HeldLoop()
     app = SimpleNamespace(cli=SimpleNamespace(config={'display': {'output_history': {
         **policy.config_defaults()}}}, session_id='synthetic-session', agent=Mock()),
-        _event_loop=loop, _unmounting=False)
+        _event_loop=loop, _unmounting=False,
+        _svc_tools=SimpleNamespace(_tool_views_by_id={}), _output_panel=SimpleNamespace(history_window=None))
     history = app._svc_transcript = TranscriptService(app)
-    # Open ATM finding: without this line the bare app needs a real archive store; see test-migration.md.
-    history.enabled, history.ready = False, True
+    # A real store keeps admission on the production path; a bare app has no archive to write to.
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+    db.ensure_session('synthetic-session', source='cli')
+    history.store = TranscriptStore(db, 'synthetic-session', history.policy)
+    history.store.open_capture(history.capture_id)
+    history.writer = ArchiveWriter(history.store, history.capture_id,
+                                   history._writer_failed, history._writer_committed)
+    history.ready = True
     ingress = app._stream_ingress = StreamIngress(app)
     return app, history, ingress
 
@@ -373,28 +394,6 @@ async def test_textual_projection_preserves_tool_arguments_without_duplicate_cap
         assert view.args == {'command': 'echo synthetic'}
         assert view.state.name == 'DONE'
         assert ingress.failure is None
-
-
-@pytest.mark.asyncio
-async def test_legacy_transition_drains_live_delivery_before_session_mutation():
-    """Storage-disabled sessions must not move accepted text into the child session."""
-    import asyncio
-    app, history, ingress = make_live()
-    seen = []
-    ingress.deliver(callback('append_reasoning', seen), 'synthetic parent content')
-    wait_worker(ingress)
-    transition = asyncio.create_task(history.prepare_session_transition('branch'))
-    await asyncio.sleep(0.02)
-    assert not transition.done()
-    assert ingress.transition_token is not None
-    app._event_loop.run()
-    record = await transition
-    assert len(seen) == 1
-    app.cli.session_id = 'synthetic-child'
-    await history.complete_session_transition('synthetic-child', 'branch', record['token'], record['parent_id'])
-    assert history.generation == 1 and ingress.transition_token is None
-    assert not ingress.projection
-    finish(ingress)
 
 
 def test_bound_reader_cannot_retag_late_content_for_the_child_capture():

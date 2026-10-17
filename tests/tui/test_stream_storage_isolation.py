@@ -140,10 +140,10 @@ def test_required_overflow_marks_capture_incomplete(tmp_path, monkeypatch):
     release = threading.Event()
     entered = threading.Event()
     original = ingress._capture
-    def blocked(event):
+    def blocked(event, item=None):
         entered.set()
         assert release.wait(3)
-        original(event)
+        return original(event, item)
     monkeypatch.setattr(ingress, '_capture', blocked)
     assert ingress.submit(ingress.event('assistant', ('synthetic accepted',))).accepted
     assert entered.wait(2)
@@ -180,10 +180,10 @@ def test_retry_cannot_erase_capture_gap(tmp_path, monkeypatch):
     release = threading.Event()
     entered = threading.Event()
     original = ingress._capture
-    def block(event):
+    def block(event, item=None):
         entered.set()
         assert release.wait(3)
-        original(event)
+        return original(event, item)
     monkeypatch.setattr(ingress, '_capture', block)
     ingress.submit_required(ingress.event('assistant', ('synthetic prefix',)))
     assert entered.wait(2)
@@ -209,10 +209,10 @@ def test_close_deadline_keeps_incomplete_capture_visible(tmp_path, monkeypatch):
     release = threading.Event()
     entered = threading.Event()
     original = ingress._capture
-    def block(event):
+    def block(event, item=None):
         entered.set()
         assert release.wait(3)
-        original(event)
+        return original(event, item)
     monkeypatch.setattr(ingress, '_capture', block)
     ingress.submit_required(ingress.event('assistant', ('synthetic accepted',)))
     assert entered.wait(2)
@@ -270,10 +270,10 @@ async def test_session_preflight_includes_accepted_ingress_prefix(tmp_path, monk
     db, history, ingress = archive(tmp_path)
     entered, release = threading.Event(), threading.Event()
     original = ingress._capture
-    def blocked(event):
+    def blocked(event, item=None):
         entered.set()
         assert release.wait(3)
-        original(event)
+        return original(event, item)
     monkeypatch.setattr(ingress, '_capture', blocked)
     ingress.submit_required(ingress.event('assistant', ('synthetic parent prefix',)))
     assert entered.wait(2)
@@ -362,10 +362,10 @@ def test_copy_snapshot_excludes_pending_ingress_and_stale_callbacks(tmp_path, mo
     frozen = history.store.freeze_copy_plan((entry,), 32, POLICY.read_page_bytes, source_copy=True)
     entered, release = threading.Event(), threading.Event()
     original = ingress._capture
-    def blocked(event):
+    def blocked(event, item=None):
         entered.set()
         assert release.wait(3)
-        original(event)
+        return original(event, item)
     monkeypatch.setattr(ingress, '_capture', blocked)
     ingress.deliver(callback('append_tool_output', []), 'call', 'synthetic later\n', attempt='one')
     assert entered.wait(2)
