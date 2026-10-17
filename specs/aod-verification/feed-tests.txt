@@ -1,0 +1,106 @@
+tests/tui/test_aud4_st_fixes.py:102:        """M-ST4-8: consume_output has engine.flush() recovery attempt."""
+tests/tui/test_aud4_st_fixes.py:106:        assert "engine.flush" in source
+tests/tui/test_aud_a_streaming_inline.py:377:        """set_streaming(False) is called during engine.flush()."""
+tests/tui/test_aud_a_streaming_inline.py:386:            engine.flush()
+tests/tui/test_aud_a_streaming_inline.py:493:            engine.flush()
+tests/tui/test_aud_c_core_services.py:340:        panel.record_raw_output = MagicMock()
+tests/tui/test_aud_h_services_resource.py:446:        # panel attribute used by record_raw_output etc.
+tests/tui/test_aud_h_services_resource.py:567:        panel.live_line.feed = lambda c: feed_calls.append(c)
+tests/tui/test_citations.py:260:        engine.flush()
+tests/tui/test_citations.py:271:        engine.flush()
+tests/tui/test_citations.py:282:            engine.flush()
+tests/tui/test_citations.py:304:        engine.flush()
+tests/tui/test_citations.py:321:        engine.flush()
+tests/tui/test_footnotes.py:226:    engine.flush()
+tests/tui/test_footnotes.py:237:    engine.flush()
+tests/tui/test_footnotes.py:240:    engine.flush()
+tests/tui/test_inline_media_prose_split.py:116:        engine.flush()
+tests/tui/test_inline_media_prose_split.py:124:        engine.flush()
+tests/tui/test_inline_media_prose_split.py:133:        engine.flush()
+tests/tui/test_math_renderer.py:252:        engine.flush()
+tests/tui/test_math_renderer.py:292:        engine.flush()  # must not raise
+tests/tui/test_md_block_resize.py:249:        engine.flush()
+tests/tui/test_perf_instrumentation_gaps2.py:63:                    engine.feed("chunk")
+tests/tui/test_prose_fence_routing.py:52:        engine.flush()
+tests/tui/test_prose_fence_routing.py:124:        engine.flush()
+tests/tui/test_prose_fence_routing.py:142:        engine.flush()
+tests/tui/test_prose_fence_routing.py:152:            engine.flush()
+tests/tui/test_prose_fence_routing.py:170:            engine.flush()
+tests/tui/test_prose_fence_routing.py:191:        engine.flush()
+tests/tui/test_prose_fence_routing.py:228:        engine.flush()
+tests/tui/test_prose_media_scan.py:38:    engine.flush()
+tests/tui/test_prose_media_scan.py:52:    engine.flush()
+tests/tui/test_prose_media_scan.py:66:    engine.flush()
+tests/tui/test_prose_media_scan.py:80:    engine.flush()
+tests/tui/test_prose_media_scan.py:91:    engine.flush()
+tests/tui/test_response_flow.py:87:    on next line or flush().  Call engine.flush() to simulate turn end.
+tests/tui/test_response_flow.py:91:    engine.flush()  # drain StreamingBlockBuffer setext lookahead
+tests/tui/test_response_flow.py:100:    engine.flush()
+tests/tui/test_response_flow.py:110:    engine.flush()
+tests/tui/test_response_flow.py:120:    engine.flush()
+tests/tui/test_response_flow.py:129:    engine.flush()
+tests/tui/test_response_flow.py:785:    engine.flush()
+tests/tui/test_response_flow.py:799:    engine.flush()
+tests/tui/test_response_flow.py:813:    engine.flush()
+tests/tui/test_response_flow.py:828:    engine.flush()
+tests/tui/test_response_flow_chunk.py:238:        """engine.feed(chunk) called exactly once per chunk in _consume_output."""
+tests/tui/test_response_flow_chunk.py:253:        mock_panel.live_line.feed(chunk)
+tests/tui/test_response_flow_chunk.py:259:                    engine.feed(chunk)
+tests/tui/test_response_flow_chunk.py:278:        """flush_live() sync: engine._partial = live._buf; engine.flush() processes it."""
+tests/tui/test_response_flow_chunk.py:288:            # engine.flush() is called next (from flush_live Change 2)
+tests/tui/test_response_flow_chunk.py:289:            engine.flush()
+tests/tui/test_response_flow_deep_audit.py:152:            engine.flush()
+tests/tui/test_response_flow_deep_audit.py:161:        engine.flush()
+tests/tui/test_response_flow_deep_audit.py:248:        engine.flush()
+tests/tui/test_response_flow_exception_hardening.py:52:            engine.flush()
+tests/tui/test_response_flow_exception_hardening.py:304:        engine.flush()
+tests/tui/test_response_flow_exception_hardening.py:315:        engine.flush()
+tests/tui/test_response_flow_exception_hardening.py:325:        engine.flush()
+tests/tui/test_response_flow_heading_wrap.py:150:        engine.flush()
+tests/tui/test_response_flow_heading_wrap.py:172:        engine.flush()  # first _flush_block_buf returns "---" → _emit_rule merges stash
+tests/tui/test_response_flow_heading_wrap.py:190:        engine.flush()  # _flush_block_buf stashes heading; flush() drains it
+tests/tui/test_response_flow_layout_integration.py:81:            mp._response_engine.flush()
+tests/tui/test_response_flow_layout_integration.py:92:            mp._response_engine.flush()
+tests/tui/test_response_flow_layout_integration.py:104:            mp._response_engine.flush()
+tests/tui/test_response_flow_layout_integration.py:120:            mp._response_engine.flush()
+tests/tui/test_response_flow_parser.py:85:            engine.flush()
+tests/tui/test_response_flow_parser.py:112:        engine.flush()
+tests/tui/test_response_flow_parser.py:122:        engine.flush()  # SBB holds one line; flush drains it and the buffer
+tests/tui/test_response_flow_parser.py:131:        engine.flush()
+tests/tui/test_response_flow_parser.py:144:        engine.flush()
+tests/tui/test_response_flow_parser.py:154:        engine.flush()  # turn ends with no following prose
+tests/tui/test_response_flow_parser.py:163:        engine.flush()  # SBB holds one line; flush drains it
+tests/tui/test_streaming_engine_safety.py:62:        engine.feed("[38;2;0;0;0mtext")
+tests/tui/test_streaming_engine_safety.py:73:        engine.feed("\x1b[32mhello")
+tests/tui/test_streaming_engine_safety.py:82:        engine.feed("[38;2;0;0;0mtext")
+tests/tui/test_streaming_engine_safety.py:92:        engine.feed("")
+tests/tui/test_streaming_engine_safety.py:102:        engine.feed("[0m")
+tests/tui/test_streaming_engine_safety.py:155:        engine.feed("hello")
+tests/tui/test_streaming_engine_safety.py:241:        engine.flush()
+tests/tui/test_streaming_exception_sweep.py:42:    panel.record_raw_output = MagicMock()
+tests/tui/test_streaming_exception_sweep.py:49:    msg.record_raw = MagicMock()
+tests/tui/test_streaming_exception_sweep.py:92:        engine.feed.side_effect = [None, RuntimeError("boom"), None]
+tests/tui/test_streaming_exception_sweep.py:111:        # Third chunk delivered — record_raw_output called 3x
+tests/tui/test_streaming_exception_sweep.py:112:        assert panel.record_raw_output.call_count == 3
+tests/tui/test_streaming_exception_sweep.py:118:        engine.feed.side_effect = [None, RuntimeError("boom"), None]
+tests/tui/test_streaming_exception_sweep.py:134:        # All 3 chunks must have been delivered (record_raw_output called 3x).
+tests/tui/test_streaming_exception_sweep.py:135:        assert panel.record_raw_output.call_count == 3
+tests/tui/test_streaming_exception_sweep.py:146:        """A raised engine.feed must be swallowed; consume_output keeps running."""
+tests/tui/test_streaming_exception_sweep.py:149:        engine.feed.side_effect = RuntimeError("boom")
+tests/tui/test_streaming_gaps_ii.py:75:        engine.flush()
+tests/tui/test_streaming_gaps_ii.py:87:        engine.flush()
+tests/tui/test_streaming_gaps_ii.py:99:        engine.flush()
+tests/tui/test_streaming_gaps_ii.py:613:        engine.flush()
+tests/tui/test_streaming_hardening.py:71:        engine.flush()
+tests/tui/test_streaming_hardening.py:190:            engine.feed(csi_chunk)
+tests/tui/test_streaming_hardening.py:516:        engine.flush()
+tests/tui/test_streaming_perf.py:77:# §1 — live_line.feed() per-chunk throughput
+tests/tui/test_streaming_perf.py:97:                live_line.feed("a" * 40)
+tests/tui/test_streaming_perf.py:129:                live_line.feed(chunk)
+tests/tui/test_turn_lifecycle.py:846:        engine.feed("W")
+tests/tui/test_typewriter.py:331:    """_consume_output() calls live_line.feed() not append()."""
+tests/tui/test_worker_exception_discipline.py:38:        app._output_panel.record_raw_output = MagicMock()
+tests/tui/test_worker_exception_discipline.py:51:        # First chunk: panel raises on record_raw_output
+tests/tui/test_worker_exception_discipline.py:52:        app._output_panel.record_raw_output.side_effect = [ValueError("boom"), None]
+tests/tui/test_worker_exception_discipline.py:66:        app._output_panel.record_raw_output = original_record
+tests/tui/test_worker_exception_discipline.py:79:        # record_raw_output was called at least once (first chunk raised but loop continued)
