@@ -51,6 +51,8 @@ _CONTINUOUS = se_mod._CONTINUOUS_EFFECTS
 _GLITCH_SET = ("glitch_morph", "nier", "zalgo", "generator")
 _HEX = re.compile(r"#[0-9a-fA-F]{6}")
 _POLICY_KEYS = ("nominal_hz", "max_duration_s", "active_clusters")
+# Typed numbers above this overflow the clock tick math within seconds.
+_INPUT_MAX = 1e6
 # Slider (low, high, log scale) for numbers outside STREAM_EFFECT_SCHEMA.
 # The inputs still accept any positive value.
 _DEMO_RANGES = {
@@ -119,6 +121,7 @@ def tokenize(text: str, mode: str, rng) -> list[str]:
 class Slider(Widget, can_focus=True):
     """One-line number slider: click or drag, arrows step, shift+arrows step 10."""
 
+    ALLOW_SELECT = False  # A drag moves the knob; it must not select the bar glyphs.
     COMPONENT_CLASSES = {"slider--fill", "slider--knob", "slider--track"}
     DEFAULT_CSS = """
     Slider { height: 1; width: 1fr; }
@@ -170,9 +173,9 @@ class Slider(Widget, can_focus=True):
         self.value = self._clamp(value)
         self.refresh()
 
-    def _change(self, value: float) -> None:
+    def _change(self, value: float, *, force: bool = False) -> None:
         value = self._clamp(value)
-        if value != self.value:
+        if value != self.value or force:
             self.value = value
             self.refresh()
             self.post_message(self.Changed(self, value))
@@ -195,12 +198,13 @@ class Slider(Widget, can_focus=True):
                 value += 1 if steps > 0 else -1  # Low log-scale integers round back to the same value.
             self._change(value)
 
-    def _drag_to(self, x: int) -> None:
-        self._change(self._value_at(x / max(1, self.size.width - 1)))
+    def _drag_to(self, x: int, *, force: bool = False) -> None:
+        self._change(self._value_at(x / max(1, self.size.width - 1)), force=force)
 
     def on_mouse_down(self, event: events.MouseDown) -> None:
         self.capture_mouse()
-        self._drag_to(event.x)
+        # A click on the knob's own value still commits it, e.g. after a config rejection.
+        self._drag_to(event.x, force=True)
 
     def on_mouse_move(self, event: events.MouseMove) -> None:
         if self.app.mouse_captured is self:
@@ -440,6 +444,8 @@ class StreamEffectsDemo(App):
         key = (event.slider.id or "").removeprefix("sl-")
         text = str(int(event.value)) if event.slider.integer else f"{round(event.value, 3):g}"
         self.query_one(f"#in-{key}", Input).value = text
+        # The click that sent this blurred the row's Input, and that blur reset the knob.
+        event.slider.set_value(event.value)
         self.commit(key, text, from_slider=True)
 
     def _apply_later(self, callback) -> None:
@@ -457,8 +463,8 @@ class StreamEffectsDemo(App):
             # Text that is not a number is a user typing error; the notify reports it.
             self.notify(f"{key}: {value!r} is not a number", severity="error")
             return None
-        if not math.isfinite(number) or number <= 0:
-            self.notify(f"{key} must be a positive finite number", severity="error")
+        if not 0 < number <= _INPUT_MAX:  # Also rejects nan and inf; huge ints compare without overflow.
+            self.notify(f"{key} must be above 0 and at most {_INPUT_MAX:g}", severity="error")
             return None
         return number
 
