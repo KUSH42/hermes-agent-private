@@ -29,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from rich.cells import split_graphemes
 from rich.text import Text
 from textual import events, on
 from textual.app import App, ComposeResult
@@ -103,18 +104,32 @@ class _WarningCapture(logging.Handler):
 
 
 def tokenize(text: str, mode: str, rng) -> list[str]:
-    """Split text into LLM-like pieces, single characters, or lines."""
+    """Split text into LLM-like pieces, single grapheme clusters, or lines.
+
+    Rich's split_graphemes owns cluster boundaries, as in the TUI stream path,
+    so no token ends inside a cluster such as an emoji ZWJ sequence.
+    """
     if mode == "line":
         return text.splitlines(keepends=True)
+    clusters = [text[start:end] for start, end, _ in split_graphemes(text)[0]]
     if mode == "char":
-        return list(text)
+        return clusters
     pieces: list[str] = []
-    for match in re.finditer(r"[ \t]*\S+|\s+", text):
-        word = match.group(0)
-        while word:
-            cut = rng.randint(1, 4) + (len(word) - len(word.lstrip(" \t")))
-            pieces.append(word[:cut])
-            word = word[cut:]
+    piece, left = "", rng.randint(1, 4)
+    for cluster in clusters:
+        blank = cluster.isspace()
+        if blank and piece and not piece.isspace():
+            pieces.append(piece)  # Whitespace starts the next word's piece.
+            piece, left = "", rng.randint(1, 4)
+        piece += cluster
+        if not blank:
+            left -= 1
+            # Rich attaches controls such as a newline to the cluster before them.
+            if left == 0 or cluster[-1].isspace():
+                pieces.append(piece)
+                piece, left = "", rng.randint(1, 4)
+    if piece:
+        pieces.append(piece)
     return pieces
 
 
@@ -311,6 +326,7 @@ class StreamEffectsDemo(App):
         self.burst = False
         self._last = time.monotonic()
         self._debounce: dict = {}
+        self.repaint = False  # A color change repaints settled and paused panes.
         import random
         self.rng = random.Random()
 
@@ -461,7 +477,7 @@ class StreamEffectsDemo(App):
             number = int(value) if integer else float(value)
         except ValueError:
             # Text that is not a number is a user typing error; the notify reports it.
-            self.notify(f"{key}: {value!r} is not a number", severity="error")
+            self.notify(f"{key}: {value!r} is not a number", severity="error", markup=False)
             return None
         if not 0 < number <= _INPUT_MAX:  # Also rejects nan and inf; huge ints compare without overflow.
             self.notify(f"{key} must be above 0 and at most {_INPUT_MAX:g}", severity="error")
@@ -477,11 +493,12 @@ class StreamEffectsDemo(App):
             return
         if key in ("accent", "text"):
             if not _HEX.fullmatch(value):
-                self.notify(f"{key}: {value!r} is not a #rrggbb color", severity="error")
+                self.notify(f"{key}: {value!r} is not a #rrggbb color", severity="error", markup=False)
             elif key == "accent":
                 self.accent = value
             else:
                 self.text_hex = value
+            self.repaint = True
             return
         number = self._positive(key, value, integer=key in ("nominal_hz", "active_clusters"))
         if number is None:
@@ -495,6 +512,8 @@ class StreamEffectsDemo(App):
             self._apply_later(self.restart) if from_slider else self.restart()
         else:
             setattr(self, key, number)
+            # The next arrival keeps the old gap otherwise; a 20 s gap would stall the stream.
+            self.next_at = min(self.next_at, self.now + self.speed / self.tps)
             self.render_yaml()
 
     @on(Select.Changed)
@@ -541,8 +560,9 @@ class StreamEffectsDemo(App):
                     pane.feed(token)
                 arrived = True
         busy = False
+        self.repaint, repaint = False, self.repaint
         for pane in self.panes:
-            pane.paint(self.now, self.accent, self.text_hex, arrived)
+            pane.paint(self.now, self.accent, self.text_hex, arrived or repaint)
             busy = busy or pane.renderer.needs_frame_tui() and pane.effect in _FINITE
             if arrived:
                 pane.scroll_end(animate=False)
