@@ -698,6 +698,21 @@ HUP pass 2 findings to apply:
    other hermes TUI may run during the procedure.
 7. LOW: HUP-3 also replaces the module comment's "bare try/except Exception: pass" sentence.
 
+Session 2026-10-17 (second): pass 2 for key order and TLL was started again and stopped at the
+user's "handover" before any finding; both still need pass 2. HUP pass 2 is still unapplied.
+Verified against `c0ffbb87590` before the stop:
+- Finding 1 holds: `_hermes_app = None` is the first line of the `finally` at `cli.py:17825`.
+- Finding 2 holds: `_run_cleanup` sets `_cleanup_done = True` at `cli.py:1034` before any work;
+  all its blocks catch `(Exception, KeyboardInterrupt)`, so a `threading.Event` set in a
+  `finally` around the body is the smaller fix. Callers: `atexit` (`cli.py:17565`, `18286`) and
+  direct calls (`cli.py:17679`, `17895`).
+- Finding 6: `HERMES_SIGTERM_GRACE` default is 1.5 s (`cli.py:17604`); `_TUI_LOG_PATH` is
+  `Path.home() / ".hermes" / "logs" / "tui.log"` (`cli.py:17912`).
+- Finding 7: the "bare `try/except`" sentence is also in the `_signal_handler` docstring
+  (`cli.py:17592-17594`), which HUP-1 moves to `_handle_shutdown_signal`; fix it there too.
+- Not yet checked: the test module comment, and the `config.yaml` key for MCP servers (finding 2
+  asks to name the MCP configuration in HUP-1-AC2).
+
 Finding 7 cause (diag1, `~/.hermes/ste-t8-verification/diag1`, `samples.scroll`): after a wheel
 tick pins the pane, later ticks of the same group move down 3 rows while the stream has already
 added more (for example `scroll_y` 379, `max_scroll_y` 385). `OutputPanel.watch_scroll_y`
