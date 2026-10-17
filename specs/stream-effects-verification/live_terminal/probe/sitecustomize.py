@@ -16,8 +16,9 @@ _out = os.environ.get("STE_PROBE_OUT")
 _mono = time.monotonic
 # render: StylesCache.render_widget (the shared Widget.render_lines path); render_tui: stream effect
 # renderer calls, labelled by class; pacer: (tick time, intended interval s, scheduling delay s, chars).
+# scroll: OutputPanel follow-state trace for findings 5 and 7 (see _wrap_output_panel).
 _samples = {"frame": [], "layout": [], "refresh": [], "write": [], "callback": [], "gc": [],
-            "render": [], "render_tui": [], "pacer": []}
+            "render": [], "render_tui": [], "pacer": [], "scroll": []}
 _hooks = []
 _bytes = [0]
 _seq = [0]
@@ -121,9 +122,56 @@ def _wrap_pacer(cls):
     cls._tick = tick
 
 
+def _panel_view(panel):
+    window = panel.history_window
+    return {"scroll_y": panel.scroll_y, "max_scroll_y": panel.max_scroll_y,
+            "state": str(panel.scroll_state), "token": panel._user_scroll_token is not None,
+            "layout_active": panel._layout_scroll_active,
+            "window_live_edge": getattr(window, "at_live_edge", None),
+            "window_authored": getattr(window, "authored_scroll", None)}
+
+
+def _wrap_output_panel(cls):
+    """Trace each follow-state transition with its writer's stack, and each user scroll decision."""
+    import traceback
+    watch_state, watch_y, by_user, resume = (cls.watch_scroll_state, cls.watch_scroll_y,
+                                             cls._scroll_by_user, cls._resume_follow_at_bottom)
+
+    def watch_scroll_state(self, old, new):
+        if old != new:
+            _samples["scroll"].append({"t": _mono(), "kind": "state", "old": str(old), "new": str(new),
+                                       "view": _panel_view(self), "stack": traceback.format_stack(limit=14)[:-1]})
+        return watch_state(self, old, new)
+
+    def watch_scroll_y(self, old_y, new_y):
+        user = self._user_scroll_token is not None
+        if user or str(self.scroll_state) != "pinned":
+            before = _panel_view(self)
+            watch_y(self, old_y, new_y)
+            _samples["scroll"].append({"t": _mono(), "kind": "y", "old": old_y, "new": new_y, "user": user,
+                                       "before": before, "after_state": str(self.scroll_state)})
+            return None
+        return watch_y(self, old_y, new_y)
+
+    def _scroll_by_user(self, y, *, animate=True):
+        _samples["scroll"].append({"t": _mono(), "kind": "user", "y": y, "animate": animate,
+                                   "view": _panel_view(self)})
+        return by_user(self, y, animate=animate)
+
+    def _resume_follow_at_bottom(self):
+        before = _panel_view(self)
+        resume(self)
+        _samples["scroll"].append({"t": _mono(), "kind": "resume", "before": before,
+                                   "after": _panel_view(self)})
+
+    cls.watch_scroll_state, cls.watch_scroll_y = watch_scroll_state, watch_scroll_y
+    cls._scroll_by_user, cls._resume_follow_at_bottom = _scroll_by_user, _resume_follow_at_bottom
+
+
 def _install_late():
     """Modules that hermes imports on first use. Each hook is recorded in `hooks` once installed."""
-    pending = {"textual._styles_cache", "hermes_cli.stream_effects", "hermes_cli.tui.character_pacer"}
+    pending = {"textual._styles_cache", "hermes_cli.stream_effects", "hermes_cli.tui.character_pacer",
+               "hermes_cli.tui.widgets.output_panel"}
     deadline = _mono() + 120
     while pending and _mono() < deadline:
         time.sleep(0.2)
@@ -137,6 +185,8 @@ def _install_late():
                 for value in list(vars(module).values()):
                     if isinstance(value, type) and "render_tui" in vars(value):
                         _wrap(value, "render_tui", "render_tui", label=lambda args: type(args[0]).__name__)
+            elif name == "hermes_cli.tui.widgets.output_panel":
+                _wrap_output_panel(module.OutputPanel)
             else:
                 _wrap_pacer(module.CharacterPacer)
             pending.discard(name)

@@ -146,17 +146,40 @@ stopped after 1 pair. In both runs of pair 1 the pane stayed scrolled up from 17
 because the harness then stopped the wheel when the badge was absent, and the badge hides while
 the pane is `anchored`. Do not use run 3 for any criterion.
 
+## Diagnostic run diag1
+
+Diag1 (`~/.hermes/ste-t8-verification/diag1`, 2026-10-17, on `186331488fd` plus the scroll trace
+in `probe/sitecustomize.py`; 80×24 `hermes` normal `none`, 4 pairs) is diagnosis only and does not
+count for any criterion. The probe records each `scroll_state` transition with its writer's stack
+in `samples.scroll` of `probe.json`. Results:
+
+- All 7 completed runs passed every lifecycle assertion; findings 5 and 7 did not reproduce.
+  Pair 2 raised twice (`tmux send-keys` failed, then the state dump timed out); its control also
+  survived the hangup (finding 6).
+- Every run shows `pinned` → `anchored` → `pinned` within about 0.2 s of the wheel rejoin. The
+  `anchored` writer is `OutputPanel.watch_scroll_y` (`output_panel.py:260`) during a user scroll,
+  once with `history_window.at_live_edge` false. Candidate cause of finding 7; not proven.
+- Input latency P95 was 140–206 ms in every run, against the 100 ms target. Run 3, without the
+  trace, had 179–374 ms. SEA-3 therefore also fails on input latency in control runs.
+
 ## Findings outside the effect pipeline
 
 1. **Typed keys reorder under load.** In a mounted session that is scrolled up during streaming,
    BSpace followed within about 10 ms by a character leaves the input unchanged: the trace shows
    `TextArea._on_key('Ł')` before `action_delete_left`, which then deletes `Ł`. Fast typing with
    corrections can lose characters. Reproduced 2 of 3 times; not fixed. Spec: [2026-10-17-composer-key-order-spec.md](../2026-10-17-composer-key-order-spec.md).
-2. **Stale "Connecting…" block.** After a completed turn, a `▎Connecting…` block with a braille row
-   stays under the response in both HEAD and base. Not fixed.
-3. **Hidden gallery preview subscription.** `_GalleryPreview._preview_tick`
-   (`widgets/anim_config_panel.py`) keeps a 0.5 s clock subscription while its overlay is hidden,
-   so the idle app keeps waking. It is not effect-owned and does not affect the idle criterion.
+2. **"Connecting…" holds while reasoning streams.** Corrected 2026-10-17: no retained capture shows
+   the block after a completed turn. Every `▎Connecting…` capture has the status bar at
+   "● streaming": 21 at 3 s, with streamed rows already on screen (in runs 2 and 3, reasoning
+   starts about 1.9 s after the request), and 9 at 41–58 s while request 3 waits (7 of them in
+   base runs or the run 2 OOM stall). Cause: `ThinkingWidget.on_token_delta` has no production caller, so the label waits
+   for its 5 s fallback. Spec: [2026-10-16-thinking-label-liveness-spec.md](../2026-10-16-thinking-label-liveness-spec.md).
+3. **Hidden gallery preview subscription: not a defect.** Corrected 2026-10-17:
+   `_GalleryPreview._preview_tick` (`widgets/anim_config_panel.py`) stays in the clock's
+   subscriber list while its overlay is hidden, but `AnimationClock.visibility_changed` marks it
+   ineligible (`owner_visible` is false), so it never runs and adds no wake. Evidence: run 3 pair 1
+   control `idle.subscribers` lists it, and `idle.callback_names` (`?`,
+   `AssistantNameplate._advance`) does not. No change needed.
 4. **Base second turn fails.** At `bd3df504454` the second prompt after an abort logs
    `Textual user echo failed` (`CancelledError` in `transcript.py:wait_ui`) and never starts;
    the base pane also repeats "Formatting fallback · plain text" rows. Base runs therefore stream
@@ -193,6 +216,6 @@ the pane is `anchored`. Do not use run 3 for any criterion.
 
 ## Results
 
-Pending. No valid run exists. Run 4 waits for a user decision on findings 5 and 7, which fail lifecycle assertions in control runs.
+Pending. No valid run exists. Run 4 waits for fixes to findings 5 and 7 and to the control-run input latency (see diag1).
 To stop it, kill the PID that `pgrep -f "live_terminal_matrix.py --out"` prints; `pkill -f` with the
 same pattern also kills the invoking shell. To resume, repeat the invocation above.
