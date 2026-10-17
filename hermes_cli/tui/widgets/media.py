@@ -14,6 +14,7 @@ from rich.text import Text
 from textual import events, work
 from textual.app import ComposeResult
 from textual.binding import Binding
+from textual.css.query import NoMatches
 from textual.message import Message
 from textual.reactive import reactive
 from textual.widget import Widget
@@ -144,15 +145,20 @@ class InlineMediaWidget(Widget):
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         from hermes_cli.tui.media_player import _short_url
+        try:
+            sb = self.query_one("#media-seekbar", SeekBar)
+            ctrl_label = self.query_one("#media-controls", Static)
+        except NoMatches:
+            # Teardown can remove children before a queued mount callback runs.
+            _log.debug("Media controls retired before mount", exc_info=True)
+            return
         self.state = "loading"
-        sb = self.query_one("#media-seekbar", SeekBar)
         self._seekbar = sb
         sb.display = False
         if self._show_timeline and self._cfg.timeline_auto_s == 0:
             sb.display = True
         sb.on_seek       = lambda pos: self._ctrl.seek(pos) if self._ctrl else None
         sb.on_play_pause = self.action_play_pause
-        ctrl_label = self.query_one("#media-controls", Static)
         ctrl_label.update(f"◉ {_short_url(self._url)}  [loading…]")
         self._prepare()
 
@@ -198,7 +204,7 @@ class InlineMediaWidget(Widget):
         self._ctrl = ctrl
         if thumb_path:
             try:
-                self.mount(InlineThumbnail(thumb_path), before="#media-controls")
+                self.mount(InlineThumbnail(thumb_path, index=0), before="#media-controls")
             except Exception:  # il-ex-1-exempt: swallow
                 pass  # thumbnail mount failed; media widget continues without preview
         self.state = "idle"

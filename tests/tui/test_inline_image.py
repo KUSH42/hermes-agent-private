@@ -157,12 +157,16 @@ def test_halfblock_out_of_range_blank(monkeypatch):
 # emit_raw + on_unmount
 # ---------------------------------------------------------------------------
 
-def test_emit_raw_calls_stdout_write(monkeypatch):
-    writes = []
-    monkeypatch.setattr("sys.stdout", mock.MagicMock(write=lambda s: writes.append(s)))
-    w = _make_widget()
-    w._emit_raw("hello")
-    assert writes == ["hello"]
+@pytest.mark.asyncio
+async def test_emit_raw_uses_driver_to_serialize_graphics():
+    """Graphics writes must use the driver that serializes terminal output."""
+    from textual.app import App
+
+    async with App().run_test() as pilot:
+        with mock.patch.object(pilot.app._driver, "write") as write:
+            w = _make_widget()
+            w._emit_raw("hello")
+        write.assert_called_once_with("hello")
 
 
 def test_unmount_emits_delete_sequence(monkeypatch):

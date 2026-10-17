@@ -355,7 +355,7 @@ class InlineImage(Widget):
 
     def _render_tgp_line(self, y: int) -> Strip:
         if y >= len(self._tgp_placeholder_strips):
-            return Strip.blank(self.size.width or 80)
+            return Strip.blank(self.size.width or 80, self.rich_style)
         return self._tgp_placeholder_strips[y]
 
     def _render_sixel_line(self, y: int) -> Strip:
@@ -363,14 +363,14 @@ class InlineImage(Widget):
 
     def _render_halfblock_line(self, y: int) -> Strip:
         if y >= len(self._halfblock_strips):
-            return Strip.blank(self.size.width or 80)
+            return Strip.blank(self.size.width or 80, self.rich_style)
         return self._halfblock_strips[y]
 
     def _render_placeholder_line(self, y: int) -> Strip:
         if y == 0:
             txt = f"[image: {self._src_path or '?'}]"
-            return Strip([Segment(txt)])
-        return Strip.blank(self.size.width or 80)
+            return Strip([Segment(txt, self.rich_style)])
+        return Strip.blank(self.size.width or 80, self.rich_style)
 
     def _emit_raw(self, seq: str) -> None:
         _osc_writer.write_osc(seq, app=self.app)
@@ -469,7 +469,7 @@ class InlineThumbnail(TooltipMixin, Widget):
     def render_line(self, y: int) -> Strip:
         if y < len(self._strips):
             return self._strips[y]
-        return Strip.blank(self.size.width or 10)
+        return Strip.blank(self.size.width or 10, self.rich_style)
 
     def on_click(self) -> None:
         self.post_message(InlineImageBar.ThumbnailClicked(self._path, self._index))

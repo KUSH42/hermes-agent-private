@@ -70,6 +70,15 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-17: Custom image `render_line` fallbacks must pass `self.rich_style`
+  to `Strip.blank` and text `Segment` objects. Textual's monochrome filter
+  dereferences every segment style; pending thumbnail blanks without a style
+  crash painting. `InlineMediaWidget.on_mount` tolerates controls removed by
+  teardown before its queued callback runs. Preview thumbnails require
+  `InlineThumbnail(path, index=0)`. Mounted regressions mock `_prepare` to
+  avoid network work. OSC tests need an active app and must check driver
+  serialization, rather than the obsolete stdout writer path.
+
 - 2026-10-17: `/clear` awaits `cli.new_session` in a thread. Archive session
   preflight can raise `TimeoutError`; catch reset failures inside the async
   command body to prevent fatal `WorkerFailed`. Restore faded message opacity,
