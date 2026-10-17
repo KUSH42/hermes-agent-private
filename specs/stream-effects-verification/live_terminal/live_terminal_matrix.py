@@ -27,12 +27,16 @@ import socket
 import subprocess
 import sys
 import time
+import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 SETUP_HOME = Path.home() / ".hermes/tui-e2e-harness/setup_home.sh"
+# Seeded into each scratch home: without it, startup downloads tirith (tools/tirith_security.py), and a slow
+# network delayed the first prompt by up to 77 s in run 2. Only terminal commands run tirith, not execute_code.
+TIRITH_SEED = Path.home() / ".hermes/bin/tirith"
 FRAME_PERIOD = 1 / 30  # FRAME_POLICY.hz owner: hermes_cli/tui/animation.py
 SIZES = ["80x24", "160x48"]
 SKINS = ["hermes", "mono"]
@@ -151,6 +155,8 @@ def make_home(home: Path, port: int, skin: str, effect: str, tree: Path) -> None
     in a scratch copy of the tested tree's bundled skin (user skin dirs need HERMES_DESIGN_MD_SKINS=1).
     The code_execution toolset gives the server's synthetic execute_code call a tool to run."""
     subprocess.run(["bash", str(SETUP_HOME), str(home), str(port)], check=True)
+    (home / "bin").mkdir()
+    shutil.copy2(TIRITH_SEED, home / "bin" / "tirith")
     cfg = home / "config.yaml"
     text = "\n".join(l for l in cfg.read_text().splitlines() if not l.strip().startswith("skin:")) + "\n"
     text = text.replace("toolsets: []\n", "toolsets:\n- code_execution\n", 1)
@@ -248,6 +254,7 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
                     "tree": "HEAD" if tree == REPO else tree.name, "started": stamp(), "assertions": {}, "notes": [],
                     "plan": plan}
     client = None
+    pid = None
     try:
         tmux("new-session", "-d", "-s", session, "-x", str(width), "-y", str(height), "-c", str(out),
              shlex.join([*env, *launch]))
@@ -518,6 +525,19 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
         raise
     finally:
         subprocess.run(["tmux", "kill-session", "-t", session], capture_output=True)
+        # Hermes can survive the hangup: its Textual input thread is not a daemon thread and keeps
+        # interpreter shutdown waiting (finding 6). Leaked processes filled memory until the OOM killer ran.
+        if pid is not None:
+            exit_deadline = time.monotonic() + 10
+            while time.monotonic() < exit_deadline and Path(f"/proc/{pid}").exists():
+                time.sleep(0.2)
+            result["exited_on_hangup"] = not Path(f"/proc/{pid}").exists()
+            if not result["exited_on_hangup"]:
+                result["notes"].append("hermes survived the tmux hangup for 10 s; sent SIGKILL")
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass  # exited between the check and the kill: the goal state
         if client is not None:
             client.terminate()
         server.terminate()
@@ -597,16 +617,29 @@ def main() -> int:
                 if key in done:
                     continue
                 base_dir = args.out / "runs" / "_".join(cell) / f"pair{pair}"
-                control = run_one(base_dir / "control", *cell[:3], "none", args.seconds, f"c{pair}", emulator=emulator)
-                effect = run_one(base_dir / "effect", *cell, args.seconds, f"e{pair}", emulator=emulator)
-                record = {"cell": key[0], "pair": pair, "recorded": stamp(), "verdict": evaluate(effect, control),
-                          "effect": effect, "control": control}
-                if tree is not None and cell[3] == "none":
-                    base = run_one(base_dir / "base", *cell[:3], "none", args.seconds, f"b{pair}", tree=tree, emulator=emulator)
-                    record["base"] = base
-                    # bd3df504454 fails its second turn ("Textual user echo failed") and renders
-                    # "Formatting fallback" rows, so its settled rows cannot serve as a geometry reference.
-                    record["verdict_base"] = relative(control, base, geometry=False)
+                # A run that raises (for example, no prompt within 40 s) costs one pair, not the matrix. The pair
+                # goes to errors.jsonl, not the ledger, so it is retried once here and again on a resumed run.
+                for attempt in (1, 2):
+                    try:
+                        control = run_one(base_dir / "control", *cell[:3], "none", args.seconds, f"c{pair}", emulator=emulator)
+                        effect = run_one(base_dir / "effect", *cell, args.seconds, f"e{pair}", emulator=emulator)
+                        record = {"cell": key[0], "pair": pair, "recorded": stamp(), "verdict": evaluate(effect, control),
+                                  "effect": effect, "control": control}
+                        if tree is not None and cell[3] == "none":
+                            base = run_one(base_dir / "base", *cell[:3], "none", args.seconds, f"b{pair}", tree=tree, emulator=emulator)
+                            record["base"] = base
+                            # bd3df504454 fails its second turn ("Textual user echo failed") and renders
+                            # "Formatting fallback" rows, so its settled rows cannot serve as a geometry reference.
+                            record["verdict_base"] = relative(control, base, geometry=False)
+                        break
+                    except Exception:
+                        error = traceback.format_exc()
+                        with (args.out / "errors.jsonl").open("a") as handle:
+                            handle.write(json.dumps({"cell": key[0], "pair": pair, "attempt": attempt,
+                                                     "recorded": stamp(), "error": error}) + "\n")
+                        print(key[0], pair, f"ERROR attempt {attempt}", error.strip().splitlines()[-1], flush=True)
+                else:
+                    continue
                 record["pass"] = all(record["verdict"].values()) and all(record.get("verdict_base", {}).values())
                 with ledger.open("a") as handle:
                     handle.write(json.dumps(record, default=str) + "\n")

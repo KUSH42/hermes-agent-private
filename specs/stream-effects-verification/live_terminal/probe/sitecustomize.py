@@ -168,6 +168,8 @@ def _install():
                 try:
                     _bytes[0] += len(renderable)
                 except TypeError:
+                    # A renderable whose __len__ does not return an int stays uncounted. write_bytes is
+                    # informational only: no matrix or summarizer criterion reads it.
                     pass
 
     app_mod.App._display = display
