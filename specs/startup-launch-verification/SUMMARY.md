@@ -121,3 +121,13 @@ and retained evidence own these facts; no additional lasting correction or
 external constraint requires a memory entry. Catalog refresh remains deferred.
 The unrelated `AGENTS.md` edit remains untouched. Work remains uncommitted
 while final verification is pending.
+
+## SOP-T4 attribution (2026-10-17)
+
+Scratch `HERMES_HOME`, `venv/bin/python`, revision `94f172e6b9f`. Three
+`-X importtime` runs of `import cli`: 0.44-0.45 s (one cold run 0.76 s).
+`model_tools` takes 0.29 s, of which 0.18 s is its own body, from
+`discover_builtin_tools()`. Five timed scans of `_module_registers_tools` over 77
+files give 0.136-0.139 s. `discover_plugins()` takes about 0.08 s (one run).
+No raw data is retained. Commands: `python -X importtime -c 'import cli'`, and a loop that times
+`tools.registry._module_registers_tools` over `tools/*.py`.

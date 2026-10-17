@@ -1,6 +1,6 @@
 # Startup launch — measure and remove terminal takeover delay
 
-**Status:** APPROVED
+**Status:** DRAFT
 **Implementation:** partial
 **Acceptance:** partial
 **Date:** 2026-10-16
@@ -196,6 +196,39 @@ permission for arbitrary changes.
 6. Record whether a concept amendment is required and obtain its separate
    approval before changing a concept. Keep unrelated initialization untouched.
 
+### SOP-T4 decisions (measured 2026-10-17)
+
+Evidence: scratch `HERMES_HOME`, `venv/bin/python`, source revision `94f172e6b9f`,
+one `-X importtime` run per trial (3 trials) and 5 timed scans. Values are
+unprofiled-launch context only; the hooked stage medians in the
+[launch report](startup-launch-verification/SUMMARY.md) own the pre-takeover split.
+
+1. **Owner.** `import cli` costs 0.44-0.45 s (one trial 0.76 s with cold cache).
+   `model_tools` costs 0.29 s of it, of which 0.18 s is its own body: the call
+   `discover_builtin_tools()` at `model_tools.py:180`. Inside it,
+   `_module_registers_tools` (`tools/registry.py:44-56`) reads and parses 77
+   `tools/*.py` files with `ast.parse` on every start: 0.137 s median (range
+   0.136-0.139 s over 5 runs). `discover_plugins()` at `model_tools.py:197` adds
+   about 0.08 s (1 run). Callers: `model_tools` import, `tests/tools/test_registry.py`,
+   `tests/tools/test_video_generation_dynamic_schema.py`.
+2. **Replacement.** Not selected. Candidate: skip the AST scan with a validated
+   result (path, size, mtime) so only registering modules are imported. Failure
+   path: on any mismatch, rescan. Bounded diff: `tools/registry.py` only.
+3. **Moved work.** None. The candidate moves nothing after mount.
+4. **Data reuse.** The candidate needs a persistent scan cache. No cache owner
+   exists. It needs its own storage scope (location, invalidation, corruption
+   recovery). Not defined.
+5. **Assertions and rollback.** Not selected. Revert is a single commit
+   independent of banner composition.
+6. **Concept amendment.** Not required for the candidate (no readiness,
+   lifecycle, or ownership change).
+
+Finding: the largest measured removable cost is about 0.14 s of about 1.05 s
+takeover (about 13%). It cannot meet SLL-2-AC2's 70% target. Together with
+`discover_plugins()` the ceiling is about 0.22 s (about 21%). The reported
+several-second delay still does not reproduce. Production selection waits for
+a user decision on the target (see "Open decisions").
+
 ### Behavior table
 
 These outcomes constrain the later selected implementation.
@@ -263,7 +296,7 @@ change is selected.
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | SLL-1-AC1 | passed | `bbb25f9289c` plus external harness | Python 3.11.13; Textual 8.2.8; TTE 0.14.0 | Twenty-four baseline starts, three profiles and controls, raw PTY replay | [Launch evidence](startup-launch-verification/SUMMARY.md): zero replay failures; hook overhead below 10%; import/construction stages precede takeover. | Reported delay does not reproduce; public dispatch remains partly unattributed. No guessed launch patch. |
-| SLL-2-AC1 | unverified | No production diff selected | Not measured | Complete the six selection decisions | Open decisions below block production approval. | Select only from SLL-1 evidence. |
+| SLL-2-AC1 | partial | `94f172e6b9f`, no production diff | Python 3.11.13 | `-X importtime` (3 runs), 5 timed `_module_registers_tools` scans | Decisions 1 and 6 answered; 2-5 open. Owner: AST scan, 0.137 s of about 1.05 s takeover. | Candidate cannot meet the 70% target; awaits user decision. |
 | SLL-2-AC2 | unverified | No candidate | Not measured | Paired launch procedure and selected tests | No startup speedup demonstrated. | Run after selection and authorized implementation. |
 
 ## Rollout and recovery
@@ -276,6 +309,11 @@ before production selection. Keep its rollback independent of banner
 composition.
 
 ## Open decisions
+
+SOP-T4 (2026-10-17): the user must choose one. (a) Accept the AST-scan
+candidate with a relaxed target (about 13% takeover gain), then define its cache
+scope and tests. (b) Keep the 70% target and select no change; close SLL-2 as
+not reproduced. (c) Wait for a reproduced delay. Earlier text below still applies.
 
 The launch-delay cause, exact replacement, affected owner tests, and recovery
 details remain unknown. SLL-1 evidence must resolve them before production
