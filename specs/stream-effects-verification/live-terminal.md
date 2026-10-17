@@ -7,16 +7,16 @@
 
 ```bash
 venv/bin/python specs/stream-effects-verification/live_terminal/live_terminal_matrix.py \
-  --out /home/xush/.hermes/ste-t8-verification/run2 --all --pairs 3 --seconds 60 --base bd3df504454
+  --out /home/xush/.hermes/ste-t8-verification/run3 --all --pairs 3 --seconds 60 --base bd3df504454
 venv/bin/python specs/stream-effects-verification/live_terminal/summarize_ledger.py \
-  /home/xush/.hermes/ste-t8-verification/run2/ledger.jsonl 312
+  /home/xush/.hermes/ste-t8-verification/run3/ledger.jsonl 312
 ```
 
-The run is serial on one host and resumes from `run2/ledger.jsonl` if it stops. Raw samples stay
-outside the repository in `run2/runs/<cell>/pair<N>/{control,effect,base}/`. Each pair is one
+The run is serial on one host and resumes from `run3/ledger.jsonl` if it stops. Raw samples stay
+outside the repository in `run3/runs/<cell>/pair<N>/{control,effect,base}/`. Each pair is one
 control run (effect `none`) and one effect run, back to back. Each `none` cell pair adds one run of
 the pre-change revision `bd3df504454` (the parent of the first STE implementation commit
-`37d980f59e8`), extracted with `git archive` into `run2/base-bd3df504454/`.
+`37d980f59e8`), extracted with `git archive` into `run3/base-bd3df504454/`.
 
 ## Cells
 
@@ -103,6 +103,14 @@ and pane captures. Retained and peak allocation use `VmRSS` and `VmHWM`, not `tr
   Checks inside the window use the SIGUSR2 state dump.
 - Textual writes to stderr: never redirect stderr of the launched process.
 - `setup_home.sh` copies the `display:` block of `~/.hermes/config.yaml` into each scratch home.
+- Each scratch home gets a copy of `~/.hermes/bin/tirith`. Without it, every run downloads tirith
+  at startup. Only terminal commands run tirith (`tools/approval.py`), not `execute_code`.
+- After `tmux kill-session`, the harness waits up to 10 s for hermes to exit, records
+  `exited_on_hangup` in `result.json`, and sends SIGKILL to a survivor (finding 6).
+- A pair whose run raises goes to `errors.jsonl`, not the ledger. The harness retries it once and
+  continues; a resumed run retries it again.
+- The host must have free memory for the whole run. Run 2 shows that swap pressure stalls startup
+  and invalidates timing.
 
 ## Invalid run 1
 
@@ -112,6 +120,17 @@ wheel-down burst did not rejoin the live edge: from 12 s to 58 s every capture s
 scrolled-up view ("↓ 1465 new" through "↓ 8477 new"), so effects did not paint for most of the
 window. Second, 23 of 40 latency probes per run were lost to the BSpace ordering race and scored
 as 2000 ms. Do not use run 1 for any criterion.
+
+## Invalid run 2
+
+Run 2 (`~/.hermes/ste-t8-verification/run2`, started 2026-10-17T03:47:56Z on `ce5e94a5540`) stopped
+at 03:55Z after 1 pair: the effect run of pair 2 did not reach the prompt within 40 s, and the
+harness then stopped the whole matrix. Cause: the host ran out of memory. Each run that leaked a
+hermes process (finding 6) kept 175–353 MB. At 03:55:19Z the kernel OOM killer stopped
+`sublime_text`, and the stalled startup continued in the same second. Before that, the control
+run of pair 2 logged `RENDER-BANNER: get_tools +48444ms` (median 645 ms over 24 runs). A test with
+a 30 s tirith download delay and a test with 15 s delays on all non-local DNS lookups reached the
+prompt in 2.8–3.1 s, so network delay is not the cause. Do not use run 2 for any criterion.
 
 ## Findings outside the effect pipeline
 
@@ -133,6 +152,13 @@ as 2000 ms. Do not use run 1 for any criterion.
    wheel rejoin. The second turn then streamed off-screen ("↓ 678 new" at 44 s). Cause not
    established. The scroll-lock behavior table allows `anchored` only after upward user movement.
 
+6. **Hermes survives a terminal hangup.** After `tmux kill-session`, the process can stay alive
+   with its main thread in `threading._shutdown`. A `faulthandler` dump shows the waited-for
+   non-daemon thread: Textual's `textual-input` thread (`textual/drivers/linux_driver.py:295`),
+   still in `select` because the driver did not stop. Banner rendering failed first with
+   `OSError: [Errno 5] Input/output error`. Seen in 4 of 15 hangups on 2026-10-17 (HEAD and
+   `bd3df504454`); a closed terminal window can leave hermes running. Not fixed.
+
 ## Limits
 
 - Source-to-display delay includes time the pane spends scrolled up at 14 s; it has no target.
@@ -143,6 +169,6 @@ as 2000 ms. Do not use run 1 for any criterion.
 
 ## Results
 
-Pending. Run 2 started 2026-10-17T03:47:56Z on `ce5e94a5540` (log: `~/.hermes/ste-t8-verification/run2.log`).
+Pending. Run 3 started 2026-10-17T04:17:57Z on `e2df3682372` (log: `~/.hermes/ste-t8-verification/run3.log`).
 To stop it, kill the PID that `pgrep -f "live_terminal_matrix.py --out"` prints; `pkill -f` with the
 same pattern also kills the invoking shell. To resume, repeat the invocation above.
