@@ -21,7 +21,21 @@ Review log (all three files; fresh reviewer each pass, 2026-10-17):
 | 4 | 1 | 9 | 6 | 15 applied (`6374cade4c0`); 1 LOW rejected: the AOD-1 "Problem" line count already assigns `output_panel.py:635` to AOD-3. |
 | 5 | 1 | 3 | 2 | All applied (`f20163f0a53`); ATM-3 "Fix" rewritten around four defined terms. |
 | 6 | 1 | 4 | 1 | All applied (`9261654c2dc`); ATM-3 stubbed the AOD-2 and AOD-3 table tests. |
-| 7 | 2 | 4 | 2 | All applied, and 1 out-of-scope line fix (`io.py:197-204`). The ATM-3 and AOD-2/AOD-3 boundary is restructured: a test that an AOD row names by ID is parent-owned, and ATM-3 touches it only through shared helpers. |
+| 7 | 2 | 4 | 2 | All applied, and 1 out-of-scope line fix (`io.py:197-204`). The ATM-3 and AOD-2/AOD-3 boundary is restructured: a test that an AOD row names by ID is parent-owned, and ATM-3 touches it only through shared helpers (`0f798ae0107`). |
+| 8 | 2 | 6 | 2 | Not applied: the 5-pass allowance (passes 4-8) is used. Totals for passes 5-8 rise (6, 6, 8, 10), and the findings centre on the ATM-3 and AOD-2/AOD-3 boundary. See "Open decisions". |
+
+Unresolved pass-8 findings (line numbers at `0f798ae0107`):
+
+1. HIGH. ATM "Scope and owners" (35-38) describes parent-owned tests by symbol; the ATM-3 definition (171-174) uses row IDs. `test_war2_output_panel_queried_once_on_stop` and the `TestTurnAbortSentinel._make_io_app` tests fall in different groups under each.
+2. HIGH. ATM-3 step 4 (198-203) gives no action for a failure of an ATM-1, ATM-2, or "Deleted by ATM" test in the post-stub scratch run, for example `test_live_output_keeps_its_charge_until_the_consumer_finishes`.
+3. MEDIUM. AOD index cell (45) says row-named tests stay with AOD; this conflicts with "Deleted by ATM" rows and line-only rows.
+4. MEDIUM. AOD-2 harness sentence (253-258) covers line-only rows whose tests ATM-3 already stubs inline (`test_yield_every_4_chunks`).
+5. MEDIUM. AOD-2 harness lacks `_unmounting = False` and `is_mounted = True`; without them `consume_output` returns at `io.py:74-75` and the rewritten `schedule` count assertions cannot pass.
+6. MEDIUM. The ATM shared-helper rule (205-207) justifies only step 1; the step 3 `_anim_clock = None` stub changes the `io.py:197-204` branch for parent-owned tests in `TestConsumeOutput`.
+7. MEDIUM. AOD-2 row 266 names two tests after "Same class:" without full `file::Class::test` IDs; the definition needs IDs.
+8. MEDIUM. ATM-T2 (278) runs step 4 for all ATM-3 files, but step 4 starts "after the file's stub commit", which a candidate file with no ATM-3 test does not have.
+9. LOW. AOD-2 row 267 gives "(lines 38-79)"; the test spans lines 46-80.
+10. LOW. `mock-io-tests.txt` mixes the ATM-T1 list and step 4 run results; ATM-AC4 counts from it.
 
 ---
 
@@ -482,8 +496,18 @@ AOD commits in reverse task order; the child specs roll back on their own.
 
 ## Open decisions
 
-None before approval. ATM K3 findings, if any, need user decisions during
-implementation.
+D1 (open, blocks approval): the owner of the mock-`IOService` test changes.
+Current design: ATM-3 stubs those tests before AOD-1, with a scratch
+checkout to find them, while AOD-2/AOD-3 rows change some of the same tests
+and helpers. Passes 4-8 found 1-2 HIGH issues each in that boundary.
+Recommended: move ATM-3 into AOD-1 as test changes in the AOD-1 commit,
+found by the AOD-T1 targeted run after the AOD-1 edit. One spec then owns
+every change to those tests, the scratch checkout and the parent-owned
+definition are deleted, and ATM keeps ATM-1 and ATM-2 and still lands and
+reverts alone. Cost: the AOD-1 commit also edits tests, as AOD-2 already
+does.
+
+ATM K3 findings, if any, need user decisions during implementation.
 
 ---
 
