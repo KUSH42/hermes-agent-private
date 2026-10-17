@@ -153,39 +153,6 @@ the file's K3 stop. Missing widget and widget-control requirements are K3.
 
 | Test | Class | Evidence or archive coverage |
 | --- | --- | --- |
-| `tests/tui/test_response_flow.py::test_markdown_disabled` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_horizontal_rule_emits_rich_rule` | K2a | Legacy response-engine/raw-capture read; archive rewrite is pending at the K3 file stop. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_code_block_opens_streaming_block` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_code_block_streams_lines` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_code_block_complete_on_close` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_code_block_flush_incomplete` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_multiple_code_blocks_in_one_turn` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_code_fence_after_pending_prose` | K2a | Legacy response-engine/raw-capture read; archive rewrite is pending at the K3 file stop. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_prose_after_code_block_in_new_section` | K2a | Legacy response-engine/raw-capture read; archive rewrite is pending at the K3 file stop. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_multiple_fences_correct_prose_sections` | K2a | Legacy response-engine/raw-capture read; archive rewrite is pending at the K3 file stop. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_all_prose_text_empty_sections` | K1 | Setup-only trial passes; source restored with the stopped file. |
-| `tests/tui/test_response_flow.py::test_streaming_bold_visible_in_log` | K2a | Legacy response-engine/raw-capture read; archive rewrite is pending at the K3 file stop. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_raw_response_text_preserves_unprocessed_tail` | K2a | Legacy response-engine/raw-capture read; archive rewrite is pending at the K3 file stop. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_code_block_streams_live` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_code_block_finalizes_on_close` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_code_block_flush_on_agent_stop` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_copy_prose_plain_text` | K2a | Legacy response-engine/raw-capture read; archive rewrite is pending at the K3 file stop. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_complete_code_block_has_syntax` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_footer_absent_during_streaming` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_copy_flashes_border_class` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_footer_toggle_collapses_code_log` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_block_toggle_collapsed_updates_footer_and_log` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_single_line_code_block_no_controls` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_code_block_followed_by_prose` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_indented_code_block_mounts_widget` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_source_like_prose_routes_to_prose_not_code` | K2a | Legacy response-engine/raw-capture read; archive rewrite is pending at the K3 file stop. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_unfenced_source_and_bullets_all_route_to_prose` | K2a | Legacy response-engine/raw-capture read; archive rewrite is pending at the K3 file stop. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_source_like_lines_followed_by_prose_all_route_to_prose` | K2a | Legacy response-engine/raw-capture read; archive rewrite is pending at the K3 file stop. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_output_label_promotes_single_plain_line_to_code_block` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_inline_output_label_value_promotes_single_line_code_block` | K3 | New missing-widget or control requirement; user keeps ATM stopped for review. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_prenumbered_source_lines_route_to_prose` | K2a | Legacy response-engine/raw-capture read; archive rewrite is pending at the K3 file stop. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_space_separated_prenumbered_lines_route_to_prose` | K2a | Legacy response-engine/raw-capture read; archive rewrite is pending at the K3 file stop. See `response-flow-results.json`. |
-| `tests/tui/test_response_flow.py::test_code_block_copy_content_strips_ansi_sequences` | K1 | Setup-only trial passes; source restored with the stopped file. |
 
 ## Checkpoint and exclusions
 
@@ -388,6 +355,24 @@ Run: `test_invariants.py`, `test_output_history_single_mode.py`,
 | `tests/tui/test_reasoning_panel.py::test_app_reasoning_helpers` | K2a | Rewritten to read archive reasoning entries; passes. |
 | `tests/tui/test_stream_ingress.py::test_live_output_keeps_its_charge_until_the_consumer_finishes` | K2b | Deleted as ATM-1 requires: it reads `LiveOutput`. Ledger release coverage: `test_ui_stall_cannot_hold_reader`. |
 | `tests/tui/test_stream_ingress.py::test_textual_projection_preserves_tool_arguments_without_duplicate_capture` | K1 | Rebuilt with `make_app` and `ready` as ATM-2 step 3 requires; passes. |
+| `tests/tui/test_stream_ingress.py::test_ui_stall_cannot_hold_reader` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_complete_arguments_survive_preview_loss` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_concurrent_submission_preserves_sequence` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_mutable_arguments_cannot_change_admitted_event` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_all_stream_callbacks_avoid_ui_waits` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_preview_pressure_cannot_corrupt_execution` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_oversized_event_fails_without_waiting` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_rejected_payload_is_sized_before_copying_producer_values` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_disabled_capture_keeps_required_content_order` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_adjacent_preview_join_preserves_unicode` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_lifecycle_barrier_prevents_cross_start_merge` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_parallel_calls_never_share_preview_bytes` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_one_wake_bounds_ui_message_growth` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_drain_yields_before_input_starves` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_retry_rejects_old_attempt_events` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_pipe_pressure_waits_without_marking_network_capture_lost` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_bound_reader_cannot_retag_late_content_for_the_child_capture` | K1 | Uses `make_live`; only the fixture changed to a real store (2026-10-17). Assertions unchanged; passes in `atm-t3-final.log`. |
+| `tests/tui/test_stream_ingress.py::test_legacy_transition_drains_live_delivery_before_session_mutation` | K2b | Deleted: it tested the storage-disabled branch of `prepare_session_transition`. Archive coverage: `test_transcript_sessions.py`, `test_transcript_rollout.py`, `test_stream_storage_isolation.py`. |
 
 ### Open after this checkpoint
 
