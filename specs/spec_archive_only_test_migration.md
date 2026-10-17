@@ -34,9 +34,8 @@ In scope: the files in ATM-1, ATM-2, and ATM-3, and deletion of
 parent deletes (`evict_old_turns`, `LiveOutput`) is class K2b here. Out of
 scope: tests that do not use the helper or an `enabled` stub and that assert
 on a symbol the parent deletes (`record_raw_output`, the IO consumer feed,
-`evict_old_turns` mocks); the parent spec owns those assertion changes in
-AOD-2 and AOD-3, in the same change as the code. ATM-3 still adds their
-mock stubs.
+`evict_old_turns` mocks); these are the parent-owned tests (ATM-3 "Fix"),
+and AOD-2 and AOD-3 change them in the same change as the code.
 
 The archive test fixtures already exist; this spec adds no second
 definition (`CLAUDE.md` rule 15):
@@ -169,13 +168,17 @@ Definitions:
   without the `mock-io-tests.txt` entry, plus the candidate files; discard
   the checkout. The scratch run classifies nothing and edits no tracked file
   in the main checkout.
-- ATM-3 test: a test that is not in the ATM-1 or ATM-2 tables and either
-  fails in the scratch run with a `MagicMock` `_svc_transcript` (assigned,
-  or auto-created by a `MagicMock` app), or sits in a candidate file, builds
-  a `MagicMock` app, and calls `consume_output`, `write_output`,
-  `flush_output`, or `_handle_turn_abort`, directly or through a helper.
-  Tests whose IDs an AOD-2 or AOD-3 table row names are included: ATM-3 adds
-  their stubs, and the parent owns only the row change.
+- Parent-owned test: a test whose `file::test` ID an AOD-2 or AOD-3 table
+  row names, unless the row says "Deleted by ATM". The parent owns the whole
+  test, including any stub it needs. A row that names only a line makes no
+  test parent-owned.
+- ATM-3 test: a test that ATM-1 does not count (it does not reach the
+  helper), that ATM-2 does not list, and that is not parent-owned, and that
+  either fails in the scratch run with a `MagicMock` `_svc_transcript`
+  (assigned, or auto-created by a `MagicMock` app), or sits in a candidate
+  file, builds a `MagicMock` app, and calls `consume_output`,
+  `write_output`, `flush_output`, or `_handle_turn_abort`, directly or
+  through a helper.
 - ATM-3 files: the candidate files plus every file that holds an ATM-3 test.
 
 ATM-T1 writes `specs/aod-verification/mock-io-tests.txt`: the candidate
@@ -189,14 +192,19 @@ For every ATM-3 test:
 2. For the three producer-side methods, also set `app._stream_ingress = None`,
    as the tests already do for the `ingress is None` fallbacks.
 3. For `consume_output` harnesses, set `app._anim_clock = None` so
-   `dispatch()` runs directly (`io.py:202-209`).
+   `dispatch()` runs directly (`io.py:197-204`).
 4. Run the file once in the main checkout as the ATM-T2 per-file
    verification, and classify every ATM-3 test in it with the K1-K3 table in
-   "Migration procedure". Then run that file in a new checkout set up as for
-   the scratch run, with the stub change applied. If an ATM-3 test fails
-   there and no AOD-2 or AOD-3 row names it, stop the migration of that file
-   and record the failure output in `mock-io-tests.txt`; the user decides
-   before work continues.
+   "Migration procedure". Then, after the file's stub commit, run
+   `git worktree add --detach <dir> HEAD`, apply the AOD-1 and AOD-2
+   production edits there, run the file, and discard the checkout. Record
+   every failure of that run in `mock-io-tests.txt`. A parent-owned test
+   failure gets the AOD row that owns it. An ATM-3 test failure stops the
+   migration of that file; the user decides before work continues.
+
+A stub that goes into a helper also reaches the parent-owned tests that use
+the helper. The stub takes the same branches as before AOD-1 (step 1), so
+those tests keep their behavior; ATM-3 makes no other change to them.
 
 These steps do not change the behavior any ATM-3 test asserts.
 

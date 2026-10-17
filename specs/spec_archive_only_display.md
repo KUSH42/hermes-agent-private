@@ -20,7 +20,8 @@ Review log (all three files; fresh reviewer each pass, 2026-10-17):
 | 3 | 4 | 9 | 10 | All applied (`09dae3944b9`). The loop paused here and resumed on 2026-10-17; pass 3 found more issues than pass 1, so later passes cover the last fix diff plus shared contracts. |
 | 4 | 1 | 9 | 6 | 15 applied (`6374cade4c0`); 1 LOW rejected: the AOD-1 "Problem" line count already assigns `output_panel.py:635` to AOD-3. |
 | 5 | 1 | 3 | 2 | All applied (`f20163f0a53`); ATM-3 "Fix" rewritten around four defined terms. |
-| 6 | 1 | 4 | 1 | All applied; ATM-3 now stubs the AOD-2 and AOD-3 table tests too, and AOD-2 owns only their assertion changes. |
+| 6 | 1 | 4 | 1 | All applied (`9261654c2dc`); ATM-3 stubbed the AOD-2 and AOD-3 table tests. |
+| 7 | 2 | 4 | 2 | All applied, and 1 out-of-scope line fix (`io.py:197-204`). The ATM-3 and AOD-2/AOD-3 boundary is restructured: a test that an AOD row names by ID is parent-owned, and ATM-3 touches it only through shared helpers. |
 
 ---
 
@@ -41,7 +42,7 @@ This spec is an index for three changes. Each child owns its own criteria.
 | Order | Spec | Scope | Depends on |
 | --- | --- | --- | --- |
 | 1 | [Archive pre-turn capture](spec_archive_pre_turn_capture.md) (PTC) | Startup and early output becomes archived `status` entries; logged drop before capture | Completion plan row 4 prerequisite: pairing/boundaries and ORD archive gates pass (met, per the plan) |
-| 2 | [Archive-only test migration](spec_archive_only_test_migration.md) (ATM) | About 190 tests move off `make_non_archive_app()` and `enabled = False` stubs | PTC accepted, so migrated tests see the final startup behavior |
+| 2 | [Archive-only test migration](spec_archive_only_test_migration.md) (ATM) | About 190 tests move off `make_non_archive_app()` and `enabled = False` stubs; `MagicMock`-app tests get ATM-3 stubs. Tests that AOD-2 or AOD-3 rows name stay with this spec. | PTC accepted, so migrated tests see the final startup behavior |
 | 3 | This spec, AOD-1..AOD-4 | Production deletion, tests of deleted symbols, documents | PTC and ATM |
 
 ATM lands before the deletion as its own change and reverts alone. Plan
@@ -252,7 +253,9 @@ AOD-FU-3 records them.
 Tests of the deleted consumer feed, changed in the same commit. After steps
 8-12 the consumer's per-chunk work is `controller.schedule()` only, so these
 tests keep the mock-`IOService` harness (`object.__new__(IOService)` on a
-mock app, with `_svc_transcript = None` and `_anim_clock = None` from ATM-3)
+mock app, with `_svc_transcript = None` and `_anim_clock = None` as ATM-3
+steps 1 and 3 define them; this commit adds each stub that a shared ATM-3
+helper does not already set)
 and assert on `panel.history_window.schedule`. AOD-T1 records each test's
 baseline result first; a test that fails at baseline is rewritten the same
 way and stays a recorded baseline failure:
