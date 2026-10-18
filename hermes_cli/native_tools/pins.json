@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "core": [
+    "rg",
+    "fd",
+    "fzf"
+  ],
+  "records": [
+    {
+      "tool": "rg",
+      "repository": "BurntSushi/ripgrep",
+      "executable": "rg",
+      "version": "14.1.1",
+      "os": "linux",
+      "architecture": "x86_64",
+      "url": "https://github.com/BurntSushi/ripgrep/releases/download/14.1.1/ripgrep-14.1.1-x86_64-unknown-linux-musl.tar.gz",
+      "sha256": "4cf9f2741e6c465ffdb7c26f38056a59e2a2544b51f7cc128ef28337eeae4d8e",
+      "format": "tar.gz",
+      "member": "ripgrep-14.1.1-x86_64-unknown-linux-musl/rg",
+      "runtime_dependencies": [],
+      "license_url": "https://github.com/BurntSushi/ripgrep/blob/14.1.1/LICENSE-MIT"
+    },
+    {
+      "tool": "fd",
+      "repository": "sharkdp/fd",
+      "executable": "fd",
+      "version": "10.5.0",
+      "os": "linux",
+      "architecture": "x86_64",
+      "url": "https://github.com/sharkdp/fd/releases/download/v10.5.0/fd-v10.5.0-x86_64-unknown-linux-musl.tar.gz",
+      "sha256": "761c72dc8e120d85b22292063be8a796e2eeb20eb3e4f38b8fa2343ccf3514a7",
+      "format": "tar.gz",
+      "member": "fd-v10.5.0-x86_64-unknown-linux-musl/fd",
+      "runtime_dependencies": [],
+      "license_url": "https://github.com/sharkdp/fd/blob/v10.5.0/LICENSE-MIT"
+    },
+    {
+      "tool": "fzf",
+      "repository": "junegunn/fzf",
+      "executable": "fzf",
+      "version": "0.74.5",
+      "os": "linux",
+      "architecture": "x86_64",
+      "url": "https://github.com/junegunn/fzf/releases/download/v0.74.5/fzf-0.74.5-linux_amd64.tar.gz",
+      "sha256": "d47d7f882972c7d674dbbba998ffa4116e68379616ffac7695d0671e9a722c5f",
+      "format": "tar.gz",
+      "member": "fzf",
+      "runtime_dependencies": [],
+      "license_url": "https://github.com/junegunn/fzf/blob/v0.74.5/LICENSE"
+    }
+  ]
+}

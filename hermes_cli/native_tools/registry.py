@@ -89,8 +89,9 @@ def no_bench_report(capability, context):
 
 class Registry:
     def __init__(self, descriptors=None, settings=_UNSET, order=None, references=None,
-                 eligibility=no_bench_report, managed_lookup=None):
+                 eligibility=no_bench_report, managed_lookup=_UNSET):
         from .descriptors import default_descriptors
+        from .pins import managed_lookup as pinned_lookup
 
         self.descriptors = tuple(default_descriptors() if descriptors is None else descriptors)
         self.order = dict(BACKEND_ORDER if order is None else order)
@@ -99,7 +100,7 @@ class Registry:
         if len(self._descriptors) != len(self.descriptors):
             raise ValueError("Duplicate native descriptor")
         self.eligibility = eligibility
-        self.managed_lookup = managed_lookup
+        self.managed_lookup = pinned_lookup if managed_lookup is _UNSET else managed_lookup
         self._lock = threading.RLock()
         self._settings = {key: value for key, value in DEFAULT_SETTINGS.items()
                           if key == "registry_enabled" or key.upper() in self.order}

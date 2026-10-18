@@ -42,7 +42,7 @@ This group is a partial catalog. Location alone proves no lifecycle state.
 | --- | --- |
 | [2026-10-18-native-tools-index.md](../specs/2026-10-18-native-tools-index.md) | DRAFT |
 | [2026-10-18-native-tools-registry-spec.md](../specs/2026-10-18-native-tools-registry-spec.md) | IMPLEMENTED |
-| [2026-10-18-native-tools-install-spec.md](../specs/2026-10-18-native-tools-install-spec.md) | DRAFT |
+| [2026-10-18-native-tools-install-spec.md](../specs/2026-10-18-native-tools-install-spec.md) | IMPLEMENTED |
 | [2026-10-18-native-tools-bench-spec.md](../specs/2026-10-18-native-tools-bench-spec.md) | DRAFT |
 | [2026-10-18-native-tools-search-spec.md](../specs/2026-10-18-native-tools-search-spec.md) | DRAFT |
 | [2026-10-18-native-tools-clipboard-spec.md](../specs/2026-10-18-native-tools-clipboard-spec.md) | DRAFT |

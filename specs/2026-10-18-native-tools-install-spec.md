@@ -1,27 +1,27 @@
 # Native tools — Pinned installation and platform support
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** partial
 **Date:** 2026-10-18
 **Branch base:** `dev`
 **Source revision:** `10be9bed33d47f9fbc0228e900ea43a94f1215ec`
 **Concept owners:** `docs/native-tools-concept.md` v0.6, NT-I8, NT-I10,
 NT-F6, NT-F7, NT-D5; “Vocabulary and boundaries” and “Lifecycle and interactions”
 **Addresses:** NT-IN
-**Test file:** `tests/native_tools/test_install.py` (proposed)
-**Estimated tests:** 12 parameterized tests
+**Test file:** `tests/native_tools/test_install.py`
+**Verified tests:** 81 installer cases and 24 registry cases
 
 ## Summary
 
 Install verified host binaries while preserving a working managed version on
-failure. This proposal starts with Linux x86_64 assets verified below. Other
+failure. The installer supports Linux x86_64 through the pin manifest. Other
 platforms retain their existing fallback; release availability alone does not
 prove managed support. Approval does not authorize implementation.
 
 ## Scope and owners
 
-This child owns installation and the proposed `hermes_cli/native_tools/pins.json`
+This child owns installation and the `hermes_cli/native_tools/pins.json`
 manifest. The [registry spec](2026-10-18-native-tools-registry-spec.md#fix)
 owns descriptors, process execution, probes, status, and resolution. The
 [approved concept](../docs/native-tools-concept.md) owns NT-I8 and NT-I10;
@@ -29,7 +29,7 @@ NT-F6 and NT-F7 preserve fallback. The
 [set index](2026-10-18-native-tools-index.md#execution-plan) owns task state.
 No TUI, environment installer, or concept change belongs to this review.
 
-The initial core proposal contains `rg`, `fd`, and `fzf`. These serve existing
+The initial core install set contains `rg`, `fd`, and `fzf`. These serve existing
 capabilities; installation does not enable consumer migration or bypass bench
 acceptance. `delta` needs a later pin proposal under styling adoption. `bat`,
 clipboard system packages, and the evaluated candidate families are outside this
@@ -51,50 +51,21 @@ The following sections define one bounded install transaction per tool.
 
 #### Manifest proposal and evidence
 
-The tables below are the sole provisional owner of pin values during review.
-Implementation transfers these values into `hermes_cli/native_tools/pins.json`
-and replaces the tables with manifest references in the same change. Do not
-retain a second tracked copy of pins. The manifest contains `schema_version: 1`,
-`core: ["rg", "fd", "fzf"]`, and `records`. Each record has `tool`, `repository`,
-`executable`, `version`, `os`, `architecture`, `url`, `sha256`, `format`, `member`,
-`runtime_dependencies`, and `license_url`. These initial records have `os: linux`,
-`architecture: x86_64`, `format: tar.gz`, and `runtime_dependencies: []`.
-Only self-contained single-file executables are installable in this revision.
+The pin manifest at [`hermes_cli/native_tools/pins.json`](../hermes_cli/native_tools/pins.json)
+is the sole owner of exact versions, artifact URLs, member paths, hashes, and
+license URLs. `pins.py` validates its schema before any transaction. The manifest
+contains `schema_version: 1`, a core list, and platform records. Only
+self-contained single-file executables are installable in this revision.
 
-| Tool / executable | Repository | Exact version | Executable member |
-| --- | --- | --- | --- |
-| `rg` | `BurntSushi/ripgrep` | `14.1.1` | `ripgrep-14.1.1-x86_64-unknown-linux-musl/rg` |
-| `fd` | `sharkdp/fd` | `10.5.0` | `fd-v10.5.0-x86_64-unknown-linux-musl/fd` |
-| `fzf` | `junegunn/fzf` | `0.74.5` | `fzf` |
+Release-tag license text is bundled under
+[`hermes_cli/native_tools/licenses/`](../hermes_cli/native_tools/licenses/).
+The installer copies license text alongside the current and retained executable.
+License retrieval happens during release preparation, never runtime execution.
 
-Each artifact URL below is literal; installers must not infer asset names.
-
-| Tool | Artifact URL | SHA-256 |
-| --- | --- | --- |
-| `rg` | https://github.com/BurntSushi/ripgrep/releases/download/14.1.1/ripgrep-14.1.1-x86_64-unknown-linux-musl.tar.gz | `4cf9f2741e6c465ffdb7c26f38056a59e2a2544b51f7cc128ef28337eeae4d8e` |
-| `fd` | https://github.com/sharkdp/fd/releases/download/v10.5.0/fd-v10.5.0-x86_64-unknown-linux-musl.tar.gz | `761c72dc8e120d85b22292063be8a796e2eeb20eb3e4f38b8fa2343ccf3514a7` |
-| `fzf` | https://github.com/junegunn/fzf/releases/download/v0.74.5/fzf-0.74.5-linux_amd64.tar.gz | `d47d7f882972c7d674dbbba998ffa4116e68379616ffac7695d0671e9a722c5f` |
-
-License sources are release-tag files: [rg LICENSE-MIT](https://github.com/BurntSushi/ripgrep/blob/14.1.1/LICENSE-MIT),
-[fd LICENSE-MIT](https://github.com/sharkdp/fd/blob/v10.5.0/LICENSE-MIT), and
-[fzf LICENSE](https://github.com/junegunn/fzf/blob/v0.74.5/LICENSE).
-Implementation must retain the upstream license text alongside retained release
-files. License retrieval is part of release preparation, never runtime execution.
-
-Upstream evidence checked at `2026-10-18T18:24:49Z`: exact-tag GitHub release
-API records list all three assets. Archive bytes hash to the values above;
-`rg` matches its adjacent `.sha256` release asset, and `fd` and `fzf` match
-GitHub's release-asset `digest`. Archive inspection confirms each member is a
-regular executable with mode `0755`. Downloads stay in memory; nothing installs
-or executes. Sources: [rg release](https://github.com/BurntSushi/ripgrep/releases/tag/14.1.1),
-[fd release](https://github.com/sharkdp/fd/releases/tag/v10.5.0), and
-[fzf release](https://github.com/junegunn/fzf/releases/tag/v0.74.5).
-API procedure: request `/repos/{repository}/releases/tags/{tag}`, select the
-literal asset, download it over HTTPS, calculate SHA-256, compare upstream
-checksum, and list tar member metadata without extraction or execution.
-This proves asset identity, not runtime compatibility or publisher authenticity
-independent of GitHub. License URLs return MIT license text during review.
-Runtime compatibility and license retention remain acceptance work.
+The review's upstream checks verified each exact-tag release asset and archive
+member at `2026-10-18T18:24:49Z`. Implementation verification repeats the checks
+and records results under `native-tools-verification/install/`. The manifest
+replaces the provisional pin tables; no second tracked pin table remains here.
 
 Validate the whole manifest before network or filesystem mutation. Reject
 unknown fields, missing fields, duplicate `(tool, os, architecture)` keys,
@@ -113,7 +84,7 @@ this function for managed lookup. Do not guess libc or use a foreign artifact.
 
 | Host | Managed proposal | Evidence and fallback |
 | --- | --- | --- |
-| Linux x86_64 / amd64 | All core records above | Assets and hashes verified; runtime acceptance unverified. |
+| Linux x86_64 / amd64 | All manifest core records | Assets and hashes verified; runtime acceptance unverified. |
 | Linux ARM64 or other architecture | Unsupported in this revision | Existing PATH/reference behavior remains; available upstream assets do not extend this matrix. |
 | macOS, Windows, BSD, Android, or unknown OS | Unsupported in this revision | Existing PATH/reference behavior remains; no managed install claim. |
 
@@ -164,7 +135,8 @@ Extract only the exact regular executable member; do not run archive hooks or
 preserve setuid bits. Set the staged executable mode to `0755`.
 Use the registry-owned bounded executor for `<staged executable> --version`;
 reuse its probe timeout, byte limits, cancellation, and descendant cleanup.
-The descriptor owns version parsing: `rg` accepts first-line `ripgrep X.Y.Z`,
+The descriptor owns version parsing: `rg` accepts first-line `ripgrep X.Y.Z`
+with an optional ` (rev HEX)` suffix, where HEX contains lowercase hexadecimal digits;
 `fd` accepts `fd X.Y.Z`, and `fzf` accepts `X.Y.Z` optionally followed by a space
 and build text. Compare the parsed version string exactly with the record.
 Nonzero exit, malformed output, or mismatch fails before publication.
@@ -256,9 +228,11 @@ under `specs/native-tools-verification/install/` for every criterion.
   and check status and a real capability call after recovery. Prove first-install
   interruption leaves either absent or complete verified bytes.
 
-### Tests (12)
+### Tests
 
-Use `tests/native_tools/test_install.py` with these parameterized test names.
+Use `tests/native_tools/test_install.py` with these required test names.
+Additional cases cover CLI failure dispatch, symlinks, receipts, transport EOF,
+and the approved revision suffix.
 
 - `test_valid_install_publishes_only_verified_bytes`
 - `test_corrupt_download_preserves_installed_binary`
@@ -281,7 +255,8 @@ Include install-to-status assertions for pinned, PATH, and mismatched versions.
 The [central execution table](2026-10-18-native-tools-index.md#execution-plan)
 owns dependencies and state. Transfer pins and implement validation first;
 then stage/probe, lock/publish/reconcile, CLI integration, and acceptance.
-No implementation starts under this review instruction.
+The user authorizes this implementation through the continuation request.
+The central task records progress and links the acceptance evidence.
 
 ## Verification evidence
 
@@ -289,13 +264,20 @@ Document checks and upstream checks do not prove runtime acceptance.
 
 | Criterion | Result | Revision/environment | Procedure and evidence | Skipped checks and next action |
 | --- | --- | --- | --- | --- |
-| NT-IN-AC1 | unverified | No implementation revision | `scripts/run_tests.sh tests/native_tools/test_install.py`; `specs/native-tools-verification/install/` | All runtime checks; implement after authorization. |
-| NT-IN-AC2 | unverified | No implementation revision | Same runner plus real Linux install/status/capability procedure; same evidence directory | All runtime checks; implement after authorization. |
-| NT-IN-AC3 | partial | Review worktree on Linux; upstream check time above | In-memory archive SHA-256/member checks pass for all three artifacts | Manifest validation and license retention unverified; implement after authorization. |
-| NT-IN-AC4 | unverified | No implementation revision | Same runner plus two-process crash/recovery procedure; same evidence directory | All runtime checks; implement after authorization. |
+| NT-IN-AC1 | passed | Linux x86_64; source hashes in results | 81 installer cases and 24 registry cases pass; [report](native-tools-verification/install/report.md) | No installer case is skipped. |
+| NT-IN-AC2 | passed | Same source snapshot | Real isolated-root core install/status/capability checks and platform fixtures pass; [real host](native-tools-verification/install/real-host.json) | Unsupported platform runtimes remain outside the managed matrix. |
+| NT-IN-AC3 | passed | Same source snapshot | Manifest validation and repeated exact-tag asset, checksum, member, and license checks pass; same report | Tirith remains report-only. |
+| NT-IN-AC4 | passed | Same source snapshot | CLI process locks, SIGKILL release, boundary fault injection, reconciliation, and recovery pass; same report | Hardware power-loss behavior is unverified. |
 
-Baseline, individual tests, and full suite do not run for this spec-only task.
-Before implementation, record the project-required baseline and final checks.
+Overall acceptance remains partial. The baseline reports 167 failed, 13 errors,
+25,833 passed, and 73 skipped. The final broad run reports 172 failed, 13 errors,
+25,909 passed, and 73 skipped. Three new failures expect schema 11 while concurrent
+edits produce schema 12; two new vision failures pass in isolation, but their
+broad-run cause remains unverified. The [report](native-tools-verification/install/report.md#broad-regression-gate)
+names all five identities and the next action. No third broad run occurs.
+The full TUI directory, integration, and end-to-end suites remain excluded under
+project test rules. The bounded installer implementation is committed separately
+from the concurrent changes; this status does not assert repository-wide health.
 
 ## Rollout and recovery
 
@@ -312,8 +294,9 @@ recovery procedure is an installer API acceptance target, not a new CLI command.
 
 ## Open decisions
 
-No pin or platform choice remains open in this bounded proposal. Runtime support,
-license retention, crash safety, and implementation acceptance remain unverified.
+No pin or platform choice remains open in this bounded implementation. The four
+installer criteria pass; overall acceptance remains partial under the broad
+regression gate above. Hardware power-loss behavior remains unverified.
 Broader platforms and optional tools require separate reviewed pin additions.
 
 ## Review record
@@ -347,6 +330,13 @@ Baseline, focused tests, and full suite are skipped because only specifications
 change. Skill and memory hygiene steps are skipped: the tracked spec and history
 own the findings and decisions; no new reusable skill or memory fact is needed.
 The catalog snapshot refresh is deferred under the spec-only edit boundary.
+
+## Implementation clarification
+
+On 2026-10-18, the user approves the optional upstream rg revision suffix.
+The exact release-version comparison remains required. The targeted parser test
+accepts the hexadecimal revision form and rejects unrelated trailing text.
+This explicit approval covers the clarified parser behavior.
 
 ## Change control
 

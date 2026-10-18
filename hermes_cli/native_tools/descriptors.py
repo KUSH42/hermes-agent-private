@@ -19,6 +19,11 @@ BACKEND_ORDER = {
 REFERENCES = {capability: backends[0] for capability, backends in BACKEND_ORDER.items()}
 REFERENCES["CLIPBOARD_READ"] = None
 DEFAULT_SETTINGS = {"registry_enabled": False, **{name.lower(): "auto" for name in BACKEND_ORDER}}
+VERSION_PATTERNS = {
+    "rg": r"ripgrep (\d+\.\d+\.\d+)(?: \(rev [0-9a-f]+\))?",
+    "fd": r"fd (\d+\.\d+\.\d+)",
+    "fzf": r"(\d+\.\d+\.\d+)(?: .*)?",
+}
 
 
 def validate_settings(settings, registered=None):
@@ -49,13 +54,8 @@ def parse_version(executable, output):
         line = output.decode("utf-8").splitlines()[0]
     except (UnicodeError, IndexError):
         raise ExecutionError("parse_error") from None
-    patterns = {
-        "rg": r"ripgrep (\d+\.\d+\.\d+)",
-        "fd": r"fd (\d+\.\d+\.\d+)",
-        "fzf": r"(\d+\.\d+\.\d+)(?: .*)?",
-    }
-    if executable in patterns:
-        match = re.fullmatch(patterns[executable], line)
+    if executable in VERSION_PATTERNS:
+        match = re.fullmatch(VERSION_PATTERNS[executable], line)
         if not match:
             raise ExecutionError("parse_error")
         return match.group(1)
