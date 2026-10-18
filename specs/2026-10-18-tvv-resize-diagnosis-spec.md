@@ -13,9 +13,10 @@
 
 ## Summary
 
-Correct the resize scenario's state setup and identify the first frame that
-loses a source row. Specify a runtime repair only after the trace proves its
-cause. The runtime cause and repair remain unresolved.
+Record resize state, source markers, geometry, and completed paints in one
+ordered trace. The current 16-case visual matrix and four terminal settings
+pass. The original upstream anchored-resize trigger remains unconfirmed;
+TVR-AC3 retains that historical causal gate.
 
 ## Scope and owners
 
@@ -108,25 +109,26 @@ This table owns resize diagnosis and the repair gate, not a guessed repair.
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | TVR-T1 | TVR-AC1 | Review and implementation authorization | Correct service navigation and state assertions | complete | Both actual states proven across four settings | Four paging cases pass in the 443-test continuation |
-| TVR-T2 | TVR-AC2 | TVR-T1; TVP manifest for the new run | Record every-paint source/geometry chain | in-progress | Trace identifies first failure or explicit non-reproduction | Source-row checks pass; complete causal instrumentation remains open |
-| TVR-T3 | TVR-AC3 | TVR-T2; reviewed repair amendment and authorization | Implement only the diagnosed repair and renew terminal evidence | in-progress | Failing-before/passing-after evidence and terminal comparison | Bounded repair and terminal replay pass; complete resize causal trace stays open |
+| TVR-T2 | TVR-AC2 | TVR-T1; TVP manifest for the new run | Record every-paint source/geometry chain | complete | Trace identifies first failure or explicit non-reproduction | Ordered traces cover all eight resize-state observations; current markers remain stable |
+| TVR-T3 | TVR-AC3 | TVR-T2; reviewed repair amendment and authorization | Implement only the diagnosed repair and renew terminal evidence | in-progress | Failing-before/passing-after evidence and terminal comparison | Current visual and terminal checks pass; original upstream anchored-resize trigger remains unconfirmed |
 
 ## Verification evidence
 
-No corrected resize scenario or runtime repair runs during drafting.
+The table records current verification. Dated sections preserve earlier results.
 
 | Criterion | Result | Tested revision/worktree | Environment | Command or procedure and evidence target | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- |
-| TVR-AC1 | unverified | Not run | Not recorded; TVP manifest required | Paging matrix; `tvv-verification/remaining/resize/` | Draft only |
-| TVR-AC2 | unverified | Not run | Not recorded; TVP manifest required | Ordered anchor/layout events and painted rows | Existing prior blank frames remain unresolved |
-| TVR-AC3 | unverified | Not run | Not recorded; TVP manifest required | Reviewed repair, regression, and parent terminal procedure | Cause and repair absent; runtime task blocked |
+| TVR-AC1 | passed | `e53e999cce4` plus retained worktree patch | Linux; Python 3.11.13; Textual 8.2.8 | Four paging cases prove pinned and anchored state before delivery; `tvv-verification/remaining/visual-acceptance/results.json` | Full TUI directory excluded by project policy |
+| TVR-AC2 | passed | Same captured runtime and harness snapshot | Per-run manifests and environment hashes | All mapped markers retain their row; causal stages and every paint are retained in compressed traces | Original upstream trigger does not reproduce; no guessed cause |
+| TVR-AC3 | partial | Same runtime; renewed terminal harness snapshot | Four terminal settings, both sizes and effect settings | Actual tmux cells, resize receipts, exact source bytes, and final live maxima pass | Original natural anchored-resize cause and its causal before/after repair proof remain unverified |
 
 ## Open decisions
 
-The resize runtime cause and exact repair remain unknown and block approval
-of the runtime repair. Passing fixture state assertions cannot remove this
-blocker. Record any required shared-contract amendment here and request
-explicit approval before editing a concept.
+The original upstream anchored-resize trigger remains unconfirmed. Current
+tracing does not reproduce it. TVR-AC3 therefore stays partial, although
+current visual checks pass. No further runtime repair or concept amendment
+is proposed. Preserve the historical failure until a natural reproduction
+provides its causal chain.
 
 ## Rollout and recovery
 
@@ -270,3 +272,81 @@ The replay result and exact invocation are in
 open under TVR-T2/TVR-T3. No additional test-suite run is required because
 only evidence and documentation change after the 443-test verification.
 Skill and memory hygiene add no further entries for this evidence-only step.
+
+## Resize tracing and visual acceptance execution — 2026-10-18
+
+The user explicitly requests implementation of `resize tracing and visual
+acceptance`. This authorizes the remaining test and diagnostic work while
+preserving current runtime ownership. `docs/output-history-b.md`, Owners and
+behavior, owns source anchors and resource bounds. `docs/output-history-c.md`,
+Contract owners, owns navigation. `docs/concept.md`, UX guarantees 4 and 8,
+owns placement stability. `docs/motion-concept.md`, M-3/M-6, keeps one frame
+owner and prevents effects from blocking text. No concept change is planned.
+
+TVR-T2 implements ordered test-only hooks for resize delivery, density layout,
+anchor capture, reconciliation, page choice, geometry batches, source-map
+resolution, compensation, follow, and completed paints. Record old/new pane
+geometry, spacer/control geometry, revisions, source marker coordinates, and
+user movement in one monotonic event sequence. Preserve original method calls
+and frame scheduling. Tests must reject missing causal trace stages.
+
+TVR-T3 compares the four headless resize settings with real terminal resize
+and pinned/anchored states. TVV-T4 repeats all 16 flow/settings cases and
+records missing markers, anchor movement, and every pinned lag interval.
+TVV-T5 owns the final scoped integration and terminal result. Retain a
+runtime commit/archive plus dirty patch and a separate harness snapshot,
+environment manifest, exact commands, and before/after source hashes before
+running each selection. A passing final screen cannot override a failed
+intermediate paint. Record non-reproduction separately from a proven cause.
+
+Use one baseline and one final scoped run. Run changed cases alone between
+them. The full TUI directory remains excluded by project policy. If current
+frames fail, amend the bounded repair and regression before runtime changes.
+No deployment or application-data migration occurs. Recovery restores only
+this task's patch; unrelated edits and earlier evidence remain intact.
+
+### Terminal capture receipt correction
+
+The 669-pass integration run and all four child probes pass, but actual
+80-column tmux captures omit `print(107)` after the final size restoration.
+The parent currently waits 0.3 seconds instead of acknowledging that resize.
+The child later records the final line at the live maximum. This observation
+is a terminal capture/delivery gap; it does not establish source loss.
+
+Replace the final fixed wait with the same resize-specific paint receipt.
+Acknowledge the restored size before terminal capture, then require the
+actual terminal screen to contain the final source marker. Keep the marker
+inside the pane for anchored resize. Retain these failing captures and rerun
+all four terminal settings. No production runtime change is proposed.
+
+## Current visual acceptance result — 2026-10-18
+
+The user authorizes inspection beyond 25 files for this acceptance work.
+The final integration selection reports 669 passed and 16 opt-in benchmark
+skips in 211.14 seconds. The baseline selections report the same totals.
+The full TUI directory and performance benchmark matrix do not run.
+
+All 16 flow/settings cases retain ordered causal events, source snapshots,
+and every painted frame. All eight pinned/anchored resize observations pass.
+The four real terminal settings also pass actual cell checks, source retention,
+resize receipts, and final live maxima. The report records 14 transient pinned
+lag intervals; none remains at a completed valid geometry batch. The largest
+observed gap is 120 rows during explicit navigation. The longest measured
+interval is 0.15943094600152108 seconds. These are instrumented fixture
+observations, not a performance benchmark.
+
+`FrameRecorder.expect_resize` rejects effects paints before resize delivery.
+The terminal parent also waits for original-size restoration and requires
+`print(107)` in tmux's actual screen. Earlier cropped captures remain retained
+as diagnostic evidence. A negative control removes that marker and makes the
+report exit 1. The unmodified published evidence produces exit 0.
+
+[The retained report](tvv-verification/remaining/visual-acceptance/SUMMARY.md)
+owns invocations, source reconstruction, exclusions, and trace dispositions.
+Source hashes remain unchanged within each run. Only the terminal harness
+changes after integration; renewed terminal runs verify its final version.
+The frame recorder and production runtime stay unchanged after integration.
+No new runtime exception path or dependency is introduced. Skill guidance is
+updated and `agents-links check` passes. Project and feedback memory updates
+are skipped because the reusable facts are in the skill, spec, and history.
+TVR-T2 is complete. TVR-T3 retains only the historical causal gate above.

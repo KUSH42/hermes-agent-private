@@ -70,6 +70,18 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-18: TVR tracing uses `FrameRecorder.expect_resize` and
+  `resize_painted`: an effects paint can arrive before pane resize delivery.
+  Require the requested app size and matching delivered pane size before
+  accepting the receipt. `_refresh_layout` can publish a paint before the
+  pane's resize handler; classify that transient lag separately from a
+  completed geometry batch. Terminal capture needs the same receipt after
+  restoring the original size and an actual tmux cell assertion. A fixed
+  0.3-second parent wait captured a cropped old screen despite later correct
+  compositor frames. `visual_acceptance_report.py` validates source retention,
+  anchored rows, completed pinned geometry, terminal cells, and source hashes;
+  it retains every pinned lag interval and rejects incomplete current evidence.
+
 - 2026-10-18: Explicit archive return-to-live uses the controller navigation
   owner and reloads same-revision historical body pages. Pinned geometry reads
   follow generation only for pinned panels; anchored WindowPanel fixtures do

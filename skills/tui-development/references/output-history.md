@@ -394,3 +394,31 @@ inside the controller geometry batch when attached. Child display changes must
 invalidate ancestor caches before pinned follow measures the maximum.
 `OutputPanel.on_resize` uses the same batch for density layout resolution.
 Keep the rapid expansion regression free of extra settlement before resize.
+
+
+## Resize tracing and terminal receipts
+
+`tests/tui/test_transcript_frame_continuity.py::FrameRecorder` wraps the existing
+resize, layout, anchor, navigation, source-map, compensation, and paint owners.
+The recorder adds no timer or awaited runtime operation. One event sequence
+links every paint to its preceding causal operations. Hooks restore their
+original methods during recorder cleanup.
+
+Use `expect_resize(size)` before delivering resize and await `resize_painted`.
+The receipt requires the target app size and matching pane resize delivery.
+An ordinary `painted` event can come from effects before resize is delivered.
+Keep the every-paint marker assertions active while awaiting the receipt.
+
+The first screen reflow can precede `OutputPanel.on_resize`; its clipped rows
+and transient follow gap are not a completed archive geometry batch. Preserve
+that interval and its event sequence. Eligible-row checks for TVF delay cases
+use the measured live maximum. Anchored checks retain an exact source marker
+and its row across size changes.
+
+The terminal probe acknowledges anchored resize, pinned resize, and original
+size restoration separately. Require the final source marker in tmux's actual
+screen before capturing it. A fixed parent sleep captured an old clipped
+screen at 80 columns while the child later reported correct geometry.
+`specs/tvv-verification/visual_acceptance_report.py` checks raw or gzip evidence
+and exits nonzero when current visual criteria fail. Historical cause and
+provenance gaps remain separate from a passing current matrix.

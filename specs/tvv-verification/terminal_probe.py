@@ -28,10 +28,10 @@ def save(path, value):
     path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
 
 
-def child(directory):
+def child(directory, *, cols=80, rows=24, effects=False):
     logging.basicConfig(filename=directory / "child.log", level=logging.WARNING)
     os.environ["HERMES_TYPEWRITER"] = "0"
-    os.environ["HERMES_REDUCED_MOTION"] = "1"
+    os.environ["HERMES_REDUCED_MOTION"] = "0" if effects else "1"
     os.environ["TVV_TRACE_DIR"] = str(directory)
     with tempfile.TemporaryDirectory(prefix="tvv-terminal-") as temporary:
         db, store = make_store(Path(temporary))
@@ -69,14 +69,15 @@ def child(directory):
                     linux=platform.platform(), textual=importlib.metadata.version("textual"),
                     term=os.environ["TERM"], size=list(app.size),
                     source="synthetic provider; direct supported app entry points",
-                    typewriter=False, effects=False,
+                    typewriter=False, effects=effects,
                 ))
                 await command("grow")
                 anchor = ctx.window.capture_anchor()
                 before = dict(scroll=panel.scroll_y, follow=panel.scroll_state.value,
                               anchor=vars(anchor) if anchor else None)
                 visible = recorder.frames[-1]["rows"]
-                marker = next(row.strip() for row in visible if "print(" in row)
+                markers = [row.strip() for row in visible if "print(" in row]
+                marker = markers[min(2, len(markers) - 1)]
                 expected_row = next(i for i, row in enumerate(visible) if marker in row)
                 start_frame = len(recorder.frames)
                 assert before["follow"] == "anchored"
@@ -87,13 +88,48 @@ def child(directory):
                 bad_frames = [frame["frame"] for frame in recorder.frames[start_frame:]
                               if [i for i, row in enumerate(frame["rows"]) if marker in row] != [expected_row]]
                 assert recorder.frames[start_frame:] and not bad_frames, (marker, expected_row, bad_frames)
+                recorder.phase = "resize-anchored"
+                recorder.watch_marker(marker, expected_row)
+                start_resize = len(recorder.frames)
+                recorder.expect_resize((90, 28))
                 save(directory / "grown.json", dict(before=before, scroll=panel.scroll_y,
                     follow=panel.scroll_state.value, maximum=panel.max_scroll_y,
                     marker=marker, expected_row=expected_row, bad_frames=bad_frames))
-                await command("resized")
+                await command("anchored-resized")
+                await asyncio.wait_for(recorder.resize_painted.wait(), 5)
+                anchored_frames = recorder.frames[start_resize:]
+                assert anchored_frames
+                assert panel.scroll_state.value == "anchored"
+                assert all([i for i, row in enumerate(frame["rows"]) if marker in row] == [expected_row]
+                           for frame in anchored_frames)
+                recorder.assert_resize_trace("resize-anchored")
+                recorder.markers.clear()
+                recorder.phase = "terminal-rejoin"
+                save(directory / "anchored-resized.json", dict(size=list(app.size),
+                    follow=panel.scroll_state.value, marker=marker, expected_row=expected_row,
+                    frames=len(anchored_frames)))
+                await command("rejoin")
                 await asyncio.sleep(.3)
-                recorder.phase = "resize-and-rejoin"
+                assert panel.scroll_state.value == "pinned" and ctx.window.at_live_edge
+                assert panel.scroll_y == panel.max_scroll_y
+                recorder.phase = "resize-pinned"
+                recorder.expect_resize((100, 32))
+                save(directory / "rejoined.json", dict(follow=panel.scroll_state.value,
+                    scroll=panel.scroll_y, maximum=panel.max_scroll_y))
+                await command("resized")
+                await asyncio.wait_for(recorder.resize_painted.wait(), 5)
+                recorder.assert_resize_trace("resize-pinned")
+                assert panel.scroll_state.value == "pinned" and ctx.window.at_live_edge
+                assert panel.scroll_y == panel.max_scroll_y
+                recorder.phase = "resize-return"
+                recorder.expect_resize((cols, rows))
                 save(directory / "resized.json", dict(size=list(app.size), scroll=panel.scroll_y,
+                    maximum=panel.max_scroll_y, follow=panel.scroll_state.value))
+                await command("restored")
+                await asyncio.wait_for(recorder.resize_painted.wait(), 5)
+                assert panel.scroll_state.value == "pinned" and ctx.window.at_live_edge
+                assert panel.scroll_y == panel.max_scroll_y
+                save(directory / "restored.json", dict(size=list(app.size), scroll=panel.scroll_y,
                     maximum=panel.max_scroll_y, follow=panel.scroll_state.value))
                 await command("finish")
                 source_id = next(key for key, value in ctx.service._sources.items()
@@ -110,7 +146,9 @@ def child(directory):
                 save(directory / "result.json", dict(
                     exact_source=exact_source, anchored_frames_passed=not bad_frames,
                     follow=panel.scroll_state.value, scroll=panel.scroll_y,
-                    maximum=panel.max_scroll_y, size=list(app.size), paints=len(recorder.frames)))
+                    maximum=panel.max_scroll_y, size=list(app.size), paints=len(recorder.frames),
+                    events=len(recorder.events), anchored_resize_passed=True, pinned_resize_passed=True,
+                    initial_size=[cols, rows], effects=effects))
                 await command("exit")
             except Exception:
                 logging.exception("Synthetic terminal acceptance failed")
@@ -123,22 +161,23 @@ def child(directory):
         app._startup_fn = lambda: app.call_from_thread(app.run_worker, probe())
         try:
             with patch("hermes_cli.tui.widgets._stream_effect._stream_effect_cfg",
-                       return_value={"stream_effect": "none"}):
+                       return_value={"stream_effect": "flash" if effects else "none"}):
                 app.run()
         finally:
             db.close()
             save(directory / "child-cleanup.json", dict(database_closed=True))
 
 
-def parent(directory):
+def parent(directory, *, cols=80, rows=24, effects=False):
     directory.mkdir(parents=True, exist_ok=True)
     executable = Path(sys.executable).absolute()
     script = Path(__file__).absolute()
     root = script.parents[2]
     invocation = " ".join(shlex.quote(str(value)) for value in (
-        executable, script, "--child", "--output", directory.absolute()))
+        executable, script, "--child", "--output", directory.absolute(),
+        "--cols", cols, "--rows", rows, *(["--effects"] if effects else [])))
     invocation = "env TERM=xterm-256color PYTHONPATH=" + shlex.quote(str(root)) + " " + invocation
-    with TmuxDriver(invocation, cols=80, rows=24) as driver:
+    with TmuxDriver(invocation, cols=cols, rows=rows) as driver:
         subprocess.run(["tmux", "pipe-pane", "-O", "-t", driver.session,
                         "cat > " + shlex.quote(str(directory.absolute() / "terminal.bytes"))], check=True)
         assert driver.wait_for(lambda _screen: (directory / "ready.json").exists(), timeout=15)
@@ -149,12 +188,20 @@ def parent(directory):
         save(directory / "command.json", "grow")
         assert driver.wait_for(lambda _screen: (directory / "grown.json").exists(), timeout=10)
         save(directory / "anchored-screen.json", driver.capture())
+        driver.resize(90, 28)
+        save(directory / "command.json", "anchored-resized")
+        assert driver.wait_for(lambda _screen: (directory / "anchored-resized.json").exists(), timeout=5)
+        save(directory / "anchored-resized-screen.json", driver.capture())
         driver.send_keys("End")
+        save(directory / "command.json", "rejoin")
+        assert driver.wait_for(lambda _screen: (directory / "rejoined.json").exists(), timeout=5)
         driver.resize(100, 32)
         save(directory / "command.json", "resized")
         assert driver.wait_for(lambda _screen: (directory / "resized.json").exists(), timeout=5)
-        driver.resize(80, 24)
-        time.sleep(.3)
+        driver.resize(cols, rows)
+        save(directory / "command.json", "restored")
+        assert driver.wait_for(lambda screen: (directory / "restored.json").exists()
+                               and screen.count("print(107)") == 1, timeout=5)
         save(directory / "rejoined-screen.json", driver.capture())
         save(directory / "command.json", "finish")
         assert driver.wait_for(lambda _screen: (directory / "result.json").exists(), timeout=10)
@@ -170,5 +217,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--child", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--cols", type=int, default=80)
+    parser.add_argument("--rows", type=int, default=24)
+    parser.add_argument("--effects", action="store_true")
     arguments = parser.parse_args()
-    (child if arguments.child else parent)(arguments.output)
+    (child if arguments.child else parent)(arguments.output, cols=arguments.cols,
+                                          rows=arguments.rows, effects=arguments.effects)

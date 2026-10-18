@@ -1,9 +1,9 @@
 # Transcript visibility and viewport stability spec
 
 **Status:** DRAFT
-**User approval:** 2026-10-18, after the pass-9 fix; remaining-work children are unapproved.
+**User approval:** 2026-10-18, including explicit implementation of resize tracing and visual acceptance.
 **Implementation:** partial
-**Acceptance:** failed (isolated checks pass with benchmark skips; painted delay frames fail)
+**Acceptance:** partial (current visual matrix passes; TVR historical causal gate remains open)
 **Date:** 2026-10-18
 **Branch base:** `dev`
 **Source revision:** `30a1a245af8ab8ce0916dec64f5a800f2d3a560d`
@@ -21,24 +21,25 @@ existing `tests/tui/test_transcript_anchor.py` and
 
 ## Current verification state
 
-TVV-T1 baseline collection is complete through a separately attributed
-[pre-fix reconstruction](tvv-verification/remaining/provenance/pre-fix-14aa221/SUMMARY.md).
-It records 15 passes and 13 failures, including one incomplete watchdog case;
-these are baseline outcomes, not passing runtime acceptance. Historical dirty
-baseline provenance remains unverified.
+Current visual verification reports 669 passed and 16 opt-in benchmark skips.
+All 16 flow/settings cases and four real terminal settings pass their current
+visibility, anchor, source-retention, and measured-geometry checks. The report
+retains every paint, source snapshot, and ordered resize event. It records
+14 transient follow-lag intervals outside completed valid geometry batches.
+Actual terminal cells pass after the parent waits for resize delivery.
+See [current visual acceptance](tvv-verification/remaining/visual-acceptance/SUMMARY.md).
 
-TVV changes and both scroll fixture repairs are committed as `b87d5f20f8f`.
-An isolated archive snapshot reports 645 passed, 16 benchmark skips, and zero
-test failures. The isolated real-terminal replay passes. Review of all 40
-prior and 40 isolated traces finds blank code frames in both 80×24 delay
-cases. Both isolated traces end pinned 61 rows below the live edge.
-Source snapshots retain accepted bytes. Visual acceptance fails despite
-passing test assertions. The remaining-work proposals keep this spec
-DRAFT under TVV-3. The current review continuation below records its review.
-Implementation remains partial. The original upstream context-loss trigger
-remains unknown.
-See [approval follow-up](tvv-verification/approval-followup/SUMMARY.md).
-No push runs.
+The [pinned repair](2026-10-18-tvv-pinned-follow-spec.md) is IMPLEMENTED with
+passing bounded acceptance. The [resize owner](2026-10-18-tvv-resize-diagnosis-spec.md)
+completes tracing but retains TVR-AC3: the original upstream anchored-resize
+trigger and its causal before/after repair proof remain unverified. Current
+non-reproduction does not erase historical failures or unknown provenance.
+Parent implementation and acceptance therefore remain partial.
+
+TVV-T1's [separate pre-fix reconstruction](tvv-verification/remaining/provenance/pre-fix-14aa221/SUMMARY.md)
+remains the before-fix evidence. Historical dirty baseline attribution and
+the original upstream context-loss trigger remain unverified. No production
+readiness or performance benchmark claim follows from this visual check.
 
 The execution and criterion tables below record current progress. Dated
 handover, diagnostic, and runtime checkpoints preserve historical results;
@@ -522,9 +523,9 @@ progress. Baseline and acceptance artifacts live in `tvv-verification/`.
 | --- | --- | --- | --- | --- | --- | --- |
 | TVV-T1 | TVV-1-AC1; TVV-2-AC2; TVV-3-AC1 | Explicit implementation authorization | Add the frame recorder, failing regressions, and four-flow baseline | complete | Record actual paints before either fix; retain every TVV-3 baseline flow | [New pre-fix reconstruction](tvv-verification/remaining/provenance/pre-fix-14aa221/SUMMARY.md) uses runtime `14aa2214873` and retained harness `b87d5f20f8f`: 28 outcomes, 15 passes and 13 failures, zero skips. All 16 investigation cases retain traces and dispositions; one stops at the 12-second watchdog before teardown raises NoActiveAppError. Revision and unchanged-anchor regressions fail before the fixes. Five owner/harness hashes remain unchanged. Historical dirty-baseline attribution remains unverified; this new experiment supplies before-fix evidence without relabelling history. Runtime acceptance remains under TVV-T3/T4/T5. |
 | TVV-T2 | TVV-2-AC1; TVV-2-AC3; boundary component of TVV-2-AC2 | TVV-T1 | Correct exact source-boundary matching | complete | Shared-boundary, endpoint, copy, and unchanged roundtrip checks pass; integrated AC2 growth remains under TVV-T4 | Boundary, copy, and integrated growth checks pass in the renewed 646-pass scoped run. Completion records only the boundary correction; TVV-T4 records broader trace failures. |
-| TVV-T3 | TVV-1-AC1–AC3 | TVV-T1 | Prepare and commit archive replacement before old-view retirement | in-progress | Fault, region, pin, ledger, and frame checks meet AC1–AC3 | Replacement and fault assertions pass in the isolated 645-pass scope. Broader visual failures remain under TVV-T4; see `tvv-verification/approval-followup/SUMMARY.md`. |
-| TVV-T4 | TVV-3-AC1; integrated TVV-2-AC2 | TVV-T2; TVV-T3 | Repeat the four-flow baseline, diagnose geometry and context failures, and record dispositions | in-progress | Save each trace and record every failing path | All 40 isolated frame cases pass their assertions, but trace review finds pinned blank frames and follow lag. Remaining proposals await review in the [continuation index](2026-10-18-tvv-remaining-issues-index.md). Its child tables own bounded execution; TVV-T4 consumes their findings. Upstream context loss remains unknown. |
-| TVV-T5 | TVV-3-AC2; all criteria | TVV-T4 | Run scoped integration and PTY acceptance | in-progress | Meet every criterion; preserve source and live-tool placement | Isolated `b87d5f20f8f`: 645 passed, 16 benchmark skips, zero test failures; renewed PTY passes. TVV-3-AC1 fails painted-frame review, so overall acceptance fails. See `tvv-verification/approval-followup/SUMMARY.md`. |
+| TVV-T3 | TVV-1-AC1–AC3 | TVV-T1 | Prepare and commit archive replacement before old-view retirement | complete | Fault, region, pin, ledger, and frame checks meet AC1–AC3 | Replacement, faults, live-tool order, and frame checks pass in the renewed 669-pass scope; current visual report retains evidence. |
+| TVV-T4 | TVV-3-AC1; integrated TVV-2-AC2 | TVV-T2; TVV-T3 | Repeat the four-flow baseline, diagnose geometry and context failures, and record dispositions | complete | Save each trace and record every failing path | All 16 current settings have traces and dispositions; 14 transient lag intervals are recorded. No unexplained blanks or anchor drift occur. Original upstream context loss and resize trigger remain unconfirmed under their owners. |
+| TVV-T5 | TVV-3-AC2; all criteria | TVV-T4 | Run scoped integration and PTY acceptance | in-progress | Meet every criterion; preserve source and live-tool placement | Current integration: 669 passed, 16 benchmark skips. Four PTY settings pass actual cells, source bytes, resize, and cleanup. TVR-AC3 retains the historical causal gate; parent acceptance stays partial. |
 
 Run the relevant default checks once before and once after implementation,
 using `scripts/run_tests.sh` and the project's targeted TUI mapping. Do not
@@ -595,8 +596,8 @@ those unrelated changes or claim evidence on a clean checkout.
 | TVV-2-AC1 | passed | Dirty working tree; renewed scoped run | Anchor file passes, including shared-boundary and endpoint cases | No new boundary change |
 | TVV-2-AC2 | passed | Isolated `b87d5f20f8f`; renewed terminal procedure | Both 120-line growth cases, unchanged roundtrips, removal, and range/control cases pass; terminal anchored frames pass | Broader resize and delay findings remain under TVV-3-AC1 |
 | TVV-2-AC3 | passed | Dirty working tree; renewed scoped run | Anchor/copy checks and replacement fallback assertions pass | Full default suite excluded by targeted TUI policy |
-| TVV-3-AC1 | failed | Prior traces and isolated `b87d5f20f8f` | All 16 settings reviewed; both 80×24 delay cases paint blank code frames and end with 61-row pinned gaps; approval follow-up | Repair proposal awaits review; resize cause and headless input delivery remain unresolved |
-| TVV-3-AC2 | passed | Isolated `b87d5f20f8f`; existing external terminal harness | Exit 0; 223 paints; anchored-frame, source, rejoin, resize, readiness, cleanup, and publication checks pass; approval follow-up | Effects disabled; headless delay failures remain under AC1 |
+| TVV-3-AC1 | passed for current matrix | Captured `e53e999cce4` plus dirty patch | All 16 settings retain exact sources and stable mapped rows; 14 lag intervals have dispositions; current visual report | Historical upstream trigger remains unconfirmed; prior failing evidence is preserved |
+| TVV-3-AC2 | passed | Captured runtime and final terminal harness patch | Four real terminal size/effect settings pass cell, source, rejoin, resize-receipt, readiness, and cleanup checks; current visual report | Original-size capture race is corrected in the harness; earlier captures remain diagnostic evidence |
 
 Earlier session checks passed 130 order/identity tests and 102 archive
 visibility/integration tests, with no skips. Those tests preceded this draft
@@ -1041,3 +1042,17 @@ The five owner/harness hashes match after execution. The
 owns the bounded result and limits. TVV-T1 completes; runtime acceptance,
 historical dirty-baseline provenance, and overall integration remain separate.
 No runtime or test edit, full-suite run, new terminal replay, or push occurs.
+
+## Resize tracing and current visual acceptance — 2026-10-18
+
+The user explicitly requests implementation of resize tracing and visual
+acceptance. [The current report](tvv-verification/remaining/visual-acceptance/SUMMARY.md)
+records the final 669 passes, 16 benchmark skips, 16 flow/settings dispositions,
+and four terminal settings. Its machine-readable report exits 0 for retained
+current evidence and exits 1 when a terminal source marker is removed.
+
+TVV-T3 and TVV-T4 are complete for their bounded current behavior. TVV-T5
+retains TVR-AC3's historical causal gate. The 12-second scenario watchdog is
+unchanged. Production runtime and the frame recorder stay unchanged after
+the integration run. The final terminal harness has its own renewed manifests
+and checks. Unrelated working-tree changes remain outside this task's commit.

@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import ExitStack, asynccontextmanager, contextmanager
 from contextvars import Context
 from datetime import datetime, timezone
 import json
 import os
+import re
 from pathlib import Path
 import threading
 from types import SimpleNamespace
@@ -27,12 +28,155 @@ class FrameRecorder:
     def __init__(self, ctx, name):
         self.ctx, self.frames, self.phase = ctx, [], "startup"
         self.painted = asyncio.Event()
+        self.events, self.markers = [], []
+        self.hooks = ExitStack()
+        self.geometry_depth = 0
+        self.resize_target = self.resize_delivery = None
+        self.resize_painted = asyncio.Event()
         self.original = ctx.app._display
         directory = os.environ.get("TVV_TRACE_DIR")
         self.path = Path(directory) / (name + ".jsonl") if directory else None
         if self.path:
             self.path.parent.mkdir(parents=True, exist_ok=True)
         ctx.app._display = self.display
+        self._install_hooks()
+
+    def event(self, kind, **detail):
+        """Keep causality and geometry in one sequence without adding an await."""
+        panel, window = self.ctx.app._output_panel, self.ctx.window
+        record = dict(sequence=len(self.events), kind=kind, phase=self.phase,
+            monotonic=time.monotonic(),
+            utc=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            frame=len(self.frames), scroll=panel.scroll_y, maximum=panel.max_scroll_y,
+            virtual=panel.virtual_size.height, size=list(panel.size),
+            width=panel.content_size.width, follow=panel.scroll_state.value,
+            at_live_edge=window.at_live_edge, generation=panel._follow_generation,
+            user_rows=window._user_scroll_rows, geometry_depth=self.geometry_depth,
+            request=window.request_id, navigation=window._navigation_id,
+            anchor=vars(window.anchor) if window.anchor else None,
+            spacers=[dict(direction=w.direction, start=w.start, end=w.end,
+                          aggregate_height=w.aggregate_height) for w in (window.top, window.bottom)],
+            controls=[dict(direction=w.direction, display=w.display, disabled=w.disabled)
+                      for w in (window.earlier, window.later)], **detail)
+        self.events.append(record)
+        if self.path:
+            with self.path.with_suffix(".events.jsonl").open("a", encoding="utf-8") as output:
+                output.write(json.dumps(record) + "\n")
+        return record
+
+    def _install_hooks(self):
+        from hermes_cli.tui.transcript import window as module
+        from hermes_cli.tui.transcript.replay import HistoricalEntry
+        panel, window = self.ctx.app._output_panel, self.ctx.window
+
+        def sync(owner, name, kind, result=None):
+            original = getattr(owner, name)
+            def traced(*args, **kwargs):
+                self.event(kind + "-begin")
+                value = original(*args, **kwargs)
+                self.event(kind + "-end", **(result(value) if result else {}))
+                return value
+            self.hooks.enter_context(patch.object(owner, name, traced))
+
+        original_resize = type(panel).on_resize
+        def resize(owner, event):
+            if owner is panel:
+                self.event("resize-delivery", delivered=list(event.size))
+            value = original_resize(owner, event)
+            if owner is panel:
+                self.resize_delivery = tuple(event.size)
+            return value
+        self.hooks.enter_context(patch.object(type(panel), "on_resize", resize))
+        sync(panel, "_resolve_layout", "density-layout")
+        sync(panel, "_follow_pinned", "pinned-follow")
+        sync(panel, "_scroll_by_user", "user-scroll")
+        sync(window, "capture_anchor", "anchor-capture",
+             lambda value: {"captured": vars(value) if value else None})
+        sync(window, "_reader_page", "page-selection", lambda value: {"selected": list(value)})
+        sync(window, "_restore_anchor_position", "compensation")
+        original_resolve = module.resolve_anchor
+        def resolve(anchor, descriptor, segments, width, **kwargs):
+            self.event("source-resolution-begin", input_anchor=vars(anchor),
+                       entry=descriptor["entry_id"], revision=descriptor["current_revision"], body_width=width)
+            value = original_resolve(anchor, descriptor, segments, width, **kwargs)
+            self.event("source-resolution-end", resolved=list(value))
+            return value
+        self.hooks.enter_context(patch.object(module, "resolve_anchor", resolve))
+        sync(panel.screen, "_refresh_layout", "layout-measurement")
+        original_geometry = window._geometry_update
+        @contextmanager
+        def geometry(*widgets):
+            self.geometry_depth += 1
+            self.event("geometry-begin", changed=[type(w).__name__ for w in widgets])
+            try:
+                with original_geometry(*widgets):
+                    yield
+            finally:
+                self.event("geometry-end")
+                self.geometry_depth -= 1
+        self.hooks.enter_context(patch.object(window, "_geometry_update", geometry))
+        original_collapse = HistoricalEntry.set_code_collapsed
+        def collapse(view, collapsed):
+            self.event("collapse-begin" if collapsed else "expand-begin",
+                       entry=view.descriptor["entry_id"])
+            value = original_collapse(view, collapsed)
+            self.event("collapse-end" if collapsed else "expand-end")
+            return value
+        self.hooks.enter_context(patch.object(HistoricalEntry, "set_code_collapsed", collapse))
+
+        def asynchronous(name, kind):
+            original = getattr(window, name)
+            async def traced(*args, **kwargs):
+                self.event(kind + "-begin")
+                try:
+                    return await original(*args, **kwargs)
+                finally:
+                    self.event(kind + "-end")
+            self.hooks.enter_context(patch.object(window, name, traced))
+        asynchronous("reconcile", "reconcile")
+        asynchronous("_admit_view", "admission")
+        asynchronous("_replace_region", "replacement")
+        asynchronous("_drop", "eviction")
+
+    def watch_marker(self, marker, row):
+        """Retain an exact raw source coordinate for the visible synthetic marker."""
+        from hermes_cli.tui.transcript.anchor import source_offset_at
+        for view in self.ctx.window.views.values():
+            for segment in view.segments:
+                index = segment["text"].find(marker)
+                if index < 0:
+                    continue
+                offset = source_offset_at(segment, len(segment["text"][:index].encode("utf-8")))
+                if offset is None:
+                    continue
+                source = segment["source_ranges"][0]["source_id"]
+                record = dict(marker=marker, row=row, entry=view.descriptor["entry_id"],
+                    revision=view.descriptor["current_revision"], source_id=source,
+                    source_byte_offset=offset, width=self.ctx.app._output_panel.content_size.width,
+                    user_rows=self.ctx.window._user_scroll_rows)
+                self.markers.append(record)
+                self.event("marker-capture", marker=record)
+                return record
+        raise AssertionError(("Visible marker needs an exact source coordinate", marker))
+
+    def expect_resize(self, size):
+        """Ignore animation paints until the requested resize reaches the pane."""
+        self.resize_target = tuple(size)
+        self.resize_delivery = None
+        self.resize_painted.clear()
+        self.event("resize-request", target=list(size))
+
+    def assert_resize_trace(self, phase):
+        """Missing causal stages must not turn an incomplete trace into acceptance."""
+        events = [event for event in self.events if event["phase"] == phase]
+        kinds = {event["kind"] for event in events}
+        required = {"resize-delivery", "density-layout-end", "anchor-capture-end",
+                    "reconcile-begin", "page-selection-end", "geometry-end",
+                    "layout-measurement-end", "paint"}
+        if phase == "resize-anchored":
+            required |= {"source-resolution-end", "compensation-end", "marker-capture"}
+        assert required <= kinds, (phase, required - kinds)
+        assert all(a["monotonic"] <= b["monotonic"] for a, b in zip(events, events[1:]))
 
     def display(self, *args, **kwargs):
         self.original(*args, **kwargs)
@@ -62,14 +206,42 @@ class FrameRecorder:
                                  for region in window.pending_retirements]
                                 if hasattr(window, "pending_retirements") else [],
         )
+        frame["eligible_code"] = []
+        if panel.scroll_state.value == "pinned" and window.at_live_edge:
+            shift = panel.max_scroll_y - panel.scroll_y
+            for view in window.views.values():
+                if not view.is_attached or not view.display or view.collapsed:
+                    continue
+                for body in view.children:
+                    segment = getattr(body, "_history_segment", None)
+                    if segment is None or not body.display:
+                        continue
+                    for offset, line in enumerate(segment["text"].splitlines()):
+                        marker = re.search(r"print\(\d+\)", line)
+                        row = body.region.y + offset - shift
+                        if marker and panel.content_region.y <= row < panel.content_region.bottom:
+                            frame["eligible_code"].append(dict(marker=marker[0], row=row,
+                                source_ranges=segment.get("source_ranges", ()),
+                                present=sum(marker[0] in value for value in frame["rows"]) == 1))
+        frame["event_sequence"] = len(self.events)
+        frame["geometry"] = [dict(kind=type(w).__name__, region=list(w.region))
+                             for w in (window.top, window.bottom, window.earlier, window.later)]
+        frame["markers"] = [dict(marker=value["marker"], expected_row=value["row"],
+            rows=[i for i, row in enumerate(frame["rows"]) if value["marker"] in row])
+            for value in self.markers]
+        self.event("paint", painted_frame=frame["frame"])
         self.frames.append(frame)
         if self.path:
             with self.path.open("a", encoding="utf-8") as output:
                 output.write(json.dumps(frame) + "\n")
         self.painted.set()
+        if (self.resize_target == tuple(ctx.app.size)
+                and self.resize_delivery == tuple(panel.size)):
+            self.resize_painted.set()
 
     def close(self):
         self.ctx.app._display = self.original
+        self.hooks.close()
 
 
 @asynccontextmanager
@@ -239,9 +411,21 @@ async def scenario(ctx, flow):
             await ctx.pilot.hover(panel)
             panel.post_message(events.MouseScrollUp(panel, 1, 1, 0, -1, 0, False, False, False))
             await ctx.pilot.pause(.1)
+            panel.focus(scroll_visible=False)
             await ctx.pilot.press("pageup")
+            visible = ctx.recorder.frames[-1]["rows"]
+            marker = next(row.strip() for row in visible if "print(" in row)
+            expected_row = next(i for i, row in enumerate(visible) if marker in row)
+            ctx.recorder.watch_marker(marker, expected_row)
+            start = len(ctx.recorder.frames)
+            ctx.recorder.phase = "overflow-anchored-growth"
             await write(ctx, "assistant", "print(120)\n")
+            assert all(rows == [expected_row] for _, rows in marker_frames(ctx, marker, start))
+            ctx.recorder.markers.clear()
+            ctx.recorder.phase = "overflow-rejoin"
             await ctx.pilot.press("end")
+            await settle(ctx)
+            assert panel.scroll_state.value == "pinned" and ctx.window.at_live_edge
         elif flow == "paging":
             ctx.recorder.phase = "paging-backward"
             await ctx.window.load_page("backward")
@@ -258,11 +442,14 @@ async def scenario(ctx, flow):
             assert panel.scroll_state.value == "pinned" and ctx.window.at_live_edge
             assert panel.scroll_y == panel.max_scroll_y
             ctx.recorder.phase = "resize-pinned"
+            ctx.recorder.expect_resize((100, 32))
             ctx.recorder.painted.clear()
             await ctx.pilot.resize_terminal(100, 32)
-            await ctx.recorder.painted.wait()
+            await ctx.recorder.resize_painted.wait()
             assert panel.scroll_state.value == "pinned" and ctx.window.at_live_edge
             assert panel.scroll_y == panel.max_scroll_y
+            await settle(ctx)
+            ctx.recorder.assert_resize_trace("resize-pinned")
             panel._scroll_by_user(panel.max_scroll_y - 8, animate=False)
             await ctx.pilot.pause(.1)
             assert panel.scroll_state.value == "anchored"
@@ -272,10 +459,14 @@ async def scenario(ctx, flow):
             expected_row, marker = markers[min(1, len(markers) - 1)]
             start = len(ctx.recorder.frames)
             ctx.recorder.phase = "resize-anchored"
+            ctx.recorder.watch_marker(marker, expected_row)
+            ctx.recorder.expect_resize((90, 28))
             ctx.recorder.painted.clear()
             await ctx.pilot.resize_terminal(90, 28)
-            await ctx.recorder.painted.wait()
+            await ctx.recorder.resize_painted.wait()
+            await settle(ctx)
             assert all(rows == [expected_row] for _, rows in marker_frames(ctx, marker, start))
+            ctx.recorder.assert_resize_trace("resize-anchored")
         elif flow == "delays":
             original = ctx.window._mount_ordered
             entered, release = asyncio.Event(), asyncio.Event()
@@ -329,6 +520,8 @@ async def scenario(ctx, flow):
         first = next(i for i, frame in enumerate(frames)
                      if any("print(" in row for row in frame["rows"]))
         assert all(any("print(" in row for row in frame["rows"]) for frame in frames[first:])
+        assert all(value["present"] for frame in frames[first:]
+                   for value in frame["eligible_code"]), "Eligible source rows must survive every paint"
         expected = "```python\n" + "".join(f"print({i})\n" for i in range(123))
         retained = []
         for source_id in tuple(ctx.service._sources):

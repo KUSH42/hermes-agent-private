@@ -1,8 +1,8 @@
 # TVV — Pinned geometry and finalization
 
-**Status:** DRAFT
-**Implementation:** partial
-**Acceptance:** partial
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-18
 **Branch base:** `dev`
 **Source revision:** `aa8729036042e98e1467e42e46134a8dfe226887`
@@ -121,20 +121,20 @@ This table owns the bounded repair; parent TVV-T4 consumes its evidence.
 
 ## Verification evidence
 
-The existing failures motivate these proposed checks; the new checks are unrun.
+Current frame and terminal evidence verifies the bounded pinned repair.
 
 | Criterion | Result | Tested revision/worktree | Environment | Command or procedure and evidence target | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- |
-| TVF-AC1 | unverified | Not run | Not recorded; TVP manifest required | Delay matrix; `tvv-verification/remaining/pinned/` | Add failing every-paint assertion first |
-| TVF-AC2 | unverified | Not run | Not recorded; TVP manifest required | Completed-geometry/finalization frame comparison | Existing 61-row gap remains a parent failure |
-| TVF-AC3 | unverified | Not run | Not recorded; TVP manifest required | Four changed-intent cases and parent integration | Draft only |
+| TVF-AC1 | passed | `e53e999cce4` plus retained patch | Linux; Python 3.11.13; Textual 8.2.8 | Four delay settings retain every eligible source marker and exact source bytes; visual-acceptance report | Performance benchmarks remain excluded |
+| TVF-AC2 | passed | Same captured snapshot | Per-run manifests | Completed pinned geometry and finalization use the live maximum; four terminal settings pass | Transient lag outside completed batches is retained under TVV-3 |
+| TVF-AC3 | passed | Same captured snapshot | Same environment | Intent, generation, startup, active-scroll, historical, detached, and stale-request checks pass in the 669-pass integration run | Full TUI directory excluded by project policy |
 
 ## Open decisions
 
-The full pinned blank/finalization cause is unconfirmed. Before TVF-T2,
-TVF-T1 must establish whether the proposed path covers the observed failure.
-If it does not, revise and review the repair. This proposal is not evidence
-that all pinned lag shares one cause.
+No bounded TVF repair decision remains open. The deterministic geometry
+regression and current delay matrix verify this repair. TVR retains the
+original unconfirmed upstream resize trigger. Transient lag outside completed
+geometry batches has separate recorded causes and is not one shared defect.
 
 ## Rollout and recovery
 
@@ -210,3 +210,13 @@ paging and fixture results; it preserves all historical failures.
 The post-commit terminal replay passes with 484 paints, exact source bytes,
 and final pinned scroll 151 at maximum 151. Effects are disabled in this
 terminal case. The complete parent visual matrix remains unverified.
+
+## Final bounded acceptance — 2026-10-18
+
+The renewed integration reports 669 passed and 16 benchmark skips. All four
+delay settings, completed geometry checks, and invalid-follow safeguards pass.
+Four terminal size/effect settings pass actual-cell comparison and final live
+maxima. [The visual report](tvv-verification/remaining/visual-acceptance/SUMMARY.md)
+retains source identity, traces, all lag intervals, and exclusions. TVF's
+bounded repair is implemented and accepted. Parent TVV and TVR retain their
+separate historical causal gate; this lifecycle change does not close it.
