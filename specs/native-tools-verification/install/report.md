@@ -147,3 +147,25 @@ explicit; overall acceptance stays partial.
 [Follow-up results](schema-followup.json) and the
 [handover](../../2026-10-18-native-tools-handover.md) record commands, remaining
 work, and the commit/push procedure. Raw follow-up logs remain local.
+
+
+## Tool-count follow-up — 2026-10-18
+
+The two remaining state failures are stale March 7 expectations. The April 20
+counter owner and its dedicated tests count call entries plus result entries,
+while keeping tool results out of `message_count`. Equal test-file coverage
+makes WR-004.7's newer-definition rule decisive. The two tests now follow that
+contract and assert unchanged chat-message counts. Production counter behavior
+is preserved; the counter name is not a unique-execution metric.
+
+Both focused cases pass. The wider state/counter/native/isolated-vision check
+passes all 323 cases without skips. The earlier broad results stay unchanged;
+no repository-wide health claim follows from this targeted repair. See the
+[handover](../../2026-10-18-native-tools-handover.md#counter-ownership-decision)
+and [structured results](tool-count-followup.json) for the selection evidence
+and remaining limits.
+
+The counter-repair broad baseline reports 172 failed, 13 errors, 25,909 passed, 73 skipped.
+That run collects before the test-only edit and includes the two stale
+expectations. The 323-case targeted run is the post-fix verification. No final
+broad run occurs because production code is unchanged.

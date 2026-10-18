@@ -104,3 +104,83 @@ Publication check at 2026-10-18T19:59:19.943377Z:
 `317a9dd234d` is pushed to `private/dev`; remote read-back matches. The installer
 commit and its ancestors are included. This publication record follows as a
 documentation commit on the same branch. All unrelated dirty files remain local.
+
+
+## Tool-count repair plan
+
+The user requests repair of the two remaining state tests. Success requires the two stale tests to follow the current counter contract
+while preserving chat-message counts. Counter contracts conflict across test
+files; caller and history evidence resolve that conflict before edits. Preserve unrelated schema/TUI work in `hermes_state.py`.
+
+| Task | Criterion | Dependencies | Bounded change | State | Verification and expected result |
+| --- | --- | --- | --- | --- | --- |
+| NT-COUNT-1 | Reproduce and resolve counter semantics | None | Inspect append/rewrite owners, callers, competing tests, and defining history. | complete | Both failures reproduce. Each contract has one test file; the April 20 defining lines are newer than March 7, so WR-004.7 selects the existing call-plus-result counter. |
+| NT-COUNT-2 | Align counter regression checks | NT-COUNT-1 | Align only the two stale test names, reasons, and assertions with the unchanged owner. | complete | Both renamed tests pass; the complete state and counter-contract modules pass within 323 wider cases, with no skips. |
+| NT-COUNT-3 | Verify and record | NT-COUNT-2 | Run state/native checks; record the already-started broad baseline and explain omitted checks for this test-only patch. | complete | Both focused cases and all 323 wider cases pass without skips. The broad baseline is recorded below; no broad final runs for this test-only patch. |
+
+The default full suite is excluded because project rules prohibit a full TUI
+directory run. The baseline broad command is
+`timeout 1200 scripts/run_tests.sh --ignore=tests/tui`, with output in
+`native-tools-verification/install/tool-count-baseline.log`. No production edit
+starts before baseline collection loads the unchanged owner code.
+
+
+### Counter ownership decision
+
+The two contracts each have one defining test file. The conflicting tests in
+`tests/test_hermes_state.py` date to `3b43f7267a1f` on 2026-03-07. The defining
+lines in `tests/hermes_state/test_session_db.py` and the current append logic
+date to `77933c78e16d` on 2026-04-20. WR-004.7 selects that newer contract.
+The archived `tui-history-session-ux-spec.md` section C10 records the same
+implemented branch behavior; its DRAFT status does not authorize new runtime
+work. This patch implements no archived proposal.
+
+`append_message` counts user/assistant messages toward `message_count`, call
+entries toward `tool_call_count`, and each tool-result message toward
+`tool_call_count`. The persisted name is misleading: this is not a count of
+unique tool executions. `replace_messages` also derives counters differently.
+A uniform unique-call metric needs a separate behavior decision and migration
+scope; this patch does not silently change either owner.
+
+The two renamed tests now verify one standalone result contributes one tool
+activity and no chat message, while two call entries plus two results contribute
+four tool activities and one assistant message. They preserve all message rows
+and leave production code, existing counters, and concurrent schema/TUI work
+unchanged. The superseded March expectations are removed rather than blended
+with the newer contract.
+
+
+### Tool-count verification
+
+The focused baseline reproduces both failures as `assert 1 == 0` and
+`assert 4 == 2`. The two corrected tests pass by exact node ID. The canonical
+wider run reports 323 passed, zero failures, and zero skips:
+
+```bash
+scripts/run_tests.sh tests/test_hermes_state.py tests/hermes_state/test_session_db.py tests/native_tools/test_registry.py tests/native_tools/test_install.py tests/test_model_tools_async_bridge.py::TestVisionDispatchLoopSafety::test_vision_dispatch_keeps_loop_alive tests/test_model_tools_async_bridge.py::TestVisionDispatchLoopSafety::test_two_consecutive_vision_dispatches
+```
+
+The original two test identities are renamed to state the selected behavior:
+`test_tool_response_increments_tool_count_without_adding_chat_message` and
+`test_tool_call_count_includes_call_and_result_entries_for_activity_totals`.
+No assertion is removed without a replacement: the tests assert counter totals
+and additionally assert that tool results do not inflate chat-message counts.
+
+Structured evidence: [`tool-count-followup.json`](native-tools-verification/install/tool-count-followup.json).
+Raw logs use `tool-count-focused-baseline.log`, `tool-count-focused.log`, and
+`tool-count-final.log` in the same directory. All raw logs remain local.
+Lint retains the same three existing unused-import diagnostics; there are no
+new diagnostics. Diff checks pass. The non-TUI broad baseline finishes with 172 failed, 13 errors, 25,909 passed, 73 skipped. No second broad run is required for this test-only repair;
+no production file is changed or committed by this task.
+
+The two tool-count failures are resolved under the current contract. The prior
+318-pass/two-failure schema check remains historical evidence. The unresolved
+vision broad-run context still blocks a repository-wide acceptance claim.
+Skill and memory hygiene remains skipped: code, test history, and this decision
+record own the finding; no additional lasting fact needs a second owner.
+
+The broad baseline above includes the original two failures. It is not a
+post-fix suite result. All 323 targeted post-fix cases pass, including both
+renamed tests and the independent current-contract tests. Publication uses
+commit subject `test(tests): align tool counters with the current contract`
+on `dev`, followed by a normal push to its configured `private/dev` upstream.

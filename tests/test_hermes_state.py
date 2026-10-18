@@ -161,16 +161,17 @@ class TestMessageStorage:
         session = db.get_session("s1")
         assert session["message_count"] == 2
 
-    def test_tool_response_does_not_increment_tool_count(self, db):
-        """Tool responses (role=tool) should not increment tool_call_count.
+    def test_tool_response_increments_tool_count_without_adding_chat_message(self, db):
+        """Result entries count as tool activity while chat message counts stay stable.
 
-        Only assistant messages with tool_calls should count.
+        The counter contract is also tested in tests/hermes_state/test_session_db.py.
         """
         db.create_session(session_id="s1", source="cli")
         db.append_message("s1", role="tool", content="result", tool_name="web_search")
 
         session = db.get_session("s1")
-        assert session["tool_call_count"] == 0
+        assert session["tool_call_count"] == 1
+        assert session["message_count"] == 0
 
     def test_assistant_tool_calls_increment_by_count(self, db):
         """An assistant message with N tool_calls should increment by N."""
@@ -183,8 +184,8 @@ class TestMessageStorage:
         session = db.get_session("s1")
         assert session["tool_call_count"] == 1
 
-    def test_tool_call_count_matches_actual_calls(self, db):
-        """tool_call_count should equal the number of tool calls made, not messages."""
+    def test_tool_call_count_includes_call_and_result_entries_for_activity_totals(self, db):
+        """Activity totals include call entries and results without inflating chat counts."""
         db.create_session(session_id="s1", source="cli")
 
         # Assistant makes 2 parallel tool calls in one message
@@ -199,11 +200,8 @@ class TestMessageStorage:
         db.append_message("s1", role="tool", content="ok", tool_name="ha_call_service")
 
         session = db.get_session("s1")
-        # Should be 2 (the actual number of tool calls), not 3
-        assert session["tool_call_count"] == 2, (
-            f"Expected 2 tool calls but got {session['tool_call_count']}. "
-            "tool responses are double-counted and multi-call messages are under-counted"
-        )
+        assert session["tool_call_count"] == 4
+        assert session["message_count"] == 1
 
     def test_tool_calls_serialization(self, db):
         db.create_session(session_id="s1", source="cli")
