@@ -54,8 +54,8 @@ Concept recommendation (not a blocker): the follow-state vocabulary (`PINNED`, `
 `JUMPED`, bottom zone, live edge) is shared by `widgets/output_panel.py`,
 `transcript/window.py`, SRJ-1 and EAF-1. Recommend adding it to
 `docs/reference_output_panel_mount_order.md`, or to a new concept doc, under the approval rules
-of the target document. `docs/project_output_pane_spec.md` is a redirect and is not edited. This spec does not
-change the concept.
+of the target document. `docs/project_output_pane_spec.md` is a redirect and is not edited.
+This spec does not change the concept.
 
 ---
 
@@ -161,7 +161,9 @@ value before the call, and `_navigation_id` equals its value before the call plu
 
 Exceptions in every End outcome row: `return_to_live` re-raises `CancelledError`. After its
 state decision, it logs any other `Exception` with `_log.exception` and returns, so the
-`history-live` worker ends without an error and Hermes keeps running.
+`history-live` worker ends without an error and Hermes keeps running. An exception raised
+before that await (for example, `history_window` is `None` after a session transition) gets
+the same handling, and End writes no state after it.
 
 Space resume never enables follow on a historical page. Scroll input without
 movement does not cancel an explicit pause.
@@ -184,13 +186,12 @@ movement does not cancel an explicit pause.
 - **SL-1-AC3** (resize row). Precondition: real `hermes` in tmux on Linux, started by the e2e
   harness in `~/.hermes/tui-e2e-harness/` with `inject/sitecustomize.py` loaded; one finished
   turn; wheel-up scrolls until a tree dump shows `max - scroll_y` = 3, which is one row above
-  the bottom zone, and `state` `ANCHORED`. Action: `tmux resize-window` to the original window height + 1 row,
-  then take a tree dump. Result: the dump shows
-  `max - scroll_y` of at most 2 and `state` `ANCHORED`. Failure: any `state` other than
-  `ANCHORED`. If the pane does not enter the bottom zone, place it again and try the original
-  height + 2 rows, then + 3 rows. If no height enters the zone, the result
-  is unverified. Evidence: the
-  tree dumps under `~/.hermes/ste-t8-verification/sl1-ac3/`, cited in the evidence table.
+  the bottom zone, and `state` `ANCHORED`. Action: `tmux resize-window` to the original
+  window height + 1 row, then take a tree dump. Result: the dump shows `max - scroll_y` of at
+  most 2 and `state` `ANCHORED`. Failure: any `state` other than `ANCHORED`. If the pane does
+  not enter the bottom zone, restore the original height, place the pane again, and resize to
+  the original height + 2 rows; then repeat with + 3 rows. If no height enters the zone, the
+  result is unverified. Evidence: the tree dumps under `~/.hermes/ste-t8-verification/sl1-ac3/`, cited in the evidence table.
   Pilot sends Textual resize events only and cannot prove this row.
 - **SL-1-AC4** (failed End). Precondition: a mounted `OutputPanel` in a Pilot app with a
   history controller, pane `ANCHORED` on a historical page. Action, one case each: press End, with
@@ -198,8 +199,7 @@ movement does not cancel an explicit pause.
   without reaching the live edge, or to call it once and then raise `RuntimeError`. Result: the
   state is `ANCHORED`, and the next output chunk does not move the pane; in the raise case, one log
   record at `ERROR` level carries the `RuntimeError` traceback, and the `history-live` worker
-  ends in state `SUCCESS`. Failure: the state is `PINNED`, the raise case logs no traceback,
-  or the app exits.
+  ends in state `SUCCESS`. Failure: any Result condition does not hold.
   Verification: `scripts/run_tests.sh tests/tui/test_scroll_integration.py::test_failed_live_return_restores_prior_follow_state`, Linux.
 
 Coverage of the "History restoration" row: `authored_scroll` on any state is covered by
@@ -208,8 +208,9 @@ state. EAF-1-AC2 and EAF-1-AC3 cover only the drop of a queued direction on a `P
 
 Rows without a test in this spec: typing, explicit browse jump, scroll-triggered jump, a jump
 whose target does not resolve, explicit live return (End) that succeeds, is superseded or ends
-otherwise, explicit history page load from `ANCHORED` or `JUMPED`, segment page load, collapse in any position,
-content shrink that enters the bottom zone, and a failed Space resume. They are
+otherwise, explicit history page load from `ANCHORED` or `JUMPED`, segment page load,
+collapse in any position, content shrink that enters the bottom zone, and a failed Space
+resume. They are
 unverified, and acceptance does not cover them (Acceptance and scope).
 
 ### Tests (9)
