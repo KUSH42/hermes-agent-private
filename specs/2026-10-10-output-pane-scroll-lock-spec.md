@@ -11,7 +11,7 @@
 **Test file:** `tests/tui/test_scroll_integration.py`
 **Estimated tests:** 13 (SL-1 9, SL-2 4)
 **Amended by:** [SRJ-1](2026-10-17-scroll-rejoin-pinned-downward-spec.md), 2026-10-17. Changed rules: the downward-scroll rows from `PINNED`. Evidence: the SRJ-1 "Verification evidence" table.
-**Amended by:** [EAF-1](2026-10-17-esc-abort-live-follow-spec.md), 2026-10-18 (user decision on EAF-1 behavior-table row 4). Added rule: the "Explicit history page load" rows. Evidence: SL-1-AC2 below.
+**Amended by:** [EAF-1](2026-10-17-esc-abort-live-follow-spec.md), 2026-10-18 (user decision on EAF-1 behavior-table row 4). Added rule: the two "Explicit history page load" rows. Evidence: SL-1-AC2 for the row from `PINNED`; the row from `ANCHORED` or `JUMPED` has no test (list below SL-1-AC4).
 
 ---
 
@@ -53,7 +53,8 @@ history move, and this spec does not constrain it. `ManualHistoryReader`
 Concept recommendation (not a blocker): the follow-state vocabulary (`PINNED`, `ANCHORED`,
 `JUMPED`, bottom zone, live edge) is shared by `widgets/output_panel.py`,
 `transcript/window.py`, SRJ-1 and EAF-1. Recommend adding it to
-`docs/project_output_pane_spec.md` under that document's approval rules. This spec does not
+`docs/reference_output_panel_mount_order.md`, or to a new concept doc, under that document's
+approval rules. `docs/project_output_pane_spec.md` is a redirect and is not edited. This spec does not
 change the concept.
 
 ---
@@ -141,17 +142,22 @@ The table applies after the pane has completed the relevant movement.
 | Explicit history page load | From `PINNED` | `ANCHORED` (EAF-1 amendment) |
 | Explicit history page load | From `ANCHORED` or `JUMPED` | Preserve state |
 | Segment page load | Any state | Preserve state |
-| Resize, content shrink or collapse | Anchored pane enters bottom zone | Remain `ANCHORED` |
+| Resize, content shrink or collapse | `ANCHORED` pane that starts inside the bottom zone or enters it | Remain `ANCHORED` |
 | Explicit browse jump | The target entry resolves, any destination | `JUMPED` |
 | Explicit live return (End) | Any state, with a history controller | `PINNED` is written first, then `return_to_live_edge` loads the live window. Automatic follow waits for the live edge, because `_follow_pinned`, which `scroll_end_if_pinned` schedules, checks `_at_live_edge()` |
-| Explicit live return (End), failed | `return_to_live_edge` returned or raised; `_navigation_id` still equals the value that its `_begin_navigation` call wrote; the state is still `PINNED`; `_at_live_edge()` is false | Restore the state from before End; if that state was `PINNED`, write `ANCHORED`. An exception propagates after the write |
-| Explicit live return (End), superseded | `_navigation_id` changed after End's `_begin_navigation` call, or a newer End cancelled the `history-live` worker | End writes no state; the row of the newer request applies |
+| Explicit live return (End), failed | `return_to_live_edge` returned, or raised an `Exception` that is not `CancelledError`; End is still current; the state is still `PINNED`; `_at_live_edge()` is false | Restore the state from before End; if that state was `PINNED`, write `ANCHORED`. An exception propagates after the write |
+| Explicit live return (End), superseded | End is not current, or `return_to_live_edge` raised `CancelledError` from any source (a newer End, or `close()` in a session transition) | End writes no state; `CancelledError` propagates; the row of the newer request or transition applies |
 | Explicit live return (End), other end | No newer request; the state is no longer `PINNED`, or `_at_live_edge()` is true | End writes no state |
 | Space | Not streaming | Preserve state |
 | Space | Streaming; `PINNED` | `ANCHORED`; the pane does not move |
 | Space | Streaming; `ANCHORED` or `JUMPED`; `history_window.at_live_edge` is false | `return_to_live_edge`, then the resume below. If a newer follow generation exists after the live load, preserve state |
 | Space | Streaming; `ANCHORED` or `JUMPED`; no window, or `history_window.at_live_edge` is true | Resume: if `_at_live_edge()`, scroll to the bottom, then `PINNED` when in the bottom zone. Otherwise preserve state |
 | Typing or message submission | Any follow state | Preserve state |
+
+End is current when `controller.closed` is false, `service.generation` equals its value
+before the call, and `_navigation_id` equals its value before the call plus 1.
+`return_to_live` reads both values before it awaits `return_to_live_edge`, which calls
+`_begin_navigation` once, before its first await.
 
 Space resume never enables follow on a historical page. Scroll input without
 movement does not cancel an explicit pause.
@@ -161,7 +167,8 @@ movement does not cancel an explicit pause.
 - **SL-1-AC1.** Precondition: a mounted `OutputPanel` in a Pilot app. Action: the inputs
   of the 8 SL-1 tests. Result: these rows hold: new output, user scroll upward, user scroll
   downward from `ANCHORED`, no movement, nested scroll, "Resize, content shrink or collapse" for
-  a pane that starts inside the bottom zone (output growth, resize and shrink), the Space rows
+  a pane that starts inside the bottom zone (resize and shrink; output growth is the "New output"
+  row from `ANCHORED`), the Space rows
   except a failed resume, and history restoration through `authored_scroll`. Failure: any of the 8 tests
   fails, is skipped, or is an expected failure. Verification:
   `scripts/run_tests.sh tests/tui/test_scroll_integration.py`, Linux.
@@ -175,14 +182,19 @@ movement does not cancel an explicit pause.
   turn; wheel-up scrolls until a tree dump shows `max - scroll_y` = 3, which is one row above
   the bottom zone, and `state` `ANCHORED`. Action: `tmux resize-window` to a height that makes
   the pane enter the bottom zone, then take a tree dump. Result: the dump shows
-  `max - scroll_y` of at most 2 and `state` `ANCHORED`. Failure: `state` is `PINNED`, or the
-  pane did not enter the bottom zone (no result; repeat with another height). Evidence: the
+  `max - scroll_y` of at most 2 and `state` `ANCHORED`. Failure: any `state` other than
+  `ANCHORED`. If the pane does not enter the bottom zone, place it again and try the next height
+  in the sequence start height + 1, + 2 and + 3 rows. If no height enters the zone, the result
+  is unverified. Evidence: the
   tree dumps under `~/.hermes/ste-t8-verification/sl1-ac3/`, cited in the evidence table.
   Pilot sends Textual resize events only and cannot prove this row.
 - **SL-1-AC4** (failed End). Precondition: a mounted `OutputPanel` in a Pilot app with a
-  history controller, pane `ANCHORED` on a historical page. Action: press End, with
-  `return_to_live_edge` patched to return without reaching the live edge. Result: the state is
-  `ANCHORED`, and the next output chunk does not move the pane. Failure: the state is `PINNED`.
+  history controller, pane `ANCHORED` on a historical page. Action, one case each: press End, with
+  `return_to_live_edge` patched to call `controller._begin_navigation()` once and then return
+  without reaching the live edge, or to call it once and then raise `RuntimeError`. Result: the
+  state is `ANCHORED`, and the next output chunk does not move the pane; in the raise case, the
+  `RuntimeError` reaches the End worker. Failure: the state is `PINNED`, or the raise case
+  swallows the error.
   Verification: `scripts/run_tests.sh tests/tui/test_scroll_integration.py::test_failed_live_return_restores_prior_follow_state`, Linux.
 
 Coverage of the "History restoration" row: `authored_scroll` on any state is covered by
@@ -277,7 +289,7 @@ action resumes follow before the callback runs.
 | SL-T2 | SL-2-AC1 | SL-T1 | Route automatic callers through `scroll_end_if_pinned`; add the 4 SL-2 tests. | complete | The 4 tests pass. | Code and tests in `1a5e9bd4ebb`. No run is recorded in this spec; SL-T4 records it. |
 | SL-T3 | SL-1-AC2 | SRJ-1-T2, EAF-1-T3 | Amended rows: owned by SRJ-1 and EAF-1. | blocked | The SRJ-1 tests and the EAF-1 tests pass. | SRJ-1 part passed (SRJ-1 evidence table). Blocked on EAF-1-T3 (pending). Next: EAF-1-T3. |
 | SL-T4 | SL-1-AC1, SL-2-AC1 | SL-T1, SL-T2 | No code change; run `scripts/run_tests.sh tests/tui/test_scroll_integration.py` on a recorded revision. | pending | The 12 named tests pass with no skip. | Not run. |
-| SL-T5 | SL-1-AC4 | None | In `TranscriptService.return_to_live`, keep the state from before End and apply the three End outcome rows (failed, superseded, other end) after `return_to_live_edge` returns; add `test_failed_live_return_restores_prior_follow_state`. | pending | The new test passes and fails on the code before the change. | Not started. |
+| SL-T5 | SL-1-AC4 | None | In `TranscriptService.return_to_live`, keep the state from before End and apply the three End outcome rows (failed, superseded, other end) after `return_to_live_edge` returns or raises; add `test_failed_live_return_restores_prior_follow_state`. | pending | The new test passes and fails on the code before the change. | Not started. |
 | SL-T6 | SL-1-AC3 | None | No Hermes code change. Add a script `sl1_ac3.py` to `~/.hermes/tui-e2e-harness/`, based on `e2e2.py`, that places the pane, resizes the tmux window, and writes the tree dumps that SL-1-AC3 reads; run it once. | pending | The state is `ANCHORED` after the resize. | Not run. |
 
 ## Verification evidence
