@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import re
+import logging
 import shutil
 import subprocess
 import time
@@ -20,6 +21,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from utils import is_truthy_value
+
+_log = logging.getLogger(__name__)
 
 # prompt_toolkit is an optional CLI dependency — only needed for
 # SlashCommandCompleter and SlashCommandAutoSuggest.  Gateway and test
@@ -1024,8 +1027,8 @@ def discord_skill_commands_by_category(
 
         - *categories*: ``{category_name: [(name, description, cmd_key), ...]}``
         - *uncategorized*: ``[(name, description, cmd_key), ...]``
-        - *hidden_count*: skills dropped due to Discord group limits
-          (25 subcommand groups, 25 subcommands per group)
+        - *hidden_count*: skills dropped because a clamped name collides
+          with a reserved name or another skill
     """
     from pathlib import Path as _P
 
@@ -1040,6 +1043,7 @@ def discord_skill_commands_by_category(
     categories: dict[str, list[tuple[str, str, str]]] = {}
     uncategorized: list[tuple[str, str, str]] = []
     _names_used: set[str] = set(reserved_names)
+    _name_owners: dict[str, str] = {}
     hidden = 0
 
     try:
@@ -1082,10 +1086,23 @@ def discord_skill_commands_by_category(
 
             raw_name = cmd_key.lstrip("/")
             # Clamp to 32 chars (Discord limit)
-            discord_name = raw_name[:32]
+            discord_name = raw_name[:_CMD_NAME_LIMIT]
             if discord_name in _names_used:
+                hidden += 1
+                owner = _name_owners.get(discord_name)
+                if owner is None:
+                    _log.warning(
+                        "Discord skill %s conflicts with reserved name %s after clamp",
+                        cmd_key, discord_name,
+                    )
+                else:
+                    _log.warning(
+                        "Discord skill clamp collision: %s and %s share %s",
+                        owner, cmd_key, discord_name,
+                    )
                 continue
             _names_used.add(discord_name)
+            _name_owners[discord_name] = cmd_key
 
             desc = info.get("description", "")
             if len(desc) > 100:

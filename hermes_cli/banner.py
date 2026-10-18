@@ -470,6 +470,36 @@ def get_available_skills() -> Dict[str, List[str]]:
 _UPDATE_CHECK_CACHE_SECONDS = 6 * 3600
 
 
+def _version_tuple(version: str) -> tuple[int, ...]:
+    """Compare numeric version segments; treat nonnumeric segments as zero."""
+    return tuple(int(part) if part.isdecimal() else 0 for part in version.split("."))
+
+
+def _fetch_pypi_latest(package: str = "hermes-agent") -> Optional[str]:
+    """Return the published package version, or None when lookup fails."""
+    import urllib.request
+
+    try:
+        request = urllib.request.Request(
+            f"https://pypi.org/pypi/{package}/json",
+            headers={"Accept": "application/json"},
+        )
+        with urllib.request.urlopen(request, timeout=5) as response:
+            version = json.loads(response.read())["info"]["version"]
+        return version if isinstance(version, str) and version else None
+    except Exception:
+        logger.debug("PyPI update lookup failed", exc_info=True)
+        return None
+
+
+def check_via_pypi() -> Optional[int]:
+    """Return one for a newer PyPI version, zero otherwise, or None on failure."""
+    latest = _fetch_pypi_latest()
+    if latest is None:
+        return None
+    return int(_version_tuple(latest) > _version_tuple(VERSION))
+
+
 def check_for_updates() -> Optional[int]:
     """Check how many commits behind origin/main the local repo is.
 
@@ -485,7 +515,7 @@ def check_for_updates() -> Optional[int]:
     if not (repo_dir / ".git").exists():
         repo_dir = Path(__file__).parent.parent.resolve()
     if not (repo_dir / ".git").exists():
-        return None
+        return check_via_pypi()
 
     # Read cache
     now = time.time()

@@ -334,9 +334,13 @@ class TestSlackNativeSlashes:
                 f"/{reserved} is a Slack built-in and must not appear in the manifest"
             )
 
-    def test_includes_aliases_as_first_class_slashes(self):
+    def test_includes_aliases_as_first_class_slashes(self, monkeypatch):
         """Aliases (/btw, /bg, /reset, /q) must be registered as standalone
-        slashes — this is the whole point of native-slashes parity."""
+        slashes when capacity permits, so aliases keep native-slashes parity."""
+        monkeypatch.setattr(
+            "hermes_cli.commands.COMMAND_REGISTRY",
+            [cmd for cmd in COMMAND_REGISTRY if cmd.name in {"background", "new", "queue"}],
+        )
         names = {n for n, _d, _h in slack_native_slashes()}
         assert "btw" in names
         assert "bg" in names

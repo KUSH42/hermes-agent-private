@@ -70,6 +70,13 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-19: Bare `HermesCLI.__new__` banner fixtures need
+  `_prelaunch_artefacts_pending`, `_first_input_seen`, and disabled startup
+  effects in `config` before calling `show_banner`. Give display tests explicit
+  branding and tool glyphs so active skin state cannot change assertions.
+  `_build_status_bar_text` reads compression count before its width branches;
+  wide rows otherwise lose background status through the exception fallback.
+
 - 2026-10-18: THQ moves current archive navigation to SessionDB's derived
   selected-order index. Read tokens cover page, batched mounting boundaries,
   and extents. See [output history](references/output-history.md#query-scaling).

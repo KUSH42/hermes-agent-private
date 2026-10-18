@@ -1,4 +1,5 @@
 from pathlib import Path
+import shlex
 
 from hermes_cli.file_drop import (
     _MAX_FILE_DROP_CHARS,
@@ -24,10 +25,11 @@ def test_classify_text_file_with_spaces_accepted(tmp_path):
 
 
 def test_format_link_token_quotes_spaces(tmp_path):
+    """Keep spaces inside one shell token so a dropped path remains usable."""
     path = tmp_path / "my notes.py"
     path.write_text("print('x')\n")
     token = format_link_token(path, tmp_path)
-    assert token == '"my notes.py"'
+    assert shlex.split(token) == ["my notes.py"]
 
 
 def test_format_link_token_prefers_relative_path(tmp_path):

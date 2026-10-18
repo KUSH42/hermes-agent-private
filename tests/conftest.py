@@ -430,6 +430,11 @@ def _reset_module_state():
     that don't exist yet (test collection before production import) are
     skipped silently — production import later creates fresh empty state.
     """
+    # Provider health must not make later tests skip their selected model.
+    auxiliary = sys.modules.get("agent.auxiliary_client")
+    if auxiliary is not None:
+        auxiliary._reset_aux_unhealthy_cache()
+
     # --- logging — quiet/one-shot paths mutate process-global logger state ---
     logging.disable(logging.NOTSET)
     for _logger_name in ("tools", "run_agent", "trajectory_compressor", "cron", "hermes_cli"):
