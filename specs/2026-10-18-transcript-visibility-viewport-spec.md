@@ -1,6 +1,6 @@
 # Transcript visibility and viewport stability spec
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** partial
 **Acceptance:** failed (large-page frame movement and effects investigation remain open)
 **Date:** 2026-10-18
@@ -245,21 +245,24 @@ Extend the viewport part of TVV-2 without changing source-boundary matching:
    `restore_anchor` into one synchronous helper. Keep the async method as its
    refresh-waiting caller. Both paths use the same source maps and user-scroll
    delta; do not duplicate anchor arithmetic or add a timer.
-3. Before each geometry change can yield to painting, update layout and call
-   that helper. For an optional view above the reader, hide its layout region,
-   restore the anchor, then await removal and release charges after detachment.
-   For range spacers, page controls, and archive sibling ordering, apply all
-   synchronous changes, measure layout, and restore before the next await.
-   For a replacement region, use its existing synchronous visibility commit.
-   If first admission above the reader changes layout, mount it hidden and
-   publish its display with the same measured restoration. Keep first
-   admission separate from region replacement and preserve live-tool order.
+3. For each geometry change, enter one `App.batch_update()` scope covering
+   the mutation, synchronous layout measurement, and helper compensation.
+   Textual 8.2.8 `Screen._refresh_layout()` can paint synchronously outside
+   that scope; avoiding awaits alone does not prevent an intermediate frame.
+   Do not await inside the scope. For an optional view above the reader, hide
+   its layout region, measure, and compensate inside the scope; then await
+   removal and release charges after detachment. Apply the same scope to
+   range spacers, page controls, and archive sibling ordering. For replacement,
+   include measurement and compensation in the existing visibility commit.
+   If first admission above the reader changes layout, mount it hidden, then
+   publish, measure, and compensate inside one scope. Keep first admission
+   separate from region replacement and preserve live-tool order.
 4. Recheck the captured request before restoring. Preserve user-scroll rows
    admitted after capture with the existing counter delta. Pinned panes retain
    their existing follow owner; compensation must not select a new follow state.
 
-These are proposed runtime changes. DRAFT status requires review and explicit
-implementation authorization before any runtime edit.
+These runtime changes pass review at pass 7. Implementation still requires
+explicit authorization before any runtime edit.
 
 ### Behavior table
 
@@ -314,7 +317,9 @@ Extend frame/integration coverage with:
 - `test_range_control_geometry_preserves_reader_and_new_scroll` — 2 channel
   cases; force a spacer-height and page-control change. Assert AC2 before
   the first paint; repeat after user movement during preparation and assert
-  the captured source row plus the admitted scroll delta.
+  the captured source row plus the admitted scroll delta. Retain Textual's
+  synchronous layout-to-compositor path so an unbatched measurement paints
+  the displaced row and fails this test.
 
 ## TVV-3 — Classify remaining disappearance and layout reports
 
@@ -406,8 +411,8 @@ forced mount-only failure is its before-fix evidence. A passing forced case
 verifies this boundary, not the original upstream trigger; keep that trigger
 open until an unforced trace identifies it.
 
-This proposal changes required behavior and returns the spec to DRAFT.
-No runtime context change is implemented by the diagnostic work.
+This proposal passes review at pass 7. No runtime context change is
+implemented by the diagnostic or review work.
 
 ### Tests (5 scenarios)
 
@@ -583,8 +588,8 @@ scoped checks and one readiness-verified PTY flow after recovery.
 
 ## Open decisions
 
-The proposed geometry compensation and mounting-context boundary require
-review before approval and explicit authorization before implementation. The
+The geometry compensation and mounting-context boundary pass review at
+pass 7. Both require explicit authorization before implementation. The
 original upstream context-loss trigger remains unconfirmed. The two unforced
 context probes do not close that investigation. Runtime acceptance remains
 failed; the third scoped run still requires its pending user approval.
@@ -626,6 +631,8 @@ remain recorded in the implementation table.
 | 3 | 0 HIGH, 0 MEDIUM, 0 LOW | Fresh review finds no remaining issues. Set Status to APPROVED; Implementation and Acceptance retain their existing values. | 490 |
 | 4 | 0 HIGH, 3 MEDIUM, 0 LOW | Fixed baseline completion evidence, bounded TVV-T2 completion, and historical verification wording. Clarified diagnostic-only follow-up approval. No findings rejected. | 571 |
 | 5 | 0 HIGH, 0 MEDIUM, 0 LOW | Fresh review of the last fixes and shared contracts finds no issues. Set Status to APPROVED; implementation remains partial and acceptance remains failed. | 575 |
+| 6 | 1 HIGH, 0 MEDIUM, 0 LOW | Require one batch scope for each geometry mutation, synchronous layout measurement, and compensation. Preserve the synchronous paint path in regression coverage. No findings rejected. | 680 |
+| 7 | 0 HIGH, 0 MEDIUM, 0 LOW | Fresh review verifies the batch scope fix and shared contracts. Set Status to APPROVED; implementation remains partial and acceptance remains failed. | 692 |
 
 Historical pass-3 verification on 2026-10-18 uses the worktree based on
 `3c315cb7b12`, with only this spec changed by the review. Existing runtime
@@ -666,7 +673,20 @@ edits only to this spec, resulting children, and their tracking plans.
 After pass 5, the user requests `continue`. The approved investigation runs
 six bounded probes without changing runtime source. TVV-2 geometry and
 TVV-3 mounting-context requirements change, so Status returns to DRAFT.
-These proposals have not received a new review pass. The upstream
-context-loss trigger remains unconfirmed; third scoped-run approval remains
-pending. Static checks pass; the diagnostic report owns commands, results,
+Pass 6 finds one HIGH issue: synchronous layout measurement can paint before
+compensation. The geometry proposal now requires one batch scope around each
+mutation, measurement, and compensation. Fresh pass 7 verifies this fix and
+the shared contracts with zero issues. Status returns to APPROVED.
+The upstream context-loss trigger remains unconfirmed; third scoped-run
+approval remains pending. The diagnostic report owns commands, results,
 source-provenance limits, skipped checks, and next actions.
+
+Passes 6–7 use fresh reviewers after the user's `converging? continue`
+request on 2026-10-18. Static checks on `dev`, based on `71e05c87144`,
+confirm seven local links, eight criterion evidence rows, five unique task
+IDs, and the unchanged 34-case estimate. Scoped `git diff --check` passes.
+Runtime baseline, single-test, scoped-suite, and PTY checks are skipped for
+this spec-only review. No third scoped run executes. Runtime edits remain
+unchanged and uncommitted. Skill, project-memory, feedback, role, and reference
+updates are skipped: this review records no lasting fact outside tracked
+owners and history. Spec-only scope keeps handover and memory mirrors unchanged.
