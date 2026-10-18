@@ -162,8 +162,10 @@ value before the call, and `_navigation_id` equals its value before the call plu
 Exceptions in every End outcome row: `return_to_live` re-raises `CancelledError`. After its
 state decision, it logs any other `Exception` with `_log.exception` and returns, so the
 `history-live` worker ends without an error and Hermes keeps running. An exception raised
-before that await (for example, `history_window` is `None` after a session transition) gets
-the same handling, and End writes no state after it.
+before `return_to_live` writes `PINNED` (for example, `history_window` is `None` after a
+session transition) gets the same handling, and End writes no state. The `PINNED` write must stay
+the last statement before `return_to_live` awaits `return_to_live_edge`, so no exception falls
+between them.
 
 Space resume never enables follow on a historical page. Scroll input without
 movement does not cancel an explicit pause.
@@ -191,7 +193,8 @@ movement does not cancel an explicit pause.
   most 2 and `state` `ANCHORED`. Failure: any `state` other than `ANCHORED`. If the pane does
   not enter the bottom zone, restore the original height, place the pane again, and resize to
   the original height + 2 rows; then repeat with + 3 rows. If no height enters the zone, the
-  result is unverified. Evidence: the tree dumps under `~/.hermes/ste-t8-verification/sl1-ac3/`, cited in the evidence table.
+  result is unverified. Evidence: the tree dumps under
+  `~/.hermes/ste-t8-verification/sl1-ac3/`, cited in the evidence table.
   Pilot sends Textual resize events only and cannot prove this row.
 - **SL-1-AC4** (failed End). Precondition: a mounted `OutputPanel` in a Pilot app with a
   history controller, pane `ANCHORED` on a historical page. Action, one case each: press End, with
@@ -209,8 +212,8 @@ state. EAF-1-AC2 and EAF-1-AC3 cover only the drop of a queued direction on a `P
 Rows without a test in this spec: typing, explicit browse jump, scroll-triggered jump, a jump
 whose target does not resolve, explicit live return (End) that succeeds, is superseded or ends
 otherwise, explicit history page load from `ANCHORED` or `JUMPED`, segment page load,
-collapse in any position, content shrink that enters the bottom zone, and a failed Space
-resume. They are
+collapse in any position, content shrink that enters the bottom zone, an End that raises
+before it awaits `return_to_live_edge`, and a failed Space resume. They are
 unverified, and acceptance does not cover them (Acceptance and scope).
 
 ### Tests (9)
@@ -296,7 +299,7 @@ action resumes follow before the callback runs.
 | SL-T3 | SL-1-AC2 | SRJ-1-T2, EAF-1-T3 | Amended rows: owned by SRJ-1 and EAF-1. | blocked | The SRJ-1 tests and the EAF-1 tests pass. | SRJ-1 part passed (SRJ-1 evidence table). Blocked on EAF-1-T3 (pending). Next: EAF-1-T3. |
 | SL-T4 | SL-1-AC1, SL-2-AC1 | SL-T1, SL-T2 | No code change; run `scripts/run_tests.sh tests/tui/test_scroll_integration.py` on a recorded revision. | pending | The 12 named tests pass with no skip. | Not run. |
 | SL-T5 | SL-1-AC4 | None | In `TranscriptService.return_to_live`, keep the state from before End and apply the three End outcome rows (failed, superseded, other end) after `return_to_live_edge` returns or raises; add `test_failed_live_return_restores_prior_follow_state`. | pending | The new test passes and fails on the code before the change. | Not started. |
-| SL-T6 | SL-1-AC3 | None | No Hermes code change. Add a script `sl1_ac3.py` to `~/.hermes/tui-e2e-harness/`, based on `e2e2.py`, that places the pane, resizes the tmux window, and writes the tree dumps that SL-1-AC3 reads; run it once. | pending | The state is `ANCHORED` after the resize. | Not run. |
+| SL-T6 | SL-1-AC3 | None | No Hermes code change. Add a script `sl1_ac3.py` to `~/.hermes/tui-e2e-harness/`, based on `e2e2.py`, that follows the SL-1-AC3 action and retry steps and writes the tree dumps that SL-1-AC3 reads; run it once. | pending | The SL-1-AC3 Result holds. | Not run. |
 
 ## Verification evidence
 
