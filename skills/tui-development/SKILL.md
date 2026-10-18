@@ -70,6 +70,13 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-18: Audit archive revision replacement at each painted frame, before
+  `settle()`. In a mounted code stream, `print(101)` disappeared in 3 of 23
+  update frames and returned in the final view. `window.py::_admit_view`
+  awaits `_drop` before `_mount_ordered`; settled content and order checks
+  missed the visible gap. This probe confirms transient code disappearance,
+  not permanent source loss or the cause of reported scroll jumps.
+
 - 2026-10-17: Interrupt key tests need successful archive preflight before
   counting `agent.interrupt` calls. Use `make_store` and the rollout `make_app`
   helper; a bare mock CLI causes storage startup failures that interrupt the
