@@ -11,6 +11,9 @@ nested archives and evidence notes. This snapshot requires reconciliation
 with tracked paths; it does not cover every tracked spec. Repository-relative
 links work in other checkout locations.
 
+Incremental addition on 2026-10-18: transcript visibility and viewport draft.
+This addition does not refresh the other source status claims.
+
 The status column copies the first `**Status:**` or `Status:` header found
 by a source search. Statuses are unverified source claims. A file without a
 matching header stays explicit. The catalog infers no approval, implementation,
@@ -25,11 +28,11 @@ catalog's `specs/` scope. Refresh paths and headers under
 
 ## Active paths
 
-This group contains 90 tracked Markdown files. Location alone proves
-no lifecycle state.
+This group is a partial catalog. Location alone proves no lifecycle state.
 
 | Source file | First source status header |
 | --- | --- |
+| [2026-10-18-transcript-visibility-viewport-spec.md](../specs/2026-10-18-transcript-visibility-viewport-spec.md) | DRAFT |
 | [2026-10-17-composer-key-order-spec.md](../specs/2026-10-17-composer-key-order-spec.md) | IMPLEMENTED |
 | [2026-10-17-esc-abort-live-follow-spec.md](../specs/2026-10-17-esc-abort-live-follow-spec.md) | DRAFT |
 | [2026-10-17-scroll-rejoin-pinned-downward-spec.md](../specs/2026-10-17-scroll-rejoin-pinned-downward-spec.md) | DRAFT |

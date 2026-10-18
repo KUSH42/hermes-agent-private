@@ -70,6 +70,14 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-18: Source-anchor drift can occur without streaming. Inclusive
+  source-run ends let `resolve_anchor` choose the earlier segment at a shared
+  boundary. Three unchanged capture/restore cycles moved scroll 16 to 13.
+  Growing code moved an anchored marker six rows in both assistant and
+  reasoning channels; reasoning code also flickered. Copy endpoints share
+  `projection_offset_at`, so an anchor fix must preserve copy semantics.
+  See `specs/2026-10-18-transcript-visibility-viewport-spec.md` (DRAFT).
+
 - 2026-10-18: Audit archive revision replacement at each painted frame, before
   `settle()`. In a mounted code stream, `print(101)` disappeared in 3 of 23
   update frames and returned in the final view. `window.py::_admit_view`
