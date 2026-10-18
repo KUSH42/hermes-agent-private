@@ -1,8 +1,8 @@
 # Transcript visibility and viewport stability spec
 
 **Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** failed (current-source baseline; no fix exists)
+**Implementation:** partial
+**Acceptance:** failed (large-page frame movement and effects investigation remain open)
 **Date:** 2026-10-18
 **Branch base:** `dev`
 **Source revision:** `30a1a245af8ab8ce0916dec64f5a800f2d3a560d`
@@ -354,16 +354,16 @@ matrix runs inside each bounded scenario. The PTY procedure is separate.
 
 ## Implementation order
 
-These tasks track future implementation. Investigation done during drafting
-appears in the evidence section; it does not complete an implementation task.
+The user authorizes implementation on 2026-10-18. This table owns execution
+progress. Baseline and acceptance artifacts live in `tvv-verification/`.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TVV-T1 | TVV-1-AC1; TVV-2-AC2; TVV-3-AC1 | Explicit implementation authorization | Add the frame recorder, failing regressions, and four-flow baseline | pending | Record actual paints before either fix; retain every TVV-3 baseline flow | E1–E4; save a reproducible harness and traces |
-| TVV-T2 | TVV-2-AC1–AC3 | TVV-T1 | Correct exact source-boundary matching | pending | Focused anchor, snapshot, and frame cases meet AC1–AC3 | No fix; implement only after approval |
-| TVV-T3 | TVV-1-AC1–AC3 | TVV-T1 | Prepare and commit archive replacement before old-view retirement | pending | Fault, region, pin, ledger, and frame checks meet AC1–AC3 | No fix; verify staged activation and cleanup |
-| TVV-T4 | TVV-3-AC1 | TVV-T2; TVV-T3 | Repeat the four-flow baseline after both fixes and record dispositions | pending | Save each trace and record every failing path | Return to DRAFT for any additional fix |
-| TVV-T5 | TVV-3-AC2; all criteria | TVV-T4 | Run scoped integration and PTY acceptance | pending | Meet every criterion; preserve source and live-tool placement | PTY not run; record readiness and cleanup |
+| TVV-T1 | TVV-1-AC1; TVV-2-AC2; TVV-3-AC1 | Explicit implementation authorization | Add the frame recorder, failing regressions, and four-flow baseline | in-progress | Record actual paints before either fix; retain every TVV-3 baseline flow | Baseline logs and traces exist in `tvv-verification/baseline*/`; `tvv-verification/invocations.json` records initial commands and revision. The isolated matrix has 14 passes and 2 timeouts. Confirm its exact invocation and before-fix provenance before closing this task; retain timeout dispositions. |
+| TVV-T2 | TVV-2-AC1; TVV-2-AC3; boundary component of TVV-2-AC2 | TVV-T1 | Correct exact source-boundary matching | complete | Shared-boundary, endpoint, copy, and unchanged roundtrip checks pass; integrated AC2 growth remains under TVV-T4 | 15 anchor checks and 2 unchanged roundtrip cases pass; broad copy coverage passes in the first final run. Completion records only the boundary correction; TVV-2-AC2 remains failed. See current handover. |
+| TVV-T3 | TVV-1-AC1–AC3 | TVV-T1 | Prepare and commit archive replacement before old-view retirement | in-progress | Fault, region, pin, ledger, and frame checks meet AC1–AC3 | 17 focused cases pass after cache and host corrections. Large-page frame acceptance remains failed. See current handover. |
+| TVV-T4 | TVV-3-AC1; integrated TVV-2-AC2 | TVV-T2; TVV-T3 | Repeat the four-flow baseline, diagnose geometry and context failures, and record dispositions | in-progress | Save each trace and record every failing path | Diagnostic follow-up approved at pass 5; large-page movement and effects-enabled mount failure remain unresolved. See investigation findings below. |
+| TVV-T5 | TVV-3-AC2; all criteria | TVV-T4 | Run scoped integration and PTY acceptance | in-progress | Meet every criterion; preserve source and live-tool placement | PTY source retention, wheel anchoring, rejoin, resize, and cleanup recorded; frame acceptance fails. Third scoped-suite approval remains pending. |
 
 Run the relevant default checks once before and once after implementation,
 using `scripts/run_tests.sh` and the project's targeted TUI mapping. Do not
@@ -428,19 +428,77 @@ those unrelated changes or claim evidence on a clean checkout.
 
 | Criterion | Result | Revision/environment | Procedure and evidence | Missing check / next action |
 | --- | --- | --- | --- | --- |
-| TVV-1-AC1 | failed | Source revision + fingerprint above; E1/E2 | Session probes and retained summaries show blank intermediate frames | Add retained harness; repeat both sizes and effects |
-| TVV-1-AC2 | unverified | Not run | Fault-preservation proposal only | TVV-T1/T3 |
-| TVV-1-AC3 | unverified | Not run | Nested reasoning code flickers in E2; full region/pin contract not tested | TVV-T3 |
-| TVV-2-AC1 | failed | Source revision; E4 | Shared boundary resolves to earlier segment | TVV-T2, including transformed/UTF-8 cases |
-| TVV-2-AC2 | failed | Source revision + fingerprint; E2/E3 | Both channel fixtures drift; unchanged roundtrip moves one row | TVV-T2; retained frame and ten-cycle evidence |
-| TVV-2-AC3 | unverified | Not run | Copy caller inspected; behavior not re-tested | Run anchor and snapshot checks |
-| TVV-3-AC1 | unverified | E1–E4 cover part of the matrix | Two defects reproduced; broader classification remains open | TVV-T4 |
-| TVV-3-AC2 | unverified | No PTY run | Headless evidence only | TVV-T5 |
+| TVV-1-AC1 | passed | 17-case focused core run; current uncommitted implementation | 8 channel/size/effect cases pass; `.handoff/HANDOVER.md`, TVV section | Retest if replacement code changes |
+| TVV-1-AC2 | passed | 17-case focused core run | 5 fault cases pass; candidate and old charges checked; `.handoff/HANDOVER.md`, TVV section | Cancellation is not separately injected |
+| TVV-1-AC3 | passed | 17-case focused core run | Reasoning root, live sibling, pin, unload/reload, failed retirement, and repeated close pass; `.handoff/HANDOVER.md`, TVV section | Focus pin tested; other pin types use the existing owner |
+| TVV-2-AC1 | passed | Current uncommitted implementation | 15 anchor-file checks pass, including 3 shared-boundary cases; `.handoff/HANDOVER.md`, TVV section | None for exact boundary matching |
+| TVV-2-AC2 | failed | Current uncommitted implementation | 2 unchanged roundtrips pass; both 120-line anchored-growth cases fail; `.handoff/HANDOVER.md`, TVV section | Review new layout finding before another runtime fix |
+| TVV-2-AC3 | passed | Anchor file and first final scoped run | Inclusive endpoint, legacy fallback, and existing copy checks pass; `.handoff/HANDOVER.md`, TVV section | Third scoped run remains pending approval |
+| TVV-3-AC1 | failed | After-fix matrix and bounded diagnosis | 14 matrix cases pass; 2 time out; active-context and large-page findings remain; `.handoff/HANDOVER.md`, TVV section | Review proposed follow-up scope |
+| TVV-3-AC2 | failed | Real PTY terminal-final run | Exact source, wheel anchoring, rejoin, resize, and cleanup recorded; intermediate movement remains; `.handoff/HANDOVER.md`, TVV section | Compare renewed headless and terminal frames after approved fix |
 
 Earlier session checks passed 130 order/identity tests and 102 archive
 visibility/integration tests, with no skips. Those tests preceded this draft
 and do not prove frame continuity. This spec-only task changes no runtime or
 test file; no new production-suite baseline or verification run is claimed.
+
+## Implementation handover and investigation findings
+
+The user authorizes implementation with `impl`, then requests `handover` on
+2026-10-18. Runtime changes remain uncommitted. The single continuation
+entry point is [the current handover](../.handoff/HANDOVER.md#tvv-implementation-handover--2026-10-18).
+Its TVV section owns commands, results, blockers, and next actions. The original
+review covers the two defined fixes. The continuation review covers diagnostic
+work under TVV-3 for the unresolved acceptance findings. No additional runtime
+fix is approved here; the app-context change remains a hypothesis.
+
+The initial baseline has 208 passed, 1 failed, and 16 opt-in benchmark skips.
+The first final scoped run has 212 passed, 3 failed, and the same 16 skips.
+Two new failures concern cache reuse and host rechecking; both pass focused
+corrections. The third failure matches the baseline. A fresh third scoped
+run has not run; its requested user approval remains unanswered.
+
+The 17-case focused run after those corrections passes with no skips.
+Fifteen anchor checks and two unchanged capture/restore cases also pass.
+The expanded 120-line anchored-growth cases fail in both channels. The
+assistant trace retains the marker's source range in the active view while
+its row disappears. In `anchored-page-after/anchored-assistant.jsonl.gz`, the
+first observed missing `print(93)` is frame 29 with revision 120 and loaded
+source bytes 250–1220; the saved anchor has offset 930. This supports a
+layout/anchor-restoration finding, not proven source loss or page eviction.
+A trial restoration before retirement does not resolve the expanded cases;
+that trial change is removed.
+
+The four-flow after-fix matrix has 14 passed and 2 timeouts. A bounded task
+probe records reconciliation waiting in `restore_anchor` while Textual
+reports `NoActiveAppError` when composing code controls. The exact context
+loss remains unconfirmed. The visible stack names `HistoricalEntry.compose`
+and `Horizontal.__enter__`; do not claim a confirmed scheduler cause.
+
+Follow-up investigation under TVV-T4, requiring review before execution:
+
+- Identify each geometry change before the first missing anchored frame.
+  Review synchronous layout and source-anchor restoration at replacement,
+  range-spacer, ordering, and page-refill boundaries. Preserve user movement
+  admitted during preparation and the existing follow-state owner.
+  Keep `test_stream_growth_below_reader_keeps_source_row_each_paint` at
+  120 starting lines in both channels. It must retain the source marker at
+  its captured row through every paint, including pending page refill.
+- Reproduce code mounting without an active Textual context. Review an
+  explicit app context around archive subtree mounting in `_mount_ordered`.
+  Add `test_archive_mount_retains_app_context_during_effect_projection`;
+  code controls must compose and reconciliation must finish. Confirm the
+  mechanism before approving this proposed fix. This investigation may add
+  diagnostic probes after explicit implementation authorization. It must not
+  change runtime mounting or restoration behavior. Record the confirmed owner,
+  exact fix, and named assertions in this spec before requesting fix review.
+
+The retained terminal probe finishes with exact synthetic source bytes,
+`pinned` follow state, and scroll at the live edge after wheel input and
+resize. Its intermediate anchored frames still fail acceptance. Artifacts
+include terminal bytes, compositor frames, readiness, module/interpreter
+metadata, and cleanup. Failed probe attempts remain separate. See
+`tvv-verification/terminal-final/` and the current handover.
 
 ## Rollout and recovery
 
@@ -454,10 +512,10 @@ scoped checks and one readiness-verified PTY flow after recovery.
 
 ## Open decisions
 
-None for the two defined fixes and bounded investigation. TVV-3 causes remain
-unconfirmed; they do not block approval of this scope. They block overall
-runtime acceptance until TVV-3 evidence passes. If investigation requires
-another runtime change, return the affected scope to DRAFT, add its exact fix
+None for the two defined fixes and bounded investigation. The geometry and
+active-app-context causes remain unconfirmed. Approval covers investigation,
+not either hypothesized runtime fix. Overall runtime acceptance remains failed
+until TVV-3 evidence passes. If investigation requires another runtime change, return the affected scope to DRAFT, add its exact fix
 and acceptance criteria, and review it before implementation.
 
 ## Change control
@@ -471,20 +529,47 @@ review, and approval do not authorize implementation.
 
 The user requests a review loop on 2026-10-18. Review approval covers the
 defined changes and investigation procedure; runtime acceptance requires
-the separate evidence above. No runtime or test implementation is authorized.
+the separate evidence above. This review authorizes no additional runtime or
+test implementation. The earlier `impl` authorization and its partial results
+remain recorded in the implementation table.
 
 | Pass | Findings | Disposition | Lines after fixes |
 | --- | --- | --- | --- |
 | 1 | 3 HIGH, 1 MEDIUM, 0 LOW | Fixed approval cycle, non-`ok` page preservation, retirement recovery ownership, and candidate-charge assertions. No findings rejected. | 475 |
 | 2 | 0 HIGH, 1 MEDIUM, 0 LOW | Fixed baseline ordering: TVV-T1 records all four flows before either fix; TVV-T4 compares after-fix traces. No findings rejected. | 482 |
 | 3 | 0 HIGH, 0 MEDIUM, 0 LOW | Fresh review finds no remaining issues. Set Status to APPROVED; Implementation and Acceptance retain their existing values. | 490 |
+| 4 | 0 HIGH, 3 MEDIUM, 0 LOW | Fixed baseline completion evidence, bounded TVV-T2 completion, and historical verification wording. Clarified diagnostic-only follow-up approval. No findings rejected. | 571 |
+| 5 | 0 HIGH, 0 MEDIUM, 0 LOW | Fresh review of the last fixes and shared contracts finds no issues. Set Status to APPROVED; implementation remains partial and acceptance remains failed. | 575 |
 
-Review verification on 2026-10-18 uses the current worktree based on
+Historical pass-3 verification on 2026-10-18 uses the worktree based on
 `3c315cb7b12`, with only this spec changed by the review. Existing runtime
 edits remain outside this task. `git diff --check --` with this spec path
 passes. A local Python document check confirms all five Markdown link
 targets exist, all eight criteria have evidence rows, all five task rows are
 unique, and the estimated test total matches the section totals. Runtime
 baseline, focused tests, and final tests are skipped for this spec-only
-change. PTY acceptance remains unverified. Skill and memory updates are
+change. At pass 3, PTY acceptance was unverified; the later implementation
+records failed PTY acceptance above. Skill and memory updates are
 skipped: this review adds no reusable facts outside the spec and its history.
+
+### Continuation review verification
+
+The user requests `review-loop` on 2026-10-18 after the implementation
+handover. Passes 4–8 are the continuation allowance; the count does not reset.
+Runtime edits and third scoped-suite approval remain outside this review.
+Pass 4 has three MEDIUM findings, compared with one in pass 2. Under the
+review trend rule, subsequent passes cover the last fix diff and shared
+contracts; stop after a pass with no HIGH or MEDIUM findings and fix LOW
+findings without another pass. No finding is rejected.
+
+Pass 5 closes the continuation at zero issues. Static verification on the
+`dev` worktree based on `14aa2214873` confirms six local Markdown link
+targets, eight criterion evidence rows, five unique tasks, and retained partial
+implementation with failed acceptance. `git diff --check --` with this spec
+path passes. Runtime baseline, focused tests, final tests, and PTY runs are
+skipped for this spec-only task. No third scoped run executes. No formatter
+runs because this edit changes Markdown only and uses the existing format.
+Skill and memory updates are skipped: the spec owns the unresolved findings,
+and this review adds no reusable fact outside the spec and Git history.
+Handover and memory mirrors remain unchanged because spec-only review permits
+edits only to this spec, resulting children, and their tracking plans.
