@@ -7,6 +7,7 @@
 **Test file:** `tests/tui/test_scroll_integration.py`
 **Estimated tests:** 12
 **Amended by:** [SRJ-1](2026-10-17-scroll-rejoin-pinned-downward-spec.md), 2026-10-17. Changed rules: the downward-scroll rows below. Evidence for them is unverified.
+**Amended by:** [EAF-1](2026-10-17-esc-abort-live-follow-spec.md), 2026-10-18 (user decision on EAF-1 behavior-table row 4). Added rule: the "Explicit history page load" row below. Evidence for it is unverified.
 
 ## Summary
 
@@ -84,7 +85,8 @@ The table applies after the pane has completed the relevant movement.
 | User scroll downward | Zero through two rows remain at true live edge | `PINNED` |
 | User scroll | Pane position does not change | Preserve state |
 | Nested widget scroll | Output pane does not move | Preserve state |
-| History restoration | Any position, including local bottom | Preserve state |
+| History restoration (not an explicit page load) | Any position, including local bottom | Preserve state |
+| Explicit history page load: a `RangeSpacer` click, the `PageControl` button, or the `ManualHistoryReader` "Load earlier output" button | Any follow state | `ANCHORED` (EAF-1). Reason: the loaded page is not the live tail, and `PINNED` would return the user to the live tail |
 | Resize or content shrink | Anchored pane enters bottom zone | Remain `ANCHORED` |
 | Explicit browse jump | Any destination | `JUMPED` |
 | Typing or message submission | Any follow state | Preserve state |

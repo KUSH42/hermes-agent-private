@@ -6,7 +6,7 @@
 **Date:** 2026-10-17
 **Branch base:** `dev`
 **Source revision:** `14aa2214873` (all code citations; line numbers are at this commit, and the working tree has uncommitted changes in 20 files under `hermes_cli/`, including `window.py` and `output_panel.py`, as `git diff --stat 14aa2214873 -- hermes_cli` shows). **Step 1 runs:** `14aa2214873` plus those changes; the tree is not reproducible and changed after the runs (the `load_page` write is at `:1553` now, was `:1515` during the runs), so cite the symbol, not the working-tree line.
-**Concept owners:** `docs/project_output_pane_spec.md` (OutputPanel anchor contract); follow-state rules in [output-pane scroll-lock spec](2026-10-10-output-pane-scroll-lock-spec.md) SL-1 behavior table, rows "User scroll: pane position does not change" and "History restoration" (both: preserve state). That spec (header date 2026-10-10) is DRAFT and SRJ-1 amends it; EAF-1-T3 depends on its approval even when T2 finds no exception, because rows 1 and 3 cite SL-1 rows.
+**Concept owners:** `docs/project_output_pane_spec.md` (OutputPanel anchor contract); follow-state rules in [output-pane scroll-lock spec](2026-10-10-output-pane-scroll-lock-spec.md) SL-1 behavior table, rows "User scroll: pane position does not change" and "History restoration" (both: preserve state), and the row "Explicit history page load" (`ANCHORED`; added by this spec, user decision 2026-10-18). That spec (header date 2026-10-10) is DRAFT and SRJ-1 amends it; EAF-1-T3 depends on its approval even when T2 finds no exception, because rows 1 and 3 cite SL-1 rows.
 **Addresses:** STE-T8 finding 5 ([live-terminal.md](stream-effects-verification/live-terminal.md#findings-outside-the-effect-pipeline))
 **Test file:** `tests/tui/test_esc_abort_live_follow.py`
 **Estimated tests:** 5
@@ -20,7 +20,7 @@ In 1 of 7 STE-T8 smoke runs (on `ce5e94a5540`; 7 of 32 in Step 1, a lower bound 
 EAF-1-T1(b). The next turn then streamed below the
 viewport ("↓ 678 new" at 44 s). The SL-1 table sets `ANCHORED` on upward user movement. It
 preserves state when the pane does not move, on history restoration, and on typing or
-submission. An Esc abort is not upward user movement, so the state must stay `PINNED` whatever the cause of the flip. EAF-1 behavior-table row 4 (explicit click and button loads) is outside this rule; Open decisions item 7 owns it. Step 1
+submission. An Esc abort is not upward user movement, so the state must stay `PINNED` whatever the cause of the flip. EAF-1 behavior-table row 4 (explicit click and button loads) is outside this rule; the SL-1 row "Explicit history page load" owns it. Step 1
 found the writer (`TranscriptWindowController.load_page`) and the caller (`_scroll_navigation`
 replaying a direction queued before the rejoin). Step 2 drops that stale direction. Step 3 fixes
 an app exit that the EAFB-3 forced sequence exposed: a cancel during a Textual remove stops the app.
@@ -37,9 +37,9 @@ The other `agent.interrupt()` calls (`keys.py:262`, `:694`) are out of scope; th
 Out of scope: browse mode, `JUMPED` transitions, and the Space pause command, except as
 candidate writers to rule out.
 
-The SL-1 table owns the required behavior. This spec adds no follow-state rule unless
-EAF-1-T2 finds an exception for the click and button paths; SL-1 then owns that rule as an
-"Amended by" entry, and this spec only cites it.
+The SL-1 table owns the required behavior. EAF-1-T2 found one exception, the explicit click and
+button page loads of row 4. SL-1 owns that rule as its "Explicit history page load" row ("Amended
+by" entry, 2026-10-18), and this spec only cites it.
 
 ---
 
@@ -117,7 +117,7 @@ Required behavior: when `_scroll_navigation` takes a direction (a `"backward"` o
 string or a `("sequence", n)` tuple) and the pane is `PINNED`, it drops the direction and calls
 neither `load_page` nor `seek_sequence`. The loop then continues with the next stored direction,
 if any. The `PINNED` → `ANCHORED` write in `load_page` stays for the explicit paths of
-behavior-table row 4 (Open decisions item 7).
+behavior-table row 4 (SL-1 row "Explicit history page load").
 
 Facts that the mechanism accounts for:
 1. `scroll_changed` returns early when `_follows_reader()` is true.
@@ -151,8 +151,6 @@ let the cancel reach a Textual remove. Every `remove()` that `TranscriptWindowCo
 `asyncio.shield`. The cancelled task still raises `CancelledError` at that await; the remove
 completes. Scratch result with the shield: the app keeps running and the view is detached.
 
-Row 4 (explicit click and button loads) is open: see Open decisions item 7.
-
 ### Behavior table
 
 | # | Event | State before | Expected state after |
@@ -160,7 +158,7 @@ Row 4 (explicit click and button loads) is open: see Open decisions item 7.
 | 1 | Esc abort during streaming | `PINNED` | `PINNED` (AC1, AC2, test 1) |
 | 2 | Esc abort during streaming | `ANCHORED` | `ANCHORED` (test 2; no acceptance criterion, a guard against over-fixing) |
 | 3 | Queued scroll direction taken by `_scroll_navigation` while the pane is `PINNED` (Step 2 predicate) | `PINNED` | `PINNED`; no page load (AC2, AC3) |
-| 4 | History page load from a spacer click (`RangeSpacer`), the page-control button (`PageControl`) or the `ManualHistoryReader` "Load earlier output" button (distinct from row 3: an explicit user action) | `PINNED` | `ANCHORED` (recommended; Open decisions item 7) |
+| 4 | History page load from a spacer click (`RangeSpacer`), the page-control button (`PageControl`) or the `ManualHistoryReader` "Load earlier output" button (distinct from row 3: an explicit user action) | `PINNED` | `ANCHORED` (SL-1 row "Explicit history page load"; test 4) |
 | 5 | History page load after upward user movement | `ANCHORED` | `ANCHORED` (informational: SL-1 "User scroll upward"; no test in this spec) |
 | 6 | Backward page load under `PINNED` with no user movement | `PINNED` | No load runs; `scroll_y` does not change (AC3) |
 | 7 | Window task cancelled while it awaits a widget remove | any | The app keeps running; the widget is removed (AC4) |
@@ -205,7 +203,7 @@ Row 4 (explicit click and button loads) is open: see Open decisions item 7.
   must not move a user who scrolled up.
 - `test_eaf_1_stale_direction_dropped_when_pinned` (EAF-1-AC3) — a pinned pane follows new
   output, so a replay without user movement must not load an old page or move the viewport.
-- `test_eaf_1_explicit_page_load_anchors` (row 4, after Open decisions item 7) — a user who
+- `test_eaf_1_explicit_page_load_anchors` (row 4) — a user who
   asks for earlier output must stay on it and not be pulled back to the live tail.
 - `test_regression_eaf_1_cancelled_remove_keeps_app_running` (EAF-1-AC4) — a page load during a
   history reconcile must not end the user's session.
@@ -217,7 +215,7 @@ Row 4 (explicit click and button loads) is open: see Open decisions item 7.
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | EAF-1-T1 | EAF-1-AC1, EAF-1-AC2 | None | Edit `probe/sitecustomize.py` and `live_terminal_matrix.py` only. (a) Hook `TranscriptWindowController.load_page` entry (record the calling frame, so all four call sites are covered) and `TranscriptWindowController._queue_scroll` when the class exists, not at the 120 s deadline in `_install_late`; record the call site, the direction, `scroll_y`, the token, `_follows_reader()`, `at_live_edge` and the state at queue time, and the state at `load_page` entry. (b) Add a harness mode with the same script, including the 20 s resize and 26 s F1 steps, where `abort()` is replaced by a read-only state sample and the agent is still streaming at 38 s; run at least 20 such runs at each size of EAF-1-AC1 (80×24 and 160×48; the 22% rate is measured at 80×24 only, so the 0.78^20 bound holds there and 160×48 is reported without a bound) keep the 40 s second prompt (T1 records whether the running turn queues, interrupts or ignores it, because the AC1 window needs a defined second turn), and read the transition record from 38 s to the end of the second turn (the AC1 window), recording `agent_running` at 38 s and excluding runs where it is false from the 20; if the flip has a cause other than Esc at the observed 22% rate (a lower bound), 20 clean runs give 0.78^20 < 1% chance of a false all-clear (if Esc is the cause the no-Esc rate is expected near 0, and the control then confirms Esc). (c) Record the writer that restores `pinned`. (d) Make the harness write the Esc timestamp (`time.monotonic()`, the same `CLOCK_MONOTONIC` the probe's `_mono()` reads on Linux) into the run result, and extend `abort_kept_live_follow` (`live_terminal_matrix.py:528`, now a single before/after read) to fail on any `pinned` → `anchored` transition record from Esc until the end of the second turn, as EAF-1-AC1 states. The `watch_scroll_state` wrapper exists (`sitecustomize.py:140-144`, stack depth 14). | in-progress | The caller of `_queue_scroll` is named with its stack; the no-Esc result is recorded; the restoring writer is named; the extended assertion fails on a seeded transition. | Writer done (counts in the Step 1 evidence row). Caller found in 1 flip of 20 Esc runs: `_scroll_navigation` replays a direction queued about 23 s earlier ([interim report](stream-effects-verification/eaf1-evidence/t1-report.md)). Open: no-Esc control (6 of 20 valid runs at 80×24, 0 at 160×48), the measured wait behind `load_page`. Open decision 5 decided 2026-10-18. Next batch: [EAF-1 verification batch B](2026-10-18-eaf1-verification-batch-b-spec.md) (APPROVED). |
-| EAF-1-T2 | EAF-1-AC2, EAF-1-AC3, EAF-1-AC4 | EAF-1-T1 interim report (the user started T2 on 2026-10-18 before T1 ended) | Write the Step 2 mechanism and predicate into this spec, resolve the TBD behavior-table rows, fix the test list, and review. If an exception is needed, also write the SL-1 "Amended by" entry and take the SL-1 spec through its own review to APPROVED (this task owns that edit; the SL-1 spec is edited only with the user's approval of that entry). Also own the Hermes exit in Open decisions item 6: write its cause and fix into this spec. | blocked | Spec review reaches zero issues. | Step 2, Step 3, the criteria and the test list are written. Blocked on Open decisions item 7 (user). Next: the user decides item 7, then the spec review. |
+| EAF-1-T2 | EAF-1-AC2, EAF-1-AC3, EAF-1-AC4 | EAF-1-T1 interim report (the user started T2 on 2026-10-18 before T1 ended) | Write the Step 2 mechanism and predicate into this spec, resolve the TBD behavior-table rows, fix the test list, and review. If an exception is needed, also write the SL-1 "Amended by" entry and take the SL-1 spec through its own review to APPROVED (this task owns that edit; the SL-1 spec is edited only with the user's approval of that entry). Also own the Hermes exit in Open decisions item 6: write its cause and fix into this spec. | in-progress | Spec review reaches zero issues. | Step 2, Step 3, the criteria and the test list are written. Open decisions item 7 decided 2026-10-18; the SL-1 "Amended by" entry is written. Next: review loops on this spec and the SL-1 spec. |
 | EAF-1-T3 | EAF-1-AC2, EAF-1-AC3, EAF-1-AC4 | EAF-1-T2 (no TBD row remains in the behavior table); this spec APPROVED; the SL-1 spec APPROVED | Implement Step 2 and Step 3 in `transcript/window.py` and add the 5 tests. | pending | Tests pass; both regression tests fail on `09f6dcce9d2`; the EAFB-3 smoke has no exit. | Not started. |
 | EAF-1-T4 | EAF-1-AC1 | EAF-1-T3 | 30 tmux runs per size. | pending | 60 of 60 runs keep `pinned`. | Not started. |
 
@@ -243,16 +241,9 @@ Not applicable: no durable data or deployment change.
 6. Closed by EAF-1-T2 (assigned by the user on 2026-10-18, [batch B](2026-10-18-eaf1-verification-batch-b-spec.md)
    Decisions item 3): the app exit after the EAFB-3 force signal. Step 3 states the cause and
    the fix. Evidence: `~/.hermes/ste-t8-verification/eafb3-smoke` and the batch B EAFB-3-AC1 row.
-7. Open, for the user: behavior-table row 4. SL-1 has no row for an explicit page load from
-   `RangeSpacer`, `PageControl` or `ManualHistoryReader.load_earlier`. `load_page` writes
-   `ANCHORED` for these paths now. Recommended: keep `ANCHORED`, and add this SL-1 "Amended by"
-   entry: "Explicit history page load (spacer click, page control, Load earlier output): any
-   position → `ANCHORED`." Reason: the page is not the live tail, and a `PINNED` pane would pull
-   the user back to it (`_reader_page`). The other choice is `PINNED` with a reload of the live
-   tail, which discards the page the user asked for. Either choice needs the SL-1 entry and SL-1
-   approval before EAF-1-T3.
-
-The spec cannot be approved before item 7 is decided.
+7. Decided 2026-10-18 by the user: behavior-table row 4 is `ANCHORED`. The SL-1 spec now has
+   the row "Explicit history page load" and an "Amended by" entry for it. `load_page` already
+   writes `ANCHORED` for these paths. SL-1 approval is still required before EAF-1-T3.
 
 ---
 
