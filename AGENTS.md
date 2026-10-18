@@ -257,6 +257,7 @@ cite it.
 | `docs/spec_thinking_chroma_gradient.md` | ThinkingWidget chroma gradient | Active |
 | `docs/project_skin_palette_spec.md` | Skin palette and DESIGN.md SkinPayload | Active |
 | `docs/prompt-manager-concept.md` | Prompt manager product direction. Proposals only, not shipped behavior. | DRAFT |
+| `docs/native-tools-concept.md` | Host-side native binaries (`rg`, `fd`, `fzf`, `xclip`, `bat`, `delta`): capability and backend registry, probe and selection, bench and parity, skin theme bridge. Proposals only. | DRAFT v0.1 |
 | `docs/motion-concept.md` | Animation and motion (LAYER x TIER x TRIGGER frame; `MotionService` policy gate; `AnimationClock` frame owner; owners for TTE banner, braille overlay, chrome, stream effects; invariants M-1 to M-8). Tool-block motion stays owned by `docs/concept.md`. | DRAFT v0.5 |
 
 Audits, specs, and reviews must cite the specific concept doc whose clause is
