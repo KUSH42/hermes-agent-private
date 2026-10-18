@@ -159,17 +159,18 @@ value before the call, and `_navigation_id` equals its value before the call plu
 `return_to_live` reads `generation` and `_navigation_id` before it awaits
 `return_to_live_edge`, which calls `_begin_navigation` once, before its first await.
 
-Exceptions in every End outcome row: `return_to_live` re-raises `CancelledError`. After its
-state decision, it logs any other `Exception` with `_log.exception` and returns, so the
-`history-live` worker ends without an error and Hermes keeps running. An exception raised
-before `return_to_live` writes `PINNED` (for example, `history_window` is `None` after a
-session transition) gets the same handling, and `return_to_live` writes no state. If the
-`PINNED` write itself raises, including from `OutputPanel.watch_scroll_state`,
-`return_to_live` applies the "failed" row result without checking that row's conditions, logs
-the exception, and returns without awaiting `return_to_live_edge`. In every path, if the
-"failed" row restore write raises, `return_to_live` logs each exception raised so far with
-`_log.exception`, in the order they were raised, and returns. No other statement runs between
-the `PINNED` write and the await of `return_to_live_edge`.
+End exceptions: `return_to_live` re-raises `CancelledError` (the "superseded" row). For any
+other `Exception`, it writes the state in the table below, then logs with `_log.exception`
+and returns, so the `history-live` worker ends without an error and Hermes keeps running.
+
+| Raise point | State write | Logged, in raise order | `return_to_live_edge` |
+| --- | --- | --- | --- |
+| Before the `PINNED` write (for example, `history_window` is `None` after a session transition) | None | That exception | Not awaited |
+| The `PINNED` write, including `OutputPanel.watch_scroll_state` | The "failed" row result, without checking that row's conditions | That exception | Not awaited |
+| `return_to_live_edge` | The End row that matches (failed, superseded or other end) | That exception | Awaited |
+| The "failed" row restore write, from either row above that writes it, or after `return_to_live_edge` returns | None after the failed write | Each exception raised in this End call | As in the earlier row |
+
+No other statement runs between the `PINNED` write and the await of `return_to_live_edge`.
 
 Space resume never enables follow on a historical page. Scroll input without
 movement does not cancel an explicit pause.
