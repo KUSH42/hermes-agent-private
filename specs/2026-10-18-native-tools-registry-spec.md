@@ -1,8 +1,8 @@
 # Native tools — Registry, execution, and settings
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-18
 **Branch base:** `dev`
 **Source revision:** `10be9bed33d47f9fbc0228e900ea43a94f1215ec`
@@ -10,7 +10,7 @@
 NT-I1, NT-I2, NT-I6, NT-I7
 **Addresses:** NT-R; NT-I1, NT-I2, NT-I6, NT-I7; NT-F1, NT-F2, NT-F3
 **Test file:** `tests/native_tools/test_registry.py` (proposed)
-**Estimated tests:** 10
+**Tests:** 10 named tests, 24 parameterized cases
 
 ## Summary
 
@@ -241,9 +241,9 @@ are planned checks, not recorded passing results.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| NT-R-AC1 | unverified | Not run; source anchor `10be9bed33d4` only | Not recorded | `scripts/run_tests.sh tests/native_tools/test_registry.py` plus the criterion procedure | `specs/native-tools-verification/registry/`; no runtime evidence | All acceptance checks; resolve open decisions, review, then request implementation. |
-| NT-R-AC2 | unverified | Not run; source anchor `10be9bed33d4` only | Not recorded | `scripts/run_tests.sh tests/native_tools/test_registry.py` plus the criterion procedure | `specs/native-tools-verification/registry/`; no runtime evidence | All acceptance checks; resolve open decisions, review, then request implementation. |
-| NT-R-AC3 | unverified | Not run; source anchor `10be9bed33d4` only | Not recorded | `scripts/run_tests.sh tests/native_tools/test_registry.py` plus the criterion procedure | `specs/native-tools-verification/registry/`; no runtime evidence | All acceptance checks; resolve open decisions, review, then request implementation. |
+| NT-R-AC1 | passed | Registry implementation on `dev`; concurrent-worktree limits in report | Linux x86_64; Python 3.11.13; Textual 8.2.8 | `scripts/run_tests.sh tests/native_tools/test_registry.py` plus focused and real CLI checks | [Implementation evidence](native-tools-verification/registry/report.md); 24 registry cases pass | Broad suite retains baseline failures and skips. Real environment adapters and consumer migrations remain separate prerequisites. |
+| NT-R-AC2 | passed | Registry implementation on `dev`; concurrent-worktree limits in report | Linux x86_64; Python 3.11.13; Textual 8.2.8 | `scripts/run_tests.sh tests/native_tools/test_registry.py` plus focused and real CLI checks | [Implementation evidence](native-tools-verification/registry/report.md); 24 registry cases pass | Broad suite retains baseline failures and skips. Real environment adapters and consumer migrations remain separate prerequisites. |
+| NT-R-AC3 | passed | Registry implementation on `dev`; concurrent-worktree limits in report | Linux x86_64; Python 3.11.13; Textual 8.2.8 | `scripts/run_tests.sh tests/native_tools/test_registry.py` plus focused and real CLI checks | [Implementation evidence](native-tools-verification/registry/report.md); 24 registry cases pass | Broad suite retains baseline failures and skips. Real environment adapters and consumer migrations remain separate prerequisites. |
 
 Before implementation, identify the relevant existing tests and record the
 required baseline. Run changed tests individually between discovery and
@@ -352,3 +352,15 @@ bench refresh; the lifecycle cites NT-I2; child/catalog status is APPROVED;
 NT-REGISTRY-1 is complete; local link targets exist; all three runtime criteria
 remain unverified. Runtime tests are skipped for this documentation-only change.
 Skill and memory updates are skipped because the approved decision is tracked.
+
+## Implementation record
+
+The user authorizes registry implementation first on 2026-10-18. The shared API,
+POSIX host executor, descriptor registration, settings validation, and real
+`native status` dispatch are implemented. Ten named tests produce 24 passing
+cases. [Implementation evidence](native-tools-verification/registry/report.md)
+records all three criteria, baseline/final comparison, and scope limits.
+The broad suite retains existing failures and skips; no new failure identity
+appears. Consumer routing remains disabled by default. Real environment
+adapters, consumer payloads, installation, and bench support remain with their
+separate owners. Earlier review-only evidence above remains historical.

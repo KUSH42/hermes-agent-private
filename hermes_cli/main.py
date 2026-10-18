@@ -10297,7 +10297,7 @@ _BUILTIN_SUBCOMMANDS = frozenset(
         "config", "cron", "curator", "dashboard", "debug", "doctor",
         "dump", "fallback", "gateway", "hooks", "import", "insights",
         "kanban", "login", "logout", "logs", "lsp", "mcp", "memory",
-        "model", "pairing", "plugins", "postinstall", "profile", "proxy",
+        "model", "native", "pairing", "plugins", "postinstall", "profile", "proxy",
         "send", "sessions", "setup",
         "skills", "slack", "status", "tools", "uninstall", "update",
         "version", "webhook", "whatsapp", "chat",
@@ -10411,6 +10411,13 @@ def main():
 
     parser, subparsers, chat_parser = build_top_level_parser()
     chat_parser.set_defaults(func=cmd_chat)
+
+    from hermes_cli.native_tools.cli import status_command
+
+    native_parser = subparsers.add_parser("native", help="Inspect managed native tools")
+    native_commands = native_parser.add_subparsers(dest="native_command", required=True)
+    native_status = native_commands.add_parser("status", help="Probe host native tools without running jobs")
+    native_status.set_defaults(func=status_command)
 
     # =========================================================================
     # model command

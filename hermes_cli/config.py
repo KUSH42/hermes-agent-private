@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Dict, Any, Optional, List, Tuple
 
 from tools.output_interceptor_config import INTERCEPTOR_DEFAULTS, INTERCEPTOR_CONFIG_ENV_MAP
+from hermes_cli.native_tools.descriptors import DEFAULT_SETTINGS as _NATIVE_TOOL_DEFAULTS
 
 logger = logging.getLogger(__name__)
 
@@ -505,6 +506,7 @@ def _ensure_hermes_home_managed(home: Path):
 # =============================================================================
 
 DEFAULT_CONFIG = {
+    "native_tools": copy.deepcopy(_NATIVE_TOOL_DEFAULTS),
     "model": "",
     "providers": {},
     "fallback_providers": [],
@@ -3649,6 +3651,12 @@ def validate_config_structure(config: Optional[Dict[str, Any]] = None) -> List["
 
     issues: List[ConfigIssue] = []
 
+    if "native_tools" in config:
+        from hermes_cli.native_tools.descriptors import validate_settings
+
+        _, native_errors = validate_settings(config["native_tools"])
+        issues.extend(ConfigIssue("error", error, "Use auto or a registered backend") for error in native_errors)
+
     # ── custom_providers must be a list, not a dict ──────────────────────
     cp = config.get("custom_providers")
     if cp is not None:
@@ -5624,6 +5632,16 @@ def set_config_value(key: str, value: str):
         value = int(value)
     elif value.replace('.', '', 1).isdigit():
         value = float(value)
+
+    if key == "native_tools" or key.startswith("native_tools."):
+        from hermes_cli.native_tools.descriptors import validate_settings
+
+        candidate = value if key == "native_tools" else {key.removeprefix("native_tools."): value}
+        _, native_errors = validate_settings(candidate)
+        if native_errors:
+            for error in native_errors:
+                print(error, file=sys.stderr)
+            raise SystemExit(2)
 
     _set_nested(user_config, key, value)
     
