@@ -161,15 +161,16 @@ value before the call, and `_navigation_id` equals its value before the call plu
 
 End exceptions: `return_to_live` re-raises `CancelledError` (the "superseded" row). For any
 other `Exception`, it writes the state in the table below, then makes one `_log.exception`
-call for the last exception raised and returns, so the `history-live` worker ends without an
-error and Hermes keeps running. Each earlier exception in the same End call is the
-`__context__` of the next one, so that one log record holds every traceback.
+call with `exc_info=_redacted_traceback()` (the redaction owner in `services/transcript.py`)
+for the last exception raised, and returns. The `history-live` worker then ends without an
+error and Hermes keeps running. The record holds the type name and stack frames of that last
+exception only; it does not hold an earlier exception from the same End call.
 
 | Raise point | State write | `return_to_live_edge` |
 | --- | --- | --- |
 | Before the `PINNED` write (for example, `history_window` is `None` after a session transition) | None | Not awaited |
 | The `PINNED` write, including `OutputPanel.watch_scroll_state` | The "failed" row result, without checking that row's conditions | Not awaited |
-| `return_to_live_edge` | The End row that matches (failed, superseded or other end), unless a check raises (next row) | Awaited |
+| `return_to_live_edge` | The End row that matches (failed, superseded or other end), unless a check or the restore write raises (rows below) | Awaited |
 | The End row checks after `return_to_live_edge` returns or raises an `Exception`: the "End is current" reads, the state read, `_at_live_edge()`. The first check that raises stops the checks | None | Awaited |
 | The "failed" row restore write, after the `PINNED` write raised, or after `return_to_live_edge` returned or raised an `Exception` | No further write; the state is what the raising restore write left | Awaited, except when the `PINNED` write raised |
 
@@ -208,8 +209,8 @@ movement does not cancel an explicit pause.
   history controller, pane `ANCHORED` on a historical page. Action, one case each: press End, with
   `return_to_live_edge` patched to call `controller._begin_navigation()` once and then return
   without reaching the live edge, or to call it once and then raise `RuntimeError`. Result: the
-  state is `ANCHORED`, and the next output chunk does not move the pane; in the raise case, one log
-  record at `ERROR` level carries the `RuntimeError` traceback, and the `history-live` worker
+  state is `ANCHORED`, and the next output chunk does not move the pane; in the raise case, exactly one log
+  record at `ERROR` level carries the redacted `RuntimeError` traceback, and the `history-live` worker
   ends in state `SUCCESS`. Failure: any Result condition does not hold.
   Verification: `scripts/run_tests.sh tests/tui/test_scroll_integration.py::test_failed_live_return_restores_prior_follow_state`, Linux.
 
