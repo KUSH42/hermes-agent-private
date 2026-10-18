@@ -93,7 +93,10 @@ This order links execution owners; task state remains in those tables.
 
 [TVP](2026-10-18-tvv-baseline-provenance-spec.md#review-continuation--2026-10-18)
 is APPROVED after review pass 13. The other four children remain DRAFT.
-All new child criteria remain unverified. Parent implementation stays partial
+TVP-AC1 and TVP-AC2 pass after the inventory and attribution attempt; TVP
+acceptance is partial. TVP-AC3 and the other children's criteria remain
+unverified. Historical provenance remains unverified; TVP-T3 stays blocked,
+and parent TVV-T1 stays in-progress. Parent implementation stays partial
 and acceptance stays failed. No diagnostic inventory, passing
 fixture correction, or forced control substitutes for a missing natural cause.
 The resize runtime repair remains blocked until its exact cause and repair are
@@ -103,7 +106,10 @@ Previous TVV passes 1–11 remain recorded in the parent. This split grants no
 new review allowance and starts no review loop. The user stopped the previous
 loop after pass 11. The drafting request authorizes drafting only. The later
 `review fix loop spec 1` request authorizes TVP review passes 12–16; its loop
-ends at pass 13 with zero findings and authorizes no execution.
+ends at pass 13 with zero findings and authorizes no execution. The later
+`review-fix loop t1 and t2 spec` request authorizes passes 14–18 for TVP-T1
+and TVP-T2. The [TVP review record](2026-10-18-tvv-baseline-provenance-spec.md#tvp-t1t2-review-continuation--2026-10-18)
+tracks that continuation; it authorizes no runtime execution.
 
 ## Draft verification
 

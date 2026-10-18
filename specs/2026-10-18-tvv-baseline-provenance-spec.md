@@ -106,7 +106,7 @@ criteria. Never relabel the prior run as passing.
 This table owns TVP execution; parent TVV-T1 consumes the resulting report.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| --- | --- | --- | --- | --- | --- | --- |
 | TVP-T1 | TVP-AC1 | Review and execution authorization | Inventory baseline artifacts | complete | Account for all 16 cases and both timeouts | [Inventory report](tvv-verification/remaining/provenance/SUMMARY.md#case-dispositions): 16 cases, 67 retained artifacts; paging 80×24 and delays 160×48 time out with effects on. |
 | TVP-T2 | TVP-AC2 | TVP-T1 | Check attribution evidence | complete | Every claim has a retained source or explicit gap | [Attribution table](tvv-verification/remaining/provenance/SUMMARY.md#historical-attribution): exact invocation and runtime/harness sources remain unknown; parent TVV-T1 stays in-progress. |
 | TVP-T3 | TVP-AC3 | TVP-T2; authorization for any new run | Define and, if authorized, execute a replacement baseline | blocked | Distinct reproducible evidence; no historical relabelling | [Replacement boundary](tvv-verification/remaining/provenance/SUMMARY.md#replacement-boundary): missing before-fix runtime patch and exact harness source. Supply those sources or select a new experiment; retain its complete manifest before execution. |
@@ -175,3 +175,39 @@ and three unique tasks. Scoped `git diff --check` passes.
 Runtime baseline, focused, final, and terminal checks are skipped. Skill and memory
 updates are skipped: this spec owns the review finding, and no runtime API
 or fact absent from code and Git history changes.
+
+## TVP-T1/T2 review continuation — 2026-10-18
+
+The user requests a review-fix loop for TVP-T1 and TVP-T2 after
+`cdf9b4d1647`. This continuation permits passes 14–18, with a fresh reviewer
+for each pass. It reviews the inventory and attribution procedure, recorded
+acceptance, and shared contracts. TVP-T3 and runtime execution remain outside
+this review. Historical provenance and replacement evidence stay unverified.
+
+This table tracks the review only; the implementation table owns execution.
+
+| Task ID | Owning criterion | Depends on | Bounded change | State | Verification and expected result |
+| --- | --- | --- | --- | --- | --- |
+| TVP-R1 | TVP-AC1; TVP-AC2 | User review request | Review and fix the T1/T2 spec and linked tracking index | complete | Fresh findings-only review reaches zero issues; local links, tables, criterion/task coverage, and scoped whitespace checks pass |
+
+| Pass | Findings | Disposition | Spec lines after fixes |
+| --- | --- | --- | --- |
+| 14 | 0 HIGH, 1 MEDIUM, 1 LOW | Correct the linked index to reflect passed TVP-AC1/AC2 and partial acceptance; fix the seven-column execution-table delimiter. The fresh reviewer finds the delimiter issue; the current session finds the stale index statement. No findings rejected. | 198 |
+| 15 | 0 HIGH, 0 MEDIUM, 0 LOW | Fresh review of the fixes and shared contracts finds no issues. No findings rejected. APPROVED, partial implementation, and partial acceptance remain. Stop the loop. | 213 |
+
+Runtime baseline, focused, final, and terminal checks are skipped for this
+spec-only review. Existing evidence remains unchanged.
+
+Pass 15 closes TVP-R1. Document verification on local Linux at
+`2fca5c03817` plus these spec/index edits uses Python standard-library
+`pathlib`, `re`, `json`, and `urllib.parse`. It checks 35 local links,
+20 heading anchors, table-column counts, task/criterion states, and inventory
+metadata: 16 cases, 67 artifact entries, and the two named timeouts.
+Scoped `git diff --check` passes. These checks verify the review edits;
+they do not repeat the retained-artifact hash audit or certify historical
+runtime provenance. The prior artifact validation remains recorded in
+`tvv-verification/remaining/provenance/validation.json`.
+
+Skill changelog, project memory, feedback memory, and user/reference memory
+updates are skipped. This review changes no runtime API or reusable domain
+rule and adds no fact absent from tracked specs and Git history.
