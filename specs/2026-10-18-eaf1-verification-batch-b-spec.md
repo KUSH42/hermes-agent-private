@@ -7,7 +7,7 @@
 **Branch base:** `dev`
 **Source revision:** `cdf9b4d1647` plus uncommitted changes under `hermes_cli/`, `cli.py`, `live_terminal_matrix.py` and `probe/sitecustomize.py`; the Hermes tree record (Shared commands) identifies the tested Hermes tree
 **Concept owners:** none. This spec changes only the STE-T8 verification harness and its probe, not TUI behavior. The pane rules under test belong to the [EAF-1 spec](2026-10-17-esc-abort-live-follow-spec.md) and the SL-1 table that it cites.
-**Addresses:** EAF-1-T1 open items 1, 2, 4 and 5 in the [T1 interim report](stream-effects-verification/eaf1-evidence/t1-report.md#open-items), and EAF-1 Open decisions item 5
+**Addresses:** EAF-1-T1 open items 1, 2, 4 and 5 in the [T1 interim report](stream-effects-verification/eaf1-evidence/t1-report.md#open-items), and EAF-1 Decisions item 5
 **Test file:** none (harness code; verification is a real tmux run)
 **Estimated tests:** 0
 
@@ -32,11 +32,11 @@ the probe can crash Hermes. This spec repairs the probe and harness, measures th
   (Shared commands) before and after each harness command in this spec. If two records differ,
   every criterion measured by a batch between them fails.
 - EAF-1-T1 open item 1 (20 valid no-Esc runs at each size, EAF-1-T1(b)) closes through the two
-  EAFB-3 no-Esc batches: their counted runs meet T1(b), with `agent_running` true at 38 s and a
+  EAFB-3 no-Esc batches that EAF-1-T4 runs: their counted runs meet T1(b), with `agent_running` true at 38 s and a
   second turn. The natural batches `eaf1t1-noesc-80` and `eaf1t1-noesc-160` report only the
   natural precondition rate.
-- This spec is a child of EAF-1-T1. EAF-1-T1 is complete only when EAFB-3 reports. The EAF-1 spec
-  owns the AC1 window, the flip definition and the Open decisions item 5 record. This spec cites them and
+- This spec is a child of EAF-1-T1. EAF-1-T1 is complete only when EAF-1-T4 reports (Decisions item 4). The EAF-1 spec
+  owns the AC1 window, the flip definition and the Decisions item 5 record. This spec cites them and
   does not restate them.
 
 ## Shared commands
@@ -266,7 +266,7 @@ report gives both sizes and asks the user.
 | Esc runs that flip | No-Esc runs that flip | Result for EAF-1-T2 |
 |---|---|---|
 | at least 15 of 20 | 0 of 20 | Esc is needed: the stream end by Esc releases the queued load. |
-| at least 15 of 20 | at least 15 of 20 | Any turn end releases it. No EAF-1 rewrite follows, because Step 2 does not depend on Esc (EAF-1 Open decisions item 5). |
+| at least 15 of 20 | at least 15 of 20 | Any turn end releases it. No EAF-1 rewrite follows, because Step 2 does not depend on Esc (EAF-1 Decisions item 5). |
 | fewer than 15 of 20 | any | The forced sequence does not reproduce the flip; EAF-1-T2 returns to the natural batches. |
 | at least 15 of 20 | 1 to 14 of 20 | No result; report the stacks and ask the user. |
 
@@ -326,14 +326,14 @@ behavior here returns only this spec to `DRAFT`, not the EAF-1 spec.
    question. The sequence is synthetic: it calls `_queue_scroll` directly, not through a wheel
    event. It tests the replay mechanism. It does not explain why a natural wheel-up queues a load
    in only 1 of 20 runs; that question stays with EAF-1-T2.
-2. Decided 2026-10-18 by the user: EAF-1 Open decisions item 5 is closed. Both arms use the EAF-1
+2. Decided 2026-10-18 by the user: EAF-1 Decisions item 5 is closed. Both arms use the EAF-1
    AC1 window, to the end of the second turn. `--turn2-seconds` gives the control that second turn.
 3. Decided 2026-10-18 by the user: the Hermes exit after the force signal is a Hermes finding,
-   owned by EAF-1-T2 (EAF-1 Open decisions item 6). This spec does not change `hermes_cli/` and
+   owned by EAF-1-T2 (EAF-1 Decisions item 6). This spec does not change `hermes_cli/` and
    does not count the exit as a batch error. EAFB-T3 stays blocked until the fix lands. Then
    EAFB-1, EAFB-2 and the four EAFB-3 batches run again on one frozen tree. The EAFB-1 and EAFB-2
    results on `62b88c2d…65cf` stay recorded but are superseded by that rerun.
-4. Decided 2026-10-18 by the user (EAF-1 Open decisions item 8): EAFB-T3 is closed as
+4. Decided 2026-10-18 by the user (EAF-1 Decisions item 8): EAFB-T3 is closed as
    superseded by EAF-1-T4. EAF-1-T3 lands Step 2 and Step 3 together, so no tree with Step 3
    only exists for the Esc-versus-control answer. This replaces the rerun in item 3.
 
