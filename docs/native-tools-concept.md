@@ -1,12 +1,12 @@
 # Native tools concept
 
 **Status:** DRAFT
-**Version:** 0.3
+**Version:** 0.4
 **Date:** 2026-10-18
 **Source baseline:** `dev` at `bfe0aa0156e`
 **Scope:** use of external native binaries (`rg`, `fd`, `fzf`, `xclip`,
 `bat`, `delta`) on the host and in agent execution environments, and the
-theme data that styles them
+theme data that styles them; evaluation of additional candidates below
 **Authority:** proposed; existing owners retain authority until an approved
 ownership transfer.
 
@@ -148,6 +148,64 @@ theme Monokai, line numbers, width 120, median of 3 to 5 runs. Rich
 Rich `Syntax` stays. After the ANSI parse that Textual needs (NT-I3), `bat`
 is slower at every size, and it supports fewer languages. `bat` adds token
 detail and Git markers only. The skin `syntax-theme` var keeps styling.
+
+## Additional tool candidates
+
+The user requests this candidate list on 2026-10-18. The linked upstream
+pages establish tool identity and purpose. Candidate status does not add a
+capability, choose a backend, approve installation, or change a runtime path.
+The capability table remains the owner of proposed registry jobs.
+
+### Requested candidates
+
+Each row records a possible use and the question that adoption must resolve.
+`mdcat` appears once despite the repeated name in the request.
+
+| Tool and upstream source | Purpose | Possible Hermes use and evaluation question |
+| --- | --- | --- |
+| [mdcat](https://github.com/swsnr/mdcat) | Render Markdown in a terminal | External document preview. Compare fidelity, terminal support, maintenance, and cost with Rich and Glow before selecting it. |
+| [lsd](https://github.com/lsd-rs/lsd) | Display directory listings | Human-facing file preview. Check skin colors, icon-free output, and filename handling; styled listings do not define `FILE_LIST` results. |
+| [less](https://www.greenwoodsoftware.com/less/) | Page text files and piped output | External long-output viewer. Determine the launch, exit, cancellation, and screen-restoration contract before integration. |
+| [lf](https://github.com/gokcehan/lf) | Interactive terminal file manager | Optional file picker. Specify selected-path output and cancellation; a file manager does not replace the transcript or composer. |
+| [mdpick](https://github.com/toolleeo/mdpick) | Filter and select snippets stored in Markdown | Optional snippet picker. Compare with existing prompt and skill selection; define whether selection copies text or inserts it. |
+| mdless: [ttscoff](https://github.com/ttscoff/mdless), [raykrueger](https://github.com/raykrueger/mdless), or mdcat's alternate invocation | View Markdown with pagination | Identify the implementation before probing or pinning. The command name alone does not identify a package or runtime. |
+| [Asciidoctor](https://github.com/asciidoctor/asciidoctor) (`asciidoctor`) | Convert AsciiDoc documents | Optional documentation build or export. Identify required formats and dependencies; this is a converter, not a Markdown pager. |
+| [moor](https://github.com/walles/moor) | Page UTF-8 text from files or pipes | Alternative external pager. Compare reading, search, startup cost, and screen restoration with less. |
+
+`mdcat` documents pagination when invoked as `mdless`. The standalone
+projects in the mdless row are separate tools; evaluation must name the
+repository and executable together.
+
+### Further candidates
+
+These additions cover adjacent jobs that the requested tools leave open.
+They remain alternatives for evaluation, with no preferred backend selected.
+
+| Tool and upstream source | Purpose | Evaluation question |
+| --- | --- | --- |
+| [Glow](https://github.com/charmbracelet/glow) | Render and browse Markdown in a terminal | Compare with mdcat and mdless for document preview; preserve Textual screen ownership. |
+| [eza](https://github.com/eza-community/eza) | Display directory listings | Compare with lsd for human-facing file preview; retain typed paths for programmatic file lists. |
+| [Yazi](https://github.com/sxyazi/yazi) | Interactive terminal file manager | Compare with lf for file selection, preview dependencies, cancellation, and selected-path output. |
+| [Pandoc](https://pandoc.org/try/) | Convert document formats | Compare required export formats with Asciidoctor; measure dependencies and output fidelity. |
+| [Chafa](https://github.com/hpjansson/chafa) | Convert images to terminal graphics or character art | Evaluate optional image previews, terminal protocols, and bounded output before adding a renderer backend. |
+| [jq](https://jqlang.org/manual/) | Filter and transform JSON | Evaluate structured inspection and export jobs; retain the current Python parsers until a spec defines a consumer and fallback. |
+| [yq, mikefarah implementation](https://github.com/mikefarah/yq) | Process YAML and other structured formats | Evaluate configuration inspection. Identify this implementation explicitly and compare YAML semantics with the existing PyYAML owner. |
+
+### Adoption evidence
+
+A linked implementation spec must name the consumer and plane, typed result
+or interactive result, fallback, exact dependency pins, and checks before
+adopting a candidate. Measure comparable jobs under NT-I9; record unsupported
+features rather than asserting parity between different products.
+
+Interactive viewers and file managers need the same screen-ownership decision
+as `PICKER`: classic CLI or explicit `App.suspend()`. Noninteractive rendering
+inside Textual stays subject to NT-I3 and NT-I4. A candidate cannot replace the
+primary Textual transcript, composer, or terminal.
+
+No candidate install, probe, benchmark, integration test, or runtime acceptance
+runs for this documentation update. Availability, release assets, dependency
+pins, and maintenance suitability remain unverified adoption work.
 
 ## Model and responsibilities
 
@@ -304,6 +362,11 @@ This draft has no review. Approval does not authorize implementation or
 approve dependent specs.
 
 ## Changelog
+
+- 2026-10-18: v0.4. Add the requested tool candidates and seven adjacent
+  alternatives with upstream sources. Distinguish mdless implementations,
+  interactive tools, renderers, and converters. Record adoption evidence;
+  retain existing capability and runtime decisions.
 
 - 2026-10-18: v0.3. Keep Rich `Syntax` over `bat` on measured evidence;
   remove `SYNTAX_STYLE`. Use `fzf` without a Python matcher (degraded
