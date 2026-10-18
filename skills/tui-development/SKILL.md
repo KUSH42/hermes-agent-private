@@ -70,6 +70,13 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-18: Streaming scroll tests need a real archive session before
+  calling `write_output`. Use `make_store` from `test_transcript_store` and
+  `make_app` plus `ready` from `test_transcript_rollout`. A bare mock CLI
+  cannot return the database/session pair from `preflight_output_history`;
+  startup fails and output drops before capture. Wait for `ready(app)` before
+  installing scroll callback mocks, and close the database after app teardown.
+
 - 2026-10-18: Batched archive geometry must process changed widgets through
   `Widget._check_refresh()` before `Screen._refresh_layout()`: Textual 8.2.8
   otherwise defers ancestor arrangement-cache invalidation until idle.

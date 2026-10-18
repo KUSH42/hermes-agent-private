@@ -363,13 +363,15 @@ class HistoricalEntry(Vertical):
             return self.runtime_retry_view is not None
         return True
 
-    def __init__(self, descriptor, segments, *, unavailable=None, header=True, controller=None, collapsed=None, **kwargs):
+    def __init__(self, descriptor, segments, *, unavailable=None, header=True, controller=None, collapsed=None, staged=False, **kwargs):
         super().__init__(**kwargs)
         self.descriptor = descriptor
         self.segments = tuple(segments)
         self.unavailable = unavailable
         self.header = header
         self.controller = controller
+        self.staged = staged
+        self._staged_retry_button = None
         self.collapsed = bool(descriptor["metadata"].get("user_collapse_override")) if collapsed is None else collapsed
         entry = descriptor["entry_id"]
         revision = descriptor["current_revision"]
@@ -395,6 +397,11 @@ class HistoricalEntry(Vertical):
         try:
             self._runtime_retry_charge = service.ledger.reserve('archive-retry-attempt',
                 service.policy.descriptor_metadata_bytes,widgets=1,metadata=1)
+            if self.staged:
+                self._staged_retry_button = Button('Retry', classes='history-retry-attempt')
+                self._staged_retry_button.display = False
+                await self.mount(self._staged_retry_button, before=self.children[0])
+                return
             self.runtime_retry_view = tools.restore_archived_attempt(self.descriptor,self)
             if self.runtime_retry_view is None:
                 self._runtime_retry_charge.release()
@@ -406,6 +413,23 @@ class HistoricalEntry(Vertical):
             if self._runtime_retry_charge is not None:
                 self._runtime_retry_charge.release()
                 self._runtime_retry_charge = None
+
+    def activate(self):
+        """Publish staged runtime ownership in the controller's synchronous commit."""
+        if not self.staged:
+            return
+        if self._staged_retry_button is not None:
+            self.runtime_retry_view = self.app._svc_tools.restore_archived_attempt(self.descriptor, self)
+            self._staged_retry_button.display = self.runtime_retry_view is not None
+        self.staged = False
+
+    def stage(self):
+        """Keep cached controls passive until their region commits again."""
+        self.staged = True
+        if self.runtime_retry_view is not None:
+            self.app._svc_tools.release_history_views((self,))
+            self.runtime_retry_view = None
+            self._staged_retry_button = next(iter(self.query('.history-retry-attempt')), None)
 
     # il-super-chain-1-exempt: Textual base has no unmount hook; this hook releases archive resources.
     def on_unmount(self):
@@ -563,11 +587,11 @@ class HistoricalEntry(Vertical):
             yield BodyRangeSpacer(self.controller, self.descriptor["entry_id"], position, "forward", (count - position) * average)
 
 
-def historical_factory(descriptor, segments, *, unavailable=None, header=True, controller=None, collapsed=None):
+def historical_factory(descriptor, segments, *, unavailable=None, header=True, controller=None, collapsed=None, staged=False):
     """Construct only passive header/body views, including bash and unfinished tools."""
     if descriptor["kind"] not in ENTRY_KINDS:
         unavailable = "History unavailable · unknown entry kind"
-    return HistoricalEntry(descriptor, segments, unavailable=unavailable, header=header, controller=controller, collapsed=collapsed)
+    return HistoricalEntry(descriptor, segments, unavailable=unavailable, header=header, controller=controller, collapsed=collapsed, staged=staged)
 
 
 class ManualHistoryReader(Button):

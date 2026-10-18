@@ -91,16 +91,17 @@ def source_offset_at(segment, projection_byte_offset, source_id=None):
     return None
 
 
-def projection_offset_at(segment, source_id, source_offset):
+def projection_offset_at(segment, source_id, source_offset, *, include_end=True):
     for start, end, raw_start in _source_runs(segment, source_id):
-        if raw_start <= source_offset <= raw_start + end - start:
+        raw_end = raw_start + end - start
+        if raw_start <= source_offset and (source_offset <= raw_end if include_end else source_offset < raw_end):
             return start + source_offset - raw_start
     return None
 
 
-def segment_position(segment, source_id, source_offset, width, *, offsets=None):
+def segment_position(segment, source_id, source_offset, width, *, offsets=None, include_end=True):
     """Resolve raw bytes through recorded runs in the selected source only."""
-    relative = projection_offset_at(segment, source_id, source_offset)
+    relative = projection_offset_at(segment, source_id, source_offset, include_end=include_end)
     if relative is None:
         return None
     offsets = row_offsets(segment["text"], width) if offsets is None else offsets
@@ -124,7 +125,8 @@ def resolve_anchor(anchor, descriptor, segments, width, *, body_visible=True, ro
             if segment["segment_seq"] == anchor.segment_key:
                 return segment["segment_seq"], rows + min(anchor.visual_subrow, len(offsets_for(segment)) - 1)
         else:
-            row = segment_position(segment, anchor.source_id, anchor.source_byte_offset, width, offsets=offsets_for(segment))
+            row = segment_position(segment, anchor.source_id, anchor.source_byte_offset, width,
+                                   offsets=offsets_for(segment), include_end=False)
             if row is not None:
                 return segment["segment_seq"], rows + row
             for start, end, raw_start in _source_runs(segment, anchor.source_id):

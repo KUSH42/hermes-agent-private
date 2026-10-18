@@ -1,4 +1,8 @@
 """Reading anchors identify source content rather than fractional scroll heights."""
+from types import SimpleNamespace
+
+import pytest
+
 from hermes_cli.tui.transcript.anchor import LogicalAnchor, resolve_anchor, row_offsets
 
 
@@ -118,3 +122,53 @@ def test_nearest_anchor_scans_each_projection_row_index_once():
     with patch("hermes_cli.tui.transcript.anchor.row_offsets", wraps=row_offsets) as wrap:
         assert resolve_anchor(anchor, {"entry_id": "entry"}, [accepted], 4) == (0, 0)
         wrap.assert_called_once_with("readable", 4)
+
+
+@pytest.mark.parametrize("text,transformed", [("hello\n", False), ("界🙂\n", False), ("hello\n", True)])
+def test_shared_source_boundary_keeps_reader_on_later_segment(text, transformed):
+    """A shared byte boundary belongs to later content, even after source transformation."""
+    from hermes_cli.tui.transcript.policy import SOURCE_BYTE_MAP
+    size = len(text.encode())
+    segments = [segment(0, text=text), segment(1, start=size, text=text)]
+    if transformed:
+        for value in segments:
+            value["continuation"] = {SOURCE_BYTE_MAP: ((0, size, value["source_ranges"][0]["start_byte"]),)}
+            value["source_ranges"][0]["end_byte"] += 2
+    anchor = LogicalAnchor("entry", "synthetic-source", size, segment_key=0)
+    assert resolve_anchor(anchor, {"entry_id": "entry"}, segments, 80) == (1, 1)
+
+
+def test_final_source_end_retains_nearest_row_fallback():
+    """An EOF anchor must retain its last readable row when no following content exists."""
+    segments = [segment(0, text="hello\n"), segment(1, start=6, text="world\n")]
+    anchor = LogicalAnchor("entry", "synthetic-source", 12)
+    assert resolve_anchor(anchor, {"entry_id": "entry"}, segments, 80) == (1, 1)
+
+
+def test_copy_endpoints_keep_inclusive_projection_behavior():
+    """Reader boundary correction must preserve inclusive copy endpoints and exact selected bytes."""
+    from hermes_cli.tui.transcript.anchor import projection_offset_at, segment_position
+    from hermes_cli.tui.transcript.snapshot import selected_projection
+    from hermes_cli.tui.transcript.policy import SOURCE_BYTE_MAP
+    accepted = segment(text="abcDEF")
+    accepted["source_ranges"][0]["end_byte"] = 10
+    accepted["continuation"] = {SOURCE_BYTE_MAP: ((0, 3, 0), (3, 6, 7))}
+    assert projection_offset_at(accepted, "synthetic-source", 3) == 3
+    assert segment_position(accepted, "synthetic-source", 10, 80) == 0
+    item = dict(source_session_id="synthetic-session", entry_id="entry")
+    def endpoint(offset):
+        return SimpleNamespace(**item, source_id="synthetic-source", source_byte_offset=offset)
+    assert selected_projection(accepted, item, SimpleNamespace(start=endpoint(3), end=endpoint(9))) == "DE"
+    assert selected_projection(accepted, item, SimpleNamespace(start=endpoint(0), end=endpoint(10))) == "abcDEF"
+    assert selected_projection(accepted, item, SimpleNamespace(start=endpoint(10), end=None)) == ""
+
+
+def test_missing_or_hidden_source_retains_existing_fallback():
+    """Absent source pages use nearest rows; hidden and legacy transformed bodies use their header."""
+    descriptor = {"entry_id": "entry"}
+    accepted = segment(start=8, text="hello\n")
+    anchor = LogicalAnchor("entry", "synthetic-source", 0)
+    assert resolve_anchor(anchor, descriptor, [accepted], 80) == (0, 0)
+    assert resolve_anchor(anchor, descriptor, [accepted], 80, body_visible=False) == (None, 0)
+    accepted["source_ranges"][0]["end_byte"] += 2
+    assert resolve_anchor(anchor, descriptor, [accepted], 80) == (None, 0)

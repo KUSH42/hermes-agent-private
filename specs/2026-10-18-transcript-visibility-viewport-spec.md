@@ -2,7 +2,7 @@
 
 **Status:** APPROVED
 **Implementation:** partial
-**Acceptance:** failed (two scroll startup fixtures remain unresolved; complete investigation trace review is unverified)
+**Acceptance:** partial (scoped checks pass; complete investigation trace review remains unverified)
 **Date:** 2026-10-18
 **Branch base:** `dev`
 **Source revision:** `30a1a245af8ab8ce0916dec64f5a800f2d3a560d`
@@ -494,9 +494,9 @@ progress. Baseline and acceptance artifacts live in `tvv-verification/`.
 | --- | --- | --- | --- | --- | --- | --- |
 | TVV-T1 | TVV-1-AC1; TVV-2-AC2; TVV-3-AC1 | Explicit implementation authorization | Add the frame recorder, failing regressions, and four-flow baseline | in-progress | Record actual paints before either fix; retain every TVV-3 baseline flow | Baseline logs and traces exist in `tvv-verification/baseline*/`; `tvv-verification/invocations.json` records initial commands and revision. The isolated matrix has 14 passes and 2 timeouts. Confirm its exact invocation and before-fix provenance before closing this task; retain timeout dispositions. |
 | TVV-T2 | TVV-2-AC1; TVV-2-AC3; boundary component of TVV-2-AC2 | TVV-T1 | Correct exact source-boundary matching | complete | Shared-boundary, endpoint, copy, and unchanged roundtrip checks pass; integrated AC2 growth remains under TVV-T4 | 15 anchor checks and 2 unchanged roundtrip cases pass; broad copy coverage passes in the first final run. Completion records only the boundary correction; TVV-2-AC2 remains failed. See current handover. |
-| TVV-T3 | TVV-1-AC1–AC3 | TVV-T1 | Prepare and commit archive replacement before old-view retirement | in-progress | Fault, region, pin, ledger, and frame checks meet AC1–AC3 | 17 focused cases pass after cache and host corrections. Large-page frame acceptance remains failed. See current handover. |
+| TVV-T3 | TVV-1-AC1–AC3 | TVV-T1 | Prepare and commit archive replacement before old-view retirement | in-progress | Fault, region, pin, ledger, and frame checks meet AC1–AC3 | All replacement and fault assertions pass in the renewed 646-pass scoped run. Full trace review remains under TVV-T4. See `tvv-verification/runtime-followup/SUMMARY.md`. |
 | TVV-T4 | TVV-3-AC1; integrated TVV-2-AC2 | TVV-T2; TVV-T3 | Repeat the four-flow baseline, diagnose geometry and context failures, and record dispositions | in-progress | Save each trace and record every failing path | Authorized geometry, mount-context, and candidate-page fixes run. All 40 frame cases pass in the third scoped run; full investigation trace review remains unverified. See `tvv-verification/runtime-followup/SUMMARY.md`. Upstream context loss remains unknown. |
-| TVV-T5 | TVV-3-AC2; all criteria | TVV-T4 | Run scoped integration and PTY acceptance | in-progress | Meet every criterion; preserve source and live-tool placement | Third scoped run: 643 passed, 3 failed, 16 skipped. The logging invariant passes a focused comment correction; two scroll startup fixtures remain. Renewed PTY assertions pass. No fourth scoped run is authorized. |
+| TVV-T5 | TVV-3-AC2; all criteria | TVV-T4 | Run scoped integration and PTY acceptance | in-progress | Meet every criterion; preserve source and live-tool placement | Renewed scoped run: 646 passed, 16 opt-in benchmark skips, no failures. Both repaired scroll tests pass alone. Earlier PTY assertions pass; complete investigation trace review remains unverified. See `tvv-verification/runtime-followup/SUMMARY.md`. |
 
 Run the relevant default checks once before and once after implementation,
 using `scripts/run_tests.sh` and the project's targeted TUI mapping. Do not
@@ -834,3 +834,29 @@ and Acceptance failed. No deployment, dependency change, or push runs.
 The canonical TUI skill and current handover record these results. Memory,
 feedback, role, reference, and index writes are skipped: tracked owners contain
 the facts and existing index targets remain valid. No new review pass runs.
+
+## Scroll fixture repair continuation — 2026-10-18
+
+The user requests repair of the remaining failures and a runtime commit.
+TVV-T5 now includes a renewed scoped run after focused fixture verification.
+The two failing streaming tests reproduce before this edit in
+`/tmp/tvv-scroll-before.log` (2 failed). Their bare mock CLI cannot return
+the archive database and session required by startup preflight.
+
+Under TVV-T5, use the shared rollout app and store helpers for these two
+tests, wait for archive readiness, and retain the follow assertions.
+Verify each changed test alone, then run the recorded 13-file scope once.
+Expected result: both tests pass, no scoped failures, and benchmark skips
+remain explicit. Review and commit the TVV runtime diff and fixture repair;
+exclude independent archive-mode removal and stream-effect harness changes.
+Full trace review and the original context-loss trigger remain unverified.
+No deployment or durable data migration occurs; Git can revert this change.
+
+The fixture repair is complete. Both changed tests pass alone; the renewed
+13-file scope reports 646 passed, 16 skipped, and no failures in 177.78 seconds.
+The opt-in performance benchmarks and full default suite do not run.
+[Current evidence](tvv-verification/runtime-followup/SUMMARY.md) records the
+commands, environment, logs, and commit boundary. TVV-T4 and TVV-T5 remain
+in-progress because full trace review is unverified. The upstream context-loss
+trigger remains unknown. Staged syntax, whitespace, publication, and skill-link
+checks pass. No production source changes occur after the scoped run.

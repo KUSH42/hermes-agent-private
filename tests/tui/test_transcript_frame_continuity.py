@@ -1,0 +1,670 @@
+"""Painted frames must preserve admitted source rows and the reader's position."""
+from __future__ import annotations
+
+import asyncio
+from contextlib import asynccontextmanager
+from contextvars import Context
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import threading
+from types import SimpleNamespace
+import time
+from unittest.mock import patch
+
+import pytest
+from textual import events
+
+from tests.tui.test_transcript_panel_integration import produce, settle
+from tests.tui.test_transcript_rollout import make_app, ready
+from tests.tui.test_transcript_store import make_store
+
+
+class FrameRecorder:
+    """Observe completed paints without adding waits or changing frame scheduling."""
+
+    def __init__(self, ctx, name):
+        self.ctx, self.frames, self.phase = ctx, [], "startup"
+        self.original = ctx.app._display
+        directory = os.environ.get("TVV_TRACE_DIR")
+        self.path = Path(directory) / (name + ".jsonl") if directory else None
+        if self.path:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+        ctx.app._display = self.display
+
+    def display(self, *args, **kwargs):
+        self.original(*args, **kwargs)
+        ctx = self.ctx
+        panel, window = ctx.app._output_panel, ctx.window
+        frame = dict(
+            frame=len(self.frames), phase=self.phase, monotonic=time.monotonic(),
+            utc=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            rows=[strip.text for strip in ctx.app.screen._compositor.render_strips()],
+            scroll=panel.scroll_y, maximum=panel.max_scroll_y,
+            virtual=panel.virtual_size.height, follow=panel.scroll_state.value,
+            request=window.request_id, navigation=window._navigation_id,
+            anchor=vars(window.anchor) if window.anchor else None,
+            views=[dict(entry=key, revision=view.descriptor.get("current_revision"),
+                        host=id(view.parent), identity=id(view), display=view.display,
+                        sources=[s.get("source_ranges", ()) for s in view.segments])
+                   for key, view in window.views.items()],
+            tail=[list(value[:3]) for value in window._tail_sources.values()],
+            presentation={key: dict(revealed=value.revealed)
+                          for key, value in window.presentation.sources.items()}
+                         if window.presentation else {},
+            ledger=dict(payload=ctx.service.ledger.payload_bytes,
+                        widgets=ctx.service.ledger.widgets, metadata=ctx.service.ledger.metadata),
+            pending_retirements=[[id(view) for view, _charges in region]
+                                 for region in window.pending_retirements]
+                                if hasattr(window, "pending_retirements") else [],
+        )
+        self.frames.append(frame)
+        if self.path:
+            with self.path.open("a", encoding="utf-8") as output:
+                output.write(json.dumps(frame) + "\n")
+
+    def close(self):
+        self.ctx.app._display = self.original
+
+
+@asynccontextmanager
+async def mounted(tmp_path, monkeypatch, *, size=(100, 40), effects=False, name="frames"):
+    monkeypatch.setenv("HERMES_TYPEWRITER", "0")
+    monkeypatch.setenv("HERMES_REDUCED_MOTION", "0" if effects else "1")
+    db, store = make_store(tmp_path)
+    app = make_app(db, store.session_id)
+    config = {"stream_effect": "flash" if effects else "none"}
+    try:
+        with patch("hermes_cli.tui.widgets._stream_effect._stream_effect_cfg", return_value=config):
+            async with app.run_test(size=size) as pilot:
+                await ready(app)
+                ctx = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
+                                      window=app._output_panel.history_window, db=db)
+                await produce(ctx, app.echo_user_message, "Synthetic viewport question")
+                app.agent_running = True
+                await settle(ctx)
+                ctx.recorder = FrameRecorder(ctx, name)
+                try:
+                    yield ctx
+                finally:
+                    ctx.recorder.close()
+                    if ctx.recorder.path:
+                        def retained_sources():
+                            records = []
+                            for source_id, source in tuple(ctx.service._sources.items()):
+                                page = ctx.service.store.read_source(source_id, 0, ctx.service.policy.read_page_bytes)
+                                records.append(dict(source=source_id, accepted=source["offset"],
+                                    projected=source.get("projected"), status=page.status,
+                                    text="".join(value["text"] for value in page.records)))
+                            return records
+                        sources = await asyncio.to_thread(retained_sources)
+                        ctx.recorder.path.with_suffix(".sources.json").write_text(json.dumps(sources) + "\n", encoding="utf-8")
+    finally:
+        db.close()
+
+
+async def write(ctx, channel, text):
+    callback = ctx.app.append_reasoning if channel == "reasoning" else ctx.app.write_output
+    await produce(ctx, callback, text)
+    await ctx.pilot.pause(.08)
+
+
+def marker_frames(ctx, marker, start):
+    frames = ctx.recorder.frames[start:]
+    assert frames, "The probe must observe actual paints"
+    return [(frame["frame"], [i for i, row in enumerate(frame["rows"]) if marker in row])
+            for frame in frames]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("channel", ["assistant", "reasoning"])
+@pytest.mark.parametrize("size", [(100, 40), (80, 24)])
+@pytest.mark.parametrize("effects", [False, True])
+async def test_existing_code_rows_survive_each_revision_paint(tmp_path, monkeypatch, channel, size, effects):
+    """An existing code row must stay visible exactly once across growing revisions."""
+    name = f"code-{channel}-{size[0]}-{effects}"
+    async with mounted(tmp_path, monkeypatch, size=size, effects=effects, name=name) as ctx:
+        if channel == "reasoning":
+            await produce(ctx, ctx.app.open_reasoning)
+        await write(ctx, channel, "```python\nprint(101)\n")
+        await ctx.pilot.pause(.2)
+        start = len(ctx.recorder.frames)
+        ctx.recorder.phase = "revision-growth"
+        for number in range(102, 108):
+            await write(ctx, channel, f"print({number})\n")
+        await write(ctx, channel, "```\n")
+        await produce(ctx, ctx.app.close_reasoning if channel == "reasoning" else ctx.app.flush_output)
+        await ctx.pilot.pause(.2)
+        assert all(len(rows) == 1 for _, rows in marker_frames(ctx, "print(101)", start)), marker_frames(ctx, "print(101)", start)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("channel", ["assistant", "reasoning"])
+async def test_unchanged_anchor_roundtrip_cannot_move_reader(tmp_path, monkeypatch, channel):
+    """Restoring an unchanged source boundary ten times must never move the reader."""
+    async with mounted(tmp_path, monkeypatch, size=(80, 24), name=f"roundtrip-{channel}") as ctx:
+        if channel == "reasoning":
+            await produce(ctx, ctx.app.open_reasoning)
+        await write(ctx, channel, "```python\n" + "".join(f"print({i})\n" for i in range(50)))
+        await settle(ctx)
+        panel = ctx.app._output_panel
+        panel._scroll_by_user(panel.max_scroll_y - 12, animate=False)
+        await ctx.pilot.pause(.1)
+        before = (panel.scroll_y, panel.scroll_state, ctx.window.capture_anchor())
+        for _ in range(10):
+            await ctx.window.restore_anchor(ctx.window.capture_anchor())
+        after = (panel.scroll_y, panel.scroll_state, ctx.window.capture_anchor())
+        assert after == before
+        from dataclasses import replace
+        anchor = before[2]
+        view = ctx.window.views[anchor.entry_id]
+        end = max(r["end_byte"] for segment in view.segments for r in segment.get("source_ranges", ())
+                  if r["source_id"] == anchor.source_id)
+        for fallback in (replace(anchor, source_id=None),
+                         replace(anchor, source_byte_offset=end),
+                         replace(anchor, source_id="synthetic-unmapped-source")):
+            revision = ctx.window.views[anchor.entry_id].descriptor["current_revision"]
+            with patch.object(ctx.window, "capture_anchor", return_value=fallback):
+                await write(ctx, channel, "print(51)\n")
+                await settle(ctx)
+            assert ctx.window.views[anchor.entry_id].descriptor["current_revision"] > revision
+            assert not ctx.window._failed
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("channel", ["assistant", "reasoning"])
+async def test_stream_growth_below_reader_keeps_source_row_each_paint(tmp_path, monkeypatch, channel):
+    """Code appended below an anchored source marker must not move its painted row."""
+    async with mounted(tmp_path, monkeypatch, size=(80, 24), name=f"anchored-{channel}") as ctx:
+        if channel == "reasoning":
+            await produce(ctx, ctx.app.open_reasoning)
+        await write(ctx, channel, "```python\n" + "".join(f"print({i})\n" for i in range(120)))
+        await settle(ctx)
+        panel = ctx.app._output_panel
+        panel._scroll_by_user(panel.max_scroll_y - 10, animate=False)
+        await ctx.pilot.pause(.1)
+        visible = ctx.recorder.frames[-1]["rows"]
+        marker = next(row.strip() for row in visible if "print(" in row)
+        expected = next(i for i, row in enumerate(visible) if marker in row)
+        start = len(ctx.recorder.frames)
+        anchor = ctx.window.capture_anchor()
+        previous = ctx.window.views[anchor.entry_id].descriptor["current_revision"]
+        read = ctx.service.store.read_segments
+        located_reads = []
+
+        def checked_read(entry_id, revision, cursor, limit, *, direction="forward"):
+            if entry_id == anchor.entry_id and revision > previous:
+                position = ctx.service.store.locate_segment(entry_id, revision, anchor.source_id, anchor.source_byte_offset)
+                assert direction == "forward" and cursor is not None and cursor.position == position
+                located_reads.append(position)
+            return read(entry_id, revision, cursor, limit, direction=direction)
+
+        with patch.object(ctx.service.store, "read_segments", checked_read):
+            for number in range(120, 128):
+                await write(ctx, channel, f"print({number})\n")
+        assert located_reads
+        bad = [frame for frame, rows in marker_frames(ctx, marker, start) if rows != [expected]]
+        assert not bad, (marker, expected, bad)
+
+
+async def scenario(ctx, flow):
+    """Exercise synthetic stream, scroll, navigation, and forced-wait boundaries."""
+    app, panel = ctx.app, ctx.app._output_panel
+    ctx.recorder.phase = flow
+    if flow == "turns":
+        await produce(ctx, app.open_reasoning)
+        await write(ctx, "reasoning", "Synthetic reason\n\n```python\nprint(101)\n")
+        await write(ctx, "reasoning", "print(102)\n```\n")
+        await produce(ctx, app.close_reasoning)
+        await write(ctx, "assistant", "Synthetic answer\n\n")
+        await produce(ctx, app.flush_output)
+        await settle(ctx)
+        app.finalize_response_metrics(1.0, 1.0)
+        app.agent_running = False
+        await produce(ctx, app.echo_user_message, "Synthetic second question")
+        app.agent_running = True
+        await write(ctx, "assistant", "Second synthetic answer\n\n")
+    else:
+        ctx.recorder.phase = flow + "-initial-stream"
+        await write(ctx, "assistant", "```python\n" + "".join(f"print({i})\n" for i in range(120)))
+        ctx.recorder.phase = flow + "-initial-settle"
+        await settle(ctx)
+        if flow == "overflow":
+            ctx.recorder.phase = "overflow-user-input"
+            await ctx.pilot.hover(panel)
+            panel.post_message(events.MouseScrollUp(panel, 1, 1, 0, -1, 0, False, False, False))
+            await ctx.pilot.pause(.1)
+            await ctx.pilot.press("pageup")
+            await write(ctx, "assistant", "print(120)\n")
+            await ctx.pilot.press("end")
+        elif flow == "paging":
+            ctx.recorder.phase = "paging-backward"
+            await ctx.window.load_page("backward")
+            ctx.recorder.phase = "paging-live"
+            await ctx.window.return_to_live_edge()
+            view = next(v for v in ctx.window.views.values()
+                        if v.descriptor["metadata"].get("projection_kind") == "code")
+            view.set_code_collapsed(True)
+            await ctx.pilot.pause(.08)
+            view.set_code_collapsed(False)
+            ctx.recorder.phase = "resize-pinned"
+            await ctx.pilot.resize_terminal(100, 32)
+            panel._scroll_by_user(panel.max_scroll_y - 8, animate=False)
+            ctx.recorder.phase = "resize-anchored"
+            await ctx.pilot.resize_terminal(90, 28)
+        elif flow == "delays":
+            original = ctx.window._mount_ordered
+            entered, release = asyncio.Event(), asyncio.Event()
+            async def delayed(*args):
+                entered.set()
+                await release.wait()
+                return await original(*args)
+            ctx.recorder.phase = "forced-readiness"
+            with patch.object(ctx.window, "_mount_ordered", delayed):
+                await produce(ctx, app.write_output, "print(120)\n")
+                await asyncio.wait_for(entered.wait(), 5)
+                await ctx.pilot.pause(.08)
+                release.set()
+                await ctx.pilot.pause(.1)
+            entered_receipt, release_receipt = threading.Event(), threading.Event()
+            append = ctx.service.store.append_batch
+            def held_receipt(*args, **kwargs):
+                entered_receipt.set()
+                assert release_receipt.wait(5)
+                return append(*args, **kwargs)
+            ctx.recorder.phase = "forced-storage"
+            with patch.object(ctx.service.store, "append_batch", held_receipt):
+                try:
+                    await produce(ctx, app.write_output, "print(121)\n")
+                    assert await asyncio.to_thread(entered_receipt.wait, 5)
+                    await ctx.pilot.pause(.08)
+                finally:
+                    release_receipt.set()
+                await ctx.pilot.pause(.1)
+            from hermes_cli.tui.transcript.resources import CapacityError
+            reserve = ctx.window.ledger.reserve
+            def refuse_candidate(owner, *args, **kwargs):
+                if owner.startswith("history-widgets:"):
+                    raise CapacityError("Synthetic capacity refusal")
+                return reserve(owner, *args, **kwargs)
+            ctx.recorder.phase = "forced-capacity"
+            with patch.object(ctx.window.ledger, "reserve", refuse_candidate):
+                await write(ctx, "assistant", "print(122)\n")
+            ctx.window.schedule()
+    await produce(ctx, app.flush_output)
+    ctx.recorder.phase = flow + "-final-settle"
+    await settle(ctx)
+    assert not ctx.service.failed
+    assert ctx.service.ledger.widgets <= ctx.service.policy.mounted_widget_limit
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("flow", ["turns", "overflow", "paging", "delays"])
+@pytest.mark.parametrize("size", [(80, 24), (160, 48)])
+@pytest.mark.parametrize("effects", [False, True])
+async def test_investigation_flows_retain_painted_frame_traces(tmp_path, monkeypatch, flow, size, effects):
+    """Each investigation flow must retain real paints across both sizes and effect settings."""
+    async with mounted(tmp_path, monkeypatch, size=size, effects=effects,
+                       name=f"{flow}-{size[0]}-{effects}") as ctx:
+        task = asyncio.create_task(scenario(ctx, flow))
+        done, _pending = await asyncio.wait({task}, timeout=12)
+        if not done:
+            def chain(task):
+                current = task.get_coro() if task else None
+                result = []
+                while current is not None and len(result) < 20:
+                    result.append(getattr(current, "__qualname__", type(current).__name__))
+                    current = getattr(current, "cr_await", getattr(current, "gi_yieldfrom", None))
+                return result
+            state = dict(phase=ctx.recorder.phase, scenario=chain(task), window=chain(ctx.window.task))
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+            raise AssertionError(state)
+        await task
+        assert ctx.recorder.frames
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fault", ["read", "page", "capacity", "readiness", "navigation"])
+async def test_failed_candidate_keeps_old_content_and_releases_charges(tmp_path, monkeypatch, fault):
+    """Failed or delayed revisions must retain old content and preserve each resource owner."""
+    from hermes_cli.tui.transcript.resources import CapacityError
+    from hermes_cli.tui.transcript.store import Page
+    async with mounted(tmp_path, monkeypatch, name=f"forced-{fault}") as ctx:
+        await write(ctx, "assistant", "```python\nprint(101)\n")
+        await settle(ctx)
+        window = ctx.window
+        old = next(v for v in window.views.values()
+                   if v.descriptor["metadata"].get("projection_kind") == "code")
+        entry = old.descriptor["entry_id"]
+        old_charges = window.reservations[entry]
+        charges = []
+        reserve = window.ledger.reserve
+        def tracked_reserve(*args, **kwargs):
+            if fault == "capacity" and args[0] == "history-widgets:" + entry:
+                raise CapacityError("Synthetic capacity refusal")
+            charge = reserve(*args, **kwargs)
+            charges.append(charge)
+            return charge
+        read = ctx.service.store.read_segments
+        def faulty_read(*args, **kwargs):
+            if args[0] == entry and args[1] > old.descriptor["current_revision"]:
+                if fault == "read":
+                    raise RuntimeError("Synthetic read refusal")
+                if fault == "page":
+                    return Page(status="unavailable")
+            return read(*args, **kwargs)
+        mount = window._mount_ordered
+        entered, release = asyncio.Event(), asyncio.Event()
+        async def delayed_mount(*args):
+            if args[2]["entry_id"] == entry:
+                entered.set()
+                await release.wait()
+            return await mount(*args)
+        ctx.recorder.phase = "forced-" + fault
+        with patch.object(window.ledger, "reserve", tracked_reserve), \
+             patch.object(ctx.service.store, "read_segments", faulty_read), \
+             patch.object(window, "_mount_ordered", delayed_mount if fault in ("readiness", "navigation") else mount):
+            start = len(ctx.recorder.frames)
+            await produce(ctx, ctx.app.write_output, "print(102)\n")
+            if fault in ("readiness", "navigation"):
+                await asyncio.wait_for(entered.wait(), 5)
+                await ctx.pilot.pause(.08)
+                assert window.views[entry] is old and old.display
+                assert all(not c.released for c in old_charges)
+                if fault == "navigation":
+                    window._begin_navigation()
+                    window.request_id += 1
+                    window._navigation_guard = lambda: False
+                release.set()
+            await ctx.pilot.pause(.2)
+            if window.task is not None:
+                await window.task
+            assert all(len(rows) == 1 for _, rows in marker_frames(ctx, "print(101)", start))
+            if fault != "readiness":
+                assert window.views[entry] is old and old.display
+                assert all(not c.released for c in old_charges)
+            else:
+                assert window.views[entry] is not old
+                assert all(c.released for c in old_charges)
+            owned = {id(c) for values in (*window.reservations.values(), *window.cached_reservations.values()) for c in values}
+            for charge in charges:
+                if charge.owner.startswith(("history-body:", "history-widgets:")):
+                    assert charge.released or id(charge) in owned
+        window._navigation_guard = None
+        window.schedule()
+        await ctx.pilot.pause(.15)
+        if fault == "read":
+            from hermes_cli.tui.transcript.anchor import LogicalAnchor
+            panel = ctx.app._output_panel
+            panel.scroll_state = type(panel.scroll_state)("anchored")
+            for failure in ("locator", "source-page"):
+                current = window.views[entry]
+                source_segment = next(segment for segment in current.segments if "print(101)" in segment["text"])
+                source = source_segment["source_ranges"][0]
+                anchor = LogicalAnchor(entry, source["source_id"], source["start_byte"], source_segment["segment_seq"])
+                owned_before = window.reservations[entry]
+                with patch.object(window, "capture_anchor", return_value=anchor), \
+                     patch.object(ctx.service.store, "locate_segment", return_value=None) if failure == "locator" else \
+                     patch.object(ctx.service.store, "read_segments", return_value=Page()), \
+                     patch.object(window.ledger, "reserve", tracked_reserve):
+                    await write(ctx, "assistant", "print(104)\n")
+                    if window.task is not None:
+                        await window.task
+                    assert window.views[entry] is current and current.display
+                    assert all(not charge.released for charge in owned_before)
+                    owners = {id(charge) for values in (*window.reservations.values(), *window.cached_reservations.values()) for charge in values}
+                    assert all(charge.released or id(charge) in owners for charge in charges
+                               if charge.owner.startswith(("history-body:", "history-widgets:")))
+                window.schedule()
+                await settle(ctx)
+
+
+@pytest.mark.asyncio
+async def test_delayed_old_region_cleanup_keeps_new_view_and_ledger_owned(tmp_path, monkeypatch):
+    """A failed old-subtree removal must retain its charges until reconciliation or close retries it."""
+    async with mounted(tmp_path, monkeypatch, name="forced-retirement") as ctx:
+        await write(ctx, "assistant", "```python\nprint(101)\n")
+        await settle(ctx)
+        window = ctx.window
+        old = next(v for v in window.views.values()
+                   if v.descriptor["metadata"].get("projection_kind") == "code")
+        entry = old.descriptor["entry_id"]
+        charges = window.reservations[entry]
+        dispose = window._dispose
+        entered, release = asyncio.Event(), asyncio.Event()
+        async def delayed(view, reservations):
+            if view is old:
+                entered.set()
+                await release.wait()
+                raise RuntimeError("Synthetic removal refusal")
+            await dispose(view, reservations)
+        with patch.object(window, "_dispose", delayed):
+            await produce(ctx, ctx.app.write_output, "print(102)\n")
+            await asyncio.wait_for(entered.wait(), 5)
+            assert window.views[entry] is not old
+            assert not old.display
+            assert all(not c.released for c in charges)
+            assert window.pending_retirements
+            release.set()
+            await ctx.pilot.pause(.1)
+            assert window.pending_retirements
+            assert all(not c.released for c in charges)
+        window.schedule()
+        await window.task
+        assert not window.pending_retirements
+        assert all(c.released for c in charges)
+        second = window.views[entry]
+        second_charges = window.reservations[entry]
+        async def failed_close(view, reservations):
+            if view is second:
+                raise RuntimeError("Synthetic close removal refusal")
+            await dispose(view, reservations)
+        with patch.object(window, "_dispose", failed_close):
+            await write(ctx, "assistant", "print(103)\n")
+            if window.task is not None:
+                await window.task
+            assert window.pending_retirements
+            window.close()
+            await window._retirement_task
+            assert window.pending_retirements
+            assert all(not c.released for c in second_charges)
+        window.close()
+        await window._retirement_task
+        assert not window.pending_retirements
+        assert all(c.released for c in second_charges)
+
+
+@pytest.mark.asyncio
+async def test_reasoning_region_commit_preserves_children_controls_and_live_tool(tmp_path, monkeypatch):
+    """A reasoning-root replacement must preserve archive children and a live sibling tool's placement."""
+    from hermes_cli.tui.transcript.replay import HistoricalEntry
+    async with mounted(tmp_path, monkeypatch, name="reasoning-region") as ctx:
+        app, window = ctx.app, ctx.window
+        await produce(ctx, app.open_reasoning)
+        await write(ctx, "reasoning", "First reason\n\n```python\nprint(101)\n```\n")
+        await settle(ctx)
+        await produce(ctx, app.start_tool_call, "synthetic-call", "terminal",
+                      {"command": "printf synthetic"}, attempt="synthetic-attempt")
+        await settle(ctx)
+        state = app._svc_tools._tool_views_by_id["synthetic-call"]
+        tool = state.panel or state.block
+        parent, siblings = tool.parent, list(tool.parent.children)
+        root = next(v for v in window.views.values() if v.descriptor["kind"] == "reasoning")
+        entry = root.descriptor["entry_id"]
+        child_ids = {key for key, view in window.views.items() if root in view.ancestors}
+        assert child_ids
+        button = root.query_one(".history-reasoning-toggle")
+        button.focus(scroll_visible=False)
+        start = len(ctx.recorder.frames)
+        await write(ctx, "reasoning", "Second reason\n\n")
+        await asyncio.to_thread(ctx.service.update_metadata, entry, {"title": "Updated synthetic reasoning"})
+        await settle(ctx)
+        assert window.views[entry] is root
+        from hermes_cli.tui.input.widget import HermesInput
+        app.query_one(HermesInput).focus(scroll_visible=False)
+        window.schedule()
+        await window.task
+        await ctx.pilot.pause(.1)
+        current = window.views[entry]
+        assert current is not root
+        assert child_ids <= window.views.keys()
+        assert all(current in window.views[key].ancestors for key in child_ids)
+        assert len(current.query(".history-reasoning-toggle")) == 1
+        assert tool.parent is parent
+        assert [v for v in parent.children if not isinstance(v, HistoricalEntry)] == [v for v in siblings if not isinstance(v, HistoricalEntry)]
+        assert all(not c.released for key in child_ids | {entry} for c in window.reservations[key])
+        assert all(len(rows) == 1 for _, rows in marker_frames(ctx, "print(101)", start))
+        await produce(ctx, app.close_reasoning)
+        await produce(ctx, app.complete_tool_call, "synthetic-call", "terminal", {},
+                      "Synthetic result", is_error=False, summary=None, attempt=state.attempt)
+        await produce(ctx, app.flush_output)
+        await settle(ctx)
+        before = [(key, tuple(s["text"] for s in v.segments)) for key, v in window.views.items()
+                  if key in child_ids | {entry}]
+        assert await window._drop(entry)
+        window.schedule()
+        await window.task
+        after = [(key, tuple(s["text"] for s in v.segments)) for key, v in window.views.items()
+                 if key in child_ids | {entry}]
+        assert after == before
+
+
+@pytest.mark.asyncio
+async def test_archive_mount_retains_app_context_during_effect_projection(tmp_path, monkeypatch):
+    """A context-free mount must compose controls and release every owned charge."""
+    from textual._context import active_app
+    from hermes_cli.tui.transcript.replay import HistoricalEntry
+    async with mounted(tmp_path, monkeypatch, size=(160, 48), effects=True,
+                       name="context-free-mount") as ctx:
+        mount = ctx.window._mount_ordered
+        compose = HistoricalEntry.compose
+        contexts = []
+
+        async def context_free_mount(*args):
+            async def run():
+                assert active_app.get(None) is None
+                return await mount(*args)
+            return await Context().run(asyncio.create_task, run())
+
+        def observed_compose(view):
+            if view.descriptor["metadata"].get("projection_kind") == "code":
+                contexts.append(active_app.get(None) is ctx.app)
+            yield from compose(view)
+
+        with patch.object(ctx.window, "_mount_ordered", context_free_mount), \
+             patch.object(HistoricalEntry, "compose", observed_compose):
+            await asyncio.wait_for(scenario(ctx, "paging"), 12)
+        assert contexts and all(contexts)
+        assert any(view.query(".history-code-toggle") for view in ctx.window.views.values())
+        charges = [charge for owned in (*ctx.window.reservations.values(),
+                   *ctx.window.cached_reservations.values()) for charge in owned]
+        charges.extend(ctx.window.height_reservations.values())
+        charges.extend(ctx.window.cold_reservations.values())
+        charges.extend(charge for charge in (ctx.window._tail_metadata,
+                       ctx.window._tail_reservation, ctx.window._extent_reservation,
+                       ctx.window._controls_reservation) if charge is not None)
+        await ctx.service.finish_close()
+        assert not ctx.window.views and not ctx.window.pending_retirements
+        assert charges and all(charge.released for charge in charges)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("channel", ["assistant", "reasoning"])
+async def test_refill_removal_above_reader_keeps_source_row_each_paint(tmp_path, monkeypatch, channel):
+    """Removing an offscreen archive view must compensate before its first paint."""
+    from dataclasses import replace
+    async with mounted(tmp_path, monkeypatch, size=(80, 24),
+                       name=f"removal-{channel}") as ctx:
+        panel, window = ctx.app._output_panel, ctx.window
+        victim = next(view for view in window.views.values() if view.descriptor["kind"] == "user")
+        pinned = window._pinned
+        # Retain the removal target until the test starts its observed reconciliation.
+        with patch.object(window, "_pinned", lambda view: view is victim or pinned(view)):
+            if channel == "reasoning":
+                await produce(ctx, ctx.app.open_reasoning)
+            await write(ctx, channel, "```python\n" + "".join(f"print({i})\n" for i in range(120)))
+            await settle(ctx)
+            panel._scroll_by_user(panel.max_scroll_y - 10, animate=False)
+            await ctx.pilot.pause(.1)
+        anchor = window.capture_anchor()
+        assert victim.region.bottom <= panel.content_region.y
+        entry = victim.descriptor["entry_id"]
+        page_entries, shell_bound = ctx.service.store.page_entries, window._shell_bound
+        drop = window._drop
+        removed = []
+
+        def omit_victim(*args, **kwargs):
+            page = page_entries(*args, **kwargs)
+            return replace(page, records=tuple(item for item in page.records if item["entry_id"] != entry))
+
+        async def observed_drop(entry_id, **kwargs):
+            result = await drop(entry_id, **kwargs)
+            if entry_id == entry:
+                removed.append(result)
+            return result
+
+        visible = ctx.recorder.frames[-1]["rows"]
+        marker = next(row.strip() for row in visible if "print(" in row)
+        expected = next(i for i, row in enumerate(visible) if marker in row)
+        start = len(ctx.recorder.frames)
+        revision = window.views[anchor.entry_id].descriptor["current_revision"]
+        with patch.object(ctx.service.store, "page_entries", omit_victim), \
+             patch.object(window, "_shell_bound", lambda view: False if view is victim else shell_bound(view)), \
+             patch.object(window, "_drop", observed_drop):
+            window.schedule()
+            await window.task
+            await ctx.pilot.pause(.1)
+        assert removed and all(removed)
+        assert window.views[anchor.entry_id].descriptor["current_revision"] == revision
+        assert all(rows == [expected] for _, rows in marker_frames(ctx, marker, start)), [(frame, rows) for frame, rows in marker_frames(ctx, marker, start) if rows != [expected]]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("channel", ["assistant", "reasoning"])
+async def test_range_control_geometry_preserves_reader_and_new_scroll(tmp_path, monkeypatch, channel):
+    """Spacer and control reflow must preserve the source row and later user scroll."""
+    async with mounted(tmp_path, monkeypatch, size=(80, 24),
+                       name=f"range-control-{channel}") as ctx:
+        if channel == "reasoning":
+            await produce(ctx, ctx.app.open_reasoning)
+        await write(ctx, channel, "```python\n" + "".join(f"print({i})\n" for i in range(120)))
+        await settle(ctx)
+        panel, window = ctx.app._output_panel, ctx.window
+        panel._scroll_by_user(panel.max_scroll_y - 10, animate=False)
+        await ctx.pilot.pause(.1)
+        set_range, page_entries = window.top.set_range, ctx.service.store.page_entries
+        count = 0
+
+        def grow_range(start, end, rows, **kwargs):
+            nonlocal count
+            count += 1
+            set_range(start or 1, end or 1, rows + count * 3, **kwargs)
+
+        for move in (False, True):
+            entered, release = threading.Event(), threading.Event()
+
+            def held_page(*args, **kwargs):
+                entered.set()
+                assert release.wait(5)
+                return page_entries(*args, **kwargs)
+
+            with patch.object(window.top, "set_range", grow_range), \
+                 patch.object(ctx.service.store, "page_entries", held_page):
+                window.schedule()
+                try:
+                    assert await asyncio.to_thread(entered.wait, 5)
+                    if move:
+                        panel._scroll_by_user(panel.scroll_y + 1, animate=False)
+                        await ctx.pilot.pause(.05)
+                    visible = ctx.recorder.frames[-1]["rows"]
+                    marker = [row.strip() for row in visible if "print(" in row][4]
+                    expected = next(i for i, row in enumerate(visible) if marker in row)
+                    start = len(ctx.recorder.frames)
+                finally:
+                    release.set()
+                await window.task
+                await ctx.pilot.pause(.1)
+            assert all(rows == [expected] for _, rows in marker_frames(ctx, marker, start)), [(frame, rows) for frame, rows in marker_frames(ctx, marker, start) if rows != [expected]]
+        assert count >= 2

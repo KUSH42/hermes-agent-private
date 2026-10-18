@@ -1,5 +1,52 @@
 # TVV runtime follow-up
 
+## Scroll fixture repair — 2026-10-18
+
+Both remaining scroll fixture failures are repaired. The renewed 13-file
+scoped run reports **646 passed, 16 skipped, 0 failed** in 177.78 seconds.
+Complete trace review remains unverified, and the original upstream
+context-loss trigger remains unknown. Overall acceptance remains partial.
+
+The two tests now use the shared archive store and rollout app helpers,
+and wait for reader readiness before writing output. Their follow assertions
+stay intact. The original bare mock CLI cannot return the database/session
+pair required by `preflight_output_history`. The repair changes test setup,
+not runtime startup behavior.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Two existing failures before edits | 2 failed | [Baseline](scroll-fixture-before.log.gz) |
+| Streaming chunk test alone | 1 passed | [Chunk check](scroll-chunk-after.log.gz) |
+| Scroll return test alone | 1 passed | [Return check](scroll-return-after.log.gz) |
+| Same 13-file scope listed below | 646 passed, 16 skipped | [Scoped result](scoped-fixture-after.log.gz) |
+
+The scoped command uses `TVV_TRACE_DIR=/tmp/tvv-scroll-repair-traces` and
+`timeout 1200 scripts/run_tests.sh` with the same 13 paths below. The two
+focused commands use the runner with each repaired node ID alone. Execution
+uses Linux, Python 3.11.13, Textual 8.2.8, and four workers. All 40 frame
+cases pass again. Generated traces stay under the named temporary directory;
+this continuation does not claim complete trace analysis or renewed PTY
+acceptance. The earlier terminal assertions retain their recorded result.
+
+The 16 skips are opt-in latency and allocation benchmarks in
+`test_transcript_resources.py`. The full default suite is excluded by the
+project targeted-TUI policy. No new exception handler or dependency is added.
+Existing exception exemptions remain; the scoped logging invariant passes.
+
+The selected commit includes the TVV controller, replay, anchor, retirement
+shutdown integration, regressions, fixture repair, skill note, and evidence.
+The tested working tree also contains independent archive-mode removal and
+stream-effect harness changes. Those changes remain outside this commit;
+an isolated checkout of the selected commit is not tested.
+
+Skill links pass `agents-links check`; staged Python syntax, whitespace,
+and publication checks pass. The skill changelog records the reusable fixture
+requirement. Project, feedback, user, reference, and memory-index updates are
+skipped: this repair adds no durable fact absent from code or Git history.
+No push, deployment, or durable data migration runs.
+
+## Recorded third scoped run
+
 The geometry, mounting-context, and candidate-page fixes run in the current
 `dev` worktree. The original upstream context-loss trigger remains unknown.
 Overall acceptance remains failed: the approved third scoped run has three

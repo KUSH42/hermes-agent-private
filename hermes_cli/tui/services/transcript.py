@@ -1756,6 +1756,8 @@ class TranscriptService(AppService):
             controller = getattr(getattr(self.app, "_output_panel", None), "history_window", None)
             if controller is not None:
                 controller.close()
+                if controller._retirement_task is not None:
+                    await controller._retirement_task
             if not self.writer.thread.is_alive():
                 if ingress is not None:
                     ingress.retire_failed()

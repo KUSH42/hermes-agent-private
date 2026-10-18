@@ -33,6 +33,8 @@ from hermes_cli.tui.widgets import (
     OutputPanel,
     ScrollState,
 )
+from tests.tui.test_transcript_rollout import make_app, ready
+from tests.tui.test_transcript_store import make_store
 
 
 # ---------------------------------------------------------------------------
@@ -43,6 +45,16 @@ def _make_app() -> HermesApp:
     cli = MagicMock()
     cli.agent = None
     return HermesApp(cli=cli)
+
+
+@pytest.fixture
+def archive_app(tmp_path):
+    """Provide real capture so streaming follow checks reach archive projection."""
+    db, store = make_store(tmp_path)
+    try:
+        yield make_app(db, store.session_id)
+    finally:
+        db.close()
 
 
 async def _setup(pilot) -> OutputPanel:
@@ -102,11 +114,12 @@ def _make_scroll_event(cls, widget=None, button=0):
 # ===========================================================================
 
 @pytest.mark.asyncio
-async def test_auto_scroll_fires_on_streaming_chunk():
+async def test_auto_scroll_fires_on_streaming_chunk(archive_app):
     """scroll_end is called on the OutputPanel for each streamed chunk when the
     user has not scrolled away."""
-    app = _make_app()
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         output = await _setup(pilot)
         assert output._user_scrolled_up is False
 
@@ -427,11 +440,12 @@ async def test_watch_scroll_y_noop_when_max_scroll_is_zero():
 
 
 @pytest.mark.asyncio
-async def test_flag_clears_after_streaming_then_scroll_return():
+async def test_flag_clears_after_streaming_then_scroll_return(archive_app):
     """Full sequence: stream → scroll up (flag set) → chunks ignored → scroll to bottom → flag clears."""
     from textual.scrollbar import ScrollUp as _ScrollUp
-    app = _make_app()
+    app = archive_app
     async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
         output = await _setup(pilot)
         await _overflow(output, pilot)
 
