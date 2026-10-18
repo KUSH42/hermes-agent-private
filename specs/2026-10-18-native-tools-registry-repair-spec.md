@@ -1,6 +1,6 @@
 # Native tools — Registry lifecycle and executor repairs
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-18
@@ -140,10 +140,12 @@ platform-matrix edit; both land in the NTR-T1 change.
 platform, launch synthetic children that detach their session or outlive their
 parent. Exercise success, timeout, cancellation, and output overflow. Every
 returned cleanup success must leave no live fixture descendant; assert
-direct-child reaping separately. If containment is unavailable, a spawn sentinel
-must remain unused, and a configured call still returns the Python reference
-result. Record process identities, elapsed times, and the platform mechanism;
-mocks alone cannot pass this criterion. Separately inject cleanup-verification
+direct-child reaping separately. On an unclaimed host with
+`bounded_cleanup=False`, a spawn sentinel remains unused, and a configured call
+returns the Python reference result. On a claimed host, inject per-spawn
+containment setup failure; expect terminal `unsupported_executor`, zero child
+launches, and no fallback. Record process identities, elapsed times, and the
+platform mechanism; mocks alone cannot pass this criterion. Separately inject cleanup-verification
 failure and cleanup deadline exhaustion after success, timeout, and
 cancellation. Expect terminal `unsupported_executor`, no cleanup success, and no
 subsequent fallback launch. Injection verifies precedence only; it does not
@@ -321,10 +323,10 @@ implementation authorization remain prerequisites for every pending task.
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | NTR-T1 | NTR-2-AC1 | None | Correct containment and support reporting; skip native descriptors on unclaimed hosts; edit NT-F7, the install matrix, and the registry attempt outcomes. | blocked | Canonical runner, proposed NTR-2 identities; no surviving owned work. | Full guarantee approved; select and prove a conforming mechanism. |
-| NTR-T2 | NTR-1-AC1 | NTR-T1 | Bound managed lookup through a contained helper; define the helper seam in the registry spec. | pending | Canonical runner, proposed NTR-1 identities; budget and cancellation hold. | Review draft, then authorize implementation. |
-| NTR-T3 | NTR-3-AC1 | NTR-T2 | Reserve PATH budget and isolate source failures. | pending | Canonical runner, proposed NTR-3 identities; PATH works after managed failure. | Review managed subdeadline proposal. |
-| NTR-T4 | NTR-4-AC1 | None | Clarify and enforce invocation-only counters. | pending | Canonical runner, proposed NTR-4 identities; cached errors do not demote. | Interpretation approved; review the draft, then authorize implementation. |
-| NTR-T5 | NTR-5-AC1 | None | Close session lifecycle against in-flight state writes; define derived adapter cancellation in the registry spec. | pending | Canonical runner, proposed NTR-5 identities; released stores stay empty. | Review draft, then authorize implementation. |
+| NTR-T2 | NTR-1-AC1 | NTR-T1 | Bound managed lookup through a contained helper; define the helper seam in the registry spec. | pending | Canonical runner, proposed NTR-1 identities; budget and cancellation hold. | Await explicit implementation authorization. |
+| NTR-T3 | NTR-3-AC1 | NTR-T2 | Reserve PATH budget and isolate source failures. | pending | Canonical runner, proposed NTR-3 identities; PATH works after managed failure. | Subdeadline reviewed; await explicit implementation authorization. |
+| NTR-T4 | NTR-4-AC1 | None | Clarify and enforce invocation-only counters. | pending | Canonical runner, proposed NTR-4 identities; cached errors do not demote. | Interpretation approved; await explicit implementation authorization. |
+| NTR-T5 | NTR-5-AC1 | None | Close session lifecycle against in-flight state writes; define derived adapter cancellation in the registry spec. | pending | Canonical runner, proposed NTR-5 identities; released stores stay empty. | Await explicit implementation authorization. |
 
 ## Spec review loop
 
@@ -335,7 +337,7 @@ then LOW findings. Stop at zero issues or the initial ten-pass limit.
 
 | Task ID | Owner | Depends on | Bounded work | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| NTR-REVIEW-1 | NTR-1 through NTR-5 | None | Review requirements and shared contracts; fix findings within this child. | blocked | Fresh review finds zero remaining issues; links and whitespace pass. | User stops the loop on 2026-10-19 during pass 5; pass 4 fixes stay unreviewed. Resume needs a user request. Runtime acceptance stays unverified. |
+| NTR-REVIEW-1 | NTR-1 through NTR-5 | None | Review requirements and shared contracts; fix findings within this child. | complete | Fresh pass 6 finds zero remaining issues within the last fix diff and shared contracts; local link targets and whitespace pass. | Resumed on 2026-10-19. Pass 5 fixed 1 MEDIUM issue; pass 6 reports zero findings. Runtime acceptance stays unverified. |
 
 | Pass | Findings before fixes | Disposition | Lines after fixes |
 | --- | --- | --- | --- |
@@ -343,7 +345,8 @@ then LOW findings. Stop at zero issues or the initial ten-pass limit.
 | 2 | 2 HIGH, 8 MEDIUM, 2 LOW | Fixed cleanup-mark scope, probe-only counter exclusion, probe timing, lookup injection, failure precedence, constant scope, live-descendant checks, claimed platforms, closed-session status and cancellation, and stale wording. No finding rejected. | 357 |
 | 3 | 2 HIGH, 7 MEDIUM, 5 LOW | Fixed lookup helper seam, NTR-1 and NTR-3 split, admission check, unsupported-probe caching, lookup outcomes, constant patch point, exact override, race tests, installer renewal and matrix owner edit, and wording. No finding rejected. Pass 3 is not below pass 1, so later passes cover the fix diff and shared contracts. | 376 |
 | 4 | 1 HIGH, 8 MEDIUM, 3 LOW (scoped) | Fixed helper protocol owner, terminal helper outcomes, liveness observation, counter citation, probe-cache owner edit, refresh race, NT-IN-AC2 procedure, test count, and wording. The user resolved the NT-F7 conflict on 2026-10-19 (native off, Python on). No finding rejected. | 394 |
-| 5 | No result | User stops pass 5 on 2026-10-19; reviewer stopped. No review conclusion. | 395 |
+| 5 | 0 HIGH, 1 MEDIUM, 0 LOW (scoped) | Resumed after the stop. Restricted Python-fallback acceptance to unclaimed hosts; claimed-host setup failure stays terminal. No finding rejected. | 397 |
+| 6 | 0 HIGH, 0 MEDIUM, 0 LOW (scoped) | Fresh reviewer finds no issues in the pass 5 fix and shared contracts. Review ends under the convergence rule; set APPROVED. | 399 |
 
 ## Verification evidence
 
@@ -384,7 +387,8 @@ The user approves invocation-only counters and the full cleanup guarantee on
 2026-10-18; the linked decision record preserves that approval. No user choice
 remains on either behavior. Select and prove a conforming containment mechanism
 before claiming executor support. Concrete design and host evidence remain
-incomplete; the draft still needs review.
+incomplete. The review ends on 2026-10-19 with zero scoped findings in pass 6;
+implementation still requires a separate instruction.
 
 On 2026-10-19, the user chooses "Native off, Python on" for unclaimed hosts,
 such as macOS: skip native descriptors as `unsupported_executor`, keep Python
