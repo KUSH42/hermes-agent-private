@@ -9,9 +9,9 @@
 **Concept owners:** `docs/project_output_pane_spec.md` (OutputPanel mount and anchor contract). That document has no follow-state clauses; see "Scope and owners".
 **Addresses:** User-controlled output-pane follow mode
 **Test file:** `tests/tui/test_scroll_integration.py`
-**Estimated tests:** 12 (SL-1 8, SL-2 4), plus 1 for SL-T5
+**Estimated tests:** 12 (SL-1 8, SL-2 4)
 **Amended by:** [SRJ-1](2026-10-17-scroll-rejoin-pinned-downward-spec.md), 2026-10-17. Changed rules: the downward-scroll rows from `PINNED`. Evidence: the SRJ-1 "Verification evidence" table.
-**Amended by:** [EAF-1](2026-10-17-esc-abort-live-follow-spec.md), 2026-10-18 (user decision on EAF-1 behavior-table row 4). Added rule: the "Explicit history page load" rows. Evidence: SL-1-AC2 and SL-1-AC3 below.
+**Amended by:** [EAF-1](2026-10-17-esc-abort-live-follow-spec.md), 2026-10-18 (user decision on EAF-1 behavior-table row 4). Added rule: the "Explicit history page load" rows. Evidence: SL-1-AC2 below.
 
 ---
 
@@ -43,8 +43,12 @@ This spec owns every follow-state row below. SRJ-1 amended the downward rows fro
 and EAF-1 amended the "Explicit history page load" rows; both cite this spec. EAF-1 Step 2
 owns the drop of a queued scroll direction on a `PINNED` pane.
 
-Out of scope: `TranscriptWindowController.scroll_to_locator` (no caller; EAF-1 writer table)
-and the failed-reveal restore in `TranscriptService`, which writes back the saved state.
+Out of scope: `TranscriptWindowController.scroll_to_locator` (no caller; EAF-1 writer table),
+the failed-reveal restore in `TranscriptService`, which writes back the saved state, and
+`TranscriptService.complete_session_transition` (`hermes_cli/tui/services/transcript.py`), which
+writes `PINNED` on session resume and branch. That write starts a new session view; it is not a
+history move, and this spec does not constrain it. `ManualHistoryReader`
+(`hermes_cli/tui/transcript/replay.py`) has no production mount site; this spec does not cover it.
 
 Concept recommendation (not a blocker): the follow-state vocabulary (`PINNED`, `ANCHORED`,
 `JUMPED`, bottom zone, live edge) is shared by `widgets/output_panel.py`,
@@ -58,7 +62,7 @@ change the concept.
 
 ### Problem
 
-Before `1a5e9bd4ebb`, `OutputPanel.watch_scroll_y` enabled `PINNED` from position
+Before `1a5e9bd4ebb`, `OutputPanel.watch_scroll_y` (`hermes_cli/tui/widgets/output_panel.py`) enabled `PINNED` from position
 changes without requiring downward user movement. The two-row tolerance was a
 literal in that method. Upward movement inside that tolerance could enable follow.
 
@@ -90,17 +94,19 @@ While pinned, layout changes move the pane to the current bottom after layout.
 While anchored, retain the existing viewport-anchor behavior.
 
 History moves, by symbol:
-- **History restoration:** `TranscriptWindowController.restore_anchor`, and `load_page` when
+- **History restoration:** `TranscriptWindowController.restore_anchor`
+  (`hermes_cli/tui/transcript/window.py`), and `load_page` when
   `_scroll_navigation` calls it for a string direction that `scroll_changed` or
   `_refill_near_edge` queued.
 - **Scroll-triggered jump:** `_scroll_navigation` takes a `("sequence", n)` tuple from
   `_spacer_target` and calls `seek_sequence`, which calls `seek`.
 - **Explicit history page load:** `load_page`, or `load_locator_page` with no locator, called
-  from a `RangeSpacer` click, the `PageControl` button, or `ManualHistoryReader.load_earlier`
-  ("Load earlier output"). When the pane has no history controller, `load_earlier` prepends
-  content itself; that path is also an explicit history page load.
-- **Explicit browse jump:** `seek` from browse navigation, `load_locator_page` with a
-  locator, and `OutputPanel.action_jump_to_abandoned`.
+  from a `RangeSpacer` click or a `PageControl` button ("Load earlier output" or "Load later
+  output").
+- **Explicit browse jump:** every other `JUMPED` writer or `seek` caller, including
+  `load_locator_page` with a locator, `OutputPanel.action_jump_to_abandoned`,
+  `BrowseService.focus_anchor`, `BrowseService.scroll_to_tool`, and the search overlay's
+  `_scroll_to_match` (`hermes_cli/tui/widgets/overlays.py`).
 - **Explicit live return:** End (`OutputPanel.action_scroll_end`) with a history controller
   runs `TranscriptService.return_to_live`.
 
@@ -127,12 +133,13 @@ The table applies after the pane has completed the relevant movement.
 | User scroll | Pane position does not change | Preserve state |
 | Nested widget scroll | Output pane does not move | Preserve state |
 | History restoration | Any state, any position, including local bottom | Preserve state |
-| Scroll-triggered jump | `ANCHORED` or `JUMPED` (`scroll_changed` queues nothing while the pane follows) | `JUMPED` |
-| Explicit history page load | From `PINNED`, with or without a history controller | `ANCHORED` (EAF-1 amendment) |
+| Scroll-triggered jump | `ANCHORED` or `JUMPED`; the target entry resolves | `JUMPED` |
+| Scroll-triggered jump or explicit browse jump | The target entry does not resolve (`seek` or `seek_sequence` returns without a jump) | Preserve state |
+| Explicit history page load | From `PINNED` | `ANCHORED` (EAF-1 amendment) |
 | Explicit history page load | From `ANCHORED` or `JUMPED` | Preserve state |
 | Resize or content shrink | Anchored pane enters bottom zone | Remain `ANCHORED` |
-| Explicit browse jump | Any destination | `JUMPED` |
-| Explicit live return (End) | Any state | `PINNED` is written first, then `return_to_live_edge` loads the live window. Automatic follow waits for the live edge, because `scroll_end_if_pinned` checks `_at_live_edge()` |
+| Explicit browse jump | The target entry resolves, any destination | `JUMPED` |
+| Explicit live return (End) | Any state | `PINNED` is written first, then `return_to_live_edge` loads the live window. Automatic follow waits for the live edge, because `scroll_end_if_pinned` checks `_at_live_edge()`. The state after a failed or superseded live load is open (Open decisions item 1) |
 | Space | Not streaming | Preserve state |
 | Space | Streaming; `PINNED` | `ANCHORED`; the pane does not move |
 | Space | Streaming; `ANCHORED` or `JUMPED`; the window is not at the live edge | `return_to_live_edge`, then the resume below |
@@ -146,30 +153,30 @@ movement does not cancel an explicit pause.
 
 - **SL-1-AC1.** Precondition: a mounted `OutputPanel` in a Pilot app. Action: the inputs
   of the 8 SL-1 tests. Result: these rows hold: new output, user scroll upward, user scroll
-  downward from `ANCHORED`, no movement, nested scroll, history restoration through
-  `authored_scroll`, resize or content shrink, explicit live return, and the Space rows except
-  a failed resume. Failure: any of the 8 tests fails, is skipped, or is an expected failure.
-  Verification: `scripts/run_tests.sh tests/tui/test_scroll_integration.py`, Linux. Pilot
-  sends Textual resize events only; no real PTY check is named, so the resize row stays
-  unverified in a real terminal.
+  downward from `ANCHORED`, no movement, nested scroll, content growth, the Space rows except a
+  failed resume, and history restoration through `authored_scroll`. Failure: any of the 8 tests
+  fails, is skipped, or is an expected failure. Verification:
+  `scripts/run_tests.sh tests/tui/test_scroll_integration.py`, Linux.
 - **SL-1-AC2** (amended rows and the EAF-1 dependency). Result: the SRJ-1 rows pass under
   SRJ-1-AC1, SRJ-1-AC2 and SRJ-1-AC4 (`tests/tui/test_scroll_rejoin_pinned.py`). The
-  "Explicit history page load" row from `PINNED` with a controller passes under EAF-1-AC2's
-  test file (`test_eaf_1_explicit_page_load_anchors`). The `PINNED` case of the "History
-  restoration" row passes under EAF-1-AC2 and EAF-1-AC3, because `load_page` writes `ANCHORED`
-  on a `PINNED` pane until EAF-1 Step 2 lands. Those criteria define precondition, action and
+  "Explicit history page load" row from `PINNED` passes under EAF-1-AC6
+  (`test_eaf_1_explicit_page_load_anchors`). Those criteria define precondition, action and
   verification.
-- **SL-1-AC3** (fallback page load, SL-T5). Precondition: a mounted app with a
-  `ManualHistoryReader` and no history controller, pane `PINNED`. Action: press "Load earlier
-  output". Result: the state is `ANCHORED` and the loaded content stays in view. Failure: the
-  state stays `PINNED`. Verification: Pilot test
-  `test_manual_load_earlier_without_controller_anchors` in the test file.
+- **SL-1-AC3** (resize row). Precondition: real `hermes` in tmux, Linux, pane `ANCHORED` one
+  row above the bottom zone. Action: resize the tmux window so that the pane enters the bottom
+  zone. Result: the state stays `ANCHORED`. Pilot sends Textual resize events only and cannot
+  prove this row. Deferred: no tmux check is scheduled; `test_layout_changes_cannot_resume_paused_follow`
+  covers the Pilot resize case.
 
-Rows without a test in this spec: typing, explicit browse jump, scroll-triggered jump, history
-restoration through `restore_anchor` and `_scroll_navigation` from `ANCHORED`, explicit history
-page load from `ANCHORED` or `JUMPED`, and a failed Space resume. They are unverified.
+Coverage of the "History restoration" row: `authored_scroll` on any state is covered by
+SL-1-AC1. `restore_anchor` and `_scroll_navigation` page loads have no test in this spec, in any
+state. EAF-1-AC2 and EAF-1-AC3 cover only the drop of a queued direction on a `PINNED` pane.
 
-### Tests (8, plus 1 for SL-T5)
+Rows without a test in this spec: typing, explicit browse jump, scroll-triggered jump, a jump
+whose target does not resolve, explicit live return (End), explicit history page load from
+`ANCHORED` or `JUMPED`, and a failed Space resume. They are unverified.
+
+### Tests (8)
 
 - `test_upward_movement_stops_follow_inside_bottom_tolerance` — move upward
   one row from bottom; assert `ANCHORED` and no following on the next chunk.
@@ -190,8 +197,6 @@ page load from `ANCHORED` or `JUMPED`, and a failed Space resume. They are unver
   and historical local-bottom movement cannot pin; a return to the live edge can pin.
 - `test_follow_resume_clears_pending_feedback_once` — assert badge dismissal,
   pending-count reset, and deferred collapse occur once on resume.
-- `test_manual_load_earlier_without_controller_anchors` (SL-1-AC3) — a user who asks for
-  earlier output must stay on it; new output must not pull the pane back to the live tail.
 
 ## SL-2 — Prevent deferred output work from overriding user scroll
 
@@ -202,7 +207,7 @@ callbacks. The final callback called `scroll_end` without another state check.
 A user can scroll away between scheduling and execution.
 
 `OutputPanel.on_resize` also scheduled an unconditional callback after an
-earlier follow check. `HermesApp.echo_user_message` cleared the paused state and
+earlier follow check. `HermesApp.echo_user_message` (`hermes_cli/tui/app.py`) cleared the paused state and
 queued an unconditional bottom scroll when the user submitted a message.
 
 ### Fix
@@ -247,20 +252,19 @@ action resumes follow before the callback runs.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SL-T1 | SL-1-AC1 | None | Implement SL-1 with the existing `ScrollState` and history facts; add the 8 SL-1 tests. | complete | The 8 tests pass. | Code and tests in `1a5e9bd4ebb` (2026-10-11). No run is recorded in this spec; see SL-T4. |
+| SL-T1 | SL-1-AC1 | None | Implement SL-1 with the existing `ScrollState` and history facts; add the 8 SL-1 tests. | complete | The 8 tests pass. | Code and tests in `1a5e9bd4ebb` (2026-10-11). Earlier run: `test_scroll_integration.py` 61 passed at `b5ab562b7c9` (SRJ-1-AC2 evidence row). SL-T4 records a `scripts/run_tests.sh` run. |
 | SL-T2 | SL-2-AC1 | SL-T1 | Route automatic callers through `scroll_end_if_pinned`; add the 4 SL-2 tests. | complete | The 4 tests pass. | Code and tests in `1a5e9bd4ebb`. No run is recorded in this spec. |
 | SL-T3 | SL-1-AC2 | SRJ-1-T2, EAF-1-T3 | Amended rows: owned by SRJ-1 and EAF-1. | blocked | The SRJ-1 tests and the EAF-1 tests pass. | SRJ-1 part passed (SRJ-1 evidence table). Blocked on EAF-1-T3 (pending). Next: EAF-1-T3. |
 | SL-T4 | SL-1-AC1, SL-2-AC1 | SL-T1, SL-T2 | No code change; run `scripts/run_tests.sh tests/tui/test_scroll_integration.py` on a recorded revision. | pending | The 12 named tests pass with no skip. | Not run. |
-| SL-T5 | SL-1-AC3 | This spec APPROVED | In `ManualHistoryReader.load_earlier`, the path without a history controller writes `ANCHORED` when the pane is `PINNED`; add the SL-T5 test. | pending | The test fails before the change and passes after. | Not started. |
 
 ## Verification evidence
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SL-1-AC1 | unverified | Not run | Not recorded | `scripts/run_tests.sh tests/tui/test_scroll_integration.py` | The 8 tests exist in that file. | Run SL-T4. No real PTY check for the resize row. |
+| SL-1-AC1 | unverified | Not run | Not recorded | `scripts/run_tests.sh tests/tui/test_scroll_integration.py` | The 8 tests exist in that file. | Earlier run: 61 passed at `b5ab562b7c9` (SRJ-1-AC2 evidence row). Run SL-T4. |
 | SL-1-AC2 | unverified | See the SRJ-1 and EAF-1 evidence tables | See owners | See owners | SRJ-1-AC1, SRJ-1-AC2 and SRJ-1-AC4 passed; the EAF-1 tests do not exist yet. | EAF-1-T3. |
-| SL-1-AC3 | unverified | Not run | Not recorded | Pilot test | No evidence yet. | Run SL-T5. |
-| SL-2-AC1 | unverified | Not run | Not recorded | `scripts/run_tests.sh tests/tui/test_scroll_integration.py` | The 4 tests exist in that file. | Run SL-T4. |
+| SL-1-AC3 | deferred | Not run | Not recorded | tmux resize | No tmux check is scheduled. | Needs a user decision to schedule a tmux check. |
+| SL-2-AC1 | unverified | Not run | Not recorded | `scripts/run_tests.sh tests/tui/test_scroll_integration.py` | The 4 tests exist in that file. | Earlier run: 61 passed at `b5ab562b7c9` (SRJ-1-AC2 evidence row). Run SL-T4. |
 
 ## Rollout and recovery
 
@@ -268,7 +272,11 @@ Not applicable: no durable data or deployment change.
 
 ## Open decisions
 
-None.
+1. Open, for the user: the follow state after End when the live load fails or a newer request
+   supersedes it. `TranscriptService.return_to_live` writes `PINNED` before
+   `return_to_live_edge`, so the pane can stay `PINNED` on a historical page, where
+   `scroll_end_if_pinned` never follows. Choices: keep `PINNED` (current code), or restore the
+   state from before End. The spec cannot be approved before this decision.
 
 ## Change control
 
@@ -279,8 +287,8 @@ Editorial fixes preserve approval and valid evidence.
 
 ## Acceptance and scope
 
-Acceptance requires SL-1-AC1, SL-1-AC2, SL-1-AC3 and SL-2-AC1 to pass with no
-skips or expected failures. The spec covers the Textual output pane. It adds no
+Acceptance requires SL-1-AC1, SL-1-AC2 and SL-2-AC1 to pass with no skips or
+expected failures; SL-1-AC3 is deferred. The spec covers the Textual output pane. It adds no
 new badge, setting, or scroll state.
 
 ---
@@ -289,7 +297,7 @@ new badge, setting, or scroll state.
 
 ```python
 # tests/tui/test_scroll_integration.py (module-level async tests)
-# SL-1: 8 tests, plus test_manual_load_earlier_without_controller_anchors (SL-T5)
+# SL-1: 8 tests
 # SL-2: 4 tests
-# Total: 13 tests
+# Total: 12 tests
 ```
