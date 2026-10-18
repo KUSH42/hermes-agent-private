@@ -1,6 +1,6 @@
 # Output pane — Follow-bottom scroll lock spec
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** partial <!-- not started | partial | complete -->
 **Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-10
@@ -162,7 +162,7 @@ value before the call, and `_navigation_id` equals its value before the call plu
 End exceptions: `return_to_live` re-raises `CancelledError` (the "superseded" row). For any
 other `Exception`, it writes the state in the table below, then makes one `_log.exception`
 call with `exc_info=_redacted_traceback()` (the redaction owner in `services/transcript.py`)
-for the last exception raised, and returns. The `history-live` worker then ends without an
+for the last exception raised, and returns. The worker in group `history-live` then ends without an
 error and Hermes keeps running. The record holds the type name and stack frames of that last
 exception only; it does not hold an earlier exception from the same End call.
 
@@ -211,7 +211,7 @@ movement does not cancel an explicit pause.
   without reaching the live edge, or to call it once and then raise
   `RuntimeError("synthetic-end-failure")`. Result: the state is `ANCHORED`, and the next output
   chunk does not move the pane. In the raise case, the `hermes_cli.tui.services.transcript`
-  logger writes exactly one `ERROR` record, and the `history-live` worker ends in state
+  logger writes exactly one `ERROR` record, and the worker in group `history-live` ends in state
   `SUCCESS`. That record has `str(record.exc_info[1]) == "RuntimeError"` and a
   `record.exc_info[2]` that is not `None`. Its `record.exc_text` contains the function name of
   the patched `return_to_live_edge` replacement. Neither `record.getMessage()` nor

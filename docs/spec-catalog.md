@@ -70,7 +70,7 @@ This group is a partial catalog. Location alone proves no lifecycle state.
 | [2026-10-18-transcript-visibility-viewport-spec.md](../specs/2026-10-18-transcript-visibility-viewport-spec.md) | DRAFT |
 | [2026-10-17-composer-key-order-spec.md](../specs/2026-10-17-composer-key-order-spec.md) | IMPLEMENTED |
 | [2026-10-18-eaf1-verification-batch-b-spec.md](../specs/2026-10-18-eaf1-verification-batch-b-spec.md) | APPROVED |
-| [2026-10-17-esc-abort-live-follow-spec.md](../specs/2026-10-17-esc-abort-live-follow-spec.md) | DRAFT |
+| [2026-10-17-esc-abort-live-follow-spec.md](../specs/2026-10-17-esc-abort-live-follow-spec.md) | APPROVED |
 | [2026-10-17-scroll-rejoin-pinned-downward-spec.md](../specs/2026-10-17-scroll-rejoin-pinned-downward-spec.md) | DRAFT |
 | [2026-10-17-tui-hangup-exit-spec.md](../specs/2026-10-17-tui-hangup-exit-spec.md) | IMPLEMENTED |
 | [2026-10-16-startup-optimization-plan.md](../specs/2026-10-16-startup-optimization-plan.md) | APPROVED |
@@ -99,7 +99,7 @@ This group is a partial catalog. Location alone proves no lifecycle state.
 | [2026-10-09-tool-retry-runtime-spec.md](../specs/2026-10-09-tool-retry-runtime-spec.md) | IMPLEMENTED |
 | [2026-10-10-a-tool-result-classification-spec.md](../specs/2026-10-10-a-tool-result-classification-spec.md) | IMPLEMENTED |
 | [2026-10-10-b-terminal-result-parsing-spec.md](../specs/2026-10-10-b-terminal-result-parsing-spec.md) | IMPLEMENTED |
-| [2026-10-10-output-pane-scroll-lock-spec.md](../specs/2026-10-10-output-pane-scroll-lock-spec.md) | IMPLEMENTED |
+| [2026-10-10-output-pane-scroll-lock-spec.md](../specs/2026-10-10-output-pane-scroll-lock-spec.md) | APPROVED |
 | [2026-10-10-textual-animation-workers-spec-C.md](../specs/2026-10-10-textual-animation-workers-spec-C.md) | IMPLEMENTED (set 2026-10-12 by user decision; adapters stay disabled) |
 | [2026-10-10-textual-frame-pipeline-spec-B.md](../specs/2026-10-10-textual-frame-pipeline-spec-B.md) | IMPLEMENTED |
 | [2026-10-10-textual-pipeline-handover.md](../specs/2026-10-10-textual-pipeline-handover.md) | No matching status header |
