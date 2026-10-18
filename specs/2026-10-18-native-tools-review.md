@@ -64,6 +64,11 @@ that mechanism within the existing guarantee. The repair drafts stay DRAFT
 pending their review. Implementation and runtime acceptance remain unverified;
 the user has not instructed implementation.
 
+On 2026-10-19, the user chooses "Native off, Python on" for hosts without proven
+containment: skip native descriptors as `unsupported_executor` and keep Python
+reference adapters. The choice approves the matching NT-F7 concept edit; the
+registry repair child carries it.
+
 ## Review evidence
 
 Checks run on Linux x86_64 with Python 3.11.13. HEAD changes from

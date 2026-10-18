@@ -10,7 +10,7 @@
 NT-F1, NT-F3; model responsibilities and lifecycle
 **Addresses:** NTR-1 through NTR-5
 **Test file:** `tests/native_tools/test_registry.py`
-**Estimated tests:** 17 cases
+**Estimated tests:** 22 test functions
 
 ## Summary and scope
 
@@ -20,7 +20,8 @@ it. The [review index](2026-10-18-native-tools-review.md) owns observations and
 cross-child order. The [registry spec](2026-10-18-native-tools-registry-spec.md)
 remains the API owner. This draft proposes bounded changes to that API's
 enforcement; it does not enable consumer migration, bench support, or real
-environment adapters. No concept change is required.
+environment adapters. The approved unclaimed-host behavior needs NT-F7 and
+install-matrix owner edits under NTR-T1.
 
 ## NTR-1 — Bound managed lookup
 
@@ -36,21 +37,33 @@ the review observes 0.25 seconds with a 0.1-second probe budget.
 Keep one outer monotonic deadline from probe start through cleanup. Execute
 managed metadata lookup through a cancellable, bounded isolation boundary;
 returning from a timed thread join while its thread keeps running is not a fix.
-Cover manifest reads, validation, home resolution, and platform resolution.
-The manifest and `get_hermes_home` remain their current owners; do not copy pin
-or profile rules into the registry. A bounded result carries only a managed
-path/version pair or a stable failure code. Release the last waiter only after
-the lookup work has stopped. Use the executor guarantee resolved under NTR-2.
+Cover manifest reads, validation, home resolution, and platform resolution. The
+manifest and `get_hermes_home` remain their current owners; do not copy pin or
+profile rules into the registry. Run `pins.managed_lookup` in a helper process
+that the NTR-2 executor launches, contains, and stops. The `managed_lookup`
+constructor seam becomes a callable that returns the helper argv for one
+executable; tests inject fixture-script argv in place of lambdas. The registry
+spec defines that seam in the NTR-T2 change, including the helper's output
+encoding and exit codes for a pair, no record, and failure; the install spec's
+`host_platform` import note moves with it. A bounded result carries only a
+managed path/version pair or a stable failure code. No record means no managed
+candidate. A lookup exception, invalid manifest, or helper failure records
+`launch_error`; a helper deadline records `timeout`. Cancellation and
+`unsupported_executor` stay terminal. Release the last waiter only after the
+lookup work has stopped. Use the executor guarantee resolved under NTR-2.
 
 ### Acceptance criteria and tests
 
-**NTR-1-AC1:** In a Linux synthetic executor fixture, stall managed lookup for
-at least one second beyond the probe budget unless cancellation stops it,
-then call `Registry.call`. Return timeout/fallback diagnostics within the outer
-probe budget plus a 0.2-second test scheduling allowance. Start no late probe
-or capability work after timeout. A helper remaining live fails acceptance.
-Repeat with last-waiter cancellation and two waiters, only one cancelled.
-Verify through the canonical runner and record elapsed time and helper liveness.
+**NTR-1-AC1:** On Linux, inject a helper fixture that stalls managed lookup for
+at least one second beyond the probe budget unless cancellation stops it. Then
+call `Registry.call` with an exact native override and unavailable PATH. Expect
+`unavailable` with a timeout diagnostic. NTR-3-AC1 owns PATH success after a
+managed stall. Each probe completes within the outer probe budget plus a
+0.2-second test scheduling allowance, measured from probe start. Start no probe
+work after the outer deadline. Assert helper liveness through the containment
+membership that NTR-2 records; a helper remaining live fails acceptance. Repeat
+with last-waiter cancellation and two waiters, only one cancelled. Verify
+through the canonical runner and record elapsed time and helper liveness.
 
 Proposed cases explain the resource guarantee:
 
@@ -71,13 +84,20 @@ registry executor contract and NT-I6, including staged installer probes.
 ### Fix
 
 Treat cleanup support as a proved execution capability, not an OS-name check.
-Before spawn, establish a containment mechanism that owns descendants across
-session changes and parent exit. If the host cannot establish that guarantee,
-return `unsupported_executor` before any child starts. On every completion
-path, stop contained work, reap the direct child, and verify no runnable owned
-descendant remains before reporting cleanup success. Include setup and cleanup
-in the original deadline. Process-group signaling or a sampled process-tree
-walk alone does not prove containment across reparenting races.
+`HostExecutor.bounded_cleanup` is true only on a claimed platform. When it is
+false, the registry admits the context but skips every native descriptor without
+probing; Python reference adapters still run under NT-I1. Calls record attempt
+outcome `unsupported_executor` for each skipped native descriptor and fall
+through under configured selection. An exact native override returns
+`unsupported_executor`. Status rows for native descriptors report
+`degraded_reason` `unsupported_executor`. The registry spec adds that attempt
+outcome in the NTR-T1 change. Before spawn, establish a containment mechanism
+that owns descendants across session changes and parent exit. If the host cannot
+establish that guarantee, return `unsupported_executor` before any child starts.
+On every completion path, stop contained work, reap the direct child, and verify
+no live owned descendant remains before reporting cleanup success. Include setup
+and cleanup in the original deadline. Process-group signaling or a sampled
+process-tree walk alone does not prove containment across reparenting races.
 
 The user approves the full cleanup guarantee in the
 [decision record](2026-10-18-native-tools-review.md#decision-approval). Selecting
@@ -96,17 +116,38 @@ These outcomes apply to resolution, version probes, and capability subprocesses.
 | --- | --- |
 | Containment unavailable before launch | `unsupported_executor`; zero child launches |
 | Parent exits; descendant changes session | Stop descendant before return; never report false cleanup success |
-| Cancellation, timeout, overflow, or parse failure | Preserve failure identity; stop all owned work within the deadline |
+| Cancellation, timeout, overflow, or parse failure; cleanup verified | Preserve failure identity; stop all owned work within the deadline |
+| Cleanup cannot be verified, including cleanup deadline exhaustion | Return `unsupported_executor`, overriding any execution outcome; start no further native work for this call |
+
+If cleanup verification fails, return no `ExecutionResult` and raise
+`ExecutionError("unsupported_executor")`. The registry returns that terminal
+reason without fallback, including during cancellation or session release.
+Log a sanitized traceback naming the descriptor and the original stable outcome;
+exclude input, captured output, and process command lines. Never mark uncertain
+cleanup successful. Each spawn repeats the containment check; keep no cached
+support mark, and never infer support from an earlier successful setup. A probe
+that ends in `unsupported_executor` stays cached for the session under NT-I2;
+explicit refresh or a new session probes again.
 
 ### Acceptance criteria and tests
 
+A claimed platform is one whose containment mechanism this child proves. On
+every other platform, `HostExecutor` returns `unsupported_executor` before
+launch. The concept owns the NT-F7 edit and the install spec owns the
+platform-matrix edit; both land in the NTR-T1 change.
+
 **NTR-2-AC1:** Through `HostExecutor.run` and `Registry.call` on each claimed
-host platform, launch synthetic children that detach their session or outlive
-their parent. Exercise success, timeout, cancellation, and output overflow.
-Every returned cleanup success must leave no runnable fixture descendant;
-assert direct-child reaping separately. If containment is unavailable, a spawn
-sentinel must remain unused. Record process identities, elapsed times, and the
-platform mechanism; mocks alone cannot pass this criterion.
+platform, launch synthetic children that detach their session or outlive their
+parent. Exercise success, timeout, cancellation, and output overflow. Every
+returned cleanup success must leave no live fixture descendant; assert
+direct-child reaping separately. If containment is unavailable, a spawn sentinel
+must remain unused, and a configured call still returns the Python reference
+result. Record process identities, elapsed times, and the platform mechanism;
+mocks alone cannot pass this criterion. Separately inject cleanup-verification
+failure and cleanup deadline exhaustion after success, timeout, and
+cancellation. Expect terminal `unsupported_executor`, no cleanup success, and no
+subsequent fallback launch. Injection verifies precedence only; it does not
+replace real descendant-cleanup evidence.
 
 Proposed cases cover the missing lifecycle:
 
@@ -114,6 +155,8 @@ Proposed cases cover the missing lifecycle:
 - `test_detached_descendant_cannot_survive_failed_job`, parameterized over
   timeout, cancellation, and overflow.
 - `test_unsupported_containment_rejects_before_spawn`.
+- `test_unclaimed_host_skips_native_and_keeps_python_reference`.
+- `test_unverified_cleanup_prevents_fallback_and_overrides_job_outcome`.
 
 ## NTR-3 — Preserve PATH fallback
 
@@ -127,11 +170,23 @@ conflicts with the installation spec's managed-then-PATH resolution clause.
 ### Fix
 
 Handle managed lookup and managed execution failures at their source boundary.
-Reserve half the usable outer probe interval for PATH when a managed source
-exists. Derive that interval from the execution owner's probe and cleanup
-constants; do not add another copied default. Bound managed lookup and version
-execution together by the managed subdeadline. After a managed failure, try
-PATH within the original outer deadline. Preserve terminal cancellation and
+When managed lookup is configured on the host plane, split the outer probe
+budget into two equal stages before lookup, even if lookup finds no candidate.
+Let `P` be probe start, `B = PROBE_SECONDS`, `C = CLEANUP_SECONDS`,
+`D = P + B`, and `M = P + B / 2`. Read both constants from the `execution`
+module at probe start, the same values `check_deadline` reads; tests patch only
+`execution.PROBE_SECONDS` and `execution.CLEANUP_SECONDS`. When managed lookup
+is configured and `B <= 2 * C`, return a cached timeout diagnostic before
+starting work.
+Managed lookup, managed version execution, and their helper cleanup share
+absolute deadline `M`; PATH resolution, PATH version execution, and their
+cleanup share absolute deadline `D`. Each stage stops ordinary work at its
+deadline minus `C` and uses the remaining `C` for cleanup. Sequential operations
+within a stage use its unchanged deadline; they never receive another budget.
+PATH starts only after managed helpers stop. Without managed lookup, PATH uses
+`D` directly. After a managed failure, try PATH within the original outer
+deadline. If PATH reports `missing`, the probe keeps the managed failure
+outcome; otherwise the PATH outcome wins. Preserve terminal cancellation and
 unsupported-executor results; they do not trigger fallback. Log a sanitized
 failure with traceback, without manifest contents or request data.
 
@@ -142,7 +197,7 @@ The stage deadline preserves fallback without extending the total probe budget.
 | Managed source result | Required next action |
 | --- | --- |
 | Valid matching or differing version | Use managed binary; preserve existing pin-status rules |
-| Missing, invalid manifest, launch failure, bad version, nonzero exit, or managed subdeadline | Try PATH with remaining outer budget |
+| Missing, invalid manifest, launch failure, version parse failure, nonzero exit, or managed subdeadline | Try PATH with remaining outer budget |
 | Cancellation or unsupported containment | Return the terminal failure; start no PATH work |
 | Outer deadline exhausted | Return timeout; start no late PATH work |
 
@@ -154,12 +209,17 @@ probe. Select PATH as unpinned within the NTR-1 timing threshold. Preserve
 configured selection and run one capability job only after a successful probe.
 Cancellation and unsupported containment must leave the PATH resolver unused.
 Verify on Linux through the canonical runner with executable fixtures.
+Force managed work to its stage cutoff; record `P`, `M`, `D`, operation start
+and stop times, and helper liveness. Assert PATH resolution, version execution,
+and cleanup finish by `D`. At `B <= 2 * C`, assert no helper or resolver starts.
 
 Proposed cases protect the fallback contract:
 
 - `test_invalid_managed_metadata_preserves_path_backend`.
 - `test_managed_probe_timeout_leaves_budget_for_path_backend`.
 - `test_cancelled_managed_probe_never_starts_path_fallback`.
+- `test_managed_stage_reserves_path_resolution_version_and_cleanup`.
+- `test_insufficient_probe_budget_starts_no_work`.
 
 ## NTR-4 — Separate probe and invocation failures
 
@@ -174,25 +234,28 @@ the wording; the runtime repair remains pending.
 
 ### Fix
 
-The user approves capability-invocation-only counters in the
-[decision record](2026-10-18-native-tools-review.md#decision-approval). Cached probe
-failures remain visible diagnostics and do not increment demotion counters.
-A later successful probe still obeys the once-per-session cache contract until
-explicit refresh. Keep existing per-capability descriptor keys, session scope,
-threshold, and non-resetting success behavior. Clarify the owning registry
-spec after approval; do not redefine the counter in two documents.
+The [decision record](2026-10-18-native-tools-review.md#decision-approval)
+states "Counters measure failed capability invocations". A probe is not a
+capability invocation, so no probe failure, fresh or cached, increments demotion
+counters; probe failures remain visible diagnostics. Every probe outcome except
+`cancelled` stays cached under NT-I2 until explicit refresh. Keep existing
+per-capability descriptor keys, session scope, threshold, and non-resetting
+success behavior. Clarify the owning registry spec's counter and probe-cache
+wording in the NTR-T4 change; do not redefine the counter in two documents.
 
 ### Acceptance criteria and tests
 
-**NTR-4-AC1:** Given a cached timeout or parse failure, call `Registry.call`
-three times and inspect status. Expect zero jobs, zero invocation failures,
-and no demotion. Then refresh and fail three real capability invocations;
-expect existing demotion behavior. Verify both paths through the canonical
-runner, including the existing success-does-not-reset case.
+**NTR-4-AC1:** Given a probe that fails with timeout or parse failure, call
+`Registry.call` three times with an exact native override and inspect status.
+The first call runs the failing probe; later calls consume its cached failure.
+Expect zero jobs, zero invocation failures, and no demotion. Then refresh and
+fail three real capability invocations; expect existing demotion behavior.
+Verify both paths through the canonical runner, including the existing
+success-does-not-reset case.
 
 Proposed cases make the counter's meaning explicit:
 
-- `test_cached_probe_failure_cannot_count_as_failed_invocation`, parameterized
+- `test_probe_failure_cannot_count_as_failed_invocation`, parameterized
   over timeout and parse failure.
 - `test_three_real_invocation_failures_still_demote_after_probe_refresh`.
 
@@ -201,34 +264,54 @@ Proposed cases make the counter's meaning explicit:
 ### Problem
 
 `registry.py:237-244` removes session stores, but in-flight calls retain their
-context. Lines 343-357 later write counters or last selection into those stores.
+context. Lines 343-349 later write counters or last selection into those stores.
 The review releases a session during a blocked adapter and observes `_last`
 recreated. The existing release test has no in-flight work.
 
 ### Fix
 
 Mark the released session closed under the registry lock before clearing its
-stores. Cancel its active shared probes and calls through registry-owned
-cancellation state; do not mutate another request's cancellation token.
-Guard every late state write with that closed-session state. Return
-`cancelled` for an in-flight call after release and for a later call using the
-closed identity; status must not reprobe it. A new session requires a new opaque
-identity. Preserve normal independent waiter cancellation within a live session.
-The registry owns closure; consumers still own UI publication checks.
+stores. Admission, operation registration, and the final dispatch gate must
+linearize against closure under that same lock. If closure wins, register and
+launch no probe, native job, or Python adapter. If dispatch wins, register its
+cancellation state before work starts so release cannot miss the operation.
+Apply this rule to `call`, `status`, and `refresh`; refresh never reopens a
+closed identity. Cancel the released session's active shared probes and calls
+through registry-owned cancellation state; do not mutate another request's
+cancellation token. Adapters and executors receive a registry-derived
+cancellation event that either the caller's token or session closure sets. This
+changes the registry spec's adapter contract; the registry spec owns that
+wording. Guard every late state write with that closed-session state. A later
+call using the closed identity returns `cancelled`. An in-flight call returns
+`cancelled` when cleanup succeeds; NTR-2 owns cleanup-failure precedence.
+Closed-session status probes nothing and reports each row unavailable with
+`degraded_reason` `cancelled`. The registry keeps closed identities until
+process restart, outside the per-session caches, counters, and last selection. A
+new session requires a new opaque identity. Preserve normal independent waiter
+cancellation within a live session. The registry owns closure; consumers still
+own UI publication checks.
 
 ### Acceptance criteria and tests
 
 **NTR-5-AC1:** With event-controlled probe, native-job, and Python-adapter
 fixtures, release the session before each operation completes. Calls return
 `cancelled`; status and late calls start no work; stores stay empty after
-completion. A different session remains usable. Verify all three controlled
-races through public calls and status; inspect stores only to assert no leak.
+completion. Pause separately before probe registration, native-job dispatch, and
+Python-adapter dispatch; let closure win, then resume. Expect zero new launches
+and `cancelled` calls. When dispatch wins, prove release reaches the registered
+cancellation state. Refresh after release reopens nothing and starts no work. A
+different session remains usable. Verify each race above through public calls
+and status; inspect stores only to assert no leak.
 
 Proposed cases prevent late state publication:
 
 - `test_session_release_cannot_recreate_state_after_probe`.
 - `test_session_release_cannot_recreate_state_after_native_job`.
 - `test_session_release_cannot_recreate_state_after_python_adapter`.
+- `test_session_closure_before_probe_registration_starts_no_work`.
+- `test_session_closure_before_native_dispatch_starts_no_work`.
+- `test_session_closure_before_python_adapter_dispatch_starts_no_work`.
+- `test_session_release_after_dispatch_cancels_registered_operation`.
 
 ## Implementation order
 
@@ -237,11 +320,30 @@ implementation authorization remain prerequisites for every pending task.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| NTR-T1 | NTR-2-AC1 | None | Correct containment and support reporting. | blocked | Canonical runner, proposed NTR-2 identities; no surviving owned work. | Full guarantee approved; select and prove a conforming mechanism. |
-| NTR-T2 | NTR-1-AC1 | NTR-T1 | Bound managed lookup and shared wait completion. | pending | Canonical runner, proposed NTR-1 identities; budget and cancellation hold. | Review draft, then authorize implementation. |
+| NTR-T1 | NTR-2-AC1 | None | Correct containment and support reporting; skip native descriptors on unclaimed hosts; edit NT-F7, the install matrix, and the registry attempt outcomes. | blocked | Canonical runner, proposed NTR-2 identities; no surviving owned work. | Full guarantee approved; select and prove a conforming mechanism. |
+| NTR-T2 | NTR-1-AC1 | NTR-T1 | Bound managed lookup through a contained helper; define the helper seam in the registry spec. | pending | Canonical runner, proposed NTR-1 identities; budget and cancellation hold. | Review draft, then authorize implementation. |
 | NTR-T3 | NTR-3-AC1 | NTR-T2 | Reserve PATH budget and isolate source failures. | pending | Canonical runner, proposed NTR-3 identities; PATH works after managed failure. | Review managed subdeadline proposal. |
 | NTR-T4 | NTR-4-AC1 | None | Clarify and enforce invocation-only counters. | pending | Canonical runner, proposed NTR-4 identities; cached errors do not demote. | Interpretation approved; review the draft, then authorize implementation. |
-| NTR-T5 | NTR-5-AC1 | None | Close session lifecycle against in-flight state writes. | pending | Canonical runner, proposed NTR-5 identities; released stores stay empty. | Review draft, then authorize implementation. |
+| NTR-T5 | NTR-5-AC1 | None | Close session lifecycle against in-flight state writes; define derived adapter cancellation in the registry spec. | pending | Canonical runner, proposed NTR-5 identities; released stores stay empty. | Review draft, then authorize implementation. |
+
+## Spec review loop
+
+The user requests this loop on 2026-10-18. Review only this child and its
+shared contracts; runtime implementation remains outside the request.
+Fresh reviewers return findings; the current session fixes HIGH, MEDIUM,
+then LOW findings. Stop at zero issues or the initial ten-pass limit.
+
+| Task ID | Owner | Depends on | Bounded work | State | Verification and expected result | Evidence or next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| NTR-REVIEW-1 | NTR-1 through NTR-5 | None | Review requirements and shared contracts; fix findings within this child. | blocked | Fresh review finds zero remaining issues; links and whitespace pass. | User stops the loop on 2026-10-19 during pass 5; pass 4 fixes stay unreviewed. Resume needs a user request. Runtime acceptance stays unverified. |
+
+| Pass | Findings before fixes | Disposition | Lines after fixes |
+| --- | --- | --- | --- |
+| 1 | 2 HIGH, 2 MEDIUM, 0 LOW | Fixed stage deadlines, cleanup-failure precedence, admission races, and PATH assertions. No finding rejected. | 341 |
+| 2 | 2 HIGH, 8 MEDIUM, 2 LOW | Fixed cleanup-mark scope, probe-only counter exclusion, probe timing, lookup injection, failure precedence, constant scope, live-descendant checks, claimed platforms, closed-session status and cancellation, and stale wording. No finding rejected. | 357 |
+| 3 | 2 HIGH, 7 MEDIUM, 5 LOW | Fixed lookup helper seam, NTR-1 and NTR-3 split, admission check, unsupported-probe caching, lookup outcomes, constant patch point, exact override, race tests, installer renewal and matrix owner edit, and wording. No finding rejected. Pass 3 is not below pass 1, so later passes cover the fix diff and shared contracts. | 376 |
+| 4 | 1 HIGH, 8 MEDIUM, 3 LOW (scoped) | Fixed helper protocol owner, terminal helper outcomes, liveness observation, counter citation, probe-cache owner edit, refresh race, NT-IN-AC2 procedure, test count, and wording. The user resolved the NT-F7 conflict on 2026-10-19 (native off, Python on). No finding rejected. | 394 |
+| 5 | No result | User stops pass 5 on 2026-10-19; reviewer stopped. No review conclusion. | 395 |
 
 ## Verification evidence
 
@@ -260,10 +362,12 @@ source hashes, environment, exact command, and skipped checks.
 | NTR-5-AC1 | unverified | No repaired revision | Proposed NTR-5 tests, Linux | Record controlled races and empty stores. |
 
 After implementation, run changed tests individually between required baseline
-and final checks. Renew NT-R-AC1 through NT-R-AC3 and installer probe acceptance
-with `scripts/run_tests.sh tests/native_tools/test_registry.py tests/native_tools/test_install.py`.
-Follow project rules for the broader regression gate; never run the complete
-TUI directory. No default-suite run occurs for this specification-only change.
+and final checks. Renew NT-R-AC1 through NT-R-AC3 and NT-IN-AC1 probe acceptance
+with `scripts/run_tests.sh tests/native_tools/test_registry.py
+tests/native_tools/test_install.py`. Renew NT-IN-AC2 with its real-host
+procedure, which the install spec owns. Follow project rules for the broader
+regression gate; never run the complete TUI directory. No default-suite run
+occurs for this specification-only change.
 
 ## Rollout and recovery
 
@@ -280,7 +384,12 @@ The user approves invocation-only counters and the full cleanup guarantee on
 2026-10-18; the linked decision record preserves that approval. No user choice
 remains on either behavior. Select and prove a conforming containment mechanism
 before claiming executor support. Concrete design and host evidence remain
-incomplete; the draft still needs review. No concept edit is requested.
-This review is one implementation pass, not a spec review loop. Required behavior
-changes after approval return this child to DRAFT and invalidate affected
-criterion evidence. Implementation requires a separate instruction.
+incomplete; the draft still needs review.
+
+On 2026-10-19, the user chooses "Native off, Python on" for unclaimed hosts,
+such as macOS: skip native descriptors as `unsupported_executor`, keep Python
+reference adapters, and update NT-F7 and the install matrix to match. That
+choice approves the NT-F7 concept edit, which NTR-T1 carries. The spec review
+loop above authorizes no implementation. Required behavior changes after
+approval return this child to DRAFT and invalidate affected criterion evidence.
+Implementation requires a separate instruction.
