@@ -1,8 +1,8 @@
 # Output Pane — EAF-1 Verification Batch B Spec
 
 **Status:** APPROVED
-**Implementation:** partial <!-- EAFB-1 to EAFB-3 harness and probe changes are in 18acc35e297; the EAFB-3 batches are blocked -->
-**Acceptance:** unverified
+**Implementation:** complete <!-- EAFB-1 to EAFB-3 harness and probe changes are in 18acc35e297; EAFB-T3 is closed as superseded by EAF-1-T4 (Decisions item 4) -->
+**Acceptance:** partial <!-- EAFB-1 passed; EAFB-3 not met because its batches moved to EAF-1-T4 -->
 **Date:** 2026-10-18
 **Branch base:** `dev`
 **Source revision:** `cdf9b4d1647` plus uncommitted changes under `hermes_cli/`, `cli.py`, `live_terminal_matrix.py` and `probe/sitecustomize.py`; the Hermes tree record (Shared commands) identifies the tested Hermes tree
@@ -266,7 +266,7 @@ report gives both sizes and asks the user.
 | Esc runs that flip | No-Esc runs that flip | Result for EAF-1-T2 |
 |---|---|---|
 | at least 15 of 20 | 0 of 20 | Esc is needed: the stream end by Esc releases the queued load. |
-| at least 15 of 20 | at least 15 of 20 | Any turn end releases it; EAF-1-T2 rewrites the Esc-specific parts of the EAF-1 spec. |
+| at least 15 of 20 | at least 15 of 20 | Any turn end releases it. No EAF-1 rewrite follows, because Step 2 does not depend on Esc (EAF-1 Open decisions item 5). |
 | fewer than 15 of 20 | any | The forced sequence does not reproduce the flip; EAF-1-T2 returns to the natural batches. |
 | at least 15 of 20 | 1 to 14 of 20 | No result; report the stacks and ask the user. |
 
@@ -297,7 +297,7 @@ report gives both sizes and asks the user.
 | --- | --- | --- | --- | --- | --- | --- |
 | EAFB-T1 | EAFB-1-AC1, EAFB-1-AC2 | The running `eaf1t1-noesc-160` batch has ended | Harness half, probe half, and `eafb_classify.py`. | complete | The AC2 seeded run, then the AC1 batch. | `18acc35e297`; both criteria pass (evidence table). |
 | EAFB-T2 | EAFB-2-AC1 | EAFB-T1 | No code change; one batch. | complete | `venv/bin/python $K $V/eafb2-esc`. | Batch ran; no run has the precondition, so the result is `deferred` to the EAFB-3 Esc batches. |
-| EAFB-T3 | EAFB-3-AC1, EAFB-3-AC2 | EAFB-T1 | `FORCE_SIGNAL`, the `load_page` hook change, `--force-forward`, `--turn2-seconds`. | blocked | The EAFB-3 smoke (Fix step 4), then the four batches. | Code in `18acc35e297`. The smoke failed: Hermes exits about 0.2 s after the force signal in some runs (EAFB-3-AC1 row). Decisions item 3 keeps this task blocked until the EAF-1 Step 3 fix for the exit lands (EAF-1-T3). Next: after that fix, rerun EAFB-1, EAFB-2 and the four EAFB-3 batches on one new frozen tree (`fc12dea55ce` changed `T`). |
+| EAFB-T3 | EAFB-3-AC1, EAFB-3-AC2 | EAFB-T1 | `FORCE_SIGNAL`, the `load_page` hook change, `--force-forward`, `--turn2-seconds`. | complete | The EAFB-3 smoke (Fix step 4), then the four batches. | Code in `18acc35e297`. The smoke failed: Hermes exits about 0.2 s after the force signal in some runs (EAFB-3-AC1 row). Closed as superseded by EAF-1-T4 (Decisions item 4); the four batches did not run, and EAFB-3-AC1 and EAFB-3-AC2 are not met. |
 | EAFB-T4 | EAF-1-T1 | EAFB-T2, EAFB-T3 | Write the batch report and update the EAF-1-T1 row. | pending | Every criterion above has a result in the evidence table. | Not started. |
 
 ## Verification evidence
@@ -306,9 +306,9 @@ report gives both sizes and asks the user.
 | --- | --- | --- | --- | --- | --- | --- |
 | EAFB-1-AC1 | pass | `18acc35e297` harness; `T` = `62b88c2d…65cf` before and after | Real tmux, xterm on Xvfb, 80×24 | `venv/bin/python $H --out $V/eafb1-noesc --size 80x24 $C --no-esc`, then `$K`; 2026-10-18T16:31:45Z to 16:59:39Z | `$V/eafb1-noesc.classify.txt`: 20 runs, 0 errors, 0 crashes, `direct_dumps_total` 0; no `errors.jsonl`. | A first batch on `T` = `fa63c8b1…4d18` also passed; it is archived in `$V/eafb-tree-fa63c8b1/` and not counted. |
 | EAFB-1-AC2 | pass | Same as EAFB-1-AC1 | Same | Seeded `eafb1-retry` run; 2026-10-18T16:28:57Z to 16:31:44Z | `pair1/failed/control-1/probe-state.json` holds `{"seq": 5}`; `pair1/control/result.json` exists; no `errors.jsonl`. | None. |
-| EAFB-2-AC1 | deferred | Same as EAFB-1-AC1 | Same | `eafb2-esc` batch, then `$K`; 2026-10-18T16:59:42Z to 17:25:06Z | `$V/eafb2-esc.classify.txt`: 20 runs, 0 errors, `natural_precondition` 0, `unpaired_done` 0, second turn 20/20. The archived batch on `fa63c8b1` had 1 precondition run (`pair5/effect`): load done +1.09 s, disconnect +0.44 s; not counted, because `T` changed during that batch. | Fields come from the EAFB-3 Esc batches. |
-| EAFB-3-AC1 | unverified | Smoke on `T` = `62b88c2d…65cf` | Same | Smoke `eafb3-smoke`, 2026-10-18T17:25:09Z; 3 diagnostic runs (8 pairs) with a stack watchdog in a temporary probe copy | Smoke: both control attempts failed with `probe state dump did not arrive within 10 s`; the effect run did not start. Cause: Hermes exits cleanly about 0.2 s after the force signal (`tui.log`: `Stopping active agent because the CLI is shutting down`; no traceback; the main loop is idle in `select`). The diagnostic runs failed 7 of 27 attempts the same way. The four batches did not run. | Blocked until EAF-1-T3 lands the Step 3 fix (Decisions item 3). EAF-1 Step 3 names the cause: a cancel during a Textual remove. |
-| EAFB-3-AC2 | unverified | Not run | Not recorded | `venv/bin/python $K` per batch. | No batch ran. | Run EAFB-T3 after EAF-1-T3. |
+| EAFB-2-AC1 | deferred | Same as EAFB-1-AC1 | Same | `eafb2-esc` batch, then `$K`; 2026-10-18T16:59:42Z to 17:25:06Z | `$V/eafb2-esc.classify.txt`: 20 runs, 0 errors, `natural_precondition` 0, `unpaired_done` 0, second turn 20/20. The archived batch on `fa63c8b1` had 1 precondition run (`pair5/effect`): load done +1.09 s, disconnect +0.44 s; not counted, because `T` changed during that batch. | The EAFB-3 Esc batches do not run (Decisions item 4), so these fields stay unmeasured unless EAF-1-T4 records them. |
+| EAFB-3-AC1 | unverified | Smoke on `T` = `62b88c2d…65cf` | Same | Smoke `eafb3-smoke`, 2026-10-18T17:25:09Z; 3 diagnostic runs (8 pairs) with a stack watchdog in a temporary probe copy | Smoke: both control attempts failed with `probe state dump did not arrive within 10 s`; the effect run did not start. Cause: Hermes exits cleanly about 0.2 s after the force signal (`tui.log`: `Stopping active agent because the CLI is shutting down`; no traceback; the main loop is idle in `select`). The diagnostic runs failed 7 of 27 attempts the same way. The four batches did not run. | Not met: EAFB-T3 is closed (Decisions item 4). EAF-1 Step 3 names the cause: a cancel during a Textual remove. EAF-1-T4 runs the four batches on the fixed tree. |
+| EAFB-3-AC2 | unverified | Not run | Not recorded | `venv/bin/python $K` per batch. | No batch ran. | Not met: EAFB-T3 is closed (Decisions item 4); see EAF-1-T4. |
 
 ## Rollout and recovery
 
@@ -333,6 +333,9 @@ behavior here returns only this spec to `DRAFT`, not the EAF-1 spec.
    does not count the exit as a batch error. EAFB-T3 stays blocked until the fix lands. Then
    EAFB-1, EAFB-2 and the four EAFB-3 batches run again on one frozen tree. The EAFB-1 and EAFB-2
    results on `62b88c2d…65cf` stay recorded but are superseded by that rerun.
+4. Decided 2026-10-18 by the user (EAF-1 Open decisions item 8): EAFB-T3 is closed as
+   superseded by EAF-1-T4. EAF-1-T3 lands Step 2 and Step 3 together, so no tree with Step 3
+   only exists for the Esc-versus-control answer. This replaces the rerun in item 3.
 
 ## Open decisions
 
