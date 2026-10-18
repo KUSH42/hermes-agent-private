@@ -478,6 +478,8 @@ class TranscriptService(AppService):
         operation = self.begin_history_operation()
         try:
             charge = self.ledger.reserve('history-reveal',self.policy.descriptor_metadata_bytes,metadata=1)
+            if not await panel.history_window.prepare_archive(valid):
+                return RevealResult('unavailable','read_failure')
             descriptor = await _worker(store.lookup_entry,store.session_id,locator.entry_id,
                 source_session_id=locator.source_session_id,revision=locator.revision)
             if not valid():

@@ -1203,10 +1203,10 @@ async def test_regression_user_scroll_during_history_pass_is_kept(ctx):
     for expected in ('anchored', 'anchored'):
         gate, entered = threading.Event(), threading.Event()
 
-        def slow_extent():
+        def slow_extent(*, token=None):
             entered.set()
             gate.wait(5)
-            return original()
+            return original(token=token)
 
         with patch.object(store, 'history_extent', slow_extent):
             window.schedule()

@@ -24,6 +24,7 @@ import time
 from pathlib import Path
 
 from agent.memory_manager import sanitize_context
+from agent.transcript_index import TranscriptIndex, ORDER_SCHEMA
 from hermes_constants import get_hermes_home
 from typing import Any, Callable, Dict, List, Optional, Tuple, TypeVar
 
@@ -33,7 +34,7 @@ T = TypeVar("T")
 
 DEFAULT_DB_PATH = get_hermes_home() / "state.db"
 
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 
 # ---------------------------------------------------------------------------
 # WAL-compatibility fallback
@@ -380,6 +381,8 @@ CREATE INDEX IF NOT EXISTS idx_sessions_started ON sessions(started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, timestamp);
 """
 
+SCHEMA_SQL += ORDER_SCHEMA
+
 FTS_SQL = """
 CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
     content
@@ -436,7 +439,7 @@ END;
 """
 
 
-class SessionDB:
+class SessionDB(TranscriptIndex):
     """
     SQLite-backed session storage with FTS5 search.
 
@@ -511,6 +514,7 @@ class SessionDB:
             conn.execute("INSERT INTO ui_captures VALUES (?,?,?,'open',0)",
                          (session_id, capture_id, FORMAT_VERSION))
         self._execute_write(write)
+        self.transcript_prepare(session_id)
 
     def transcript_close(self, session_id: str, capture_id: str, state: str) -> None:
         if state not in ("complete", "interrupted", "gap"):
@@ -550,6 +554,7 @@ class SessionDB:
             commit_seq = conn.execute("SELECT COALESCE(MAX(commit_seq),0)+1 FROM ui_receipts "
                                       "WHERE session_id=?", (session_id,)).fetchone()[0]
             revisions = []
+            order_events = []
             for record in records:
                 kind = record["record"]
                 if kind == "entry":
@@ -558,6 +563,7 @@ class SessionDB:
                     conn.execute("INSERT INTO ui_entries VALUES (?,?,?,?,?,?,?,0)",
                                  (session_id, record["entry_id"], capture_id, seq,
                                   record.get("turn_id"), record.get("parent_entry_id"), record["kind"]))
+                    order_events.append((record["entry_id"], None, 0))
                 elif kind == "source":
                     conn.execute("INSERT INTO ui_sources VALUES (?,?,?,?,?,?,?,0)",
                                  (session_id, record["source_id"], capture_id,
@@ -681,6 +687,7 @@ class SessionDB:
                     if encoded_size(descriptor) > min(policy.read_page_bytes, policy.descriptor_metadata_bytes):
                         raise ValueError("Archive descriptor exceeds reader limit")
                     revisions.append([entry_id, revision])
+                    order_events.append((entry_id, entry["current_revision"], revision))
                 elif kind == "selection":
                     conn.execute("INSERT OR REPLACE INTO ui_source_selections VALUES(?,?,?,?)",
                                  (session_id,record['source_id'],commit_seq,record['display_selection']))
@@ -700,6 +707,7 @@ class SessionDB:
                     raise ValueError("Unknown archive record")
             conn.execute("INSERT INTO ui_receipts VALUES (?,?,?,?,?,?)",
                          (session_id, capture_id, op_seq, commit_seq, digest, canonical_json(revisions)))
+            self._order_publish(conn, session_id, capture_id, commit_seq, order_events)
             conn.execute("UPDATE ui_captures SET last_committed_op=? WHERE session_id=? AND capture_id=?",
                          (op_seq, session_id, capture_id))
             return {"commit_seq": commit_seq, "revisions": revisions}
@@ -723,6 +731,9 @@ class SessionDB:
     @staticmethod
     def _transcript_geometry(conn, session_id, entry_id, revision):
         """Empty sealing segments add no code line, including in earlier captures."""
+        cached = TranscriptIndex._order_geometry(conn, session_id, entry_id, revision)
+        if cached is not None:
+            return cached
         row = conn.execute(
             "SELECT COUNT(*) AS segment_count,"
             "COALESCE(SUM(CASE WHEN s.text='' THEN 0 ELSE s.logical_rows END),0) AS logical_rows "
@@ -794,6 +805,8 @@ class SessionDB:
 
     def transcript_view_page(self, session_id, cursor, direction, entry_limit, byte_limit, *, cutoff=None):
         """Return bounded descriptors in root-to-tip archive order."""
+        if cutoff is None:
+            return self.transcript_index_page(session_id, cursor, direction, entry_limit, byte_limit)
         if entry_limit <= 0 or byte_limit <= 0 or direction not in ('forward','backward'):
             raise ValueError("Invalid archive page")
         backward = direction == 'backward'
@@ -816,6 +829,8 @@ class SessionDB:
             return page
 
     def transcript_view_lookup(self, session_id, entry_id, source_session_id=None, revision=None, cutoff=None):
+        if cutoff is None:
+            return self.transcript_index_lookup(session_id, entry_id, source_session_id, revision)
         with self._lock:
             return self._transcript_view_lookup_unlocked(session_id, entry_id, source_session_id, revision, cutoff)
 
@@ -831,15 +846,7 @@ class SessionDB:
         return descriptor
 
     def transcript_view_extent(self, session_id):
-        with self._lock:
-            row = self._conn.execute(self._TRANSCRIPT_VIEW +
-                ' SELECT MIN(view_seq) AS first_seq,MAX(view_seq) AS last_seq,COUNT(*) AS entries,'
-                '(SELECT COALESCE(SUM(s.logical_rows),0) FROM history h '
-                'JOIN ui_revision_segments r ON r.session_id=h.session_id AND r.entry_id=h.entry_id '
-                'AND r.revision=h.selected_revision JOIN ui_segments s '
-                'USING(session_id,entry_id,segment_id)) AS logical_rows FROM history',
-                (session_id,session_id,None)).fetchone()
-            return dict(row)
+        return self.transcript_index_extent(session_id)
 
     _TRANSCRIPT_ANCHOR_KIND = "COALESCE(json_extract(r.metadata,'$.browse_anchor_kind'),json_extract(r.metadata,'$.projection_kind'),h.kind)"
 

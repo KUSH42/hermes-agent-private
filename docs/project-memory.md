@@ -519,3 +519,4 @@ Memory index links use canonical absolute targets under `~/.hermes` when availab
 - [STE-T8 live matrix](/home/xush/.claude/projects/-home-xush--hermes-hermes-agent/memory/project_ste_t8_live_matrix.md) — live-run constraints; current review state stays in the handover and specs.
 - [Archive revision flicker](~/.codex/memories/hermes-agent/project_archive_revision_flicker.md): Painted-frame evidence and remaining limits.
 - [Sample panel frames](~/.codex/memories/hermes-agent/feedback_sample_panel_frames.md): Check transient visibility before declaring an audit clean.
+- [Resource benchmark alarm control](~/.codex/memories/hermes-agent/feedback_benchmark_alarm_control.md) — Check the global alarm and the case marker before slow resource runs.

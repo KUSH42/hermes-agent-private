@@ -1,8 +1,8 @@
 # Transcript archive — Indexed query scaling
 
 **Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Implementation:** partial
+**Acceptance:** partial
 **Date:** 2026-10-18
 **Branch base:** `dev`
 **Source revision:** `850b2de741f61889aff3cc9de777c5c6d25e3704`
@@ -222,13 +222,13 @@ Use these names, with parameter cases for the 20 functional cases above.
 
 ## Implementation order
 
-The table owns execution for this scope. All runtime tasks remain pending.
+The table owns execution for this scope. The current implementation is partial.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| THQ-T1 | THQ-AC1, THQ-AC4, THQ-AC5 | Existing TVV acceptance | Add migration, generation preparation, and atomic delta maintenance | pending | Oracle, fault, and batch-work cases preserve data and bounds | Obtain implementation authorization |
-| THQ-T2 | THQ-AC1, THQ-AC2 | THQ-T1 | Replace current navigation SQL and batch mount keys | pending | Store cases and measured query steps meet AC1/AC2 | Record plans and raw step samples |
-| THQ-T3 | THQ-AC3, THQ-AC4 | THQ-T2 | Integrate readiness, retry, and extent consumption | pending | Real navigation, resource matrix, and TVV frames pass | Retain before/after manifests |
+| THQ-T1 | THQ-AC1, THQ-AC4, THQ-AC5 | Current TVV visual acceptance; historical gap retained by user approval | Add migration, generation preparation, and atomic delta maintenance | in-progress | Oracle, fault, and batch-work cases preserve data and bounds | Code and focused cases exist; renew final-tree preparation work and lock evidence |
+| THQ-T2 | THQ-AC1, THQ-AC2 | THQ-T1 | Replace current navigation SQL and batch mount keys | in-progress | Store cases and measured query steps meet AC1/AC2 | Indexed path and batched keys implemented; renew raw samples/plans after final edge fixes |
+| THQ-T3 | THQ-AC3, THQ-AC4 | THQ-T2 | Integrate readiness, retry, and extent consumption | blocked | Real navigation, resource matrix, and TVV frames pass | Active-bash warm latency fails; renew final-tree resources and parent TVV evidence |
 
 ## Verification evidence
 
@@ -237,11 +237,11 @@ No runtime check runs during drafting. Future evidence lives in
 
 | Criterion | Result | Evidence and renewal |
 | --- | --- | --- |
-| THQ-AC1 | unverified | Audit identifies old behavior; run fixed-cutoff oracle cases |
-| THQ-AC2 | unverified | Audit timings show scaling; collect indexed plans and step samples |
-| THQ-AC3 | unverified | Old B/C measurements do not verify this tree; renew mounted/PTY checks |
-| THQ-AC4 | unverified | Run migration/fault procedures on a disposable database copy |
-| THQ-AC5 | unverified | Trace preparation batches across entry, segment, and ancestry sizes |
+| THQ-AC1 | partial | Oracle and mounted size/lineage checks pass before final edge fixes; renew the final tree |
+| THQ-AC2 | partial | Earlier 100/1,000/10,000 fixed-work assertions pass; final joined lookup/page samples and plans remain unverified |
+| THQ-AC3 | failed | Warm active-bash p95 fails at 1,080.95/1,082.49 ms; final-tree matrix and parent frame/PTY checks remain unverified |
+| THQ-AC4 | partial | Commit fault, mounted retry/stale read, cancellation, backup/migration, and final edge cases pass individually; combined final renewal remains |
+| THQ-AC5 | partial | Earlier size matrices pass; renew final-tree raw SQL plans, work samples, and per-batch lock durations |
 
 Run a scoped baseline and final selection through `scripts/run_tests.sh`:
 `tests/tui/test_transcript_store.py`, `test_transcript_sessions.py`,
@@ -307,3 +307,49 @@ The fresh reviewer reads the complete spec, the four named contract owners,
 Runtime baseline, focused tests, benchmarks, and terminal procedures do not run
 because this loop changes documentation only. Approval does not verify runtime
 acceptance, terminal continuity, whole-process memory, or resume latency.
+
+## Execution checkpoint — 2026-10-18
+
+The user authorizes THQ implementation before THS, with commit and push.
+The user explicitly permits THQ to proceed while TVR-AC3 remains unverified.
+That historical TVV evidence gap remains open; current visual checks pass.
+
+Baseline on `dev` at `97c8b917460`, with existing unrelated dirty changes:
+`scripts/run_tests.sh tests/tui/test_transcript_store.py
+ tests/tui/test_transcript_sessions.py tests/tui/test_transcript_navigation.py
+ tests/tui/test_transcript_window.py tests/tui/test_transcript_resources.py
+ tests/tui/test_transcript_anchor.py tests/tui/test_transcript_copy.py
+ -k "not history_workloads" --tb=short -q` reports 128 passed in 13.55 s.
+No test skips occur. The whole TUI suite is excluded by repository policy;
+opt-in history workloads remain for separate performance verification.
+THQ acceptance must pass before THS-T1 starts.
+
+The user later instructs “stop b4 next impl” and requests an updated handover
+and push. THS remains unstarted. The combined 18-file verification reports
+708 passed and four failed in 220.05 s, with no skips. Six focused checks
+then pass in 7.12 s: the four corrected failures and two mounted recovery
+cases. The corrections cover deleted-session lookup, the token-aware extent
+test wrapper, and explicit expected-exception tags. Two migration/receipt
+checks pass in 1.00 s. No third combined run occurs.
+
+The resource matrix runs serially. Its first mixed-session case times out
+after 196 of 200 movements. Large-tool and large-assistant warm 80×24 cases
+complete all movements. Final matrix results and parent visual renewal remain
+pending; no criterion is promoted by this checkpoint. Raw logs currently live
+under `/tmp/thq-verification-20261018/`. The tracked evidence report will own
+retained results. No live database migration, deployment, or concept amendment
+runs. Rollout still requires the reference amendment and a database backup.
+
+## Stop checkpoint and retained evidence
+
+The [implementation checkpoint](transcript-query-scaling-verification/SUMMARY.md)
+and [manifest](transcript-query-scaling-verification/manifest.json) own retained
+logs, movement samples, final source hashes, skips, and renewal requirements.
+The corrected 300-second benchmark cap clears the initial mixed-session alarm.
+The next run exposes a real warm active-bash latency failure. Stop runtime
+work at that failure. No third combined run and no THS implementation follow.
+Final edge fixes cover one-record preparation progress, current capture-state
+labels, and explicit older revisions after migration. All three focused tests
+pass. Those fixes invalidate earlier runtime measurements as final-tree
+acceptance. The spec stays APPROVED, implementation partial, acceptance partial.
+THS-T1 remains blocked by THQ acceptance. The user requests handover and push.

@@ -70,6 +70,10 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-18: THQ moves current archive navigation to SessionDB's derived
+  selected-order index. Read tokens cover page, batched mounting boundaries,
+  and extents. See [output history](references/output-history.md#query-scaling).
+
 - 2026-10-18: TVR tracing uses `FrameRecorder.expect_resize` and
   `resize_painted`: an effects paint can arrive before pane resize delivery.
   Require the requested app size and matching delivered pane size before

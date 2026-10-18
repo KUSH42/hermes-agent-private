@@ -1,0 +1,71 @@
+{
+  "utc": "2026-10-18T20:09:54.639959Z",
+  "base_revision": "50b3c930da3a2948174a34f2b512d558ebc4b6cf",
+  "branch": "dev",
+  "python": "3.11.13",
+  "textual": "8.2.8",
+  "os": "Linux 6.8.0-147-generic",
+  "final_source_hashes": {
+    "agent/transcript_index.py": "f7140011342421934516918008c7ce6413b008e1e637c94105e3cdaaefe80f40",
+    "hermes_state.py": "6d9c7820de14f958346e76a0af26ada224951b48910feae1b0f1bfac2082d6bd",
+    "hermes_cli/tui/transcript/store.py": "d5e38f64af79e36efd11d9b8f8722cd06a194357c5ff4f0de03c854a18ea69d3",
+    "hermes_cli/tui/transcript/window.py": "173bc59870430347a7feb5052ede269b1dc20b962a03cc11299bc3f8db95094f",
+    "hermes_cli/tui/transcript/resources.py": "3942c434657b9675b3c8ca66806746044ee9109dcd337046ca551b2cb5ac1d36",
+    "hermes_cli/tui/services/transcript.py": "c0d5c2627898edc9bafcf2c019a757c243758b92d2219e903680694aff42342e",
+    "tests/tui/test_transcript_query_scaling.py": "8a1bef2ba1d4b6d9f492669ad9b8e7e7a8e9b4a2c50c94b98abaff340b6ad1de",
+    "tests/tui/test_transcript_panel_integration.py": "e1da3e2e69b3c70eb259557377cc7a6fa43e0004359116a81e9cf4c3ba369c07"
+  },
+  "resource_files": [
+    "resources-active-bash-80x24-warm.json",
+    "resources-large-assistant-80x24-warm.json",
+    "resources-large-tool-80x24-warm.json",
+    "resources-mixed-session-160x48-warm.json",
+    "resources-mixed-session-80x24-warm.json",
+    "resources-renewed-active-bash-80x24-warm.json",
+    "resources-renewed-large-tool-160x48-warm.json",
+    "resources-renewed-mixed-session-160x48-warm.json",
+    "resources-renewed-mixed-session-80x24-warm.json"
+  ],
+  "scope": "Partial THQ checkpoint; THS remains unstarted",
+  "baseline": {
+    "passed": 128,
+    "failed": 0,
+    "skipped": 0
+  },
+  "combined": {
+    "passed": 708,
+    "failed": 4,
+    "skipped": 0
+  },
+  "focused_corrections": {
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0
+  },
+  "migration_and_receipts": {
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0
+  },
+  "final_edge_cases": {
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0
+  },
+  "resource_gate": "Warm active-bash latency assertion fails; later source changes require renewed measurements",
+  "renewal_required": [
+    "combined functional selection after final edge fixes",
+    "navigation SQL samples and plans",
+    "preparation SQL samples, plans, and lock durations",
+    "complete resource matrix",
+    "parent TVV painted-frame and PTY procedures"
+  ],
+  "historical_gap": "TVR-AC3 remains unverified; user permits THQ before closure",
+  "rollout": "No live migration or deployment",
+  "hygiene": {
+    "skill": "Canonical TUI skill and output-history reference updated; links check passed",
+    "project_memory": "Skipped: decisions and gaps are recorded in the tracked spec and handover",
+    "feedback_memory": "Model-origin benchmark alarm feedback saved; pointer added to the project memory indexes and mirrors",
+    "user_reference_memory": "Skipped: no new role, preference, or external pointer"
+  }
+}

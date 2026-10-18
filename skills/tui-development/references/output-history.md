@@ -422,3 +422,39 @@ screen at 80 columns while the child later reported correct geometry.
 `specs/tvv-verification/visual_acceptance_report.py` checks raw or gzip evidence
 and exits nonzero when current visual criteria fail. Historical cause and
 provenance gaps remain separate from a passing current matrix.
+
+## Query scaling
+
+`agent/transcript_index.py::TranscriptIndex` supplies SessionDB's derived-order
+queries and preparation transactions. `TranscriptStore.navigation_page` reads
+page descriptors, mount boundaries, and extent with one receipt/generation token.
+A stale token discards all candidates before mounting. A missing index returns
+`preparing`; invalid ancestry returns `unavailable`. Fixed-cutoff copy queries
+keep the historical query path.
+
+`TranscriptWindowController.prepare_archive` runs persisted batches through the
+existing cancellation-safe `_worker`. Each batch releases the database lock.
+A cancelled read retains its resident reservation until its thread returns.
+Preparation state must not appear as an empty successful page.
+
+Revision geometry triggers account for inherited mappings, replacements, and
+truncation without another full-revision geometry scan. A rebuild freezes a
+local receipt and entry boundary; the first later journal event supplies the
+previous selected revision. Cleanup retains events needed by the active epoch.
+The THQ spec owns acceptance and rollout; these API notes do not claim either.
+
+## Changelog
+
+- 2026-10-18: Add selected-order query, preparation, geometry, and token APIs.
+
+- 2026-10-18: Resource benchmarks need `HERMES_TEST_TIMEOUT_SECONDS=300`
+  as well as their pytest timeout marker. `tests/conftest.py` installs a
+  separate alarm with a 30-second default. A long marked case can still
+  raise `TimeoutError` under that alarm and leave Textual teardown waiting.
+  Keep failed and interrupted runs; renew only with the declared harness cap.
+
+- 2026-10-18: Preparation with `page_entries=1` must still advance missing
+  legacy geometry; repeated entry headers provide context for segment work.
+  Ready descriptors read current capture state through an indexed capture join.
+  Explicit older revisions without cached geometry keep the historical resolver;
+  the selected current revision remains on the indexed path.

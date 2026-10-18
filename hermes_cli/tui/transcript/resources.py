@@ -7,6 +7,7 @@ import threading
 from .policy import POLICY, text_slices
 
 HISTORY_UNAVAILABLE_TEXT = "History unavailable · Retry"
+ARCHIVE_PREPARING_TEXT = "Preparing archive…"
 
 CAPACITY_TEXT = "Output capacity reached"
 COPY_CAPACITY_TEXT = "Complete copy exceeds output capacity"

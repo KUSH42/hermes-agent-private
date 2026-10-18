@@ -14,8 +14,9 @@ from textual.strip import Strip
 
 from .anchor import LogicalAnchor, resolve_anchor, row_offsets, segment_position, source_offset_at
 from .policy import encoded_size, PREVIEW_CONSUMED_RANGES
-from .resources import HISTORY_UNAVAILABLE_TEXT, CapacityError, CAPACITY_TEXT
-from .store import SegmentCursor, Page, TranscriptStore, display_order_key
+from .resources import HISTORY_UNAVAILABLE_TEXT, ARCHIVE_PREPARING_TEXT, CapacityError, CAPACITY_TEXT
+from .store import (SegmentCursor, Page, TranscriptStore, display_order_key,
+                    ArchivePreparing, StaleArchiveRead)
 from .copy import _worker
 from .live import resolve_body
 
@@ -910,6 +911,32 @@ class TranscriptWindowController:
         shell = reference() if reference is not None else None
         return shell is not None and shell.is_attached and view.parent is resolve_body(shell)
 
+    async def prepare_archive(self, valid=lambda: True):
+        """Keep the mounted region while worker-owned batches prepare one session."""
+        store = self.service.store
+        if not isinstance(store, TranscriptStore):
+            return True
+        while valid():
+            try:
+                await _worker(store.read_token)
+                return True
+            except ArchivePreparing:  # il-ex-1-exempt: Expected preparation retains the viewport while bounded batches run.
+                # Preparation is a recoverable state, with no partial page publication.
+                self.top.update(ARCHIVE_PREPARING_TEXT)
+            charge = self.ledger.reserve("history-preparation", self.policy.read_page_bytes * 3)
+            try:
+                result = await _worker(store.prepare)
+            finally:
+                charge.release()
+            if not valid():
+                return False
+            if result['status'] == 'unavailable':
+                self._failed = True
+                self.top.update(HISTORY_UNAVAILABLE_TEXT)
+                return False
+            await asyncio.sleep(0)
+        return False
+
     async def reconcile(self):
         await self.retire_pending()
         self._preparing_entries.clear()
@@ -963,34 +990,40 @@ class TranscriptWindowController:
         self._reading_anchor = (anchor, valid, user_rows)
         descriptors_charge = None
         try:
-            page, descriptors_charge = await self._read(
-                self.service.store.page_entries, self.service.store.session_id, page_cursor,
-                page_direction, entries_limit, metadata=entries_limit)
-            if self.closed or generation != self.service.generation or request != self.request_id or (request_valid and not request_valid()):
+            store = self.service.store
+            indexed = isinstance(store, TranscriptStore)
+            if indexed:
+                if not await self.prepare_archive(valid):
+                    return
+                try:
+                    def navigation(limit):
+                        return store.navigation_page(session_id, page_cursor, page_direction,
+                                                     entries_limit, limit, selected=self.selected_descriptor)
+                    page, descriptors_charge = await self._read(navigation, metadata=entries_limit)
+                except (ArchivePreparing, StaleArchiveRead):  # il-ex-1-exempt: Stale candidates are discarded before mounting and retried by the owner.
+                    # A receipt invalidates the entire candidate page before any mount changes.
+                    self.pending = True
+                    return
+            else:
+                page, descriptors_charge = await self._read(
+                    store.page_entries, session_id, page_cursor,
+                    page_direction, entries_limit, metadata=entries_limit)
+            if not valid():
                 return
             if page.status != "ok":
                 self._failed = True
-                self.top.update(HISTORY_UNAVAILABLE_TEXT)
+                self.top.update(ARCHIVE_PREPARING_TEXT if page.status == "preparing" else HISTORY_UNAVAILABLE_TEXT)
                 return
             descriptors = sorted(page.records, key=lambda value: value["entry_seq"])
             selected = self.selected_descriptor
             if selected is not None:
-                descriptors = [selected if item['entry_id'] == selected['entry_id'] else item for item in descriptors]
+                if not indexed:
+                    descriptors = [selected if item['entry_id'] == selected['entry_id'] else item for item in descriptors]
                 if self._requested_anchor:
-                    descriptors = [selected]
-            for index, descriptor in enumerate(descriptors):
-                # The read workspace holds one transient anchor lookup. No UI-thread DB reads.
-                def resolve_order(limit, descriptor=descriptor):
-                    resolved = dict(descriptor)
-                    resolved["_mount_order_key"] = TranscriptStore.mount_order_key(self.service.store, descriptor)
-                    if encoded_size(resolved) > limit:
-                        raise CapacityError(CAPACITY_TEXT)
-                    return Page((resolved,))
-                resolved_page, order_charge = await self._read(resolve_order, metadata=1)
-                try:
-                    descriptors[index] = resolved_page.records[0]
-                finally:
-                    order_charge.release()
+                    descriptors = [item for item in descriptors if item['entry_id'] == selected['entry_id']]
+            if not indexed:
+                for descriptor in descriptors:
+                    descriptor["_mount_order_key"] = TranscriptStore.mount_order_key(store, descriptor)
             self._page_descriptors = {item["entry_id"]: item for item in descriptors}
             self.page_entry_ids = set(self._page_descriptors)
             for item in descriptors:
@@ -1002,7 +1035,7 @@ class TranscriptWindowController:
             if hasattr(self.service.store, "history_extent"):
                 if self._extent_reservation is None:
                     self._extent_reservation = self.ledger.reserve("history-extent", self.policy.descriptor_metadata_bytes, metadata=1)
-                self._extent = await asyncio.to_thread(self.service.store.history_extent)
+                self._extent = page.extent if indexed else await asyncio.to_thread(store.history_extent)
             # A live shell can disappear while a projection waits for a frame.
             # Detached bodies must reload even when their revision is unchanged.
             for entry_id in tuple(self.views):
@@ -1727,6 +1760,9 @@ class TranscriptWindowController:
                 except asyncio.CancelledError:
                     # An explicit reveal supersedes automatic spacer navigation.
                     _log.debug('Automatic history navigation canceled',exc_info=True)
+        if not await self.prepare_archive(lambda: (not self.closed and generation == self.service.generation
+                                                  and (request_valid is None or request_valid()))):
+            return False
         lookup_charge = self.ledger.reserve("history-locator", self.policy.descriptor_metadata_bytes, metadata=1)
         try:
             if source_session_id is not None or revision is not None:

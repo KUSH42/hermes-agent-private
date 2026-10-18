@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any, TYPE_CHECKING
 
 from .policy import POLICY, HistoryPolicy
+from agent.transcript_index import ArchivePreparing, StaleArchiveRead
 
 if TYPE_CHECKING:
     from hermes_state import SessionDB
@@ -29,6 +30,7 @@ class Page:
     status: str = "ok"
     has_more: bool = False
     required_bytes: int = 0
+    extent: dict | None = None
 
 
 class TranscriptStore:
@@ -47,13 +49,57 @@ class TranscriptStore:
                                          records, self.policy)
 
     def page_entries(self, session_id: str, cursor: int | None,
-                     direction: str, entry_limit: int, byte_limit: int) -> Page:
-        return Page(**self.db.transcript_view_page(
-            session_id, cursor, direction, entry_limit, byte_limit))
+                     direction: str, entry_limit: int, byte_limit: int, *, token=None) -> Page:
+        try:
+            return Page(**self.db.transcript_index_page(
+                session_id, cursor, direction, entry_limit, byte_limit, token))
+        except ArchivePreparing:  # il-ex-1-exempt: Expected preparation returns a typed status and retains the viewport.
+            # One bounded batch can finish a new or small inherited session.
+            if token is None:
+                status = self.prepare()["status"]
+                if status == "ready":
+                    return Page(**self.db.transcript_index_page(
+                        session_id, cursor, direction, entry_limit, byte_limit))
+                if status == "unavailable":
+                    return Page(cursor=cursor, status="unavailable")
+            return Page(cursor=cursor, status="preparing")
+
+    def prepare(self, *, rebuild=False):
+        return self.db.transcript_prepare(self.session_id, self.policy, rebuild=rebuild)
+
+    def read_token(self):
+        return self.db.transcript_read_token(self.session_id)
+
+    def mount_order_keys(self, descriptors, byte_limit, *, token=None):
+        return Page(**self.db.transcript_mount_batch(
+            self.session_id, descriptors, byte_limit, token))
+
+    def navigation_page(self, session_id, cursor, direction, entry_limit, byte_limit,
+                        *, selected=None):
+        """Discard all candidates if any read crosses a receipt boundary."""
+        token = self.read_token()
+        page = self.page_entries(session_id, cursor, direction, entry_limit, byte_limit, token=token)
+        records = list(page.records)
+        if selected is not None:
+            current = self.lookup_entry(session_id, selected['entry_id'],
+                source_session_id=selected.get('source_session_id'), token=token)
+            if current is None:
+                raise StaleArchiveRead('Selected archive entry is unavailable')
+            records = [current if item['entry_id'] == current['entry_id'] else item for item in records]
+        resolved = self.mount_order_keys(records, byte_limit, token=token)
+        extent = self.history_extent(token=token)
+        return Page(resolved.records, page.cursor, page.status, page.has_more,
+                    page.required_bytes, extent)
 
     def lookup_entry(self, session_id: str, entry_id: str, *, source_session_id=None,
-                     revision=None) -> dict | None:
-        return self.db.transcript_view_lookup(session_id, entry_id, source_session_id, revision)
+                     revision=None, token=None) -> dict | None:
+        try:
+            return self.db.transcript_index_lookup(session_id, entry_id, source_session_id, revision, token)
+        except ArchivePreparing:
+            # Complete only one bounded batch; a larger view remains explicitly preparing.
+            if token is not None or self.prepare()['status'] != 'ready':
+                raise
+            return self.db.transcript_index_lookup(session_id, entry_id, source_session_id, revision)
 
     def for_session(self, session_id):
         return TranscriptStore(self.db, session_id, self.policy)
@@ -108,8 +154,14 @@ class TranscriptStore:
     def recovery_ranges(self, entry_id: str) -> tuple[dict, ...]:
         return self.db.transcript_recovery_ranges(self.session_id, entry_id)
 
-    def history_extent(self) -> dict:
-        return self.db.transcript_view_extent(self.session_id)
+    def history_extent(self, *, token=None) -> dict:
+        try:
+            return self.db.transcript_index_extent(self.session_id, token)
+        except ArchivePreparing:
+            # Keep small empty-session callers compatible without an unbounded build.
+            if token is not None or self.prepare()['status'] != 'ready':
+                raise
+            return self.db.transcript_index_extent(self.session_id)
 
     def locate_segment(self, entry_id: str, revision: int, source_id: str,
                        source_offset: int) -> int | None:
