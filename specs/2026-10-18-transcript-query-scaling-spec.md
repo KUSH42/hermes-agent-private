@@ -1,6 +1,6 @@
 # Transcript archive — Indexed query scaling
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-18
@@ -226,7 +226,7 @@ The table owns execution for this scope. All runtime tasks remain pending.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| THQ-T1 | THQ-AC1, THQ-AC4, THQ-AC5 | Existing TVV acceptance | Add migration, generation preparation, and atomic delta maintenance | pending | Oracle, fault, and batch-work cases preserve data and bounds | Obtain review and implementation authorization |
+| THQ-T1 | THQ-AC1, THQ-AC4, THQ-AC5 | Existing TVV acceptance | Add migration, generation preparation, and atomic delta maintenance | pending | Oracle, fault, and batch-work cases preserve data and bounds | Obtain implementation authorization |
 | THQ-T2 | THQ-AC1, THQ-AC2 | THQ-T1 | Replace current navigation SQL and batch mount keys | pending | Store cases and measured query steps meet AC1/AC2 | Record plans and raw step samples |
 | THQ-T3 | THQ-AC3, THQ-AC4 | THQ-T2 | Integrate readiness, retry, and extent consumption | pending | Real navigation, resource matrix, and TVV frames pass | Retain before/after manifests |
 
@@ -270,9 +270,10 @@ present backup replacement as lossless after new writes.
 
 ## Open decisions
 
-No behavior decision remains in this draft. Review must confirm schema
-compatibility and the reference amendment before runtime rollout. Index build
-and mounted navigation costs remain unverified; acceptance gates decide them.
+No behavior decision remains after review. Implementation must verify schema
+compatibility and obtain approval for the reference amendment before rollout.
+Index build and mounted navigation costs remain unverified; acceptance gates
+decide them.
 
 ## Review loop
 
@@ -284,16 +285,25 @@ review approval authorizes no implementation. Runtime evidence stays unverified.
 | --- | --- | --- | --- |
 | 1 | 3 HIGH, 1 MEDIUM, 0 LOW | Define journal baseline and replay, current-watermark readiness, navigation tokens, and measured preparation bounds. All applied; none rejected. | 271 |
 | 2 | 2 HIGH, 0 MEDIUM, 0 LOW | Bound activation to one session and define fresh build epochs with previous/new selection events and cleanup retention. Add repeated-build and unrelated-session checks. All applied; none rejected. | 286 |
+| 3 | 0 HIGH, 0 MEDIUM, 0 LOW | Fresh reviewer checks the complete spec, named contracts, selected-order SQL, receipt publication, and store ordering. No finding remains; approve the spec. | 309 |
 
-The user stops further passes with “no next pass” on 2026-10-18. Pass 3 starts
-but is interrupted before findings return; it does not count as a completed
-pass. Pass 2 fixes lack a completed fresh review. Status remains DRAFT;
-implementation is not authorized. Two completed passes use the ten-pass initial
-allowance. No runtime tests run; all five acceptance criteria remain unverified.
-Skill and memory hygiene checks add no entry: proposed behavior and review
+The user stops further passes with “no next pass” on 2026-10-18. The first
+pass 3 attempt is interrupted before findings return and does not count.
+The user then requests “review-loop one spec till approved” on 2026-10-18.
+The resumed pass 3 returns zero issues and ends the loop. Three completed
+passes use the initial ten-pass allowance; this continuation uses one of its
+five permitted passes. Status is APPROVED. Implementation remains not started
+and is not authorized. All five acceptance criteria remain unverified.
+
+Skill and memory hygiene checks are skipped: proposed behavior and review
 results stay in this tracked owner; no new runtime fact is established.
+No concept, skill, memory, production, or test file changes in this loop.
 
-Document verification at `2026-10-18T16:35:49Z` on `dev` above `b63b05f6be7`
+Document verification at `2026-10-18T17:03:03Z` on `dev` above `67006099bd6`
 passes: five unique criterion/evidence rows, three task IDs, required lifecycle
-headers, local link targets, stopped-review state, and `git diff --check`.
-Runtime checks are excluded; this task changes documentation only.
+headers, local link targets, completed-review state, and `git diff --check`.
+The fresh reviewer reads the complete spec, the four named contract owners,
+`hermes_state.py` query/commit ranges, and `transcript/store.py` ordering.
+Runtime baseline, focused tests, benchmarks, and terminal procedures do not run
+because this loop changes documentation only. Approval does not verify runtime
+acceptance, terminal continuity, whole-process memory, or resume latency.
