@@ -91,15 +91,19 @@ This order links execution owners; task state remains in those tables.
 
 ## Approval and unresolved work
 
-All five children are DRAFT with unverified new criteria. Parent implementation
-stays partial and acceptance stays failed. No diagnostic inventory, passing
+[TVP](2026-10-18-tvv-baseline-provenance-spec.md#review-continuation--2026-10-18)
+is APPROVED after review pass 13. The other four children remain DRAFT.
+All new child criteria remain unverified. Parent implementation stays partial
+and acceptance stays failed. No diagnostic inventory, passing
 fixture correction, or forced control substitutes for a missing natural cause.
 The resize runtime repair remains blocked until its exact cause and repair are
 reviewed. Each child lists its remaining findings and acceptance evidence.
 
 Previous TVV passes 1–11 remain recorded in the parent. This split grants no
 new review allowance and starts no review loop. The user stopped the previous
-loop after pass 11. This request authorizes drafting only.
+loop after pass 11. The drafting request authorizes drafting only. The later
+`review fix loop spec 1` request authorizes TVP review passes 12–16; its loop
+ends at pass 13 with zero findings and authorizes no execution.
 
 ## Draft verification
 

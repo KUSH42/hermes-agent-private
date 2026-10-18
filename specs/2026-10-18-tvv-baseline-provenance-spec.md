@@ -1,6 +1,6 @@
 # TVV — Baseline provenance
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-18
@@ -69,8 +69,12 @@ objects without changing the current branch or original evidence.
 This section owns identity metadata for all continuation runs, including
 runs unrelated to baseline recovery. Before execution, retain the exact
 command, working directory alias, synthetic fixture/seed, environment settings,
-Python/Textual versions, executable/module paths, runtime commit plus patch,
-and separate harness source plus patch. Compute SHA-256 hashes of the tested
+Python/Textual versions, operating system and platform, resolved installed
+dependency versions, executable/module paths, runtime commit plus patch,
+and separate harness source plus patch. For editable or local dependencies,
+retain their source revision and patch, or source snapshot when no revision
+exists. Link the environment manifest from each run and retain its SHA-256.
+Compute SHA-256 hashes of the tested
 runtime and harness files before the run and verify them after it. Preserve
 patches and source artifacts needed to reproduce a dirty snapshot. A hash
 without its corresponding source or commit is insufficient.
@@ -137,3 +141,29 @@ Review and explicit implementation authorization precede execution. Follow
 [the spec template](../docs/spec-template.md#change-control). A runtime cause
 found during diagnosis requires a concrete repair proposal, named failing
 assertions, and review before runtime edits. No review loop runs for drafting.
+
+## Review continuation — 2026-10-18
+
+The user requests `review fix loop spec 1` after `2b94dc8e115`. This
+continuation reviews TVP only and permits at most five passes, numbered
+12–16 after the parent's passes 1–11. Fresh reviewers return findings only.
+Review approval does not authorize execution or prove runtime acceptance.
+
+| Pass | Findings | Disposition | Spec lines after fixes |
+| --- | --- | --- | --- |
+| 12 | 0 HIGH, 1 MEDIUM, 0 LOW | Require platform and resolved dependency identity, including editable/local sources, and a hashed environment manifest. No findings rejected. | 160 |
+| 13 | 0 HIGH, 0 MEDIUM, 0 LOW | Fresh review finds no issues in the fix and shared contracts. Set Status to APPROVED; implementation remains not started and acceptance remains unverified. | 169 |
+
+Pass 13 ends this loop with zero remaining findings. Historical attribution
+and the replacement revision remain execution questions under TVP-T1–T3;
+approval accepts the procedure, not a baseline origin or replacement result.
+
+Document checks cover local links, criterion/evidence coverage, unique task
+IDs, and whitespace.
+Document verification passes on local Linux at `2b94dc8e115` plus these two
+document edits: a Python `pathlib`/regular-expression check finds 28 existing
+local links, valid reviewed-target anchors, three criterion evidence rows,
+and three unique tasks. Scoped `git diff --check` passes.
+Runtime baseline, focused, final, and terminal checks are skipped. Skill and memory
+updates are skipped: this spec owns the review finding, and no runtime API
+or fact absent from code and Git history changes.
