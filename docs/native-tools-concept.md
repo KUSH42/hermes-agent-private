@@ -109,16 +109,19 @@ Evidence, 2026-10-18: `delta` 0.20.1 on a 60-line diff from this
 repository, `--width=100`, and a source read of
 `hermes_cli/tui/body_renderers/diff.py`.
 
-| Feature | `DiffRenderer` | `delta` |
+| Feature | *WINNER* `DiffRenderer` | `delta` |
 | --- | --- | --- |
 | Focusable, collapsible hunks; file stats; density and hunk-aware truncation | yes | no; static text |
 | Word-level emphasis | yes, `difflib` on tokens | yes |
 | Skin colors | yes | only through the theme bridge |
+| Cost per call | in process | 14.5 ms to 18.9 ms, mostly process start |
+
+| Feature | `DiffRenderer` | *WINNER* `delta` |
+| --- | --- | --- |
 | Syntax colors inside the diff | no | yes; 9 distinct foreground colors on one added file |
 | Line numbers | no; the gutter shows only `+`, `-`, space | yes, `--line-numbers` |
 | Side-by-side | no | yes, `--side-by-side` |
 | OSC 8 file links | no | yes, `--hyperlinks` |
-| Cost per call | in process | 14.5 ms to 18.9 ms, mostly process start |
 
 Neither renderer does strictly more. `DiffRenderer` keeps the structure
 because only it provides the interactive hunk widgets. `delta --color-only`
