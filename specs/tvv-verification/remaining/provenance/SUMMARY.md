@@ -2,8 +2,10 @@
 
 All 16 isolated baseline cases have evidence and independent provenance and
 execution dispositions. Historical attribution remains unverified. Paging at
-80×24 and delays at 160×48 time out with effects on. Replacement evidence
-remains unverified; no replacement run occurs.
+80×24 and delays at 160×48 time out with effects on. The
+[authorized new experiment](new-baseline-b87d5f20/SUMMARY.md)
+reports 16 passes with verified new-run attribution. Historical provenance
+stays unverified; the parent before-fix requirement remains open.
 
 ## Scope and evidence
 
@@ -103,7 +105,7 @@ Parent TVV-T1 stays in-progress because its before-fix requirement lacks proof.
 
 ## Replacement boundary
 
-TVP-T3 is blocked on a recoverable before-fix runtime/harness pair. The claimed
+The original audit blocks TVP-T3 on a recoverable before-fix pair. The claimed
 baseline commit exists, but its dirty runtime patch and frame harness are
 not recoverable from the inspected records. The first committed frame harness
 is in the later repair commit `b87d5f20f8faef813f1ac797de659929bc005fce`.
@@ -111,8 +113,9 @@ Using it with another runtime would define a new experiment, not recover the
 historical pair. The audit proposes no executable replacement without the
 complete manifest required by the owning spec.
 
-No runtime run, exported snapshot, replacement manifest, terminal check,
-or acceptance waiver occurs. TVP-AC3 remains unverified. To unblock TVP-T3,
+During the original audit, no runtime run, exported snapshot, replacement
+manifest, terminal check, or acceptance waiver occurs. TVP-AC3 then remains
+unverified. The original next action is to
 supply the missing sources or select a new experiment with an exact commit,
 retained patches, harness sources, executable/module paths, and complete
 hashed environment manifest before execution. Any later result must occupy
@@ -151,3 +154,12 @@ records, the complete 16-case matrix, both timeout identities, retained metadata
 and Git-object hashes. Historical attribution and replacement evidence remain
 unverified. The raw temporary log is not rechecked; the retained published and
 compressed log hashes pass. Runtime tests and replacement execution are skipped.
+
+## Authorized T3 completion — 2026-10-18
+
+The user selects a new experiment at `b87d5f20f8faef813f1ac797de659929bc005fce`.
+Its [report](new-baseline-b87d5f20/SUMMARY.md) records 16 passes, unchanged
+runtime/harness source hashes, and verified new-run attribution. TVP-T3
+completes and TVP-AC3 passes. This experiment replaces no historical artifact
+or requirement. Parent TVV-T1 remains in-progress and historical provenance
+remains unverified.

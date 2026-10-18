@@ -1,0 +1,21 @@
+{
+  "result": "passed",
+  "artifact_hashes": "passed",
+  "trace_json_and_frame_sequences": "passed",
+  "case_coverage": 16,
+  "source_hash_comparison": 3387,
+  "xml_parse": "passed",
+  "local_links": 78,
+  "heading_anchors": 19,
+  "table_columns": "passed",
+  "task_and_acceptance_states": "passed",
+  "parent_TVV_T1": "in-progress",
+  "personal_host_and_home_paths": "absent from published evidence",
+  "scoped_whitespace": "passed",
+  "skipped": [
+    "full default suite: no runtime/test changes",
+    "PTY checks",
+    "other child diagnostics"
+  ],
+  "checked_utc": "2026-10-18T15:49:47.859610Z"
+}

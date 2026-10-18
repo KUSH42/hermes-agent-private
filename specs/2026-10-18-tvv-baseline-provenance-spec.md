@@ -1,8 +1,8 @@
 # TVV — Baseline provenance
 
-**Status:** APPROVED
-**Implementation:** partial
-**Acceptance:** partial
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-18
 **Branch base:** `dev`
 **Source revision:** `aa8729036042e98e1467e42e46134a8dfe226887`
@@ -109,7 +109,7 @@ This table owns TVP execution; parent TVV-T1 consumes the resulting report.
 | --- | --- | --- | --- | --- | --- | --- |
 | TVP-T1 | TVP-AC1 | Review and execution authorization | Inventory baseline artifacts | complete | Account for all 16 cases and both timeouts | [Inventory report](tvv-verification/remaining/provenance/SUMMARY.md#case-dispositions): 16 cases, 67 retained artifacts; [renewed validation](tvv-verification/remaining/provenance/renewal-validation.json) passes; paging 80×24 and delays 160×48 time out with effects on. |
 | TVP-T2 | TVP-AC2 | TVP-T1 | Check attribution evidence | complete | Every claim has a retained source or explicit gap | [Attribution table](tvv-verification/remaining/provenance/SUMMARY.md#historical-attribution): [renewed validation](tvv-verification/remaining/provenance/renewal-validation.json) passes; exact invocation and runtime/harness sources remain unknown; parent TVV-T1 stays in-progress. |
-| TVP-T3 | TVP-AC3 | TVP-T2; authorization for any new run | Define and, if authorized, execute a replacement baseline | blocked | Distinct reproducible evidence; no historical relabelling | [Replacement boundary](tvv-verification/remaining/provenance/SUMMARY.md#replacement-boundary): missing before-fix runtime patch and exact harness source. Supply those sources or select a new experiment; retain its complete manifest before execution. |
+| TVP-T3 | TVP-AC3 | TVP-T2; authorization for any new run | Define and, if authorized, execute a replacement baseline | complete | Distinct reproducible evidence; no historical relabelling | [New experiment](tvv-verification/remaining/provenance/new-baseline-b87d5f20/SUMMARY.md): 16 passed, no skips or timeouts; all 3,387 source hashes remain unchanged. Historical provenance stays unverified. |
 
 ## Verification evidence
 
@@ -123,18 +123,20 @@ owns artifact hashes and case metadata.
 | --- | --- | --- | --- | --- | --- |
 | TVP-AC1 | passed | `e61886448b8`; evidence/document edits only | Local Linux; Python standard library | Parse and SHA-256 check all 67 retained baseline artifacts; account for all 16 isolated cases and both timeouts in the report | Runtime tests skipped; evidence-only change |
 | TVP-AC2 | passed | Same audit; no historical runtime attribution claimed | Same audit environment | Compare retained invocation/state records with current hashes and Git objects; report every missing field | Historical provenance remains unverified; parent TVV-T1 stays in-progress |
-| TVP-AC3 | unverified | No replacement snapshot or run | No replacement environment | TVP-T3 records the missing runtime patch and exact harness source | Recover sources or select a new experiment before preparing its manifest |
+| TVP-AC3 | passed | Runtime and harness at `b87d5f20f8faef813f1ac797de659929bc005fce`; empty patches | Exported snapshot; Python 3.11.13; Textual 8.2.8; [environment](tvv-verification/remaining/provenance/new-baseline-b87d5f20/environment.json) | [Manifest and exact invocation](tvv-verification/remaining/provenance/new-baseline-b87d5f20/manifest.json) retained before execution; [results and hashes](tvv-verification/remaining/provenance/new-baseline-b87d5f20/result.json) record 16 passes and unchanged sources | Full default suite and terminal checks skipped; historical provenance remains unverified |
 
 [Validation evidence](tvv-verification/remaining/provenance/validation.json)
-records checks, environment, and outcomes. Acceptance is partial: the inventory
-and attribution attempt pass; replacement evidence remains unverified. No
+records the original audit checks, environment, and outcomes. The authorized
+new experiment below passes TVP-AC3, so procedure acceptance is passed. No
 historical origin or parent runtime criterion becomes passing through this audit.
 
 ## Open decisions
 
 Historical attribution can remain irrecoverable. The user must approve any
 change to parent TVV-T1's before-fix acceptance requirement; this implementation changes
-no such requirement. A replacement baseline revision remains to be established.
+no such requirement. The user selects a new experiment at
+`b87d5f20f8faef813f1ac797de659929bc005fce`; historical attribution remains
+unverified.
 
 ## Rollout and recovery
 
@@ -244,3 +246,30 @@ Skill changelog, project memory, feedback memory, and user/reference memory
 updates are skipped. The tracked report owns the evidence gaps; this renewal
 adds no reusable API, domain rule, or fact absent from tracked evidence and
 Git history.
+
+## Authorized T3 new experiment — 2026-10-18
+
+The user selects a new baseline at
+`b87d5f20f8faef813f1ac797de659929bc005fce`, the first committed frame harness.
+This experiment uses that commit for both runtime and harness, with empty
+patches. Its results describe a new baseline after repairs; they cannot prove
+historical before-fix behavior. Parent TVV-T1 retains its before-fix requirement.
+
+TVP-T3 completes with [retained evidence](tvv-verification/remaining/provenance/new-baseline-b87d5f20/SUMMARY.md).
+The exact invocation and hashed manifests precede the run. The snapshot's
+`scripts/run_tests.sh` runs only
+`test_investigation_flows_retain_painted_frame_traces`. All 16 cases pass with
+zero skips or timeouts. All 3,387 exported source/configuration hashes match
+after execution. The result records process boundaries, case completion, and
+1,190 retained frame records. The published XML passes parsing after its
+attribute-escaping correction; no runtime rerun occurs.
+
+TVP-AC1, TVP-AC2, and TVP-AC3 pass, so TVP implementation is complete and
+procedure acceptance passes. Historical origin remains unverified; parent
+TVV-T1 stays in-progress. The parent runtime acceptance remains unchanged.
+[Final checks](tvv-verification/remaining/provenance/new-baseline-b87d5f20/validation.json)
+pass for artifact hashes, trace parsing, XML, 78 local links, 19 anchors,
+tables, criterion/task states, published personal-path removal, and scoped
+whitespace. Full-suite and terminal checks are skipped for this evidence scope.
+Runtime and harness changes, replacement of historical artifacts, and a waiver
+of parent acceptance remain outside this experiment. No deployment occurs.
