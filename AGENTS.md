@@ -211,6 +211,23 @@ The command checks live in
 - If Hermes rejects a background command, retry with `background=true`.
   Do not try another shell wrapper.
 
+### Native tools
+
+The shared working rules own general use of `rg`, `fd`, `jq`, `fzf`,
+`bat`, and `delta` in agent shell work (rule 17). This section adds
+repository facts only.
+
+- Exclude verification evidence from searches unless the task needs it:
+  `rg -g '!specs/*-verification/**' PATTERN`. On 2026-10-18 these
+  directories held 1,056 of 7,309 files that `rg --files` lists.
+- `docs/native-tools-concept.md` owns product code that runs these
+  binaries. Read it before you add or change such a call. Do not add a new
+  call site; extend one that the concept's authority table lists, and
+  update that table.
+- Agent tools such as `search_files` run in the execution environment, not
+  on the host. A binary on the host may be absent in Docker, SSH, or Modal
+  (NT-I7).
+
 ### Runpod idle shutdown
 
 `~/.hermes/scripts/runpod_idle_stop.py POD_ID [IDLE_SECONDS=600] [POLL_SECONDS=30]`
