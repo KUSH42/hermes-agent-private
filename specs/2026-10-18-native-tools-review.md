@@ -45,7 +45,24 @@ process lifecycle independent from archive and durable recovery changes.
 NTR-4 is a demonstrated behavior and a contract ambiguity, rather than a claim
 that the current wording has only one reading. The registry spec says
 "Count invocation failures" but also says failures increment "once per
-attempt". Its owner must approve the narrower meaning before implementation.
+attempt". The approval record below resolves the interpretation; runtime
+repair remains pending.
+
+## Decision approval
+
+On 2026-10-18, the user replies "approved" to the recommended counter meaning
+and full descendant-cleanup guarantee. Counters measure failed capability
+invocations; consuming a cached probe failure does not add another failure.
+Retain the three-failure threshold and session isolation. Preserve the existing
+cleanup guarantee and reject execution where containment cannot be established.
+The registry repair child owns the concrete changes and acceptance criteria.
+
+The approval resolves those behavior choices. Selecting and proving the
+containment mechanism remains engineering work; Linux cgroup v2 is a candidate,
+not a verified implementation. No new user decision is required to investigate
+that mechanism within the existing guarantee. The repair drafts stay DRAFT
+pending their review. Implementation and runtime acceptance remain unverified;
+the user has not instructed implementation.
 
 ## Review evidence
 

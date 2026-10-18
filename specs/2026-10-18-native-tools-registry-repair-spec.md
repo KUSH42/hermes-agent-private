@@ -79,7 +79,10 @@ descendant remains before reporting cleanup success. Include setup and cleanup
 in the original deadline. Process-group signaling or a sampled process-tree
 walk alone does not prove containment across reparenting races.
 
-The concrete containment mechanism remains an approval blocker below. This
+The user approves the full cleanup guarantee in the
+[decision record](2026-10-18-native-tools-review.md#decision-approval). Selecting
+and proving the concrete mechanism remains engineering work. Linux cgroup v2
+is a candidate; delegated access and bounded cleanup remain unverified. This
 draft does not authorize system configuration, privileges, a new dependency,
 or weaker cleanup wording. Existing process-tree helpers in
 `tools/process_registry.py` and process-group helpers in
@@ -166,11 +169,13 @@ Proposed cases protect the fallback contract:
 probe error. Three calls therefore demote a descriptor without any capability
 invocation. The registry spec mixes "invocation failures" and "per attempt";
 the current tests cover invocation failures only. This is a contract ambiguity
-with observable behavior, not a resolved interpretation.
+with observable behavior. The user-approved interpretation below resolves
+the wording; the runtime repair remains pending.
 
 ### Fix
 
-Propose that counters measure capability invocation failures only. Cached probe
+The user approves capability-invocation-only counters in the
+[decision record](2026-10-18-native-tools-review.md#decision-approval). Cached probe
 failures remain visible diagnostics and do not increment demotion counters.
 A later successful probe still obeys the once-per-session cache contract until
 explicit refresh. Keep existing per-capability descriptor keys, session scope,
@@ -232,10 +237,10 @@ implementation authorization remain prerequisites for every pending task.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| NTR-T1 | NTR-2-AC1 | None | Correct containment and support reporting. | blocked | Canonical runner, proposed NTR-2 identities; no surviving owned work. | Select and approve containment mechanism. |
+| NTR-T1 | NTR-2-AC1 | None | Correct containment and support reporting. | blocked | Canonical runner, proposed NTR-2 identities; no surviving owned work. | Full guarantee approved; select and prove a conforming mechanism. |
 | NTR-T2 | NTR-1-AC1 | NTR-T1 | Bound managed lookup and shared wait completion. | pending | Canonical runner, proposed NTR-1 identities; budget and cancellation hold. | Review draft, then authorize implementation. |
 | NTR-T3 | NTR-3-AC1 | NTR-T2 | Reserve PATH budget and isolate source failures. | pending | Canonical runner, proposed NTR-3 identities; PATH works after managed failure. | Review managed subdeadline proposal. |
-| NTR-T4 | NTR-4-AC1 | None | Clarify and enforce invocation-only counters. | blocked | Canonical runner, proposed NTR-4 identities; cached errors do not demote. | Approve counter interpretation. |
+| NTR-T4 | NTR-4-AC1 | None | Clarify and enforce invocation-only counters. | pending | Canonical runner, proposed NTR-4 identities; cached errors do not demote. | Interpretation approved; review the draft, then authorize implementation. |
 | NTR-T5 | NTR-5-AC1 | None | Close session lifecycle against in-flight state writes. | pending | Canonical runner, proposed NTR-5 identities; released stores stay empty. | Review draft, then authorize implementation. |
 
 ## Verification evidence
@@ -251,7 +256,7 @@ source hashes, environment, exact command, and skipped checks.
 | NTR-1-AC1 | unverified | No repaired revision | Proposed NTR-1 tests, Linux | Implement after approval; record timing and helper liveness. |
 | NTR-2-AC1 | unverified | No repaired revision | Proposed NTR-2 tests, each claimed platform | Resolve containment; record real descendant cleanup. |
 | NTR-3-AC1 | unverified | No repaired revision | Proposed NTR-3 tests and fresh status, Linux | Record PATH selection and outer deadline. |
-| NTR-4-AC1 | unverified | No repaired revision | Proposed NTR-4 tests, Linux | Resolve counter contract; record jobs and counters. |
+| NTR-4-AC1 | unverified | No repaired revision | Proposed NTR-4 tests, Linux | Counter interpretation approved; implement and record jobs and counters. |
 | NTR-5-AC1 | unverified | No repaired revision | Proposed NTR-5 tests, Linux | Record controlled races and empty stores. |
 
 After implementation, run changed tests individually between required baseline
@@ -271,9 +276,11 @@ No durable format or environment-adapter migration belongs to this child.
 
 ## Open decisions and change control
 
-Select a containment mechanism with real host evidence before approving NTR-2.
-Approve NTR-4's invocation-only counter interpretation with the registry owner.
-Both decisions block this draft's approval. No concept edit is requested.
+The user approves invocation-only counters and the full cleanup guarantee on
+2026-10-18; the linked decision record preserves that approval. No user choice
+remains on either behavior. Select and prove a conforming containment mechanism
+before claiming executor support. Concrete design and host evidence remain
+incomplete; the draft still needs review. No concept edit is requested.
 This review is one implementation pass, not a spec review loop. Required behavior
 changes after approval return this child to DRAFT and invalidate affected
 criterion evidence. Implementation requires a separate instruction.
