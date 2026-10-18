@@ -10,7 +10,7 @@
 NT-I1, NT-I2, NT-I6, NT-I7
 **Addresses:** NT-R; NT-I1, NT-I2, NT-I6, NT-I7; NT-F1, NT-F2, NT-F3
 **Test file:** `tests/native_tools/test_registry.py` (proposed)
-**Estimated tests:** 8
+**Estimated tests:** 10
 
 ## Summary
 
@@ -42,45 +42,119 @@ execution adapter. A host cache cannot represent two remote environments.
 
 ### Fix
 
-Propose `Registry.call(capability, request, context)` and
-`Registry.status(context)` as the only consumer interfaces. The context
-identifies host or environment, execution-session identity, working directory,
-and request generation. Each descriptor owns its executable, capability support,
-argv builder, parser, fallback order, and resource limits. The registry owns
-exception logging, selection, and failure counters; consumers own cancellation
-and publication.
+Define synchronous `Registry.call(capability, request, context)` and
+`Registry.status(context)` as the consumer interfaces. Consumers dispatch calls
+to workers. Neither interface schedules UI publication. Before any probe or
+execution, reject a call on the Textual event-loop thread with
+`wrong_thread`; rejection starts no child. Consumers own publication checks.
 
-Key the probe cache by plane, execution-session identity, and executable. Cache
-success and missing results. Concurrent calls share the same probe. Process
-restart or explicit bench refresh clears the corresponding cache. Configuration
-changes select a backend for the next call; running calls retain their selected
-descriptor. Use the concept's resolution and selection order. Invalid backend
-names retain the last valid setting and report an error. A configured but
-unavailable backend falls through the descriptor order and appears as
-unavailable in status. Count failed invocations cumulatively per process and
-descriptor; successful calls do not reset the counter. At the third failure,
-demote that descriptor until process restart or explicit bench refresh. Do not
-retry the failed backend within the same call. Exhaustion returns a typed
-failure, never an empty success.
+The shared contract has the following fields. Capability payload schemas stay
+with the concept's capability table and the relevant consumer spec. Registry
+validation rejects unsupported capability, plane, backend, or payload combinations
+before execution; consumer migration requires its payload contract to be approved.
 
-Propose descriptor limits of 1 second and 64 KiB for probes, and 2 seconds and 8
-MiB for noninteractive jobs. These are proposed defaults, not measurements. A
-descriptor override requires a linked consumer criterion. Use monotonic
-deadlines, separate bounded stdout and stderr, argv without a shell, and
-explicit child termination. The deadline includes pipe draining and child
-reaping. Interactive jobs use the interactive spec's lifecycle instead. Do not
-call any probe or child process on the Textual event loop.
+| Structure | Required fields and meaning |
+| --- | --- |
+| Context | `plane` (`host` or `environment`), `session_id`, `cwd` (absolute path in that plane), `generation` (consumer request token), `executor`, and a cancellation token. |
+| Session identity | The host uses one process-local token. Each environment owner allocates a new opaque token when its execution session is created or replaced, even for a reused container name. Cwd and generation do not change session identity. |
+| Request | `payload` (capability-specific input), `backend` (`None` for configured selection or a registered exact-backend override). The override is for bench evaluation; it never changes configuration. |
+| Success | `ok=True`, typed `value`, capability, plane/session, generation, selected descriptor identity, and ordered attempt diagnostics. A valid no-match result is success with an empty value. |
+| Failure | `ok=False`, no value, capability, plane/session, generation, and ordered attempt diagnostics. `reason` is one of `invalid_request`, `wrong_thread`, `unsupported_executor`, `cancelled`, `unavailable`, or `exhausted`. |
+| Attempt diagnostic | Descriptor identity and outcome: `missing`, `demoted`, `launch_error`, `timeout`, `output_limit`, `parse_error`, `exit_error`, or `success`. Include exit code when known; exclude input contents and captured output from logs. |
 
-Status lists capability, plane/session, requested backend, actual backend, path,
-version, pin state, availability, demotion count, and degraded reason. Status
-never installs a tool. The lowercase capability keys under `native_tools` accept
-`auto` or a registered backend name. The registry imports the bench eligibility
-check; it does not implement another report validator.
+Each descriptor owns its executable, capability and plane support, argv builder,
+parser, accepted exit codes, and resource limits. A capability has one ordered
+backend list, owned by the registry; descriptors do not own competing orders.
+The consumer owns capability-specific result conversion and terminal output.
+OSC 52 stays with its serialized terminal writer; registry code never writes
+terminal control bytes. Python fallbacks run through registered adapters.
 
-The environment adapter must execute argv through the existing environment
-owner. Do not stringify argv into `_exec` and claim compliance with NT-I6. Until
-an adapter supports argv, keep that environment on its existing consumer path
-and mark migration blocked.
+Key probes by plane, session identity, and executable. Cache success and missing
+results; concurrent callers share one probe. Probe exceptions finish that shared
+probe as unavailable with a diagnostic, rather than leaving waiters blocked.
+Count invocation failures by plane, session identity, and descriptor identity.
+Missing probes, invalid requests, and cancellation do not increment counters.
+Launch, timeout, output, parse, and rejected-exit failures increment once per
+attempt. Success does not reset the count. At three failures, demote only that
+key. Process restart clears all state. Explicit bench refresh clears probe and
+demotion state only for the measured capability's executables and descriptors
+in the requested session. Release the old session's cache when that session ends.
+
+Use the concept's binary resolution and selection order. Snapshot the setting
+and backend order at call entry; configuration changes affect the next call.
+A configured unavailable or demoted backend falls through to reference, then
+remaining eligible descriptors in their registered order. Under `auto`, exclude
+backends rejected by the bench eligibility owner. With no eligible report, use
+the concept's reference and first-available order. Try each descriptor at most
+once per call. Exhaustion returns failure with diagnostics, never empty success.
+An exact-backend override runs only that descriptor, bypasses ranking and
+configured preference, and disables fallback. It still obeys availability,
+resource, and cancellation checks. Public failure reasons follow this table;
+execution details remain in attempt diagnostics.
+
+| Condition | Failure reason |
+| --- | --- |
+| Invalid request, wrong thread, unsupported adapter, or cancelled call | `invalid_request`, `wrong_thread`, `unsupported_executor`, or `cancelled`, respectively; no fallback. |
+| Exact override is missing, demoted, or fails probing before invocation | `unavailable`; preserve `missing`, `demoted`, or the probe failure outcome in its diagnostic. |
+| Exact override starts but fails | `exhausted`; record the execution outcome. |
+| Configured/auto selection has no successful backend | `exhausted`, including when all backends are missing or demoted. |
+
+A demoted backend needs explicit bench refresh before measurement. Preserve actual backend identity in every success result.
+
+Add lowercase capability keys under `native_tools` in `DEFAULT_CONFIG`, each
+with default `auto`. Accept only `auto` or a backend registered for that
+capability. Reject unknown keys and non-string values. Invalid initial values
+use `auto` and report an error; invalid runtime updates keep the last valid
+value. A settings update never mutates a running call. The registry imports the
+bench eligibility check when bench support exists; until then one registry-owned
+no-report adapter returns no ranking. Bench replaces that adapter; registry code
+must not introduce a second report validator or import a missing module.
+
+Define limits in the descriptor defaults: 1 second and 64 KiB per stream for
+probes; 2 seconds and 8 MiB per stream for noninteractive jobs. These are proposed
+defaults, not measurements. A descriptor override requires a linked consumer
+criterion. Start one monotonic probe deadline before resolution; it includes
+resolution, version execution, pipe draining, and cleanup. Cache resolution
+timeout as unavailable with a `timeout` diagnostic; invocation does not run.
+A cancelled probe returns `cancelled` and is not cached when its last waiter
+leaves. Start each invocation deadline before spawn. Bound stdout and stderr
+separately while reading; reaching either cap before EOF fails without parsing
+partial output. Stop on cancellation, timeout, or overflow: kill the owned child
+and its owned descendants, close pipes, and reap the child. Reserve the final
+100 milliseconds of the deadline for cleanup. If the executor cannot guarantee
+bounded cleanup, reject it as unsupported before spawn. Cancellation returns
+`cancelled` without fallback; cancellation of one waiter does not cancel a probe
+still needed by another waiter. Log execution failures with traceback. Interactive
+jobs remain outside this runner under the interactive child's lifecycle contract.
+
+The executor contract is `resolve(executable, deadline, cancel)` and
+`run(argv, cwd, stdin_bytes, deadline, stdout_limit, stderr_limit, cancel)`.
+`resolve` searches the target plane only and must honor the shared probe
+deadline and cancellation token. Reject unsupported adapters before resolution.
+The registry uses `run` for the version probe and invocation. `run` returns separate byte streams, exit code, and cleanup
+outcome. It must not use a shell or decode before applying byte limits. The
+existing environment owner supplies the adapter; `tools/environments/base.py:787`
+currently accepts a shell string. Do not stringify argv into `_exec` and claim
+NT-I6 compliance. Until an environment has an approved conforming adapter,
+`Registry.call` returns `unsupported_executor` without spawning anything;
+consumers retain their existing path. Fake adapters prove the registry boundary,
+not real environment support. Real adapter approval and acceptance remain an
+external migration prerequisite, not part of this child's implementation claim.
+
+`Registry.status` resolves and probes all registered noninteractive descriptors
+for its supplied context in a worker; it never executes capability jobs, installs
+tools, or runs a benchmark. Report one row per capability/descriptor with
+plane/session, requested setting, prospective selection, path, version, pin
+state, availability, failure count, demotion flag, and degraded reason. Use
+`unknown` for version/pin state when unavailable; path and prospective selection
+are null when absent. Include `last_actual_backend`, null before a successful
+call, separately from prospective selection. Unsupported contexts report
+`unsupported_executor` without probing. Counts and last selection describe
+this registry process only. The CLI command `hermes native status` uses a fresh
+host context; it does not report a live TUI's counters or remote sessions.
+Status prints all rows and exits 0 despite missing binaries; invalid settings
+print diagnostics and exit 2. Register `native` in the main parser and its
+`_BUILTIN_SUBCOMMANDS` set. Calls do not require status to run first.
 
 ### Behavior table
 
@@ -89,9 +163,12 @@ The following cases define this scope's proposed outcomes.
 | Input or condition | Expected result |
 | --- | --- |
 | Two concurrent calls, one environment | One probe; each call receives its own result. |
-| Same executable, different environment sessions | Separate probe results and failure counters. |
+| Same executable, different environment sessions | Separate probe results and failure counters; three failures in one session do not demote another. |
 | Backend times out or exceeds either output cap | Terminate and reap child; log traceback; try next backend once. |
-| No available backend | Return declared fallback or typed failure; status names the reason. |
+| No available backend | Try the registered Python fallback when defined; otherwise return `exhausted` with reasons. |
+| Exact override fails | Return that failure; run no fallback and retain configured selection. |
+| Cancelled request or call on the event loop | Return `cancelled` or `wrong_thread`; publish no result and run no fallback. |
+| Unsupported environment adapter | Return `unsupported_executor`; existing consumer path stays active. |
 
 ### Acceptance criteria
 
@@ -100,39 +177,56 @@ Each criterion remains unverified until implementation evidence exists.
 - **NT-R-AC1:** With fake host and container executors, call `Registry.call`
   concurrently for the same executable. Assert one probe per context and no
   cross-context result. Any host-to-container cache reuse fails. Verify with the
-  registry test file and save the trace under the evidence directory. Evidence:
+  registry test file. Assert three failures in one session do not demote another.
+  Record probe and invocation thread IDs during a mounted Textual worker call;
+  neither may equal the event-loop thread. Direct calls from that thread must
+  fail before execution. Save traces under the evidence directory. Evidence:
   `specs/native-tools-verification/registry/`.
 - **NT-R-AC2:** With a hanging child, an oversized-output child, and an empty
   PATH, call `Registry.call`. Assert child cleanup, bounded buffers, exact
-  fallback order, and visible failures. Any live child or empty-success
-  substitution fails. Verify on Linux with the registry test file and process
+  fallback order, and visible failures. Assert exact overrides never fall back
+  or change configuration; cancellation returns no fallback and no live child.
+  Any live child or empty-success substitution fails. Verify on Linux with the registry test file and process
   traces. Evidence: `specs/native-tools-verification/registry/`.
 - **NT-R-AC3:** With one valid and one invalid native_tools setting, invoke
   `hermes native status` through the real CLI parser. Assert the active call
   keeps its backend, the next valid call changes backend, and invalid input
-  changes no selection. Verify CLI fixtures and save output. Evidence:
+  changes no selection. Use one registry instance for update assertions; invoke
+  the CLI separately to verify fresh host counters, null last selection, missing
+  binaries, invalid-setting exit 2, and no downloads or capability execution.
+  Verify the default migration switch and recovery procedure below. Save output.
+  Evidence:
   `specs/native-tools-verification/registry/`.
 
-### Tests (8)
+### Tests (10)
 
 The proposed test file exercises public adapters and consumer entry points.
 
 - `test_plane_identity_prevents_host_probe_leak` — A missing container binary
   cannot inherit host availability.
 - `test_concurrent_requests_share_one_probe` — Concurrent callers execute one
-  probe for one cache key.
+  probe for one cache key; a blocked resolver respects the probe deadline and
+  cancellation without starting an invocation.
 - `test_timeout_and_output_overflow_kill_child` — A failed backend releases
   resources and selects a fallback.
 - `test_three_failures_demote_backend` — Three failed invocations demote the
-  backend until an explicit reset.
+  backend only in its session until scoped refresh; success does not reset it.
 - `test_invalid_setting_preserves_last_valid_selection` — Invalid configuration
   cannot change an active call.
 - `test_explicit_backend_skips_bench_ranking` — An explicit backend wins while
   available; failures remain visible.
 - `test_status_runs_without_optional_binaries` — Status reports missing tools
-  without downloading them.
+  without downloads or capability execution; a fresh process has no last selection.
 - `test_empty_path_preserves_reference_behavior` — Missing binaries preserve the
   capability reference or its declared exception.
+- `test_event_loop_rejection_keeps_native_work_in_workers` — Record thread IDs;
+  reject direct event-loop calls before spawn.
+- `test_disabled_migration_restores_existing_consumer_path` — Default and disabled
+  routing preserve the old entry point, including next-call recovery.
+
+The exact-override test also asserts failure never times a fallback and checks
+every public failure-reason mapping above. The child cleanup test covers
+cancellation, both stream caps, and inherited pipes.
 
 ## Implementation order
 
@@ -160,21 +254,37 @@ headless Textual test does not prove terminal restoration or escape ordering.
 
 ## Rollout and recovery
 
-Ship registry routing behind an explicit migration switch until consumer
-acceptance passes. Keep existing consumer entry points during migration. Disable
-registry routing to recover; preserve diagnostic evidence. No durable user data
-migration belongs to this spec.
+Add `native_tools.registry_enabled: false` to `DEFAULT_CONFIG`; this registry
+spec owns the key. This Boolean controls migrated consumer routing in both
+planes; it does not disable status or bench evaluation. Consumers check it at
+call entry. False uses the unchanged entry point; true uses the registry only
+when that consumer's spec and executor acceptance pass. Running calls keep their
+route. Reject non-Boolean values and retain the last valid value, or false at
+startup. Exclude this reserved key from capability-key validation.
+
+Enable one accepted consumer at a time. Stop rollout on output drift, leaked
+children, or event-loop execution. Set the key false through the existing config
+path and reload the consumer configuration; the next request must use its old
+entry point. Verify with a sentinel executor that the next request does not
+enter the registry, while an in-flight call finishes on its captured route.
+Keep diagnostic evidence without request data. No durable user data migration
+belongs to this child.
 
 ## Open decisions
 
-Approve the environment argv adapter before environment migration. Clarify that
-NT-I2 applies per execution-session identity. NT-I5 does not define whether a
-present but failing fzf counts as unavailable; the search spec records the
-required decision. Approve proposed resource limits before implementation.
+The proposal above resolves this child's API, limits, and routing behavior.
+Implementation still requires concept approval and explicit user instruction.
+Recommend that the concept owner clarify NT-I2's per-session identity and bench
+refresh exception. Do not edit the concept under this review. Until that owner
+accepts the clarification, NT-REGISTRY-1 remains blocked and this child stays
+DRAFT even if review finds no further defects in the proposal.
 
-All candidate versions, release assets, runtime dependencies, and platform
-claims require fresh upstream evidence before adoption. This draft performs no
-package installation, downloads, benchmarks, or runtime adoption.
+Environment migration additionally requires a conforming adapter owned by the
+environment execution code, with real cleanup evidence for each supported
+backend. The registry must report unsupported adapters honestly. The search
+child owns the unresolved NT-I5 decision for failing fzf; do not enable that
+consumer until its contract passes review. Candidate versions and platform
+claims remain outside this child's acceptance.
 
 ## Change control
 
@@ -184,7 +294,48 @@ acceptance criteria. Approval does not authorize implementation.
 
 ## Test file layout
 
-Keep the 8 proposed cases in `tests/native_tools/test_registry.py`. Consumer
+Keep the 10 proposed cases in `tests/native_tools/test_registry.py`. Consumer
 integration assertions belong in the relevant existing targeted test files. Do
 not add a new test framework. Final test count can change after a reviewed
 decision; update this estimate and retain the acceptance IDs.
+
+## Review record
+
+The user requests a review loop for this child only on 2026-10-18. Review
+checks behavior, ownership, and acceptance coverage against
+`docs/native-tools-concept.md` NT-I1, NT-I2, NT-I6, NT-I7, and its selection
+and lifecycle clauses. Each pass uses a fresh reviewer. Fix HIGH, then
+MEDIUM, then LOW findings; stop at zero findings or the project pass limit.
+The central task NT-REGISTRY-1 tracks progress. No implementation is authorized.
+
+Pass 1 reports 2 HIGH, 3 MEDIUM, and 0 LOW findings against the 189-line
+proposal. Fixes define session-scoped counters, the shared API and exact bench
+mode, status observation, event-loop acceptance, and a named recovery switch.
+No findings are rejected. The proposal also states bounded cleanup, unsupported
+adapters, and the no-report bench dependency explicitly. Runtime acceptance
+remains unverified. Pass 2 reviews the revised proposal and shared contracts.
+
+Pass 2 reports 1 HIGH, 1 MEDIUM, and 0 LOW findings against 300 lines. Fixes
+bound executable resolution with the probe deadline and cancellation token,
+and define public failure reasons for exact overrides and exhaustion. No
+findings are rejected. Pass 3 checks the revised proposal and shared contracts.
+
+Pass 3 reports 0 HIGH, 0 MEDIUM, and 0 LOW findings against 323 lines. The
+loop ends after three passes. No findings remain in the proposal. Status stays
+DRAFT because the concept clarification under Open decisions requires its
+owner's approval outside this child's review scope. NT-REGISTRY-1 is blocked;
+implementation and all three runtime criteria remain unverified.
+
+Document evidence: Linux checkout, branch `dev`, base revision
+`1cce9692c0dc38d9083635d513f2b9d12c64359b`, with only this child and the index
+changed by this review. `git diff --check` passes for both edited files. A
+`python3` document check resolves every local Markdown link, checks anchors
+between edited files, retains both DRAFT headers, matches the three unique
+criterion IDs to unverified evidence rows, and counts ten proposed tests.
+The earlier draft check remains historical evidence; these checks renew the
+edited links and IDs but do not certify other children or runtime behavior.
+
+Baseline, focused tests, and the full suite are skipped because this review
+changes no production code or tests. Skill and memory updates are skipped:
+all review decisions and reusable contract details are tracked here. The
+spec-only scope excludes unrelated skill, memory, and concept edits.
