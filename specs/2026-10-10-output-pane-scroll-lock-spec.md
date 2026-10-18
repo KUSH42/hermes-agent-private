@@ -160,16 +160,18 @@ value before the call, and `_navigation_id` equals its value before the call plu
 `return_to_live_edge`, which calls `_begin_navigation` once, before its first await.
 
 End exceptions: `return_to_live` re-raises `CancelledError` (the "superseded" row). For any
-other `Exception`, it writes the state in the table below, then logs with `_log.exception`
-and returns, so the `history-live` worker ends without an error and Hermes keeps running.
+other `Exception`, it writes the state in the table below, then makes one `_log.exception`
+call for the last exception raised and returns, so the `history-live` worker ends without an
+error and Hermes keeps running. Each earlier exception in the same End call is the
+`__context__` of the next one, so that one log record holds every traceback.
 
-| Raise point | State write | Logged, in raise order | `return_to_live_edge` |
-| --- | --- | --- | --- |
-| Before the `PINNED` write (for example, `history_window` is `None` after a session transition) | None | That exception | Not awaited |
-| The `PINNED` write, including `OutputPanel.watch_scroll_state` | The "failed" row result, without checking that row's conditions | That exception (later rows add their exceptions) | Not awaited |
-| `return_to_live_edge` | The End row that matches (failed, superseded or other end), unless a check raises (next row) | That exception (later rows add their exceptions) | Awaited |
-| The End row checks after `return_to_live_edge` returns or raises an `Exception`: the "End is current" reads, the state read, `_at_live_edge()`. The first check that raises stops the checks | None | One `_log.exception` record per exception | Awaited |
-| The "failed" row restore write, after the `PINNED` write raised, or after `return_to_live_edge` returned or raised an `Exception` | No further write; the state is what the raising restore write left | One `_log.exception` record per exception | Awaited, except when the `PINNED` write raised |
+| Raise point | State write | `return_to_live_edge` |
+| --- | --- | --- |
+| Before the `PINNED` write (for example, `history_window` is `None` after a session transition) | None | Not awaited |
+| The `PINNED` write, including `OutputPanel.watch_scroll_state` | The "failed" row result, without checking that row's conditions | Not awaited |
+| `return_to_live_edge` | The End row that matches (failed, superseded or other end), unless a check raises (next row) | Awaited |
+| The End row checks after `return_to_live_edge` returns or raises an `Exception`: the "End is current" reads, the state read, `_at_live_edge()`. The first check that raises stops the checks | None | Awaited |
+| The "failed" row restore write, after the `PINNED` write raised, or after `return_to_live_edge` returned or raised an `Exception` | No further write; the state is what the raising restore write left | Awaited, except when the `PINNED` write raised |
 
 No other statement runs between the `PINNED` write and the await of `return_to_live_edge`.
 
