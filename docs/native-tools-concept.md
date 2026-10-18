@@ -163,11 +163,11 @@ Each row records a possible use and the question that adoption must resolve.
 
 | Tool and upstream source | Purpose | Possible Hermes use and evaluation question |
 | --- | --- | --- |
-| [mdcat](https://github.com/swsnr/mdcat) | Render Markdown in a terminal | External document preview. Compare fidelity, terminal support, maintenance, and cost with Rich and Glow before selecting it. |
+| [mdcat](https://github.com/swsnr/mdcat) | Render Markdown in a terminal | External document preview. The linked repository is archived and unmaintained (checked 2026-10-18). Evaluate a named maintained fork or support plan, fidelity, terminal support, and cost against Rich and Glow. |
 | [lsd](https://github.com/lsd-rs/lsd) | Display directory listings | Human-facing file preview. Check skin colors, icon-free output, and filename handling; styled listings do not define `FILE_LIST` results. |
 | [less](https://www.greenwoodsoftware.com/less/) | Page text files and piped output | External long-output viewer. Determine the launch, exit, cancellation, and screen-restoration contract before integration. |
 | [lf](https://github.com/gokcehan/lf) | Interactive terminal file manager | Optional file picker. Specify selected-path output and cancellation; a file manager does not replace the transcript or composer. |
-| [mdpick](https://github.com/toolleeo/mdpick) | Filter and select snippets stored in Markdown | Optional snippet picker. Compare with existing prompt and skill selection; define whether selection copies text or inserts it. |
+| [mdpick](https://github.com/toolleeo/mdpick) | Select code blocks or links from Markdown and copy them to the clipboard | Optional snippet picker. Compare with existing prompt and skill selection; define whether Hermes uses clipboard output or inserts the selection. |
 | mdless: [ttscoff](https://github.com/ttscoff/mdless), [raykrueger](https://github.com/raykrueger/mdless), or mdcat's alternate invocation | View Markdown with pagination | Identify the implementation before probing or pinning. The command name alone does not identify a package or runtime. |
 | [Asciidoctor](https://github.com/asciidoctor/asciidoctor) (`asciidoctor`) | Convert AsciiDoc documents | Optional documentation build or export. Identify required formats and dependencies; this is a converter, not a Markdown pager. |
 | [moor](https://github.com/walles/moor) | Page UTF-8 text from files or pipes | Alternative external pager. Compare reading, search, startup cost, and screen restoration with less. |
@@ -205,7 +205,8 @@ primary Textual transcript, composer, or terminal.
 
 No candidate install, probe, benchmark, integration test, or runtime acceptance
 runs for this documentation update. Availability, release assets, dependency
-pins, and maintenance suitability remain unverified adoption work.
+pins, and maintenance suitability remain unverified adoption work, except for
+the upstream archive status recorded above.
 
 ## Model and responsibilities
 
@@ -358,8 +359,23 @@ Resolved by the user on 2026-10-18:
 ## Review and change control
 
 Follow [project concept rules](../AGENTS.md#spec-structure-and-concepts).
-This draft has no review. Approval does not authorize implementation or
-approve dependent specs.
+The 2026-10-18 review loop covers only the v0.4 candidate additions and their
+shared-contract references. The concept remains DRAFT; the rest of the concept
+has no approval from this review. Approval does not authorize implementation
+or approve dependent specs.
+
+Pass 1: the fresh reviewer reports 0 HIGH, 0 MEDIUM, and 0 LOW findings
+(380 lines). Upstream checks then identify 1 MEDIUM factual gap (mdcat's
+archive status) and 1 LOW wording issue (mdpick's selection types). Both are
+corrected using the linked upstream pages. Runtime checks are not run because
+the changes document candidates only.
+
+Pass 2: a fresh reviewer reports 0 HIGH, 0 MEDIUM, and 0 LOW findings
+(389 lines). The loop ends. `git diff --check` and a Python document check
+pass: 15 candidate rows, each of the eight requested tools once, local link
+targets present, and DRAFT status retained. Upstream checks cover mdcat,
+mdpick, and the two standalone mdless projects; other external links remain
+unverified in this review. Runtime acceptance remains unverified.
 
 ## Changelog
 
