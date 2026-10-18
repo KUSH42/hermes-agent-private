@@ -372,3 +372,5 @@ On 2026-10-19, NTR-T4 of the
 clarifies the counter and probe-cache wording above under NTR-4. The user
 approved invocation-only counters on 2026-10-18. The repair spec owns the
 runtime change and its NTR-4-AC1 evidence, which remains unverified.
+The change-control return to DRAFT does not apply: the user approved this
+behavior through NTR-4 and kept this spec IMPLEMENTED on 2026-10-19.
