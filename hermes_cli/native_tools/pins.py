@@ -1,12 +1,17 @@
 """Validate the pin manifest before installation can change local state."""
 
 import json
+import logging
 import platform
 import re
+import sys
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
 from .descriptors import VERSION_PATTERNS
+
+
+_log = logging.getLogger(__name__)
 
 
 MANIFEST = Path(__file__).with_name("pins.json")
@@ -98,3 +103,24 @@ def managed_lookup(executable):
     if record is None:
         return None
     return str(get_hermes_home() / "bin" / executable), record["version"]
+
+
+def managed_lookup_argv(executable):
+    """Build the bounded metadata helper; managed_lookup owns profile rules."""
+    return [sys.executable, "-m", "hermes_cli.native_tools.pins", executable]
+
+
+def _lookup_main():
+    try:
+        pair = managed_lookup(sys.argv[1])
+    except Exception:
+        # The protocol returns no private manifest or profile data on failure.
+        return 2
+    if pair is None:
+        return 1
+    sys.stdout.buffer.write(json.dumps(pair, ensure_ascii=True).encode("ascii"))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(_lookup_main())

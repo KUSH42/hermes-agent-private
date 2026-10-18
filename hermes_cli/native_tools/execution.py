@@ -1,12 +1,17 @@
 """Bounded host execution for noninteractive native tools."""
 
+import logging
 import os
 import selectors
-import signal
 import subprocess
 import sys
+import uuid
+from pathlib import Path
 import time
 from dataclasses import dataclass
+
+
+_log = logging.getLogger(__name__)
 
 
 PROBE_SECONDS = 1.0
@@ -40,14 +45,77 @@ def check_deadline(deadline, cancel):
         raise ExecutionError("timeout")
 
 
+class _Containment:
+    """Own one Linux cgroup v2 subtree until its population reaches zero."""
+
+    @staticmethod
+    def delegated_root():
+        if sys.platform != "linux":
+            return None
+        try:
+            membership = Path("/proc/self/cgroup").read_text(encoding="utf-8").splitlines()
+            relative = next(line[3:] for line in membership if line.startswith("0::"))
+            mount = Path("/sys/fs/cgroup")
+            current = mount / relative.lstrip("/")
+            for candidate in (current, *current.parents):
+                if candidate == mount.parent:
+                    break
+                if (candidate / "cgroup.kill").exists() and os.access(candidate, os.W_OK):
+                    return candidate
+        except (OSError, StopIteration):
+            # Missing delegation makes this host unsupported; no child has started.
+            return None
+        return None
+
+    def __init__(self):
+        root = self.delegated_root()
+        if root is None:
+            raise ExecutionError("unsupported_executor")
+        self.path = root / ("hermes-native-" + uuid.uuid4().hex)
+        try:
+            self.path.mkdir()
+            if not all(os.access(self.path / name, os.W_OK) for name in ("cgroup.procs", "cgroup.kill")):
+                self.path.rmdir()
+                raise ExecutionError("unsupported_executor")
+        except OSError:
+            raise ExecutionError("unsupported_executor") from None
+
+    def stop(self, child, deadline):
+        try:
+            (self.path / "cgroup.kill").write_text("1", encoding="ascii")
+            if child is not None:
+                # The trusted launcher can fail before joining the cgroup.
+                if child.poll() is None:
+                    child.kill()
+                child.wait(timeout=max(0, deadline - time.monotonic()))
+            while "populated 1" in (self.path / "cgroup.events").read_text(encoding="ascii"):
+                if time.monotonic() >= deadline:
+                    raise ExecutionError("unsupported_executor")
+                time.sleep(min(0.001, max(0, deadline - time.monotonic())))
+            self.path.rmdir()
+            if time.monotonic() > deadline:
+                raise ExecutionError("unsupported_executor")
+        except (OSError, subprocess.TimeoutExpired):
+            raise ExecutionError("unsupported_executor") from None
+
+
+# The isolated launcher disables site hooks and joins before target code runs.
+_LAUNCHER = (
+    "import os,sys; "
+    "f=open(sys.argv[1]+'/cgroup.procs','w'); f.write(str(os.getpid())); f.close(); "
+    "os.write(int(sys.argv[2]),b'1'); os.close(int(sys.argv[2])); "
+    "os.execv(sys.argv[3],sys.argv[3:])"
+)
+
+
 class HostExecutor:
-    """Own a POSIX process group and bound resolution and pipe collection."""
+    """Run argv inside a delegated Linux cgroup v2 subtree."""
 
     supported_planes = frozenset({"host"})
 
     @property
     def bounded_cleanup(self):
-        return os.name == "posix"
+        return _Containment.delegated_root() is not None
 
     def resolve(self, executable, deadline, cancel):
         # Isolate filesystem lookup too: a stalled PATH must not block callers.
@@ -62,21 +130,30 @@ class HostExecutor:
         return os.fsdecode(result.stdout) if result.stdout else None
 
     def run(self, argv, cwd, stdin_bytes, deadline, stdout_limit, stderr_limit, cancel):
-        if not self.bounded_cleanup:
-            raise ExecutionError("unsupported_executor")
         check_deadline(deadline, cancel)
+        containment = _Containment()
         child = None
+        ready_read, ready_write = os.pipe()
         selector = selectors.DefaultSelector()
         streams = {"stdout": bytearray(), "stderr": bytearray()}
         limits = {"stdout": stdout_limit, "stderr": stderr_limit}
+        attached = False
+        outcome = "launch_error"
         try:
+            check_deadline(deadline, cancel)
             try:
                 child = subprocess.Popen(
-                    argv, cwd=cwd, stdin=subprocess.PIPE if stdin_bytes else subprocess.DEVNULL,
+                    [sys.executable, "-I", "-S", "-c", _LAUNCHER, str(containment.path), str(ready_write), *argv],
+                    cwd=cwd, stdin=subprocess.PIPE if stdin_bytes else subprocess.DEVNULL,
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True,
+                    pass_fds=(ready_write,),
                 )
             except (OSError, ValueError):
                 raise ExecutionError("launch_error") from None
+            os.close(ready_write)
+            ready_write = None
+            os.set_blocking(ready_read, False)
+            selector.register(ready_read, selectors.EVENT_READ, "ready")
             for name in streams:
                 pipe = getattr(child, name)
                 os.set_blocking(pipe.fileno(), False)
@@ -88,6 +165,12 @@ class HostExecutor:
             while selector.get_map() or child.poll() is None:
                 check_deadline(deadline, cancel)
                 for key, _ in selector.select(min(0.01, max(0, deadline - time.monotonic() - CLEANUP_SECONDS))):
+                    if key.data == "ready":
+                        attached = os.read(key.fd, 1) == b"1"
+                        selector.unregister(key.fd)
+                        if not attached:
+                            raise ExecutionError("unsupported_executor")
+                        continue
                     if key.data == "stdin":
                         try:
                             sent = os.write(key.fd, pending[:65536])
@@ -108,20 +191,24 @@ class HostExecutor:
                         streams[name].extend(chunk)
                         if len(streams[name]) >= limits[name]:
                             raise ExecutionError("output_limit")
+            if not attached:
+                raise ExecutionError("unsupported_executor")
+            outcome = "success"
             return ExecutionResult(bytes(streams["stdout"]), bytes(streams["stderr"]), child.returncode)
+        except ExecutionError as error:
+            outcome = error.outcome
+            raise
         finally:
             selector.close()
+            os.close(ready_read)
+            if ready_write is not None:
+                os.close(ready_write)
             if child is not None:
-                # Kill the owned group even when its leader exited with pipes open.
-                try:
-                    os.killpg(child.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    # No process remains in this owned group.
-                    pass
                 for pipe in (child.stdin, child.stdout, child.stderr):
                     if pipe is not None:
                         pipe.close()
-                try:
-                    child.wait(timeout=max(0.001, deadline - time.monotonic()))
-                except subprocess.TimeoutExpired:
-                    raise ExecutionError("unsupported_executor") from None
+            try:
+                containment.stop(child, deadline)
+            except ExecutionError as error:
+                error.original_outcome = outcome
+                raise error from None

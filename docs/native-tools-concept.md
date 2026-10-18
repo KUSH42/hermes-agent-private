@@ -282,7 +282,7 @@ rejection. The registry spec owns exhaustion behavior.
 | NT-F4 | Native output contains control sequences other than SGR and OSC 8 | Wrong layout in a renderer | Parser strips unknown sequences before `Text.from_ansi` | NT-I3 |
 | NT-F5 | Skin has no base16 palette | Native colors do not match the skin | Bridge uses the reference backend for styling | NT-I4 |
 | NT-F6 | Download fails or SHA-256 differs | No managed binary; supply-chain risk if ignored | Installer deletes the file, logs an error, keeps the `PATH` or Python backend | NT-I10 |
-| NT-F7 | No release asset for the platform | No managed binary | Registry uses a `PATH` binary, marked unpinned | NT-I8 |
+| NT-F7 | No release asset or no claimed executor containment for the host | No managed binary or native execution | With claimed containment, use an unpinned `PATH` binary; on unclaimed hosts, skip native descriptors as `unsupported_executor` and keep Python reference adapters | NT-I8, NT-I6 |
 
 ## Compatibility and adoption
 
@@ -442,6 +442,10 @@ Skill and memory updates are skipped; tracked documents and history own the
 review decisions and benchmark requirement.
 
 ## Changelog
+
+- 2026-10-19: Apply the approved NT-F7 repair: unclaimed hosts skip native
+  descriptors and keep Python reference adapters. Claimed hosts retain PATH
+  fallback. The registry spec owns containment and attempt diagnostics.
 
 - 2026-10-18: v0.6. Review the full concept. Clarify PICKER screen ownership,
   selection eligibility, session-scoped demotion, interactive execution limits,

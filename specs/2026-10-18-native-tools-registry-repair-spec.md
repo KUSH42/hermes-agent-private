@@ -1,8 +1,8 @@
 # Native tools — Registry lifecycle and executor repairs
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** partial
 **Date:** 2026-10-18
 **Branch base:** `dev`
 **Source revision:** `f85f557acbeddcd7eeff5ac3883a4c3093159c19`
@@ -18,10 +18,9 @@ Bound managed resolution, preserve PATH fallback, and make session state agree
 with actual work. Correct the executor's cleanup claim before consumers rely on
 it. The [review index](2026-10-18-native-tools-review.md) owns observations and
 cross-child order. The [registry spec](2026-10-18-native-tools-registry-spec.md)
-remains the API owner. This draft proposes bounded changes to that API's
-enforcement; it does not enable consumer migration, bench support, or real
-environment adapters. The approved unclaimed-host behavior needs NT-F7 and
-install-matrix owner edits under NTR-T1.
+remains the API owner. This repair changes that API's enforcement. Consumer
+migration, bench support, and real environment adapters remain outside scope.
+NT-F7 and the install matrix now record the approved unclaimed-host behavior.
 
 ## NTR-1 — Bound managed lookup
 
@@ -100,11 +99,11 @@ and cleanup in the original deadline. Process-group signaling or a sampled
 process-tree walk alone does not prove containment across reparenting races.
 
 The user approves the full cleanup guarantee in the
-[decision record](2026-10-18-native-tools-review.md#decision-approval). Selecting
-and proving the concrete mechanism remains engineering work. Linux cgroup v2
-is a candidate; delegated access and bounded cleanup remain unverified. This
-draft does not authorize system configuration, privileges, a new dependency,
-or weaker cleanup wording. Existing process-tree helpers in
+[decision record](2026-10-18-native-tools-review.md#decision-approval).
+The implementation uses Linux cgroup v2 with writable delegation and an
+isolated launcher. The linked verification report proves the tested host. This
+repair authorizes no system configuration, privileges, new dependency, or
+weaker cleanup wording. Existing process-tree helpers in
 `tools/process_registry.py` and process-group helpers in
 `tools/environments/local.py` are candidates for reuse, not accepted proof.
 
@@ -322,11 +321,11 @@ implementation authorization remain prerequisites for every pending task.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| NTR-T1 | NTR-2-AC1 | None | Correct containment and support reporting; skip native descriptors on unclaimed hosts; edit NT-F7, the install matrix, and the registry attempt outcomes. | blocked | Canonical runner, proposed NTR-2 identities; no surviving owned work. | Full guarantee approved; select and prove a conforming mechanism. |
-| NTR-T2 | NTR-1-AC1 | NTR-T1 | Bound managed lookup through a contained helper; define the helper seam in the registry spec. | pending | Canonical runner, proposed NTR-1 identities; budget and cancellation hold. | Await explicit implementation authorization. |
-| NTR-T3 | NTR-3-AC1 | NTR-T2 | Reserve PATH budget and isolate source failures. | pending | Canonical runner, proposed NTR-3 identities; PATH works after managed failure. | Subdeadline reviewed; await explicit implementation authorization. |
-| NTR-T4 | NTR-4-AC1 | None | Clarify and enforce invocation-only counters. | pending | Canonical runner, proposed NTR-4 identities; cached errors do not demote. | Interpretation approved; await explicit implementation authorization. |
-| NTR-T5 | NTR-5-AC1 | None | Close session lifecycle against in-flight state writes; define derived adapter cancellation in the registry spec. | pending | Canonical runner, proposed NTR-5 identities; released stores stay empty. | Await explicit implementation authorization. |
+| NTR-T1 | NTR-2-AC1 | None | Correct containment and support reporting; skip native descriptors on unclaimed hosts; edit NT-F7, the install matrix, and the registry attempt outcomes. | complete | Canonical runner, proposed NTR-2 identities; no surviving owned work. | [Final evidence](native-tools-verification/repairs/registry/report.md); scoped criteria pass. Broad acceptance remains partial. |
+| NTR-T2 | NTR-1-AC1 | NTR-T1 | Bound managed lookup through a contained helper; define the helper seam in the registry spec. | complete | Canonical runner, proposed NTR-1 identities; budget and cancellation hold. | [Final evidence](native-tools-verification/repairs/registry/report.md); scoped criteria pass. Broad acceptance remains partial. |
+| NTR-T3 | NTR-3-AC1 | NTR-T2 | Reserve PATH budget and isolate source failures. | complete | Canonical runner, proposed NTR-3 identities; PATH works after managed failure. | [Final evidence](native-tools-verification/repairs/registry/report.md); scoped criteria pass. Broad acceptance remains partial. |
+| NTR-T4 | NTR-4-AC1 | None | Clarify and enforce invocation-only counters. | complete | Canonical runner, proposed NTR-4 identities; cached errors do not demote. | [Final evidence](native-tools-verification/repairs/registry/report.md); scoped criteria pass. Broad acceptance remains partial. |
+| NTR-T5 | NTR-5-AC1 | None | Close session lifecycle against in-flight state writes; define derived adapter cancellation in the registry spec. | complete | Canonical runner, proposed NTR-5 identities; released stores stay empty. | [Final evidence](native-tools-verification/repairs/registry/report.md); scoped criteria pass. Broad acceptance remains partial. |
 
 ## Spec review loop
 
@@ -350,27 +349,28 @@ then LOW findings. Stop at zero issues or the initial ten-pass limit.
 
 ## Verification evidence
 
-Every repair criterion remains unverified. The review index records current
-failures and the 105 passing existing cases, which do not prove these repairs.
-Save future per-criterion logs, timing, and liveness evidence under
-`specs/native-tools-verification/repairs/registry/`, with the tested revision,
-source hashes, environment, exact command, and skipped checks.
+The five repair criteria pass on the tested Linux cgroup v2 host.
+[Final evidence](native-tools-verification/repairs/registry/report.md) records
+149 passing native cases, real core installs and calls, source hashes, timing,
+and helper liveness. Overall acceptance stays partial: the broader run has
+32 failures, 14 skips, and incomplete coverage. The stopped baseline confirms
+11 failures; the other 21 baseline outcomes remain unverified.
 
-| Criterion | Result | Revision/environment | Procedure | Evidence and next action |
-| --- | --- | --- | --- | --- |
-| NTR-1-AC1 | unverified | No repaired revision | Proposed NTR-1 tests, Linux | Implement after approval; record timing and helper liveness. |
-| NTR-2-AC1 | unverified | No repaired revision | Proposed NTR-2 tests, each claimed platform | Resolve containment; record real descendant cleanup. |
-| NTR-3-AC1 | unverified | No repaired revision | Proposed NTR-3 tests and fresh status, Linux | Record PATH selection and outer deadline. |
-| NTR-4-AC1 | unverified | No repaired revision | Proposed NTR-4 tests, Linux | Counter interpretation approved; implement and record jobs and counters. |
-| NTR-5-AC1 | unverified | No repaired revision | Proposed NTR-5 tests, Linux | Record controlled races and empty stores. |
+| Criterion | Result | Environment and procedure | Evidence |
+| --- | --- | --- | --- |
+| NTR-1-AC1 | passed | Linux; contained helper budgets and independent waiters | [Results](native-tools-verification/repairs/registry/results.json) |
+| NTR-2-AC1 | passed | Linux cgroup v2; detached descendants, reaping, uncertainty precedence | [Results](native-tools-verification/repairs/registry/results.json) |
+| NTR-3-AC1 | passed | Linux; managed/PATH deadlines and fresh status | [Results](native-tools-verification/repairs/registry/results.json) |
+| NTR-4-AC1 | passed | Canonical runner; probe and invocation counter cases | [Results](native-tools-verification/repairs/registry/results.json) |
+| NTR-5-AC1 | passed | Canonical runner; controlled release and dispatch races | [Results](native-tools-verification/repairs/registry/results.json) |
 
 After implementation, run changed tests individually between required baseline
 and final checks. Renew NT-R-AC1 through NT-R-AC3 and NT-IN-AC1 probe acceptance
 with `scripts/run_tests.sh tests/native_tools/test_registry.py
 tests/native_tools/test_install.py`. Renew NT-IN-AC2 with its real-host
 procedure, which the install spec owns. Follow project rules for the broader
-regression gate; never run the complete TUI directory. No default-suite run
-occurs for this specification-only change.
+regression gate; never run the complete TUI directory. The final native gate
+renews these paths. The broader failure-limited run is incomplete; the report records its failures and stale coverage.
 
 ## Rollout and recovery
 
@@ -386,9 +386,10 @@ No durable format or environment-adapter migration belongs to this child.
 The user approves invocation-only counters and the full cleanup guarantee on
 2026-10-18; the linked decision record preserves that approval. No user choice
 remains on either behavior. Select and prove a conforming containment mechanism
-before claiming executor support. Concrete design and host evidence remain
-incomplete. The review ends on 2026-10-19 with zero scoped findings in pass 6;
-implementation still requires a separate instruction.
+before claiming executor support. The user authorizes implementation on
+2026-10-19. The repair uses delegated Linux cgroup v2 containment and records scoped passing evidence. Broader
+repository acceptance remains partial. The review ends on 2026-10-19 with zero
+scoped findings in pass 6.
 
 On 2026-10-19, the user chooses "Native off, Python on" for unclaimed hosts,
 such as macOS: skip native descriptors as `unsupported_executor`, keep Python
@@ -396,4 +397,4 @@ reference adapters, and update NT-F7 and the install matrix to match. That
 choice approves the NT-F7 concept edit, which NTR-T1 carries. The spec review
 loop above authorizes no implementation. Required behavior changes after
 approval return this child to DRAFT and invalidate affected criterion evidence.
-Implementation requires a separate instruction.
+The user gives that implementation instruction on 2026-10-19.

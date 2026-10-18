@@ -1,0 +1,69 @@
+{
+  "verified_at": "2026-10-18T22:58:11.514246Z",
+  "base_revision": "8698a0a6328fb6e26a16dbf378775c3a57666324",
+  "platform": "Linux x86_64",
+  "python": "3.11.13",
+  "containment": "Linux cgroup v2; writable delegation; isolated launcher; cgroup.kill; verified empty cgroup.events",
+  "installs": [
+    {
+      "tool": "rg",
+      "ok": true
+    },
+    {
+      "tool": "fd",
+      "ok": true
+    },
+    {
+      "tool": "fzf",
+      "ok": true
+    }
+  ],
+  "capabilities": [
+    {
+      "tool": "rg",
+      "ok": true,
+      "descriptor": "rg",
+      "elapsed": 0.11782891499751713
+    },
+    {
+      "tool": "fd",
+      "ok": true,
+      "descriptor": "fd",
+      "elapsed": 0.055353208001179155
+    },
+    {
+      "tool": "fzf",
+      "ok": true,
+      "descriptor": "fzf",
+      "elapsed": 0.05974784000136424
+    }
+  ],
+  "fresh_cli_status": [
+    {
+      "capability": "FILE_LIST",
+      "descriptor": "rg",
+      "available": true,
+      "version": "14.1.1",
+      "pin_state": "pinned"
+    },
+    {
+      "capability": "FILE_LIST",
+      "descriptor": "fd",
+      "available": true,
+      "version": "10.5.0",
+      "pin_state": "pinned"
+    },
+    {
+      "capability": "FUZZY_FILTER",
+      "descriptor": "fzf",
+      "available": true,
+      "version": "0.74.5",
+      "pin_state": "pinned"
+    }
+  ],
+  "source_sha256": {
+    "hermes_cli/native_tools/execution.py": "a9055a18f3bcfa5367cacd0248f6dcb7c445c8f24725f76cbcceb0f8a55b88f7",
+    "hermes_cli/native_tools/registry.py": "ebfa0df8d2ed382913ea5fa10dbb4fa5b70bbf8815e694867553c2def451d0ff",
+    "hermes_cli/native_tools/pins.py": "c17267eac84bcef3f56f85b8cd2426e446783267f5f8ac4cc7e09efe51ad9d62"
+  }
+}

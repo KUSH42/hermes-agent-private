@@ -9,8 +9,9 @@
 **Concept owners:** `docs/native-tools-concept.md`, vocabulary, lifecycle,
 NT-I1, NT-I2, NT-I6, NT-I7
 **Addresses:** NT-R; NT-I1, NT-I2, NT-I6, NT-I7; NT-F1, NT-F2, NT-F3
-**Test file:** `tests/native_tools/test_registry.py` (proposed)
-**Tests:** 10 named tests, 24 parameterized cases
+**Test file:** `tests/native_tools/test_registry.py`
+**Tests:** Original 24 cases; repaired coverage is recorded in the
+[repair report](native-tools-verification/repairs/registry/report.md).
 
 ## Summary
 
@@ -60,7 +61,7 @@ before execution; consumer migration requires its payload contract to be approve
 | Request | `payload` (capability-specific input), `backend` (`None` for configured selection or a registered exact-backend override). The override is for bench evaluation; it never changes configuration. |
 | Success | `ok=True`, typed `value`, capability, plane/session, generation, selected descriptor identity, and ordered attempt diagnostics. A valid no-match result is success with an empty value. |
 | Failure | `ok=False`, no value, capability, plane/session, generation, and ordered attempt diagnostics. `reason` is one of `invalid_request`, `wrong_thread`, `unsupported_executor`, `cancelled`, `unavailable`, or `exhausted`. |
-| Attempt diagnostic | Descriptor identity and outcome: `missing`, `demoted`, `launch_error`, `timeout`, `output_limit`, `parse_error`, `exit_error`, or `success`. Include exit code when known; exclude input contents and captured output from logs. |
+| Attempt diagnostic | Descriptor identity and outcome: `missing`, `demoted`, `launch_error`, `timeout`, `output_limit`, `parse_error`, `exit_error`, `unsupported_executor`, or `success`. Include exit code when known; exclude input contents and captured output from logs. |
 
 Each descriptor owns its executable, capability and plane support, argv builder,
 parser, accepted exit codes, and resource limits. A capability has one ordered
@@ -80,7 +81,17 @@ increment counters. Launch, timeout, output, parse, and rejected-exit failures
 of an invocation increment once per invocation. Success does not reset the count. At three failures, demote only that
 key. Process restart clears all state. Explicit bench refresh clears probe and
 demotion state only for the measured capability's executables and descriptors
-in the requested session. Release the old session's cache when that session ends.
+in the requested session. `release_session(plane, session_id)` closes that
+identity under the registry lock before clearing its stores. Closed identities
+remain closed until process restart; refresh cannot reopen them. Admission,
+probe registration, and final dispatch use the same lock. Registered operations
+receive a cancellation token whose `is_set()` combines caller cancellation and
+registry closure without changing the caller's token. Python adapters receive
+this derived token in their context and must observe it during work. Release
+cancels active probes and operations; late results cannot recreate state.
+Closed calls return `cancelled`; closed status starts no work and reports every
+row unavailable with `degraded_reason=cancelled`. Allocate a new opaque identity
+for a new session. Consumers retain responsibility for UI publication.
 
 Use the concept's binary resolution and selection order. Snapshot the setting
 and backend order at call entry; configuration changes affect the next call.
@@ -123,11 +134,39 @@ leaves. Start each invocation deadline before spawn. Bound stdout and stderr
 separately while reading; reaching either cap before EOF fails without parsing
 partial output. Stop on cancellation, timeout, or overflow: kill the owned child
 and its owned descendants, close pipes, and reap the child. Reserve the final
-100 milliseconds of the deadline for cleanup. If the executor cannot guarantee
-bounded cleanup, reject it as unsupported before spawn. Cancellation returns
+100 milliseconds of the deadline for cleanup. On unclaimed host executors, skip native descriptors with attempt outcome
+`unsupported_executor` without probing and retain Python reference adapters.
+An exact native override returns `unsupported_executor`. Each spawn must
+establish containment again before target execution. A claimed executor's setup
+failure is terminal, with no child launch or fallback. Cleanup verification or
+cleanup deadline failure raises `ExecutionError("unsupported_executor")`,
+overriding success, timeout, and cancellation. Start no further native work for
+that call. Log a sanitized traceback with descriptor and original stable outcome.
+Linux hosts require writable cgroup v2 delegation, `cgroup.kill`, and verified
+empty membership after cleanup. Session changes and parent exit do not leave
+that containment. Other hosts remain unclaimed. Cancellation returns
 `cancelled` without fallback; cancellation of one waiter does not cancel a probe
 still needed by another waiter. Log execution failures with traceback. Interactive
 jobs remain outside this runner under the interactive child's lifecycle contract.
+
+`Registry(managed_lookup=...)` accepts an argv-builder callable for one
+executable; `None` disables managed lookup. The default builder runs
+`pins.managed_lookup` in a contained Python helper. That function owns manifest,
+profile, and platform resolution; `pins.host_platform` remains shared with the
+installer. The helper writes an ASCII-encoded JSON array `[absolute_path,
+version]` and exits 0 for a pair, exits 1 with no record, or exits 2 on failure.
+Malformed output and other helper failures become `launch_error`. Helper timeout
+becomes `timeout`; cancellation and unsupported cleanup remain terminal.
+
+At probe start, read `execution.PROBE_SECONDS` and `execution.CLEANUP_SECONDS`.
+When managed lookup is enabled, managed lookup, version execution, and cleanup
+share the first half of the outer budget. PATH lookup, version execution, and
+cleanup share the remaining half. Each stage reserves the cleanup interval.
+If the probe budget is at most twice that interval, cache `timeout` without
+starting work. Sequential operations retain their stage's absolute deadline.
+Try PATH after nonterminal managed failure only after managed work stops.
+If PATH is missing, retain the managed failure; otherwise PATH's outcome wins.
+Without managed lookup, PATH receives the whole outer budget.
 
 The executor contract is `resolve(executable, deadline, cancel)` and
 `run(argv, cwd, stdin_bytes, deadline, stdout_limit, stderr_limit, cancel)`.

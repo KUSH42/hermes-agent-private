@@ -79,14 +79,15 @@ release tag. Reject unsupported archive formats and unsafe member names.
 
 Normalize `platform.system()` and `platform.machine()` through one installer
 platform function: `Linux` becomes `linux`; `x86_64` and `amd64` become `x86_64`.
-No other pair maps to a managed record in this revision. The registry imports
-this function for managed lookup. Do not guess libc or use a foreign artifact.
+No other pair maps to a managed record in this revision. The registry helper uses
+`pins.host_platform` through `pins.managed_lookup`; the installer uses the same
+platform function. Do not guess libc or use a foreign artifact.
 
 | Host | Managed proposal | Evidence and fallback |
 | --- | --- | --- |
-| Linux x86_64 / amd64 | All manifest core records | Assets and hashes verified; runtime acceptance unverified. |
-| Linux ARM64 or other architecture | Unsupported in this revision | Existing PATH/reference behavior remains; available upstream assets do not extend this matrix. |
-| macOS, Windows, BSD, Android, or unknown OS | Unsupported in this revision | Existing PATH/reference behavior remains; no managed install claim. |
+| Linux x86_64 / amd64 | All manifest core records | Assets and hashes verified. Native probes require the registry executor's claimed containment; otherwise installation preserves current bytes. |
+| Linux ARM64 or other architecture | Unsupported in this revision | No managed install claim. PATH requires claimed containment; unclaimed hosts keep Python reference adapters. Available assets do not extend this matrix. |
+| macOS, Windows, BSD, Android, or unknown OS | Unsupported in this revision | No managed install claim. Unclaimed hosts skip native descriptors as `unsupported_executor` and keep Python reference adapters. |
 
 This matrix limits Hermes-managed installation, not Hermes platform support.
 A later platform addition requires verified pin records and platform acceptance.
@@ -218,7 +219,9 @@ under `specs/native-tools-verification/install/` for every criterion.
   names, invalid manifests, mixed batches, exit codes, and SIGINT. Assert rejected
   input starts no download; host installs change no environment session.
   Run real Linux x86_64 install/status and one capability call for every core
-  tool. Other platforms prove unsupported behavior through fixtures only.
+  tool on a claimed Linux host. On unclaimed hosts, prove zero native launches,
+  `unsupported_executor` diagnostics, Python reference results, and unchanged
+  installed bytes. Other platform runtimes remain unverified by fixtures.
 - **NT-IN-AC3:** Validate every manifest field and core identity; repeat the
   upstream evidence procedure and license retrieval. Reject invented assets,
   floating pins, or runtime dependencies. Assert NT-D5 remains report-only.
@@ -278,6 +281,10 @@ names all five identities and the next action. No third broad run occurs.
 The full TUI directory, integration, and end-to-end suites remain excluded under
 project test rules. The bounded installer implementation is committed separately
 from the concurrent changes; this status does not assert repository-wide health.
+
+The [registry repair report](native-tools-verification/repairs/registry/report.md)
+renews NT-IN-AC1 and NT-IN-AC2 on the repaired executor. It records final source
+hashes and broader regression limits; earlier evidence retains its dated scope.
 
 ## Rollout and recovery
 

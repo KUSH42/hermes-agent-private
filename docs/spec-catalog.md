@@ -22,6 +22,10 @@ The native-tools index and its ten DRAFT child specs are added on
 and user approval of its NT-I2 clarification. Other native-tools children
 remain DRAFT. This update does not refresh other source status claims.
 
+Incremental update on 2026-10-19: the registry repair is IMPLEMENTED with
+partial overall acceptance. Its verification report records scoped results and
+broader regression limits. Other source claims retain their previous scope.
+
 The status column copies the first `**Status:**` or `Status:` header found
 by a source search. Statuses are unverified source claims. A file without a
 matching header stays explicit. The catalog infers no approval, implementation,
@@ -42,6 +46,8 @@ This group is a partial catalog. Location alone proves no lifecycle state.
 | --- | --- |
 | [2026-10-18-native-tools-index.md](../specs/2026-10-18-native-tools-index.md) | DRAFT |
 | [2026-10-18-native-tools-registry-spec.md](../specs/2026-10-18-native-tools-registry-spec.md) | IMPLEMENTED |
+| [2026-10-18-native-tools-registry-repair-spec.md](../specs/2026-10-18-native-tools-registry-repair-spec.md) | IMPLEMENTED |
+| [Registry repair verification](../specs/native-tools-verification/repairs/registry/report.md) | No status header |
 | [2026-10-18-native-tools-install-spec.md](../specs/2026-10-18-native-tools-install-spec.md) | IMPLEMENTED |
 | [2026-10-18-native-tools-bench-spec.md](../specs/2026-10-18-native-tools-bench-spec.md) | DRAFT |
 | [2026-10-18-native-tools-search-spec.md](../specs/2026-10-18-native-tools-search-spec.md) | DRAFT |

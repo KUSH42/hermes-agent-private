@@ -1,14 +1,16 @@
 """Session-scoped native probes, selection, settings, and diagnostics."""
 
+import json
 import logging
 import os
 import threading
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
+from . import execution
 from .descriptors import BACKEND_ORDER, DEFAULT_SETTINGS, REFERENCES, validate_settings
-from .execution import ExecutionError, HostExecutor, PROBE_BYTES, PROBE_SECONDS, check_deadline
+from .execution import ExecutionError, HostExecutor, PROBE_BYTES, check_deadline
 
 
 _log = logging.getLogger(__name__)
@@ -75,6 +77,17 @@ class _ProbeSlot:
     result: Probe | None = None
 
 
+class _Cancellation:
+    """Combine caller and registry cancellation without changing caller state."""
+
+    def __init__(self, caller, owned):
+        self.caller = caller
+        self.owned = owned
+
+    def is_set(self):
+        return self.caller.is_set() or self.owned.is_set()
+
+
 def on_textual_loop():
     from textual._context import active_app
 
@@ -91,7 +104,7 @@ class Registry:
     def __init__(self, descriptors=None, settings=_UNSET, order=None, references=None,
                  eligibility=no_bench_report, managed_lookup=_UNSET):
         from .descriptors import default_descriptors
-        from .pins import managed_lookup as pinned_lookup
+        from .pins import managed_lookup_argv as pinned_lookup
 
         self.descriptors = tuple(default_descriptors() if descriptors is None else descriptors)
         self.order = dict(BACKEND_ORDER if order is None else order)
@@ -107,6 +120,8 @@ class Registry:
         self._probes = {}
         self._failures = {}
         self._last = {}
+        self._closed = set()
+        self._active = {}
         self.setting_errors = self.update_settings({} if settings is _UNSET else settings)
 
     @property
@@ -131,21 +146,50 @@ class Registry:
             return "invalid_request"
         if on_textual_loop():
             return "wrong_thread"
-        if context.cancel.is_set():
+        if context.cancel.is_set() or (context.plane, context.session_id) in self._closed:
             return "cancelled"
         executor = context.executor
+        if context.plane == "environment" and getattr(executor, "bounded_cleanup", False) is not True:
+            return "unsupported_executor"
         if (context.plane not in getattr(executor, "supported_planes", ())
-                or getattr(executor, "bounded_cleanup", False) is not True
                 or not callable(getattr(executor, "resolve", None))
                 or not callable(getattr(executor, "run", None))):
             return "unsupported_executor"
         return None
 
-    def _probe(self, descriptor, context):
-        if descriptor.executable is None:
-            return Probe(outcome="success") if descriptor.adapter else Probe()
-        key = (context.plane, context.session_id, descriptor.executable)
+    def _admit(self, context):
         with self._lock:
+            owned = threading.Event()
+            prefix = (context.plane, context.session_id)
+            if prefix in self._closed:
+                owned.set()
+            else:
+                self._active.setdefault(prefix, set()).add(owned)
+            return replace(context, cancel=_Cancellation(context.cancel, owned)), owned
+
+    def _finish(self, context, owned):
+        with self._lock:
+            prefix = (context.plane, context.session_id)
+            active = self._active.get(prefix)
+            if active is not None:
+                active.discard(owned)
+                if not active:
+                    del self._active[prefix]
+
+    def _dispatch(self, context):
+        with self._lock:
+            if context.cancel.is_set() or (context.plane, context.session_id) in self._closed:
+                raise ExecutionError("cancelled")
+
+    def _probe(self, descriptor, context):
+        with self._lock:
+            if context.cancel.is_set() or (context.plane, context.session_id) in self._closed:
+                raise ExecutionError("cancelled")
+            if descriptor.executable is None:
+                return Probe(outcome="success") if descriptor.adapter else Probe()
+            if getattr(context.executor, "bounded_cleanup", False) is not True:
+                return Probe(outcome="unsupported_executor")
+            key = (context.plane, context.session_id, descriptor.executable)
             slot = self._probes.get(key)
             if slot is None:
                 slot = _ProbeSlot()
@@ -156,8 +200,9 @@ class Registry:
             while not slot.done.wait(0.01):
                 if context.cancel.is_set():
                     raise ExecutionError("cancelled")
-            if context.cancel.is_set():
-                raise ExecutionError("cancelled")
+            if slot.result.outcome == "unsupported_executor":
+                return slot.result
+            self._dispatch(context)
             return slot.result
         finally:
             abandoned = False
@@ -166,29 +211,56 @@ class Registry:
                 if not slot.waiters and (not slot.done.is_set() or slot.result.outcome == "cancelled"):
                     slot.cancel.set()
                     abandoned = True
-                    if self._probes.get(key) is slot:
-                        del self._probes[key]
             if abandoned:
-                slot.done.wait(PROBE_SECONDS)
+                # Conforming executors stop all owned work before completing.
+                slot.done.wait()
+                with self._lock:
+                    if self._probes.get(key) is slot and slot.result.outcome != "unsupported_executor":
+                        del self._probes[key]
+                if slot.result.outcome == "unsupported_executor":
+                    raise ExecutionError("unsupported_executor")
 
     def _resolve_probe(self, descriptor, context, slot):
-        deadline = time.monotonic() + PROBE_SECONDS
+        started = time.monotonic()
+        budget, cleanup = execution.PROBE_SECONDS, execution.CLEANUP_SECONDS
+        deadline = started + budget
+        managed = context.plane == "host" and self.managed_lookup is not None
         result = Probe()
         try:
-            candidates = []
-            if context.plane == "host" and self.managed_lookup is not None:
-                managed = self.managed_lookup(descriptor.executable)
-                if managed:
-                    candidates.append(managed)
-            # Resolve PATH after the managed probe, within the same deadline.
-            candidates.append(None)
-            for candidate in candidates:
-                check_deadline(deadline, slot.cancel)
-                path = candidate[0] if candidate else context.executor.resolve(descriptor.executable, deadline, slot.cancel)
-                if not path:
-                    continue
+            if managed and budget <= 2 * cleanup:
+                raise ExecutionError("timeout")
+            for source in (("managed", "path") if managed else ("path",)):
+                stage_deadline = started + budget / 2 if source == "managed" else deadline
                 try:
-                    output = context.executor.run([path, "--version"], context.cwd, None, deadline,
+                    check_deadline(stage_deadline, slot.cancel)
+                    candidate = None
+                    if source == "managed":
+                        output = context.executor.run(
+                            self.managed_lookup(descriptor.executable),
+                            os.path.dirname(os.path.dirname(os.path.dirname(__file__))), None,
+                            stage_deadline, PROBE_BYTES, PROBE_BYTES, slot.cancel,
+                        )
+                        if not output.cleaned_up:
+                            raise ExecutionError("unsupported_executor")
+                        if output.exit_code == 1:
+                            continue
+                        if output.exit_code != 0:
+                            raise ExecutionError("launch_error", output.exit_code)
+                        try:
+                            candidate = json.loads(output.stdout.decode("ascii"))
+                            if (not isinstance(candidate, list) or len(candidate) != 2
+                                    or any(not isinstance(value, str) or not value for value in candidate)
+                                    or not os.path.isabs(candidate[0])):
+                                raise ValueError("invalid_lookup_pair")
+                        except (ValueError, UnicodeError):
+                            raise ExecutionError("launch_error") from None
+                        path = candidate[0]
+                    else:
+                        path = context.executor.resolve(descriptor.executable, stage_deadline, slot.cancel)
+                    check_deadline(stage_deadline, slot.cancel)
+                    if not path:
+                        continue
+                    output = context.executor.run([path, "--version"], context.cwd, None, stage_deadline,
                                                   PROBE_BYTES, PROBE_BYTES, slot.cancel)
                     if not output.cleaned_up:
                         raise ExecutionError("unsupported_executor")
@@ -203,21 +275,20 @@ class Registry:
                         _log.warning("Managed native version differs from pin: %s", descriptor.executable)
                     result = Probe(path, version, "pinned" if pinned else "unpinned", "success", output.exit_code)
                     break
-                except ExecutionError as error:
-                    _log.warning("Native probe failed: %s", descriptor.identity, exc_info=True)
+                except Exception as error:
+                    if not isinstance(error, ExecutionError):
+                        error = ExecutionError("launch_error")
+                    try:
+                        raise ExecutionError(error.outcome, error.exit_code) from None
+                    except ExecutionError:
+                        _log.warning("Native probe failed: %s (%s)", descriptor.identity,
+                                     getattr(error, "original_outcome", None) or error.outcome, exc_info=True)
                     result = Probe(outcome=error.outcome, exit_code=error.exit_code)
-                    if error.outcome in {"cancelled", "timeout", "unsupported_executor"}:
+                    if error.outcome in {"cancelled", "unsupported_executor"}:
                         break
         except ExecutionError as error:
             _log.warning("Native resolution failed: %s", descriptor.identity, exc_info=True)
             result = Probe(outcome=error.outcome, exit_code=error.exit_code)
-        except Exception:
-            # Adapter exceptions must finish the shared probe without logging input.
-            try:
-                raise ExecutionError("launch_error") from None
-            except ExecutionError:
-                _log.warning("Native probe adapter failed: %s", descriptor.identity, exc_info=True)
-            result = Probe(outcome="launch_error")
         finally:
             slot.result = result
             slot.done.set()
@@ -227,6 +298,8 @@ class Registry:
         prefix = (context.plane, context.session_id)
         executables = {d.executable for d in self.descriptors if d.capability == capability}
         with self._lock:
+            if prefix in self._closed:
+                return
             for key in list(self._probes):
                 if key[:2] == prefix and key[2] in executables:
                     self._probes.pop(key)
@@ -236,6 +309,10 @@ class Registry:
 
     def release_session(self, plane, session_id):
         with self._lock:
+            prefix = (plane, session_id)
+            self._closed.add(prefix)
+            for cancel in self._active.pop(prefix, ()):
+                cancel.set()
             for store in (self._probes, self._failures, self._last):
                 for key in list(store):
                     if key[:2] == (plane, session_id):
@@ -253,12 +330,22 @@ class Registry:
         return tuple(dict.fromkeys(name for name in sequence if name in registered and name not in rejected))
 
     def call(self, capability, request, context):
+        if isinstance(context, Context) and self._context_error(context) is None:
+            derived, owned = self._admit(context)
+            try:
+                return self._call(capability, request, derived)
+            finally:
+                self._finish(context, owned)
+        return self._call(capability, request, context)
+
+    def _call(self, capability, request, context):
         def failure(reason, attempts=()):
             return Result(False, None, capability, getattr(context, "plane", None),
                           getattr(context, "session_id", None), getattr(context, "generation", None),
                           None, tuple(attempts), reason)
 
-        error = self._context_error(context)
+        with self._lock:
+            error = self._context_error(context)
         if error:
             return failure(error)
         if (not isinstance(capability, str) or capability not in self.order
@@ -298,23 +385,26 @@ class Registry:
             if demoted:
                 attempts.append(Attempt(descriptor.identity, "demoted"))
                 continue
+            if descriptor.executable is not None and getattr(context.executor, "bounded_cleanup", False) is not True:
+                attempts.append(Attempt(descriptor.identity, "unsupported_executor"))
+                if request.backend is not None:
+                    return failure("unsupported_executor", attempts)
+                continue
             try:
                 probe = self._probe(descriptor, context)
-            except ExecutionError:
-                return failure("cancelled", attempts)
+            except ExecutionError as error:
+                return failure(error.outcome, attempts)
             if probe.outcome != "success":
                 if probe.outcome in {"cancelled", "unsupported_executor"}:
                     return failure(probe.outcome, attempts)
                 attempts.append(Attempt(descriptor.identity, probe.outcome, probe.exit_code))
-                if probe.outcome != "missing":
-                    with self._lock:
-                        self._failures[key] = self._failures.get(key, 0) + 1
                 continue
             exit_code = None
             invoked = True
             try:
                 deadline = time.monotonic() + descriptor.seconds
                 check_deadline(deadline, context.cancel)
+                self._dispatch(context)
                 if descriptor.adapter:
                     value = descriptor.adapter(request.payload, context, deadline)
                 else:
@@ -337,15 +427,20 @@ class Registry:
                 try:
                     raise error from None
                 except ExecutionError:
-                    _log.warning("Native invocation failed: %s", descriptor.identity, exc_info=True)
+                    _log.warning("Native invocation failed: %s (%s)", descriptor.identity,
+                                 getattr(error, "original_outcome", None) or error.outcome, exc_info=True)
                 if error.outcome in {"cancelled", "unsupported_executor"}:
                     return failure(error.outcome, attempts)
                 with self._lock:
+                    if context.cancel.is_set() or (context.plane, context.session_id) in self._closed:
+                        return failure("cancelled", attempts)
                     self._failures[key] = self._failures.get(key, 0) + 1
                 attempts.append(Attempt(descriptor.identity, error.outcome, error.exit_code))
                 continue
             attempts.append(Attempt(descriptor.identity, "success", exit_code))
             with self._lock:
+                if context.cancel.is_set() or (context.plane, context.session_id) in self._closed:
+                    return failure("cancelled", attempts)
                 self._last[(context.plane, context.session_id, capability)] = descriptor.identity
             return Result(True, value, capability, context.plane, context.session_id,
                           context.generation, descriptor.identity, tuple(attempts))
@@ -353,6 +448,15 @@ class Registry:
         return failure(reason, attempts)
 
     def status(self, context):
+        if isinstance(context, Context) and self._context_error(context) is None:
+            derived, owned = self._admit(context)
+            try:
+                return self._status(derived)
+            finally:
+                self._finish(context, owned)
+        return self._status(context)
+
+    def _status(self, context):
         error = self._context_error(context)
         settings = self.settings
         rows = []
@@ -364,9 +468,16 @@ class Registry:
             if not error:
                 try:
                     probe = self._probe(descriptor, context)
-                except ExecutionError:
-                    error = "cancelled"
+                    if (probe.outcome == "unsupported_executor"
+                            and getattr(context.executor, "bounded_cleanup", False) is True):
+                        error = "unsupported_executor"
+                except ExecutionError as failure:
+                    # Status exposes the stable error instead of request data.
+                    error = failure.outcome
             with self._lock:
+                if (context.plane, context.session_id) in self._closed:
+                    error = error if error == "unsupported_executor" else "cancelled"
+                    probe = Probe()
                 count = self._failures.get(key, 0)
                 last = self._last.get(key[:3])
             rows.append({
@@ -386,4 +497,11 @@ class Registry:
             for row in rows:
                 if row["capability"] == capability and row["path"] is not None:
                     row["prospective_selection"] = selected
+        with self._lock:
+            if (context.plane, context.session_id) in self._closed:
+                for row in rows:
+                    row.update(available=False, path=None, version="unknown", pin_state="unknown",
+                               prospective_selection=None, failure_count=0, demoted=False,
+                               last_actual_backend=None, degraded_reason=(
+                                   "unsupported_executor" if error == "unsupported_executor" else "cancelled"))
         return rows

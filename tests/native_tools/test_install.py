@@ -127,11 +127,10 @@ def test_valid_install_publishes_only_verified_bytes(setup, monkeypatch):
     assert (installer.root / "rg").stat().st_mode & 0o7777 == 0o755
     assert (control(installer) / "LICENSE").read_bytes()
     monkeypatch.setattr(pins, "MANIFEST", setup[2])
-    lookup = lambda name: (str(installer.root / name), "1.2.3") if name == "rg" else None
+    lookup = lambda name: [sys.executable, "-c", "print(" + repr(json.dumps([str(installer.root / name), "1.2.3"])) + ")"]
     row = Registry(managed_lookup=lookup).status(Context.host())[0]
     assert row["pin_state"] == "pinned" and row["version"] == "1.2.3"
-    mismatch = Registry(managed_lookup=lambda name: (str(installer.root / "rg"), "0.9.0")
-                        if name == "rg" else None).status(Context.host())[0]
+    mismatch = Registry(managed_lookup=lambda name: [sys.executable, "-c", "print(" + repr(json.dumps([str(installer.root / "rg"), "0.9.0"])) + ")"]).status(Context.host())[0]
     assert mismatch["available"] and mismatch["pin_state"] == "unpinned"
     assert installer.install("rg")["ok"]
     assert installer.install("rg")["ok"]  # Reuse the verified recovery generation.
@@ -417,8 +416,7 @@ def test_recovery_receipt_restores_a_usable_previous_binary(setup):
     assert (installer.root / "rg").read_bytes() == old
     result = subprocess.run([str(installer.root / "rg"), "--files"], capture_output=True, timeout=2)
     assert result.returncode == 0
-    assert Registry(managed_lookup=lambda name: (str(installer.root / name), "1.2.3")
-                    if name == "rg" else None).status(Context.host())[0]["pin_state"] == "pinned"
+    assert Registry(managed_lookup=lambda name: [sys.executable, "-c", "print(" + repr(json.dumps([str(installer.root / name), "1.2.3"])) + ")"]).status(Context.host())[0]["pin_state"] == "pinned"
     assert (control(installer) / "previous" / generation / "executable").read_bytes() == old
 
 
@@ -527,3 +525,20 @@ def test_upstream_revision_suffix_keeps_exact_release_version(output, valid):
     else:
         with pytest.raises(ExecutionError, match="parse_error"):
             parse_version("rg", output)
+
+
+def test_unclaimed_executor_preserves_installed_bytes(setup, monkeypatch):
+    """An unsupported containment mechanism must not replace a verified install."""
+    from hermes_cli.native_tools import HostExecutor
+
+    installer = setup[0]()
+    assert installer.install("rg")["ok"]
+    before = (installer.root / "rg").read_bytes()
+    monkeypatch.setattr(HostExecutor, "bounded_cleanup", property(lambda self: False))
+    # The per-spawn check, rather than the advisory property, owns admission.
+    from hermes_cli.native_tools import execution
+
+    monkeypatch.setattr(execution._Containment, "delegated_root", staticmethod(lambda: None))
+    assert installer.install("rg")["reason"] == "unsupported_executor"
+    assert (installer.root / "rg").read_bytes() == before
+    clean(installer)
