@@ -1,14 +1,14 @@
 # Native tools concept
 
-**Status:** DRAFT
-**Version:** 0.5
+**Status:** APPROVED
+**Version:** 0.6
 **Date:** 2026-10-18
 **Source baseline:** `dev` at `bfe0aa0156e`
 **Scope:** use of external native binaries (`rg`, `fd`, `fzf`, `xclip`,
 `bat`, `delta`) on the host and in agent execution environments, and the
 theme data that styles them; evaluation of additional candidates below
-**Authority:** proposed; existing owners retain authority until an approved
-ownership transfer.
+**Authority:** approved shared contracts; existing runtime owners retain
+authority until an approved implementation transfers ownership.
 
 Hermes already calls fast native binaries, but each call site has its own
 probe, fallback, timeout, and parser. No one can switch a backend, compare
@@ -44,7 +44,7 @@ Excluded:
 
 | Contract or fact | Current owner and clause | Proposed relationship or transfer | Unresolved decision |
 | --- | --- | --- | --- |
-| Agent `search_files` backend choice (`rg`, `grep`, `find`) | `tools/file_operations.py:1576` `_search_files`, `:1701` `_search_content`, `:616` `_has_command` | Transfer the backend list and parser to the registry. Probes still run in the environment through `_exec` (NT-I7). | None |
+| Agent `search_files` backend choice (`rg`, `grep`, `find`) | `tools/file_operations.py:1576` `_search_files`, `:1701` `_search_content`, `:616` `_has_command` | Transfer the backend list and parser to the registry. Probes run in the environment through its argv executor contract (NT-I7). | None |
 | `@` file completion list (`rg`, `fd`) | `hermes_cli/commands.py:1561` | Transfer the backend list and probe to the registry. Caller keeps cache policy. | None |
 | Context reference file list (`rg --files`) | `agent/context_references.py:477` `_rg_files` | Transfer the backend call to the registry. | None |
 | TUI path completion walk (`os.scandir`) | `hermes_cli/tui/path_search.py:119` `PathSearchProvider._walk` | Add a native `FILE_LIST` backend. Worker model stays in `path_search.py`. | None |
@@ -88,13 +88,15 @@ parity check.
 | `CLIPBOARD_WRITE` | success flag | OSC 52 | `wl-copy`, `xclip`, `xsel` | host |
 | `CLIPBOARD_READ` | text or image bytes | none | `wl-paste`, `xclip -o` | host |
 | `DIFF_STYLE` | per-line Rich `Text` styles for `DiffRenderer` | `DiffRenderer` skin colors | `delta --color-only` | host |
-| `PICKER` | one selected item | Textual overlay | interactive `fzf` | host; classic CLI only, or under `App.suspend()` |
+| `PICKER` | one selected item | Textual overlay | interactive `fzf` | host; Textual overlay runs inside Textual; interactive `fzf` runs in classic CLI or under `App.suspend()` |
 
 `fzf` needs no Python matcher. Release 0.74.5 ships binaries for Linux
 (amd64, arm64, armv5 to armv7, and four other architectures), macOS,
 Windows, Android arm64, FreeBSD, and OpenBSD, with
-`fzf_0.74.5_checksums.txt`. That covers every Hermes platform, so the
-installer can always provide it.
+`fzf_0.74.5_checksums.txt`. Managed installation requires a verified manifest
+asset for the target platform. Without one, preserve the declared fallback under NT-F7. The
+[installation spec](../specs/2026-10-18-native-tools-install-spec.md) owns
+the supported platform matrix and asset verification.
 
 `bat` and `prettybat` (bat-extras) are not capabilities. See "Syntax
 highlighting decision". `yaml2json` (debrouwere) is rejected: version
@@ -236,8 +238,12 @@ for that environment.
 The selection setting is one value per capability in the `native_tools`
 section of `config.yaml`. The key is the capability name in lowercase, for
 example `native_tools.file_list: fd`. The value is `auto` or a backend
-name. `auto` picks the fastest backend that passed parity on the last bench,
-else the reference if available, else the first available backend.
+name. `auto` excludes backends rejected by an eligible parity report at every
+selection and fallback step. Among eligible backends, it picks the fastest
+passing backend, else the available reference, else the first available
+backend in registry order. The [bench spec](../specs/2026-10-18-native-tools-bench-spec.md)
+owns report validity; a missing or stale report supplies no ranking or
+rejection. The registry spec owns exhaustion behavior.
 
 ## Lifecycle and interactions
 
@@ -246,9 +252,9 @@ else the reference if available, else the first available backend.
 | Not installed | User runs `hermes native install`, or setup offers it | Installer | Managed binary at the pinned version | A checksum mismatch deletes the download, logs an error, and keeps the old state. |
 | Unprobed | First capability call in an execution session and plane | Registry, in a worker thread | Probed: path, version, pinned flag cached under NT-I2 | A second call for the same cache key during the probe waits for the same result. |
 | Probed | Binary missing, or version differs from the pin | Registry | Missing: next backend. Version differs: use it, mark unpinned, one `warning` log. | No retry until the process restarts or the user runs the bench. |
-| Selected | Backend call fails, times out, or output does not parse | Registry | This call returns the next backend's result; `warning` log with `exc_info` | Three failures in one process demote the backend and log it. |
+| Selected | Configured or automatic invocation fails, times out, or output does not parse | Registry | Try the next eligible backend; log a `warning` with `exc_info`. | The [registry spec](../specs/2026-10-18-native-tools-registry-spec.md#fix) owns plane/session/descriptor failure counters, demotion, refresh/reset, exact overrides, cancellation, and exhaustion. |
 | Selected | User changes the setting | Registry | New selection for the next call | Calls in progress finish on the old backend. |
-| Any | Bench run | Bench | Report written; `auto` uses the new ranking | A backend that fails parity is never chosen by `auto`. |
+| Any | Bench run | Bench | Report written; `auto` uses the new ranking | While the report remains eligible, `auto` excludes backends that fail parity. Missing or stale reports supply no ranking or rejection. |
 
 ## Invariants
 
@@ -259,8 +265,8 @@ else the reference if available, else the first available backend.
 | NT-I3 | Native output never goes to the terminal as raw bytes while Textual owns the screen. ANSI output is parsed to Rich `Text` first. `Text.from_ansi` keeps OSC 8 links as `link` styles (checked 2026-10-18). | Screen corruption; escape codes in transcript text. | Open gap: renderer test. |
 | NT-I4 | Styled native output uses colors from the active skin through the theme bridge. No backend hardcodes a native theme name. | `bat` or `delta` output keeps its default colors after a skin change. | Open gap. |
 | NT-I5 | The degraded filter runs only when no `fzf` binary is available. `hermes native status` and a one-time log `warning` name it. | Unranked completion without a visible reason. | Open gap: unit test with an empty `PATH`. |
-| NT-I6 | Every backend subprocess uses an argv list without a shell, a timeout from a monotonic clock, and a byte limit on output. | A hung binary blocks a worker; unbounded memory. | Open gap: registry unit test. |
-| NT-I7 | A probe result belongs to one plane. Host results never decide environment behavior. | The agent calls `rg` in a container that lacks it because the host has it. | Registry probes through the environment `_exec`. |
+| NT-I6 | Every probe and noninteractive backend subprocess uses an argv list without a shell, a timeout from a monotonic clock, and a byte limit on output. The [interactive spec](../specs/2026-10-18-native-tools-interactive-spec.md#fix) owns interactive execution, cancellation, and cleanup; its user wait has no ordinary job timeout. | A hung binary blocks a worker; unbounded memory. | Open gap: registry unit test. |
+| NT-I7 | A probe result belongs to one plane. Host results never decide environment behavior. | The agent calls `rg` in a container that lacks it because the host has it. | The [registry executor contract](../specs/2026-10-18-native-tools-registry-spec.md#fix) owns environment probes. Unsupported adapters return `unsupported_executor` without spawning; consumers retain their existing path. |
 | NT-I8 | The pin manifest is the one owner of each binary version, URL, and SHA-256. Code and documents cite it. | Two modules name different versions of one binary. | Open gap: test that greps for version literals. |
 | NT-I9 | The bench compares normalized results before it reports timing. A backend that fails parity gets no speed rank. | A faster backend is ranked although it returns other results. | Bench. |
 | NT-I10 | The installer writes a binary only after its SHA-256 matches the manifest. It never installs `latest`. | A managed binary whose hash differs from the manifest. | Open gap: installer test with a corrupted download. |
@@ -359,9 +365,9 @@ Resolved by the user on 2026-10-18:
 ## Review and change control
 
 Follow [project concept rules](../AGENTS.md#spec-structure-and-concepts).
-The 2026-10-18 review loop covers only the v0.4 candidate additions and their
-shared-contract references. The concept remains DRAFT; the rest of the concept
-has no approval from this review. Approval does not authorize implementation
+The earlier 2026-10-18 candidate review covers only the v0.4 additions and
+their shared-contract references. That review left the concept DRAFT; it did
+not approve the rest of the concept. Approval does not authorize implementation
 or approve dependent specs.
 
 Pass 1: the fresh reviewer reports 0 HIGH, 0 MEDIUM, and 0 LOW findings
@@ -377,7 +383,71 @@ targets present, and DRAFT status retained. Upstream checks cover mdcat,
 mdpick, and the two standalone mdless projects; other external links remain
 unverified in this review. Runtime acceptance remains unverified.
 
+### Full concept review, 2026-10-18
+
+The user requests review of the full concept, beyond the candidate-only review
+above. [NT-CONCEPT-1](../specs/2026-10-18-native-tools-index.md#execution-plan)
+tracks this loop. Success requires zero remaining HIGH, MEDIUM, and LOW
+findings and passing document checks. Implementation and runtime acceptance
+remain outside scope. Child adoption decisions remain with their named owners.
+
+Shared TUI contracts remain with `docs/concept.md`, "Concurrency invariants"
+and "Renderer purity rules"; `docs/renderers-concept.md`, "Lifecycle hooks"
+and "Swap semantics"; and `docs/composer-concept.md`, CC-12. This review changes
+none of those owners.
+
+Pass 1 reports 0 HIGH, 1 MEDIUM, and 0 LOW findings against 401 lines. The fix
+limits the screen-handoff restriction to interactive `fzf`; the reference
+Textual overlay keeps Textual screen ownership. No findings are rejected.
+Pass 2 checks the revised full concept and shared contracts.
+
+Pass 2 reports 3 HIGH, 2 MEDIUM, and 0 LOW findings against 420 lines.
+Fixes align failure counters with the registry owner, distinguish interactive
+execution limits, apply parity eligibility throughout automatic selection,
+preserve exact-override and cancellation outcomes, and remove the universal
+platform guarantee. No findings are rejected. The findings concern shared
+boundaries across sections; splitting does not resolve these contradictions.
+Pass 3 checks the revised full concept and shared contracts.
+
+Pass 3 reports 0 HIGH, 2 MEDIUM, and 0 LOW findings against the 439-line
+concept and its shared contracts, including the new fixed-plan benchmark
+requirement. Fixes align report expiry with automatic selection and separate
+host report context from process-local probe sessions in the bench owner.
+No findings are rejected. The count is not below pass 1, so pass 4 reviews
+only the last fixes and shared contracts under the loop's convergence rule.
+
+Pass 4 reports 1 HIGH, 0 MEDIUM, and 0 LOW findings against the 447-line
+concept's last fixes and shared contracts. The fix replaces the old shell-string
+`_exec` proposal in both NT-I7 references with the approved argv executor
+contract. Unsupported adapters spawn nothing and retain the consumer's existing
+path. No findings are rejected. Pass 5 checks this fix and shared contracts.
+
+
+Pass 5 reports 0 HIGH, 0 MEDIUM, and 0 LOW findings against the 450-line
+concept's executor fix and shared contracts, including benchmark integration.
+The loop ends after five passes with no remaining findings. Concept v0.6 is
+APPROVED; NT-CONCEPT-1 is complete. Approval does not authorize implementation,
+approve DRAFT children, or prove runtime acceptance. The benchmark child
+remains DRAFT with fixed-plan performance acceptance unverified.
+
+Verification uses Linux, branch `dev`, base `7b5b0ea9d8d`, plus the concept,
+index, registry status-reference, and bench edits. `git diff --check` and Python
+document checks pass for local links and anchors, approval/status consistency,
+one complete review task, four unverified benchmark criterion/evidence pairs,
+and eleven proposed benchmark tests. The prior three-criterion bench draft
+check does not cover NT-B-AC4; these document checks renew structure only.
+No benchmark timing or runtime evidence exists. Baseline, focused tests, and
+the full suite are skipped because no production code or tests change.
+Skill and memory updates are skipped; tracked documents and history own the
+review decisions and benchmark requirement.
+
 ## Changelog
+
+- 2026-10-18: v0.6. Review the full concept. Clarify PICKER screen ownership,
+  selection eligibility, session-scoped demotion, interactive execution limits,
+  conditional platform support, and the environment argv executor. Approve the
+  concept after five review passes. Child specs retain adoption decisions;
+  runtime acceptance remains unverified.
 
 - 2026-10-18: v0.5. Apply user-approved NT-I2 clarification: isolate probes
   by execution session and permit explicit bench refresh to invalidate the

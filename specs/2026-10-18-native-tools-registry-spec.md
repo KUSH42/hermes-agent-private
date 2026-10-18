@@ -26,7 +26,7 @@ reference this API. Do not transfer an existing owner until the concept and this
 spec are approved.
 
 The [set index](2026-10-18-native-tools-index.md) owns cross-spec execution and
-coverage. The native-tools concept remains DRAFT. This spec proposes concrete
+coverage. Concept v0.6 is APPROVED. This spec proposes concrete
 changes; existing owners keep authority until the required approvals and
 explicit implementation instruction. Source locations describe the cited
 revision; unrelated dirty TUI files are not acceptance evidence.
@@ -275,8 +275,8 @@ belongs to this child.
 No proposal decisions remain. The user approves the NT-I2 session and bench
 refresh clarification on 2026-10-18; concept v0.5 records it. The three-pass
 review ends with zero findings, so this child is APPROVED and NT-REGISTRY-1 is
-complete. The overall concept remains DRAFT. Implementation still requires
-concept approval and explicit user instruction.
+complete. Concept v0.6 is APPROVED after its separate full review.
+Implementation still requires explicit user instruction.
 
 Environment migration additionally requires a conforming adapter owned by the
 environment execution code, with real cleanup evidence for each supported

@@ -6,7 +6,7 @@
 **Date:** 2026-10-18
 **Branch base:** `dev`
 **Source revision:** `10be9bed33d47f9fbc0228e900ea43a94f1215ec`
-**Concept owner:** [Native tools concept v0.5](../docs/native-tools-concept.md)
+**Concept owner:** [Native tools concept v0.6](../docs/native-tools-concept.md)
 
 ## Purpose and scope
 
@@ -24,7 +24,8 @@ backend without a separately approved consumer and capability mapping.
 
 This index owns links, coverage, and task order. Each child owns its changes,
 acceptance criteria, and evidence. The concept remains the shared contract
-owner. No concept is edited. No production code or tests are written. Gateway
+owner. NT-CONCEPT-1 records the separately requested concept review. No
+production code or tests are written. Gateway
 support and unrelated TUI work remain outside this set. THQ remains under its
 existing owner; this set neither changes its status nor proves its runtime
 acceptance.
@@ -38,7 +39,7 @@ registry, bench, and theme contracts do not transfer that ownership.
 | --- | --- | --- |
 | NT-I1, NT-I2, NT-I6, NT-I7; NT-F1, NT-F2, NT-F3 | [Registry, execution, and settings](2026-10-18-native-tools-registry-spec.md) | Shared execution, fallback, plane identity, and worker boundary |
 | NT-I8, NT-I10; NT-F6, NT-F7; NT-D5 | [Pinned installation and platform support](2026-10-18-native-tools-install-spec.md) | Pins, supported assets, atomic installs, report-only Tirith gap |
-| NT-I9; non-parity walk; stale scratch benchmark | [Parity, timing, and adoption evidence](2026-10-18-native-tools-bench-spec.md) | Reproducible comparison, eligibility, and candidate evidence schema |
+| NT-I9; non-parity walk; stale scratch benchmark | [Parity, timing, and adoption evidence](2026-10-18-native-tools-bench-spec.md) | Reproducible capability and fixed-action plan timing, eligibility, and candidate evidence schema |
 | FILE_LIST, CONTENT_SEARCH, FUZZY_FILTER; NT-I5 | [Search, completion, and fuzzy migration](2026-10-18-native-tools-search-spec.md) | Existing search/completion migration and fuzzy decisions |
 | CLIPBOARD_WRITE, CLIPBOARD_READ; xclip timeout scenario | [Clipboard backend consolidation](2026-10-18-native-tools-clipboard-spec.md) | Linux probe consolidation and existing clipboard result contracts |
 | DIFF_STYLE; NT-I3, NT-I4, NT-I11; NT-F4, NT-F5 | [Native theme bridge and diff colors](2026-10-18-native-tools-styling-spec.md) | Sanitized styles, skin reload, opaque palette, reference fallback |
@@ -84,6 +85,7 @@ evaluate proposals; they do not authorize installing a candidate for product use
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
+| NT-CONCEPT-1 | [Concept review and change control](../docs/native-tools-concept.md#review-and-change-control) | None | Review the full concept and resolve shared-contract findings. | complete | Fresh review passes report zero remaining HIGH, MEDIUM, and LOW findings; document checks pass. | User requests the full concept review loop on 2026-10-18. Five passes end with zero findings; concept v0.6 is APPROVED. Document checks pass. The bench child remains DRAFT with NT-B-AC4 unverified. Implementation and runtime acceptance remain outside scope. |
 | NT-REGISTRY-1 | [Registry, execution, and settings](2026-10-18-native-tools-registry-spec.md#open-decisions) | None | Resolve this child's decisions and approve its exact proposal. | complete | Review decisions and source owners; no unresolved behavior or ownership. | Three passes end with zero findings. User approves NT-I2 clarification on 2026-10-18; concept v0.5 records it and this child is APPROVED. Overall concept approval and real adapter acceptance remain implementation/migration prerequisites. See the [review record](2026-10-18-native-tools-registry-spec.md#review-record). |
 | NT-REGISTRY-2 | [NT-R acceptance](2026-10-18-native-tools-registry-spec.md#acceptance-criteria) | NT-REGISTRY-1 | Implement the approved core scope, or run the approved candidate evaluation. | pending | Run every child criterion; record each passing, failed, or unverified result. | Not authorized or run; obtain explicit implementation instruction after approval. |
 | NT-INSTALL-1 | [Pinned installation and platform support](2026-10-18-native-tools-install-spec.md#open-decisions) | NT-REGISTRY-1 | Resolve this child's decisions and approve its exact proposal. | pending | Review decisions and source owners; no unresolved behavior or ownership. | DRAFT; resolve child blockers and obtain review. |

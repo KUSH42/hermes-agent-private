@@ -10,12 +10,13 @@
 and adoption evidence
 **Addresses:** NT-B; NT-I9; stale evidence; all candidate evidence records
 **Test file:** `tests/native_tools/test_bench.py` (proposed)
-**Estimated tests:** 7
+**Estimated tests:** 11
 
 ## Summary
 
 Rank only equivalent backend results, and give every candidate a reproducible
-adoption record.
+adoption record. Compare complete fixed action plans to identify the fastest
+correct tool or tool combination with deterministic timing.
 
 ## Scope and owners
 
@@ -24,7 +25,8 @@ eligibility. Depend on registry descriptors. Candidate family specs supply
 corpora and decisions; they reuse this evidence schema.
 
 The [set index](2026-10-18-native-tools-index.md) owns cross-spec execution and
-coverage. The native-tools concept remains DRAFT. This spec proposes concrete
+coverage. Concept v0.6 is APPROVED; this child remains DRAFT. This spec proposes
+concrete
 changes; existing owners keep authority until the required approvals and
 explicit implementation instruction. Source locations describe the cited
 revision; unrelated dirty TUI files are not acceptance evidence.
@@ -49,6 +51,39 @@ five measured calls, a monotonic clock, and median elapsed milliseconds. Record
 process start and output parsing inside each elapsed call. No absolute speed
 threshold is inferred from past notes.
 
+The user requests fixed-action performance comparisons on 2026-10-18. Track
+benchmark plans with an ID and revision, comparison group, execution context,
+initial fixture state, ordered actions and explicit inputs, expected assertions,
+and reset procedure. Family specs own the action semantics; this spec owns
+plan execution and measurement. Compare only tools or tool combinations that
+complete the same plan with equivalent required results. Include search,
+filter, and selection sequences when the approved consumer supplies those
+actions; candidate families supply other plans before their own approval.
+
+Use deterministic scripts, fixed argv or recorded terminal events, and
+code-based result checks. An LLM (large language model) must not select steps,
+route tools, validate results, or control timing when code can do the work.
+Replay a known navigation path deterministically where possible. If a scenario
+requires navigation suggestions or observation classification from a model,
+label it model-assisted. Code or an operator commits the action sequence; the
+model does not route tools or validate results. Record the model, prompt
+revision, and decision time separately. Exclude those runs from deterministic
+speed rankings and automatic backend selection.
+
+Reset fixtures before every complete plan run. Apply the warm-up, repetition,
+and monotonic timing procedure above to the whole plan. Start timing at the
+first action and stop after the final result is collected and parsed; include
+process startup, tool execution, parsing, and scripted navigation waits. Keep
+fixture reset, installation, preflight probes, and parity validation outside
+that interval and report them separately. Validate each measured run afterward.
+A failed, cancelled, truncated, or incorrect run disqualifies that tool or tool
+combination for that plan; retain its samples and failure. Report per-action
+samples and total samples. Rank passing comparisons by median total elapsed
+time; the minimum wins and equal medians share first place. Report no winner
+when no comparison passes. Plan winners describe that plan and environment;
+only capability reports meeting the eligibility contract below can drive auto
+selection.
+
 The bench owns one normalizer per result form. Preserve filename bytes and
 Unicode spelling; do not case-fold paths. FILE_LIST comparison uses relative
 path identity independent of discovery order; consumer ordering stays in the
@@ -63,13 +98,25 @@ Propose reports under `$HERMES_HOME/native-tools/reports/` with schema_version
 1. Each report records UTC RFC 3339 time with Z, source revision, worktree
 changes, plane/session, OS/architecture, capability, fixture revision, semantic
 options, backend identity, path, version, pin state, parity outcome, elapsed
-samples, median, feature gaps, errors, and check command. Write atomically.
+samples, median, feature gaps, errors, and check command. Plan reports also
+record plan ID/revision, comparison group, reset procedure, warm-up and measured
+run order, per-action and total samples, excluded preparation times, validation
+outcomes, deterministic or model-assisted mode, and winners. Write atomically.
 Exclude document contents, clipboard data, credentials, and personal paths from
 retained reports. Use synthetic fixtures and repository-relative evidence paths.
 
-Only this module decides report eligibility. A report is eligible when its
-schema, context, capability, fixture revision, semantic options, backend
-path/version, and pin state match the current call. A missing or stale report
+Only this module decides report eligibility. Separate report context from
+probe-session identity. For a host capability report, eligibility requires
+matching schema, host plane, OS/architecture, capability, fixture revision,
+semantic options, backend path/version, and pin state. The host session token
+is diagnostic metadata; a matching consumer in another host process can reuse
+the report. Environment reports require the same fields and exact executor-owned
+session identity from the registry context. A replaced environment session
+invalidates its report even when its container name or binary path is reused.
+Cross-session environment reuse requires a separately approved stable identity
+contract from the environment owner; it is outside this proposal. Plan reports
+also require matching plan ID/revision and comparison group for comparison;
+they never serve as capability rankings. A missing or stale report
 returns no ranking; registry selection then follows the concept's reference
 fallback order. Bench refresh invalidates affected probe/demotion state before
 measurement; successful eligible reports replace ranking. Status reads reports
@@ -92,6 +139,9 @@ The following cases define this scope's proposed outcomes.
 | Matching eligible report exists | Registry may use its fastest passing backend for auto. |
 | Version, context, or corpus changes | Report is stale; reference selection resumes. |
 | Candidates provide different features | Record feature comparison without ranking equivalent speed. |
+| Equivalent tools finish a fixed action plan correctly | Rank by median total time and name the fastest passing comparison, including ties. |
+| Any measured plan run fails validation | Preserve the failure and exclude that comparison from the plan ranking. |
+| Navigation requires a model | Report decision and execution time separately; exclude the run from deterministic ranking. |
 
 ### Acceptance criteria
 
@@ -104,15 +154,27 @@ Each criterion remains unverified until implementation evidence exists.
   `specs/native-tools-verification/bench/`.
 - **NT-B-AC2:** Change one report identity field at a time, then invoke status
   and a real consumer. Assert stale reports never drive auto selection and no
-  hidden bench starts. Verify bench tests with a fake executor; retain selection
-  traces. Evidence: `specs/native-tools-verification/bench/`.
+  hidden bench starts. Assert a host report written by a different process
+  remains eligible when its durable fields match; a new environment session
+  invalidates the old environment report. Verify bench tests with a fake
+  executor; retain selection traces. Evidence: `specs/native-tools-verification/bench/`.
 - **NT-B-AC3:** For each candidate family, produce records through the family
   evaluation procedure. Assert every concept candidate has identity, consumer or
   explicit missing-consumer blocker, fallback, pin disposition, checks, and one
   disposition. Verify report schema and save the family matrix. Evidence:
   `specs/native-tools-verification/bench/`.
+- **NT-B-AC4:** Execute a tracked plan through deterministic fake executors
+  with two equivalent tools, a faster incorrect tool, a tied tool, and a
+  model-assisted navigation case. Assert fixture reset before every run, fixed
+  action order, startup/parsing inclusion, excluded preparation times, and
+  post-run assertions. Assert only correct deterministic comparisons rank;
+  minimum median total time wins, ties remain visible, and failed runs exclude
+  their comparison. Verify an all-failed plan reports no winner. Save the plan,
+  runner command, samples, and report. Run one approved real-tool plan with the
+  same assertions before claiming performance acceptance. Evidence:
+  `specs/native-tools-verification/bench/`.
 
-### Tests (7)
+### Tests (11)
 
 The proposed test file exercises public adapters and consumer entry points.
 
@@ -130,6 +192,15 @@ The proposed test file exercises public adapters and consumer entry points.
   change backend eligibility.
 - `test_status_read_does_not_spawn_a_benchmark` — Ordinary operation does not
   launch hidden timing work.
+- `test_fixed_plan_ranks_fastest_correct_total` — Whole-plan timing includes
+  startup and parsing; incorrect fast tools cannot win and ties remain visible.
+- `test_plan_reset_and_action_order_make_runs_comparable` — Each run starts from
+  the same fixture; preparation time cannot distort action timing.
+- `test_model_assisted_navigation_has_separate_timing` — Model decisions cannot
+  affect deterministic ranks or automatic backend selection.
+- `test_host_report_reuse_does_not_require_probe_session_identity` — A matching
+  host consumer in another process can reuse timing evidence; replaced
+  environment sessions cannot inherit an old ranking.
 
 ## Implementation order
 
@@ -147,6 +218,7 @@ are planned checks, not recorded passing results.
 | NT-B-AC1 | unverified | Not run; source anchor `10be9bed33d4` only | Not recorded | `scripts/run_tests.sh tests/native_tools/test_bench.py` plus the criterion procedure | `specs/native-tools-verification/bench/`; no runtime evidence | All acceptance checks; resolve open decisions, review, then request implementation. |
 | NT-B-AC2 | unverified | Not run; source anchor `10be9bed33d4` only | Not recorded | `scripts/run_tests.sh tests/native_tools/test_bench.py` plus the criterion procedure | `specs/native-tools-verification/bench/`; no runtime evidence | All acceptance checks; resolve open decisions, review, then request implementation. |
 | NT-B-AC3 | unverified | Not run; source anchor `10be9bed33d4` only | Not recorded | `scripts/run_tests.sh tests/native_tools/test_bench.py` plus the criterion procedure | `specs/native-tools-verification/bench/`; no runtime evidence | All acceptance checks; resolve open decisions, review, then request implementation. |
+| NT-B-AC4 | unverified | Not run; documentation proposal only | Not recorded | `scripts/run_tests.sh tests/native_tools/test_bench.py` plus the fixed-plan procedure | `specs/native-tools-verification/bench/`; no timing or runtime evidence | Review the plan contract, then implement only under explicit instruction. |
 
 Before implementation, identify the relevant existing tests and record the
 required baseline. Run changed tests individually between discovery and
@@ -179,7 +251,7 @@ acceptance criteria. Approval does not authorize implementation.
 
 ## Test file layout
 
-Keep the 7 proposed cases in `tests/native_tools/test_bench.py`. Consumer
+Keep the 11 proposed cases in `tests/native_tools/test_bench.py`. Consumer
 integration assertions belong in the relevant existing targeted test files. Do
 not add a new test framework. Final test count can change after a reviewed
 decision; update this estimate and retain the acceptance IDs.
