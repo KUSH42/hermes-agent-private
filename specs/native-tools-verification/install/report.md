@@ -126,3 +126,24 @@ record are in code, specs, and Git history. Feedback updates are skipped because
 this task adds no lasting correction absent from those owners. User/reference
 memory updates are skipped because no new preference or external pointer needs
 another owner. No TUI implementation or skill file changes belong to this task.
+
+
+## Schema follow-up — 2026-10-18
+
+The three schema failures are repaired by importing `hermes_state.SCHEMA_VERSION`
+in the test expectations. Historical v2/v10 fixture versions and migration
+content/search checks remain unchanged. No production schema code belongs to
+this follow-up. The original broad counts above remain historical evidence.
+
+The exact three identities first fail, then all pass after the patch. They also
+pass against the committed schema-11 source through a temporary preload plugin,
+so this test commit does not require the concurrent schema-12 edits to ship.
+The wider state/native/isolated-vision check reports 318 passed, two failed, and
+no skips. Both tool-count failures are present in the earlier broad baseline;
+they are left unchanged. No broad suite repeats for this test/document-only
+patch. The earlier 73 broad skips and two vision broad-context failures remain
+explicit; overall acceptance stays partial.
+
+[Follow-up results](schema-followup.json) and the
+[handover](../../2026-10-18-native-tools-handover.md) record commands, remaining
+work, and the commit/push procedure. Raw follow-up logs remain local.

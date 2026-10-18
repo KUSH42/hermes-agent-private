@@ -1,0 +1,44 @@
+{
+  "checked_at": "2026-10-18T19:58:37.220812Z",
+  "base_revision": "eae01969e59",
+  "branch": "dev",
+  "platform": "Linux x86_64",
+  "test_source_sha256": "f436ce96c902362876043404cd91acdf894a715fb10d736a1265fb9d46586a7d",
+  "runtime_schema_owner": "hermes_state.SCHEMA_VERSION",
+  "baseline": {
+    "failed": 3,
+    "identities": [
+      "TestSchemaInit::test_schema_version",
+      "TestSchemaInit::test_migration_from_v2",
+      "TestFTS5ToolCallMigration::test_v10_to_v11_upgrade_backfills_tool_fields"
+    ]
+  },
+  "focused_worktree": {
+    "passed": 3,
+    "failed": 0,
+    "schema": 12
+  },
+  "focused_committed_source": {
+    "passed": 3,
+    "failed": 0,
+    "schema": 11,
+    "source_revision": "eae01969e59",
+    "procedure": "Preload git show HEAD:hermes_state.py through a temporary pytest plugin, then use scripts/run_tests.sh with the three identities."
+  },
+  "wider_check": {
+    "passed": 318,
+    "failed": 2,
+    "skipped": 0,
+    "preexisting_failure_identities": [
+      "tests/test_hermes_state.py::TestMessageStorage::test_tool_response_does_not_increment_tool_count",
+      "tests/test_hermes_state.py::TestMessageStorage::test_tool_call_count_matches_actual_calls"
+    ]
+  },
+  "broad_suite": "Not repeated: this patch changes tests and handover only. Prior broad baseline/final evidence remains unchanged.",
+  "remaining_unverified": [
+    "Vision broad-run context",
+    "Repository-wide acceptance",
+    "Concurrent schema/TUI implementation"
+  ],
+  "production_code_changed": false
+}
