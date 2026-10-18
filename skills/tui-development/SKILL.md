@@ -70,6 +70,14 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-18: Bounded transcript result pages do not imply bounded SQL work.
+  `_TRANSCRIPT_VIEW` computes revision selection and `ROW_NUMBER()` before
+  page or identity filters. Audit page, lookup, extent, and per-entry mount
+  boundary resolution as separate costs. Search jumps must map displayed
+  offsets with `transcript.anchor.source_offset_at`; adding visible UTF-8
+  lengths to raw source starts fails after Markdown or ANSI removal. See
+  `docs/reports/2026-10-18-transcript-history-audit.md` for measurements.
+
 - 2026-10-18: Streaming scroll tests need a real archive session before
   calling `write_output`. Use `make_store` from `test_transcript_store` and
   `make_app` plus `ready` from `test_transcript_rollout`. A bare mock CLI
