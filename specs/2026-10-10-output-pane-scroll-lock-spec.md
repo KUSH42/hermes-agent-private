@@ -167,9 +167,9 @@ and returns, so the `history-live` worker ends without an error and Hermes keeps
 | --- | --- | --- | --- |
 | Before the `PINNED` write (for example, `history_window` is `None` after a session transition) | None | That exception | Not awaited |
 | The `PINNED` write, including `OutputPanel.watch_scroll_state` | The "failed" row result, without checking that row's conditions | That exception (the last row adds the restore exception) | Not awaited |
-| `return_to_live_edge` | The End row that matches (failed, superseded or other end) | That exception (the last row adds the restore exception) | Awaited |
-| The End row checks after `return_to_live_edge` returns or raises: the "End is current" reads, the state read, `_at_live_edge()` | None | One `_log.exception` record per exception, the first exception first | Awaited |
-| The "failed" row restore write, after the `PINNED` write raised, or after `return_to_live_edge` returned or raised | No further write; the state is what the failed write left | One `_log.exception` record per exception, the first exception first | Awaited, except when the `PINNED` write raised |
+| `return_to_live_edge` | The End row that matches (failed, superseded or other end) | That exception (later rows add their exceptions) | Awaited |
+| The End row checks after `return_to_live_edge` returns or raises: the "End is current" reads, the state read, `_at_live_edge()` | None | One `_log.exception` record per exception | Awaited |
+| The "failed" row restore write, after the `PINNED` write raised, or after `return_to_live_edge` returned or raised | No further write; the state is what the raising restore write left | One `_log.exception` record per exception | Awaited, except when the `PINNED` write raised |
 
 No other statement runs between the `PINNED` write and the await of `return_to_live_edge`.
 
@@ -219,7 +219,7 @@ Rows without a test in this spec: typing, explicit browse jump, scroll-triggered
 whose target does not resolve, explicit live return (End) that succeeds, is superseded or ends
 otherwise, explicit history page load from `ANCHORED` or `JUMPED`, segment page load,
 collapse in any position, content shrink that enters the bottom zone, an End whose code raises
-before or during the `PINNED` write, a "failed" row restore write that raises, and a failed
+before or during the `PINNED` write, a "failed" row restore write that raises, an End row check that raises, and a failed
 Space resume. They are
 unverified, and acceptance does not cover them (Acceptance and scope).
 
