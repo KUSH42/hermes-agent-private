@@ -28,8 +28,9 @@ prior and 40 isolated traces finds blank code frames in both 80×24 delay
 cases. Both isolated traces end pinned 61 rows below the live edge.
 Source snapshots retain accepted bytes. Visual acceptance fails despite
 passing test assertions. The repair proposal below returns this spec to
-DRAFT under TVV-3; it receives no further review pass. Implementation remains
-partial. The original upstream context-loss trigger remains unknown.
+DRAFT under TVV-3. The current review continuation below records its review.
+Implementation remains partial. The original upstream context-loss trigger
+remains unknown.
 See [approval follow-up](tvv-verification/approval-followup/SUMMARY.md).
 No push runs.
 
@@ -942,12 +943,44 @@ before another runtime fix. These changes are proposed, not implemented.
 
 | Finding | Proposed bounded change | Named assertion and unresolved result |
 | --- | --- | --- |
-| `window.py:677–695` skips synchronous layout processing for pinned geometry; `output_panel.py:430–451` defers follow through two refresh callbacks | Make the geometry scope process changed-widget layout caches for pinned panes too. Extract the existing validated follow callback into one OutputPanel method. After synchronous measurement inside the batch, call that owner for a current pinned live-edge request, then update scroll layout before publishing. Keep ordinary deferred calls and their generation, attachment, and follow-state checks. Do not change follow-state transitions or add a timer. | Extend `test_investigation_flows_retain_painted_frame_traces[delays]`: record finalization before flush; after the fault barriers release, assert that every paint retains the previously visible code region and that the first post-layout live-edge paint is pinned at its measured maximum. Run both sizes and effect settings. The proposed mechanism still needs a failing assertion before implementation. |
+| `window.py:677–695` skips synchronous layout processing for pinned geometry; `output_panel.py:430–451` defers follow through two refresh callbacks | Make the geometry scope process changed-widget layout caches for pinned panes too. Extract the existing validated follow callback into one OutputPanel method. After synchronous measurement inside the batch, call that owner for a current pinned live-edge request, then update scroll layout before publishing. Keep ordinary deferred calls and their generation, attachment, and follow-state checks. Do not change follow-state transitions or add a timer. | Extend `test_investigation_flows_retain_painted_frame_traces[delays]`: record finalization before flush. Keep assertions active through finalization and fault-barrier release. In each paint, require every previously visible source row that remains within the expected post-layout viewport to appear exactly once. Require the first published paint after each completed pinned geometry update to use the measured live-edge maximum, subject to existing generation, attachment, and follow-state checks. Exclude only recorded intentional navigation or collapse. Run both sizes and effect settings. The proposed mechanism still needs a failing assertion before implementation. |
 | `test_transcript_frame_continuity.py:238–240` sends keyboard input without establishing OutputPanel focus | Focus OutputPanel without scrolling before PageUp and End. Record separate phases for input delivery and finalization; assert focus, a real anchored transition after PageUp, and pinned live-edge recovery after End. | Extend `test_investigation_flows_retain_painted_frame_traces[overflow]` across its existing settings. Input delivery is currently unverified; do not classify this as a proven runtime End defect. |
 | `test_transcript_frame_continuity.py:251–255` labels anchored navigation as `resize-pinned`; prior effects-on 80×24 frames 76–77 are blank during anchored resize | Use the service's `return_to_live` owner and assert PINNED before the first resize. Capture the logical source row before the anchored resize; retain it through each actual paint. Record geometry and source-map resolution before proposing a resize runtime change. | Extend `test_investigation_flows_retain_painted_frame_traces[paging]` to assert the two actual states and anchored marker continuity. The resize runtime cause and exact repair remain unresolved and block approval. |
 
 TVV-T4 owns these dispositions; TVV-T5 remains in-progress until AC1 passes.
 TVV-T1 still lacks the exact isolated-baseline invocation and immutable
-before-fix provenance. No additional review pass, runtime fix, concept edit,
-or push runs. This proposal changes behavior and returns Status to DRAFT;
+before-fix provenance. At this proposal checkpoint, no additional review
+pass, runtime fix, concept edit, or push runs. This proposal changes behavior
+and returns Status to DRAFT;
 the earlier approval remains a historical record.
+
+## Repair review continuation — 2026-10-18
+
+The user requests `review-fix loop` after `bfb90b434d2`. This continuation
+permits five further passes, numbered 10–14; previous counts remain intact.
+Fresh reviewers return findings only. This work changes only the spec.
+The user then requests `last pass, stop after fixes`; pass 11 is the final
+pass. No further review runs.
+
+The resize cause and exact repair remain unresolved and block approval.
+Baseline provenance and headless input delivery remain evidence gaps; the
+original upstream context-loss trigger remains unconfirmed. A review without
+new wording findings cannot remove these blockers or prove runtime acceptance.
+The repair stays DRAFT until its resize behavior has a concrete reviewed fix.
+The existing TVV-T1, TVV-T4, and TVV-T5 rows own the remaining work.
+
+| Pass | Findings | Disposition | Lines after fixes |
+| --- | --- | --- | --- |
+| 10 | 0 HIGH, 1 MEDIUM, 0 LOW | Fixed the pinned-delay assertion to preserve only source rows within the expected viewport. Kept finalization coverage and validated follow checks. No findings rejected. Resize approval blocker remains. | 977 |
+| 11 | 0 HIGH, 0 MEDIUM, 0 LOW | Fresh review verifies the fix and shared contracts. Corrected sentence boundaries and wrapping during final checks. No findings rejected. DRAFT, partial implementation, and failed acceptance remain. Stop at the user's request. | 986 |
+
+The finding concerns one assertion in the coupled viewport scope. Scope and
+coupling do not require a split; splitting cannot resolve the resize cause.
+Runtime baseline, focused, and final tests are skipped for spec-only edits.
+Skill and memory updates are skipped: the spec and Git history own these
+findings; this review adds no runtime API or fact absent from those owners.
+No concept, runtime code, test, dependency, or exception handler changes.
+
+Static verification checks local Markdown targets, eight criterion rows, five
+unique execution tasks, and scoped whitespace. All checks pass. These checks
+verify document structure only; prior runtime failures and gaps remain open.
