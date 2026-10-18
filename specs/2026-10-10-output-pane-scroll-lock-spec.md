@@ -168,7 +168,7 @@ and returns, so the `history-live` worker ends without an error and Hermes keeps
 | Before the `PINNED` write (for example, `history_window` is `None` after a session transition) | None | That exception | Not awaited |
 | The `PINNED` write, including `OutputPanel.watch_scroll_state` | The "failed" row result, without checking that row's conditions | That exception (the last row adds the restore exception) | Not awaited |
 | `return_to_live_edge` | The End row that matches (failed, superseded or other end) | That exception (the last row adds the restore exception) | Awaited |
-| The End row checks after `return_to_live_edge` returns or raises: the "End is current" reads, the state read, `_at_live_edge()` | None | That exception | Awaited |
+| The End row checks after `return_to_live_edge` returns or raises: the "End is current" reads, the state read, `_at_live_edge()` | None | One `_log.exception` record per exception, the first exception first | Awaited |
 | The "failed" row restore write, after the `PINNED` write raised, or after `return_to_live_edge` returned or raised | No further write; the state is what the failed write left | One `_log.exception` record per exception, the first exception first | Awaited, except when the `PINNED` write raised |
 
 No other statement runs between the `PINNED` write and the await of `return_to_live_edge`.
