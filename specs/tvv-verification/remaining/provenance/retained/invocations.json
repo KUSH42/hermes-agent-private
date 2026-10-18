@@ -1,0 +1,11 @@
+{
+  "baseline_revision": "14aa221487335fa163130c6e1d092907329c3535",
+  "runtime_diff_sha256": "8925bfac14ae790e221bf32e65a76fb2b9af9b6a71a8a2de9e8f002320ec4604",
+  "commands": [
+    "scripts/run_tests.sh tests/tui/test_transcript_anchor.py tests/tui/test_transcript_copy.py tests/tui/test_transcript_window.py tests/tui/test_transcript_replay.py tests/tui/test_transcript_panel_integration.py tests/tui/test_archive_stream_effects.py tests/tui/test_transcript_resources.py",
+    "TVV_TRACE_DIR=specs/tvv-verification/baseline scripts/run_tests.sh tests/tui/test_transcript_frame_continuity.py",
+    "TVV_TRACE_DIR=specs/tvv-verification/baseline-corrected scripts/run_tests.sh tests/tui/test_transcript_frame_continuity.py::test_investigation_flows_retain_painted_frame_traces tests/tui/test_transcript_frame_continuity.py::test_unchanged_anchor_roundtrip_cannot_move_reader tests/tui/test_transcript_frame_continuity.py::test_stream_growth_below_reader_keeps_source_row_each_paint",
+    "HERMES_TEST_TIMEOUT_SECONDS=120 TVV_TRACE_DIR=specs/tvv-verification/baseline-paging-full scripts/run_tests.sh tests/tui/test_transcript_frame_continuity.py::test_investigation_flows_retain_painted_frame_traces -k paging --timeout=120",
+    "HERMES_TEST_TIMEOUT_SECONDS=120 TVV_TRACE_DIR=specs/tvv-verification/baseline-delays-full scripts/run_tests.sh tests/tui/test_transcript_frame_continuity.py::test_investigation_flows_retain_painted_frame_traces -k delays --timeout=120"
+  ]
+}

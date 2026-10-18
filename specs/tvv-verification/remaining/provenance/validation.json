@@ -1,0 +1,29 @@
+{
+  "utc": "2026-10-18T15:05:31.205418Z",
+  "revision": "e61886448b8d3125aa947640a94be2a77e1244d0",
+  "environment": {
+    "python": "3.11.13",
+    "platform": "Linux",
+    "implementation": "CPython"
+  },
+  "procedure": "Python standard-library audit: SHA-256 copies versus originals; gzip JSON/frame sequence checks; Cartesian case coverage; timeout identity; case-to-artifact hashes; retained metadata hashes; local links and heading anchors; parent TVV-T1 in-progress; scoped git diff --check.",
+  "result": "passed",
+  "artifacts": 67,
+  "cases": 16,
+  "timeouts": [
+    "paging-80-True",
+    "delays-160-True"
+  ],
+  "local_links": 31,
+  "prior_check": "Initial link validation failed because validation.json had not yet been written; created the evidence target and repeated validation.",
+  "skipped": [
+    "runtime baseline",
+    "focused runtime tests",
+    "final runtime suite",
+    "PTY checks",
+    "replacement run"
+  ],
+  "historical_provenance": "unverified",
+  "replacement_evidence": "unverified",
+  "publication_checks": "The ignored .log required explicit staging. Its retained whitespace failed staged diff validation; gzip preserves that whitespace without altering evidence."
+}

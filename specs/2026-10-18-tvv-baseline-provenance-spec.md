@@ -1,8 +1,8 @@
 # TVV — Baseline provenance
 
 **Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Implementation:** partial
+**Acceptance:** partial
 **Date:** 2026-10-18
 **Branch base:** `dev`
 **Source revision:** `aa8729036042e98e1467e42e46134a8dfe226887`
@@ -107,30 +107,38 @@ This table owns TVP execution; parent TVV-T1 consumes the resulting report.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TVP-T1 | TVP-AC1 | Review and execution authorization | Inventory baseline artifacts | pending | Account for all 16 cases and both timeouts | Not run |
-| TVP-T2 | TVP-AC2 | TVP-T1 | Check attribution evidence | pending | Every claim has a retained source or explicit gap | Exact isolated invocation remains unknown |
-| TVP-T3 | TVP-AC3 | TVP-T2; authorization for any new run | Define and, if authorized, execute a replacement baseline | pending | Distinct reproducible evidence; no historical relabelling | Identify recoverable before-fix runtime first |
+| TVP-T1 | TVP-AC1 | Review and execution authorization | Inventory baseline artifacts | complete | Account for all 16 cases and both timeouts | [Inventory report](tvv-verification/remaining/provenance/SUMMARY.md#case-dispositions): 16 cases, 67 retained artifacts; paging 80×24 and delays 160×48 time out with effects on. |
+| TVP-T2 | TVP-AC2 | TVP-T1 | Check attribution evidence | complete | Every claim has a retained source or explicit gap | [Attribution table](tvv-verification/remaining/provenance/SUMMARY.md#historical-attribution): exact invocation and runtime/harness sources remain unknown; parent TVV-T1 stays in-progress. |
+| TVP-T3 | TVP-AC3 | TVP-T2; authorization for any new run | Define and, if authorized, execute a replacement baseline | blocked | Distinct reproducible evidence; no historical relabelling | [Replacement boundary](tvv-verification/remaining/provenance/SUMMARY.md#replacement-boundary): missing before-fix runtime patch and exact harness source. Supply those sources or select a new experiment; retain its complete manifest before execution. |
 
 ## Verification evidence
 
-All proposed checks remain unrun. Existing observations belong to the linked
-approval report and do not establish these new criteria.
+The user authorizes implementation on 2026-10-18. The evidence audit runs on
+Linux at `e61886448b8`, with unrelated working-tree edits preserved. No runtime
+run occurs. The [report](tvv-verification/remaining/provenance/SUMMARY.md) owns
+field attribution and the [inventory](tvv-verification/remaining/provenance/inventory.json)
+owns artifact hashes and case metadata.
 
 | Criterion | Result | Tested revision/worktree | Environment | Command or procedure and evidence target | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- |
-| TVP-AC1 | unverified | Not run | Not recorded; TVP manifest required | Inventory report in `tvv-verification/remaining/provenance/` | Draft only; inspect retained case identities |
-| TVP-AC2 | unverified | Not run | Not recorded; TVP manifest required | Field-to-evidence attribution table in that report | Exact origin remains unknown |
-| TVP-AC3 | unverified | Not run | Not recorded; TVP manifest required | Separate replacement manifest and run result | No replacement run authorized by drafting |
+| TVP-AC1 | passed | `e61886448b8`; evidence/document edits only | Local Linux; Python standard library | Parse and SHA-256 check all 67 retained baseline artifacts; account for all 16 isolated cases and both timeouts in the report | Runtime tests skipped; evidence-only change |
+| TVP-AC2 | passed | Same audit; no historical runtime attribution claimed | Same audit environment | Compare retained invocation/state records with current hashes and Git objects; report every missing field | Historical provenance remains unverified; parent TVV-T1 stays in-progress |
+| TVP-AC3 | unverified | No replacement snapshot or run | No replacement environment | TVP-T3 records the missing runtime patch and exact harness source | Recover sources or select a new experiment before preparing its manifest |
+
+[Validation evidence](tvv-verification/remaining/provenance/validation.json)
+records checks, environment, and outcomes. Acceptance is partial: the inventory
+and attribution attempt pass; replacement evidence remains unverified. No
+historical origin or parent runtime criterion becomes passing through this audit.
 
 ## Open decisions
 
 Historical attribution can remain irrecoverable. The user must approve any
-change to parent TVV-T1's before-fix acceptance requirement; this draft changes
+change to parent TVV-T1's before-fix acceptance requirement; this implementation changes
 no such requirement. A replacement baseline revision remains to be established.
 
 ## Rollout and recovery
 
-This draft authorizes no implementation, deployment, or durable-data change.
+This evidence audit makes no deployment or durable application-data change.
 Use synthetic sessions and separate evidence directories during authorized
 execution. Preserve prior evidence. Revert only the task's patch if its checks
 fail; do not alter unrelated working-tree changes or delete archive sources.
