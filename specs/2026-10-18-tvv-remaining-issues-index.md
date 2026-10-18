@@ -125,3 +125,15 @@ check uses Python `pathlib`, URL decoding, and regular expressions; scoped
 baseline, focused, final, and terminal runs are skipped for this spec-only task.
 Skill and memory updates are skipped: these tracked specs own the findings;
 no runtime API, new diagnosis, or fact absent from code and Git history is added.
+
+## TVV-T1 baseline collection — 2026-10-18
+
+The user requests `finish tvv1`. A separately attributed
+[pre-fix reconstruction](tvv-verification/remaining/provenance/pre-fix-14aa221/SUMMARY.md)
+now supplies the missing before-fix evidence. Parent TVV-T1 completes. Its
+execution table remains the progress owner. The new run reports 15 passes
+and 13 failures, with zero skips and one incomplete 12-second watchdog case.
+All 16 investigation cases retain traces and dispositions. Historical dirty
+baseline attribution remains unverified; no original evidence is relabelled.
+TVP procedure acceptance stays passed. Other children and parent runtime
+acceptance remain unchanged. No runtime, test, concept, or deployment changes.

@@ -5,7 +5,8 @@ execution dispositions. Historical attribution remains unverified. Paging at
 80×24 and delays at 160×48 time out with effects on. The
 [authorized new experiment](new-baseline-b87d5f20/SUMMARY.md)
 reports 16 passes with verified new-run attribution. Historical provenance
-stays unverified; the parent before-fix requirement remains open.
+stays unverified. A later [pre-fix reconstruction](pre-fix-14aa221/SUMMARY.md)
+supplies parent TVV-T1 baseline evidence without recovering historical origin.
 
 ## Scope and evidence
 
@@ -163,3 +164,12 @@ runtime/harness source hashes, and verified new-run attribution. TVP-T3
 completes and TVP-AC3 passes. This experiment replaces no historical artifact
 or requirement. Parent TVV-T1 remains in-progress and historical provenance
 remains unverified.
+
+## Parent TVV-T1 completion — 2026-10-18
+
+The [new pre-fix reconstruction](pre-fix-14aa221/SUMMARY.md) uses a committed
+runtime from before both fixes and a separately retained later harness.
+Parent TVV-T1 completes baseline collection. The original historical
+provenance remains unverified; original artifacts and dispositions stay intact.
+This completion changes neither TVP procedure acceptance nor parent runtime
+acceptance. The parent execution table owns the current task state.

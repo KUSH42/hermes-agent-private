@@ -21,6 +21,12 @@ existing `tests/tui/test_transcript_anchor.py` and
 
 ## Current verification state
 
+TVV-T1 baseline collection is complete through a separately attributed
+[pre-fix reconstruction](tvv-verification/remaining/provenance/pre-fix-14aa221/SUMMARY.md).
+It records 15 passes and 13 failures, including one incomplete watchdog case;
+these are baseline outcomes, not passing runtime acceptance. Historical dirty
+baseline provenance remains unverified.
+
 TVV changes and both scroll fixture repairs are committed as `b87d5f20f8f`.
 An isolated archive snapshot reports 645 passed, 16 benchmark skips, and zero
 test failures. The isolated real-terminal replay passes. Review of all 40
@@ -514,7 +520,7 @@ progress. Baseline and acceptance artifacts live in `tvv-verification/`.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TVV-T1 | TVV-1-AC1; TVV-2-AC2; TVV-3-AC1 | Explicit implementation authorization | Add the frame recorder, failing regressions, and four-flow baseline | in-progress | Record actual paints before either fix; retain every TVV-3 baseline flow | Baseline logs and traces exist in `tvv-verification/baseline*/`; `tvv-verification/invocations.json` records initial commands and revision. The isolated matrix has 14 passes and 2 timeouts. The [TVP execution table](2026-10-18-tvv-baseline-provenance-spec.md#implementation-order) owns remaining attribution work; its [inventory report](tvv-verification/remaining/provenance/SUMMARY.md) accounts for 16 cases and both timeouts, but historical attribution remains unverified. TVV-T1 stays in-progress. |
+| TVV-T1 | TVV-1-AC1; TVV-2-AC2; TVV-3-AC1 | Explicit implementation authorization | Add the frame recorder, failing regressions, and four-flow baseline | complete | Record actual paints before either fix; retain every TVV-3 baseline flow | [New pre-fix reconstruction](tvv-verification/remaining/provenance/pre-fix-14aa221/SUMMARY.md) uses runtime `14aa2214873` and retained harness `b87d5f20f8f`: 28 outcomes, 15 passes and 13 failures, zero skips. All 16 investigation cases retain traces and dispositions; one stops at the 12-second watchdog before teardown raises NoActiveAppError. Revision and unchanged-anchor regressions fail before the fixes. Five owner/harness hashes remain unchanged. Historical dirty-baseline attribution remains unverified; this new experiment supplies before-fix evidence without relabelling history. Runtime acceptance remains under TVV-T3/T4/T5. |
 | TVV-T2 | TVV-2-AC1; TVV-2-AC3; boundary component of TVV-2-AC2 | TVV-T1 | Correct exact source-boundary matching | complete | Shared-boundary, endpoint, copy, and unchanged roundtrip checks pass; integrated AC2 growth remains under TVV-T4 | Boundary, copy, and integrated growth checks pass in the renewed 646-pass scoped run. Completion records only the boundary correction; TVV-T4 records broader trace failures. |
 | TVV-T3 | TVV-1-AC1–AC3 | TVV-T1 | Prepare and commit archive replacement before old-view retirement | in-progress | Fault, region, pin, ledger, and frame checks meet AC1–AC3 | Replacement and fault assertions pass in the isolated 645-pass scope. Broader visual failures remain under TVV-T4; see `tvv-verification/approval-followup/SUMMARY.md`. |
 | TVV-T4 | TVV-3-AC1; integrated TVV-2-AC2 | TVV-T2; TVV-T3 | Repeat the four-flow baseline, diagnose geometry and context failures, and record dispositions | in-progress | Save each trace and record every failing path | All 40 isolated frame cases pass their assertions, but trace review finds pinned blank frames and follow lag. Remaining proposals await review in the [continuation index](2026-10-18-tvv-remaining-issues-index.md). Its child tables own bounded execution; TVV-T4 consumes their findings. Upstream context loss remains unknown. |
@@ -998,3 +1004,40 @@ review, runtime edit, test run, concept change, or push runs.
 The child criteria remain unverified. This spec stays DRAFT with partial
 implementation and failed acceptance. The resize cause and exact runtime
 repair still block approval; the split does not resolve either one.
+
+## TVV-T1 reconstructed before-fix baseline — 2026-10-18
+
+The user requests `finish tvv1` after TVP-T3 completes. TVV-T1 remains the
+execution owner; this section records its bounded continuation. Run a new
+reconstruction with runtime commit `14aa221487335fa163130c6e1d092907329c3535`
+and the unchanged frame harness from `b87d5f20f8faef813f1ac797de659929bc005fce`.
+The runtime precedes both TVV fixes. The harness is later instrumentation;
+this reconstruction does not recover or relabel the original dirty baseline.
+
+The continuation starts with TVV-T1 in-progress. Before execution, retain the
+exact command, environment, source identities, and harness patch in a separate evidence directory. Run the
+16 four-flow cases and the 12 revision, growth, and unchanged-anchor cases.
+Expected results include reproducible pre-fix failures, retained painted
+frames, and explicit timeout dispositions. Check source hashes after execution.
+Compare the failure assertions with the retained repaired-run results; do not
+claim passing runtime acceptance from a failing diagnostic baseline.
+
+The evidence target is `tvv-verification/remaining/provenance/pre-fix-14aa221/`.
+The manifest is retained before the bounded selection starts.
+The streaming concept I-1 archive path and output-history-B Owners and behavior
+remain the shared owners. No runtime, concept, or historical artifact changes.
+Full-suite and terminal checks are excluded from this baseline scope; TVV-T5
+owns overall integration acceptance. No deployment or durable application-data
+change requires rollout or recovery.
+
+The reconstruction completes baseline collection with 28 recorded outcomes:
+15 passed and 13 failed, zero skips, and one 12-second scenario-watchdog abort.
+No runner timeout occurs. All 16 investigation cases have traces and explicit
+completion or failure dispositions. All eight revision assertions and both
+unchanged-anchor assertions fail before the fixes. Both growth cases fail
+the required located-read assertion before reaching painted-row checks.
+The five owner/harness hashes match after execution. The
+[report](tvv-verification/remaining/provenance/pre-fix-14aa221/SUMMARY.md)
+owns the bounded result and limits. TVV-T1 completes; runtime acceptance,
+historical dirty-baseline provenance, and overall integration remain separate.
+No runtime or test edit, full-suite run, new terminal replay, or push occurs.
