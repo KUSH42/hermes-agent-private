@@ -1,6 +1,7 @@
 # Transcript visibility and viewport stability spec
 
 **Status:** APPROVED
+**User approval:** 2026-10-18, after the pass-9 fix; no further review pass.
 **Implementation:** partial
 **Acceptance:** partial (scoped checks pass; complete investigation trace review remains unverified)
 **Date:** 2026-10-18
