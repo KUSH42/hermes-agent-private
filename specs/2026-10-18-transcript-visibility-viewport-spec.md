@@ -18,6 +18,21 @@ existing `tests/tui/test_transcript_anchor.py` and
 `tests/tui/test_transcript_panel_integration.py`.
 **Estimated tests:** 34 cases: TVV-1 15, TVV-2 14, TVV-3 5.
 
+## Current verification state
+
+TVV changes and both scroll fixture repairs are committed as `b87d5f20f8f`.
+The tested working tree includes independent changes outside that commit.
+The renewed scoped run records 646 passed, 16 opt-in benchmark skips, and
+zero failures. Full trace review and isolated-commit verification remain
+unverified. The original upstream context-loss trigger remains unknown.
+Implementation and acceptance remain partial. No push runs.
+
+The execution and criterion tables below record current progress. Dated
+handover, diagnostic, and runtime checkpoints preserve historical results;
+their earlier failures and pending approvals do not describe the current state.
+The [runtime report](tvv-verification/runtime-followup/SUMMARY.md) records
+commands, environment, and retained evidence.
+
 ## Summary
 
 Keep existing transcript content visible while its archive revision changes.
@@ -493,10 +508,10 @@ progress. Baseline and acceptance artifacts live in `tvv-verification/`.
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | TVV-T1 | TVV-1-AC1; TVV-2-AC2; TVV-3-AC1 | Explicit implementation authorization | Add the frame recorder, failing regressions, and four-flow baseline | in-progress | Record actual paints before either fix; retain every TVV-3 baseline flow | Baseline logs and traces exist in `tvv-verification/baseline*/`; `tvv-verification/invocations.json` records initial commands and revision. The isolated matrix has 14 passes and 2 timeouts. Confirm its exact invocation and before-fix provenance before closing this task; retain timeout dispositions. |
-| TVV-T2 | TVV-2-AC1; TVV-2-AC3; boundary component of TVV-2-AC2 | TVV-T1 | Correct exact source-boundary matching | complete | Shared-boundary, endpoint, copy, and unchanged roundtrip checks pass; integrated AC2 growth remains under TVV-T4 | 15 anchor checks and 2 unchanged roundtrip cases pass; broad copy coverage passes in the first final run. Completion records only the boundary correction; TVV-2-AC2 remains failed. See current handover. |
+| TVV-T2 | TVV-2-AC1; TVV-2-AC3; boundary component of TVV-2-AC2 | TVV-T1 | Correct exact source-boundary matching | complete | Shared-boundary, endpoint, copy, and unchanged roundtrip checks pass; integrated AC2 growth remains under TVV-T4 | Boundary, copy, and integrated growth checks pass in the renewed 646-pass scoped run. Completion records only the boundary correction; complete trace review remains under TVV-T4. |
 | TVV-T3 | TVV-1-AC1–AC3 | TVV-T1 | Prepare and commit archive replacement before old-view retirement | in-progress | Fault, region, pin, ledger, and frame checks meet AC1–AC3 | All replacement and fault assertions pass in the renewed 646-pass scoped run. Full trace review remains under TVV-T4. See `tvv-verification/runtime-followup/SUMMARY.md`. |
-| TVV-T4 | TVV-3-AC1; integrated TVV-2-AC2 | TVV-T2; TVV-T3 | Repeat the four-flow baseline, diagnose geometry and context failures, and record dispositions | in-progress | Save each trace and record every failing path | Authorized geometry, mount-context, and candidate-page fixes run. All 40 frame cases pass in the third scoped run; full investigation trace review remains unverified. See `tvv-verification/runtime-followup/SUMMARY.md`. Upstream context loss remains unknown. |
-| TVV-T5 | TVV-3-AC2; all criteria | TVV-T4 | Run scoped integration and PTY acceptance | in-progress | Meet every criterion; preserve source and live-tool placement | Renewed scoped run: 646 passed, 16 opt-in benchmark skips, no failures. Both repaired scroll tests pass alone. Earlier PTY assertions pass; complete investigation trace review remains unverified. See `tvv-verification/runtime-followup/SUMMARY.md`. |
+| TVV-T4 | TVV-3-AC1; integrated TVV-2-AC2 | TVV-T2; TVV-T3 | Repeat the four-flow baseline, diagnose geometry and context failures, and record dispositions | in-progress | Save each trace and record every failing path | Geometry, mount-context, and candidate-page fixes are committed as `b87d5f20f8f`. All 40 frame cases pass in the renewed scoped run on the dirty working tree; full investigation trace review remains unverified. See `tvv-verification/runtime-followup/SUMMARY.md`. Upstream context loss remains unknown. |
+| TVV-T5 | TVV-3-AC2; all criteria | TVV-T4 | Run scoped integration and PTY acceptance | in-progress | Meet every criterion; preserve source and live-tool placement | Renewed scoped run: 646 passed, 16 opt-in benchmark skips, no failures on the dirty working tree. Both repaired scroll tests pass alone. Earlier PTY assertions pass; complete trace review and isolated-commit verification remain unverified. See `tvv-verification/runtime-followup/SUMMARY.md`. |
 
 Run the relevant default checks once before and once after implementation,
 using `scripts/run_tests.sh` and the project's targeted TUI mapping. Do not
@@ -561,14 +576,14 @@ those unrelated changes or claim evidence on a clean checkout.
 
 | Criterion | Result | Revision/environment | Procedure and evidence | Missing check / next action |
 | --- | --- | --- | --- | --- |
-| TVV-1-AC1 | passed | Final dirty runtime; approved third scoped run | All 8 channel/size/effect revision cases pass within 40 frame cases; `tvv-verification/runtime-followup/SUMMARY.md` | Runtime changes remain uncommitted |
-| TVV-1-AC2 | passed | Final dirty runtime; third scoped run | Fault cases, including failed location and omitted-source page assertions, pass; follow-up report | No claim of cancellation injection |
-| TVV-1-AC3 | passed | Final dirty runtime; third scoped run | Region, pin, live-tool order, retirement retry, and reload checks pass; follow-up report | Other interaction pins retain existing owner coverage |
-| TVV-2-AC1 | passed | Third scoped run | Anchor file passes, including shared-boundary and endpoint cases | No new boundary change |
-| TVV-2-AC2 | passed | Third scoped run; renewed terminal procedure | Both 120-line growth cases, unchanged roundtrips, removal, and range/control cases pass; terminal anchored frames pass | No full investigation-trace analysis |
-| TVV-2-AC3 | passed | Third scoped run | Anchor/copy checks and replacement fallback assertions pass | Full default suite excluded by targeted TUI policy |
-| TVV-3-AC1 | partial | Third scoped run | All 16 investigation settings complete and retain frame traces; context-free mount passes | Full trace dispositions and pinned-lag analysis remain unverified under the read limit |
-| TVV-3-AC2 | passed | Renewed real-terminal procedure | Exit 0 with anchored-frame, source, rejoin, resize, readiness, and cleanup assertions; follow-up report | Terminal payload publication scan remains unverified |
+| TVV-1-AC1 | passed | Dirty working tree; renewed 646-pass scoped run | All 8 channel/size/effect revision cases pass within 40 frame cases; `tvv-verification/runtime-followup/SUMMARY.md` | TVV changes committed as `b87d5f20f8f`; isolated-commit verification remains unverified |
+| TVV-1-AC2 | passed | Dirty working tree; renewed 646-pass scoped run | Fault cases, including failed location and omitted-source page assertions, pass; follow-up report | No claim of cancellation injection |
+| TVV-1-AC3 | passed | Dirty working tree; renewed 646-pass scoped run | Region, pin, live-tool order, retirement retry, and reload checks pass; follow-up report | Other interaction pins retain existing owner coverage |
+| TVV-2-AC1 | passed | Dirty working tree; renewed scoped run | Anchor file passes, including shared-boundary and endpoint cases | No new boundary change |
+| TVV-2-AC2 | passed | Renewed scoped run; earlier terminal procedure | Both 120-line growth cases, unchanged roundtrips, removal, and range/control cases pass; terminal anchored frames pass | No full investigation-trace analysis |
+| TVV-2-AC3 | passed | Dirty working tree; renewed scoped run | Anchor/copy checks and replacement fallback assertions pass | Full default suite excluded by targeted TUI policy |
+| TVV-3-AC1 | partial | Dirty working tree; renewed scoped run | All 16 investigation settings complete and retain frame traces; context-free mount passes | Full trace dispositions and pinned-lag analysis remain unverified |
+| TVV-3-AC2 | passed | Earlier real-terminal procedure | Exit 0 with anchored-frame, source, rejoin, resize, readiness, and cleanup assertions; follow-up report | Terminal payload publication scan remains unverified |
 
 Earlier session checks passed 130 order/identity tests and 102 archive
 visibility/integration tests, with no skips. Those tests preceded this draft
@@ -576,6 +591,10 @@ and do not prove frame continuity. This spec-only task changes no runtime or
 test file; no new production-suite baseline or verification run is claimed.
 
 ## Implementation handover and investigation findings
+
+This section preserves the initial implementation handover before later
+runtime fixes and fixture repair. Its failures, pending approvals, and
+uncommitted state are historical; Current verification state owns progress.
 
 The user authorizes implementation with `impl`, then requests `handover` on
 2026-10-18. Runtime changes remain uncommitted. The single continuation
@@ -646,6 +665,9 @@ scoped checks and one readiness-verified PTY flow after recovery.
 
 ## Open decisions
 
+This section preserves decisions before the runtime follow-up. Current
+verification state and the execution table own remaining checks.
+
 The geometry compensation and mounting-context boundary pass review at
 pass 7 and receive implementation authorization. The user authorizes the candidate-page fix and one final pass; pass 8
 findings are corrected, with no further review requested. The
@@ -707,6 +729,8 @@ skipped: this review adds no reusable facts outside the spec and its history.
 
 ### Continuation review verification
 
+This snapshot records the earlier continuation, before the runtime follow-up.
+
 The user requests `review-loop` on 2026-10-18 after the implementation
 handover. Passes 4–8 are the continuation allowance; the count does not reset.
 Runtime edits and third scoped-suite approval remain outside this review.
@@ -730,6 +754,8 @@ edits only to this spec, resulting children, and their tracking plans.
 
 ### Diagnostic continuation checkpoint
 
+This snapshot precedes runtime authorization and the later scoped runs.
+
 After pass 5, the user requests `continue`. The approved investigation runs
 six bounded probes without changing runtime source. TVV-2 geometry and
 TVV-3 mounting-context requirements change, so Status returns to DRAFT.
@@ -752,6 +778,9 @@ updates are skipped: this review records no lasting fact outside tracked
 owners and history. Spec-only scope keeps handover and memory mirrors unchanged.
 
 ### Authorized runtime follow-up — 2026-10-18
+
+This sequence records implementation and verification before fixture repair.
+Its pending approvals and failures are historical.
 
 The user authorizes the pass-7 runtime fixes and separately approves the
 third scoped run. TVV-T4 owns implementation and focused verification;
@@ -811,6 +840,9 @@ under the targeted TUI policy; no formatter or dependency change is needed.
 
 ### Runtime verification stopping point
 
+This snapshot precedes fixture repair and commit `b87d5f20f8f`.
+The current scoped result supersedes its failures and uncommitted state.
+
 The third scoped run finishes with 643 passed, 3 failed, and 16 opt-in
 benchmark skips. All 40 frame-continuity cases pass, including the 16
 investigation settings. `test_ilex_2_no_untagged_swallows` passes alone after
@@ -860,3 +892,24 @@ commands, environment, logs, and commit boundary. TVV-T4 and TVV-T5 remain
 in-progress because full trace review is unverified. The upstream context-loss
 trigger remains unknown. Staged syntax, whitespace, publication, and skill-link
 checks pass. No production source changes occur after the scoped run.
+
+## Post-commit review continuation — 2026-10-18
+
+The user requests `review-loop` after commit `b87d5f20f8f`. This request
+permits at most five further passes, numbered 9–13; prior counts stay intact.
+The review changes only this spec. Runtime code, tests, and retained evidence
+remain unchanged. Current verification state owns the commit boundary and
+remaining runtime checks; spec approval does not close those checks.
+
+| Pass | Findings | Disposition | Lines after fixes |
+| --- | --- | --- | --- |
+| 9 | 0 HIGH, 1 MEDIUM, 0 LOW | Corrected current progress and commit provenance; labelled superseded handover and verification snapshots. No findings rejected. | 915 |
+
+The user requests stopping after the fix and confirms `no next pass`.
+Pass 9 fixes receive no further independent review. Status stays APPROVED;
+implementation and acceptance stay partial. The review changes no behavior.
+Static checks verify local Markdown targets, eight criterion rows, five
+unique execution tasks, and scoped whitespace. Runtime baseline, focused,
+and final tests are skipped for this documentation-only change.
+Skill and memory updates are skipped: this correction adds no reusable fact
+outside the spec and Git history. Spec-only scope preserves memory mirrors.
