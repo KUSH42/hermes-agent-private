@@ -6,7 +6,7 @@
 **Date:** 2026-10-17
 **Branch base:** `dev`
 **Source revision:** `5443ce90c23`
-**Concept owners:** `docs/project_output_pane_spec.md` (OutputPanel anchor contract); follow-state rules in [output-pane scroll-lock spec](2026-10-10-output-pane-scroll-lock-spec.md) SL-1 (DRAFT since 2026-10-17, amended by this spec); see "Scope and owners".
+**Concept owners:** `docs/project_output_pane_spec.md` (OutputPanel anchor contract); follow-state rules in [output-pane scroll-lock spec](2026-10-10-output-pane-scroll-lock-spec.md) SL-1 (APPROVED 2026-10-19, amended by this spec); see "Scope and owners".
 **Addresses:** STE-T8 finding 7 ([live-terminal.md](stream-effects-verification/live-terminal.md), "Diagnostic run diag1")
 **Test file:** `tests/tui/test_scroll_rejoin_pinned.py`
 **Estimated tests:** 4 (one per test name in SRJ-1 Tests)
