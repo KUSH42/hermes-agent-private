@@ -1,6 +1,6 @@
 # Native tools — Registry, execution, and settings
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-18
@@ -272,12 +272,11 @@ belongs to this child.
 
 ## Open decisions
 
-The proposal above resolves this child's API, limits, and routing behavior.
-Implementation still requires concept approval and explicit user instruction.
-Recommend that the concept owner clarify NT-I2's per-session identity and bench
-refresh exception. Do not edit the concept under this review. Until that owner
-accepts the clarification, NT-REGISTRY-1 remains blocked and this child stays
-DRAFT even if review finds no further defects in the proposal.
+No proposal decisions remain. The user approves the NT-I2 session and bench
+refresh clarification on 2026-10-18; concept v0.5 records it. The three-pass
+review ends with zero findings, so this child is APPROVED and NT-REGISTRY-1 is
+complete. The overall concept remains DRAFT. Implementation still requires
+concept approval and explicit user instruction.
 
 Environment migration additionally requires a conforming adapter owned by the
 environment execution code, with real cleanup evidence for each supported
@@ -339,3 +338,17 @@ Baseline, focused tests, and the full suite are skipped because this review
 changes no production code or tests. Skill and memory updates are skipped:
 all review decisions and reusable contract details are tracked here. The
 spec-only scope excludes unrelated skill, memory, and concept edits.
+
+On 2026-10-18, the user approves the NT-I2 clarification. Concept v0.5 records
+that approval without approving the rest of the concept. This resolves the
+wording blocker above; the child transitions to APPROVED and NT-REGISTRY-1 to
+complete. Implementation stays not started; acceptance stays unverified.
+Environment adapter acceptance remains a migration prerequisite.
+
+Clarification checks use base `e53e999cce4` on Linux, branch `dev`, plus the
+concept, this child, the index, and the catalog edits. `git diff --check` and a
+Python document check pass: NT-I2 names process, plane, session, and explicit
+bench refresh; the lifecycle cites NT-I2; child/catalog status is APPROVED;
+NT-REGISTRY-1 is complete; local link targets exist; all three runtime criteria
+remain unverified. Runtime tests are skipped for this documentation-only change.
+Skill and memory updates are skipped because the approved decision is tracked.

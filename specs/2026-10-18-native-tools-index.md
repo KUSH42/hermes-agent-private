@@ -6,7 +6,7 @@
 **Date:** 2026-10-18
 **Branch base:** `dev`
 **Source revision:** `10be9bed33d47f9fbc0228e900ea43a94f1215ec`
-**Concept owner:** [Native tools concept v0.4](../docs/native-tools-concept.md)
+**Concept owner:** [Native tools concept v0.5](../docs/native-tools-concept.md)
 
 ## Purpose and scope
 
@@ -84,7 +84,7 @@ evaluate proposals; they do not authorize installing a candidate for product use
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| NT-REGISTRY-1 | [Registry, execution, and settings](2026-10-18-native-tools-registry-spec.md#open-decisions) | None | Resolve this child's decisions and approve its exact proposal. | blocked | Review decisions and source owners; no unresolved behavior or ownership. | Review ends after three passes with zero findings. Concept owner must approve the NT-I2 session/refresh clarification before child approval; environment migration also needs a conforming adapter. See the [review record](2026-10-18-native-tools-registry-spec.md#review-record). |
+| NT-REGISTRY-1 | [Registry, execution, and settings](2026-10-18-native-tools-registry-spec.md#open-decisions) | None | Resolve this child's decisions and approve its exact proposal. | complete | Review decisions and source owners; no unresolved behavior or ownership. | Three passes end with zero findings. User approves NT-I2 clarification on 2026-10-18; concept v0.5 records it and this child is APPROVED. Overall concept approval and real adapter acceptance remain implementation/migration prerequisites. See the [review record](2026-10-18-native-tools-registry-spec.md#review-record). |
 | NT-REGISTRY-2 | [NT-R acceptance](2026-10-18-native-tools-registry-spec.md#acceptance-criteria) | NT-REGISTRY-1 | Implement the approved core scope, or run the approved candidate evaluation. | pending | Run every child criterion; record each passing, failed, or unverified result. | Not authorized or run; obtain explicit implementation instruction after approval. |
 | NT-INSTALL-1 | [Pinned installation and platform support](2026-10-18-native-tools-install-spec.md#open-decisions) | NT-REGISTRY-1 | Resolve this child's decisions and approve its exact proposal. | pending | Review decisions and source owners; no unresolved behavior or ownership. | DRAFT; resolve child blockers and obtain review. |
 | NT-INSTALL-2 | [NT-IN acceptance](2026-10-18-native-tools-install-spec.md#acceptance-criteria) | NT-INSTALL-1, NT-REGISTRY-2 | Implement the approved core scope, or run the approved candidate evaluation. | pending | Run every child criterion; record each passing, failed, or unverified result. | Not authorized or run; obtain explicit implementation instruction after approval. |

@@ -1,7 +1,7 @@
 # Native tools concept
 
 **Status:** DRAFT
-**Version:** 0.4
+**Version:** 0.5
 **Date:** 2026-10-18
 **Source baseline:** `dev` at `bfe0aa0156e`
 **Scope:** use of external native binaries (`rg`, `fd`, `fzf`, `xclip`,
@@ -244,7 +244,7 @@ else the reference if available, else the first available backend.
 | Current state | Event and condition | Responsible actor | Next state and observable effect | Rejected or stale event behavior |
 | --- | --- | --- | --- | --- |
 | Not installed | User runs `hermes native install`, or setup offers it | Installer | Managed binary at the pinned version | A checksum mismatch deletes the download, logs an error, and keeps the old state. |
-| Unprobed | First capability call in a plane | Registry, in a worker thread | Probed: path, version, pinned flag cached per plane | A second call during the probe waits for the same result. |
+| Unprobed | First capability call in an execution session and plane | Registry, in a worker thread | Probed: path, version, pinned flag cached under NT-I2 | A second call for the same cache key during the probe waits for the same result. |
 | Probed | Binary missing, or version differs from the pin | Registry | Missing: next backend. Version differs: use it, mark unpinned, one `warning` log. | No retry until the process restarts or the user runs the bench. |
 | Selected | Backend call fails, times out, or output does not parse | Registry | This call returns the next backend's result; `warning` log with `exc_info` | Three failures in one process demote the backend and log it. |
 | Selected | User changes the setting | Registry | New selection for the next call | Calls in progress finish on the old backend. |
@@ -255,7 +255,7 @@ else the reference if available, else the first available backend.
 | Clause ID | Condition and required behavior | Observable violation | Enforcement or verification owner |
 | --- | --- | --- | --- |
 | NT-I1 | Each capability that a core path uses has a Python backend, except `CLIPBOARD_READ`, `PICKER`, and `FUZZY_FILTER` (degraded filter only). A missing binary never disables a feature. | A feature fails or hides when a binary is absent. | Open gap: unit test with an empty `PATH`. |
-| NT-I2 | Each binary is probed at most once per process and plane. No probe or backend subprocess runs on the Textual event loop thread. | Input lag during a probe; repeated `--version` calls in a trace. | Open gap: invariant gate in `tests/tui/test_invariants.py`. |
+| NT-I2 | Each binary is probed at most once per process, plane, and execution session, until an explicit bench refresh invalidates that cache. No probe or backend subprocess runs on the Textual event loop thread. | Input lag during a probe; repeated `--version` calls for the same session without explicit bench refresh. | Open gap: invariant gate in `tests/tui/test_invariants.py`. |
 | NT-I3 | Native output never goes to the terminal as raw bytes while Textual owns the screen. ANSI output is parsed to Rich `Text` first. `Text.from_ansi` keeps OSC 8 links as `link` styles (checked 2026-10-18). | Screen corruption; escape codes in transcript text. | Open gap: renderer test. |
 | NT-I4 | Styled native output uses colors from the active skin through the theme bridge. No backend hardcodes a native theme name. | `bat` or `delta` output keeps its default colors after a skin change. | Open gap. |
 | NT-I5 | The degraded filter runs only when no `fzf` binary is available. `hermes native status` and a one-time log `warning` name it. | Unranked completion without a visible reason. | Open gap: unit test with an empty `PATH`. |
@@ -378,6 +378,11 @@ mdpick, and the two standalone mdless projects; other external links remain
 unverified in this review. Runtime acceptance remains unverified.
 
 ## Changelog
+
+- 2026-10-18: v0.5. Apply user-approved NT-I2 clarification: isolate probes
+  by execution session and permit explicit bench refresh to invalidate the
+  cache. Align the probe lifecycle row. The concept remains DRAFT; this
+  clarification does not approve other clauses or implementation.
 
 - 2026-10-18: v0.4. Add the requested tool candidates and seven adjacent
   alternatives with upstream sources. Distinguish mdless implementations,
