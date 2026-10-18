@@ -69,13 +69,15 @@ The consumer owns capability-specific result conversion and terminal output.
 OSC 52 stays with its serialized terminal writer; registry code never writes
 terminal control bytes. Python fallbacks run through registered adapters.
 
-Key probes by plane, session identity, and executable. Cache success and missing
-results; concurrent callers share one probe. Probe exceptions finish that shared
-probe as unavailable with a diagnostic, rather than leaving waiters blocked.
-Count invocation failures by plane, session identity, and descriptor identity.
-Missing probes, invalid requests, and cancellation do not increment counters.
-Launch, timeout, output, parse, and rejected-exit failures increment once per
-attempt. Success does not reset the count. At three failures, demote only that
+Key probes by plane, session identity, and executable. Cache every probe outcome
+except `cancelled` until explicit refresh; concurrent callers share one probe.
+Probe exceptions finish that shared probe as unavailable with a diagnostic,
+rather than leaving waiters blocked. Count failed capability invocations by
+plane, session identity, and descriptor identity. A probe is not an invocation:
+no probe failure, fresh or cached, increments counters, and its outcome stays a
+visible diagnostic. Missing probes, invalid requests, and cancellation do not
+increment counters. Launch, timeout, output, parse, and rejected-exit failures
+of an invocation increment once per invocation. Success does not reset the count. At three failures, demote only that
 key. Process restart clears all state. Explicit bench refresh clears probe and
 demotion state only for the measured capability's executables and descriptors
 in the requested session. Release the old session's cache when that session ends.
@@ -364,3 +366,9 @@ The broad suite retains existing failures and skips; no new failure identity
 appears. Consumer routing remains disabled by default. Real environment
 adapters, consumer payloads, installation, and bench support remain with their
 separate owners. Earlier review-only evidence above remains historical.
+
+On 2026-10-19, NTR-T4 of the
+[registry repair spec](2026-10-18-native-tools-registry-repair-spec.md)
+clarifies the counter and probe-cache wording above under NTR-4. The user
+approved invocation-only counters on 2026-10-18. The repair spec owns the
+runtime change and its NTR-4-AC1 evidence, which remains unverified.
