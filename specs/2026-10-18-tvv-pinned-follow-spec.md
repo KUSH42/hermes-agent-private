@@ -206,3 +206,7 @@ and terminal criteria remain subject to parent TVV acceptance. See the
 and `tvv-verification/remaining/continuation/results.json`. Terminal replay
 runs after the runtime commit. This record supersedes the stop's unresolved
 paging and fixture results; it preserves all historical failures.
+
+The post-commit terminal replay passes with 484 paints, exact source bytes,
+and final pinned scroll 151 at maximum 151. Effects are disabled in this
+terminal case. The complete parent visual matrix remains unverified.

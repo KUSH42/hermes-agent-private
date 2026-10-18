@@ -109,7 +109,7 @@ This table owns resize diagnosis and the repair gate, not a guessed repair.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | TVR-T1 | TVR-AC1 | Review and implementation authorization | Correct service navigation and state assertions | complete | Both actual states proven across four settings | Four paging cases pass in the 443-test continuation |
 | TVR-T2 | TVR-AC2 | TVR-T1; TVP manifest for the new run | Record every-paint source/geometry chain | in-progress | Trace identifies first failure or explicit non-reproduction | Source-row checks pass; complete causal instrumentation remains open |
-| TVR-T3 | TVR-AC3 | TVR-T2; reviewed repair amendment and authorization | Implement only the diagnosed repair and renew terminal evidence | in-progress | Failing-before/passing-after evidence and terminal comparison | Bounded repair passes; terminal replay follows commit |
+| TVR-T3 | TVR-AC3 | TVR-T2; reviewed repair amendment and authorization | Implement only the diagnosed repair and renew terminal evidence | in-progress | Failing-before/passing-after evidence and terminal comparison | Bounded repair and terminal replay pass; complete resize causal trace stays open |
 
 ## Verification evidence
 
@@ -256,3 +256,17 @@ run because project policy requires targeted Textual checks. Existing
 exception-swallowing paths remain unchanged; this repair adds none.
 Skill guidance and link checks are updated. Memory updates are skipped:
 the repair facts are present in code, this spec, and the commit history.
+
+## Post-commit terminal replay — 2026-10-18
+
+The terminal probe passes after runtime commit `fc12dea55ce`. It records
+484 paints, exact source retention, and no anchored-growth marker failures.
+The final 80×24 viewport is PINNED with scroll and maximum both 151.
+The probe resizes to 100×32 and back and verifies child/database and tmux
+cleanup. Effects are disabled; this is not the full parent visual matrix.
+The replay result and exact invocation are in
+`tvv-verification/remaining/continuation/results.json`; the reusable probe is
+`tvv-verification/terminal_probe.py`. Complete causal resize tracing remains
+open under TVR-T2/TVR-T3. No additional test-suite run is required because
+only evidence and documentation change after the 443-test verification.
+Skill and memory hygiene add no further entries for this evidence-only step.

@@ -23,12 +23,31 @@
     "log": "/tmp/tvv-resume-final.log",
     "junit": "/tmp/tvv-resume-final.xml"
   },
-  "terminal": "pending after runtime commit",
+  "terminal": {
+    "revision": "fc12dea55cee0ad25863cd9f453f60319166babd",
+    "command": "PYTHONPATH=. timeout 120 venv/bin/python specs/tvv-verification/terminal_probe.py --output /tmp/tvv-resume-terminal",
+    "exit_status": 0,
+    "result": {
+      "exact_source": true,
+      "anchored_frames_passed": true,
+      "follow": "pinned",
+      "scroll": 151,
+      "maximum": 151,
+      "size": [
+        80,
+        24
+      ],
+      "paints": 484
+    },
+    "raw_artifacts": "/tmp/tvv-resume-terminal",
+    "cleanup": "Parent confirms child database closure and tmux session removal",
+    "scope": "80x24, resize to 100x32 and back, effects disabled; not the complete parent visual matrix"
+  },
   "full_suite": "Not run: project targeted TUI policy",
   "acceptance": {
     "TVR_AC1": "passed",
     "TVR_AC2": "partial; complete causal event instrumentation remains open",
-    "TVR_AC3": "partial; terminal continuation pending",
+    "TVR_AC3": "partial; bounded repairs and terminal replay pass, complete ordered resize causal trace remains open",
     "parent_TVV": "unverified"
   },
   "hygiene": {
