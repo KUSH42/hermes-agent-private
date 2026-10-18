@@ -1,0 +1,2 @@
+unclosed code fence at message finalize; closing gracefully. fence_char='`' fence_depth=3
+{"flow": "context", "runtime_changed": false}

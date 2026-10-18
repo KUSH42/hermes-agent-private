@@ -1,0 +1,4 @@
+Frame decoration suspended after 6.459 ms overrun
+Thinking animation aurora_ribbon exceeded the frame budget; using dna
+unclosed code fence at message finalize; closing gracefully. fence_char='`' fence_depth=3
+{"flow": "context", "runtime_changed": false, "forced": false, "completed": true}

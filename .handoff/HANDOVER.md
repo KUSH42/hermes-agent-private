@@ -60,6 +60,11 @@ remains pending; no scoped suite or PTY rerun executes. The TUI skill records
 the reusable details. Memory writes are skipped because tracked owners contain
 the findings. Existing runtime and test edits remain uncommitted.
 
+Diagnostic tracking is committed locally at `47266d6280c`. A supplemental
+commit includes six sanitized process logs excluded by the repository's log
+ignore rule. The corrected file-type-aware scan passes for the committed
+prose and compressed evidence. No push runs.
+
 ### Implementation snapshot before diagnostic continuation
 
 The user authorizes `impl`, then requests `handover`. Stop runtime work here.
