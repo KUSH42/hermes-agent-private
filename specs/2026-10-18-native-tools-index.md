@@ -132,6 +132,14 @@ checks must verify links, unique IDs, criterion/evidence coverage, child
 headers, candidate coverage, and task dependencies before commit. No acceptance
 criterion passes from document checks alone.
 
+Draft checks on 2026-10-18 pass for `c4357276ebf` in this Linux checkout.
+`git diff --check` and Python document checks verify 11 DRAFT documents,
+30 unique criterion/evidence pairs, 20 acyclic tasks, all 15 candidates,
+local links, catalog entries, and 19 existing regression-test targets.
+No runtime check runs. These checks cover document structure; they do not
+prove behavioral correctness. Changed links, IDs, or dependencies require
+renewal. This evidence note changes none of those checked fields.
+
 All implementation tasks are pending. All child acceptance results are
 unverified. No full or targeted runtime suite runs for this documentation-only
 change. A later implementer must record the baseline and final checks under
