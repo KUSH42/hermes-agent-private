@@ -92,8 +92,10 @@ This order links execution owners; task state remains in those tables.
 ## Approval and unresolved work
 
 [TVP](2026-10-18-tvv-baseline-provenance-spec.md#review-continuation--2026-10-18)
-is APPROVED after review pass 13. The other four children remain DRAFT.
-TVP-AC1 and TVP-AC2 pass after the inventory and attribution attempt; TVP
+is APPROVED after review pass 15. The other four children remain DRAFT.
+TVP-T1/T2 implementation is authorized and its
+[renewed evidence audit](tvv-verification/remaining/provenance/renewal-validation.json)
+passes. TVP-AC1 and TVP-AC2 pass after the inventory and attribution attempt; TVP
 acceptance is partial. TVP-AC3 and the other children's criteria remain
 unverified. Historical provenance remains unverified; TVP-T3 stays blocked,
 and parent TVV-T1 stays in-progress. Parent implementation stays partial

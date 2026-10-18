@@ -107,8 +107,8 @@ This table owns TVP execution; parent TVV-T1 consumes the resulting report.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TVP-T1 | TVP-AC1 | Review and execution authorization | Inventory baseline artifacts | complete | Account for all 16 cases and both timeouts | [Inventory report](tvv-verification/remaining/provenance/SUMMARY.md#case-dispositions): 16 cases, 67 retained artifacts; paging 80×24 and delays 160×48 time out with effects on. |
-| TVP-T2 | TVP-AC2 | TVP-T1 | Check attribution evidence | complete | Every claim has a retained source or explicit gap | [Attribution table](tvv-verification/remaining/provenance/SUMMARY.md#historical-attribution): exact invocation and runtime/harness sources remain unknown; parent TVV-T1 stays in-progress. |
+| TVP-T1 | TVP-AC1 | Review and execution authorization | Inventory baseline artifacts | complete | Account for all 16 cases and both timeouts | [Inventory report](tvv-verification/remaining/provenance/SUMMARY.md#case-dispositions): 16 cases, 67 retained artifacts; [renewed validation](tvv-verification/remaining/provenance/renewal-validation.json) passes; paging 80×24 and delays 160×48 time out with effects on. |
+| TVP-T2 | TVP-AC2 | TVP-T1 | Check attribution evidence | complete | Every claim has a retained source or explicit gap | [Attribution table](tvv-verification/remaining/provenance/SUMMARY.md#historical-attribution): [renewed validation](tvv-verification/remaining/provenance/renewal-validation.json) passes; exact invocation and runtime/harness sources remain unknown; parent TVV-T1 stays in-progress. |
 | TVP-T3 | TVP-AC3 | TVP-T2; authorization for any new run | Define and, if authorized, execute a replacement baseline | blocked | Distinct reproducible evidence; no historical relabelling | [Replacement boundary](tvv-verification/remaining/provenance/SUMMARY.md#replacement-boundary): missing before-fix runtime patch and exact harness source. Supply those sources or select a new experiment; retain its complete manifest before execution. |
 
 ## Verification evidence
@@ -211,3 +211,36 @@ runtime provenance. The prior artifact validation remains recorded in
 Skill changelog, project memory, feedback memory, and user/reference memory
 updates are skipped. This review changes no runtime API or reusable domain
 rule and adds no fact absent from tracked specs and Git history.
+
+## Authorized T1/T2 evidence renewal — 2026-10-18
+
+The user authorizes TVP-T1/T2 implementation after review pass 15. Both tasks
+already have retained implementation artifacts. Renew their checks against the
+approved procedure before changing either completion claim. The execution
+table above remains the sole task list; this section records the renewal.
+
+The renewal passes at `18acc35e297` with evidence/document edits only.
+[Renewed validation](tvv-verification/remaining/provenance/renewal-validation.json)
+records the audit environment, UTC boundaries, monotonic interval, procedure,
+and results. All 67 retained traces match their originals; 4,232 frame records
+pass parsing, sequence, phase, timestamp, and interval checks. All 16 cases
+and both timeout identities match the inventory and retained log. Retained
+metadata and Git-object hashes match their recorded values. Four of ten
+current files match the retained implementation-state hashes; present identity
+does not establish historical run attribution. The raw temporary log is not
+rechecked; its retained published and compressed hashes pass.
+
+TVP-AC1 and TVP-AC2 pass; TVP-T1 and TVP-T2 remain complete. TVP-AC3 remains
+unverified. TVP-T3 stays blocked and parent TVV-T1 stays in-progress. Partial
+implementation and acceptance remain unchanged. No replacement run occurs.
+
+Document checks cover local links and heading anchors, table columns, criterion
+results, task states, and scoped whitespace. Runtime baseline, focused, final,
+and terminal checks are skipped because this scope changes evidence and
+tracking only. No runtime tests change, so no individual runtime test runs.
+No deployment or durable application-data change requires rollout or recovery.
+
+Skill changelog, project memory, feedback memory, and user/reference memory
+updates are skipped. The tracked report owns the evidence gaps; this renewal
+adds no reusable API, domain rule, or fact absent from tracked evidence and
+Git history.

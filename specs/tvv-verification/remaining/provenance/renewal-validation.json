@@ -1,0 +1,172 @@
+{
+  "started_utc": "2026-10-18T15:36:16.074285Z",
+  "finished_utc": "2026-10-18T15:36:16.374229Z",
+  "elapsed_seconds": 0.29994431900013296,
+  "revision": "18acc35e2975bacdca7635613f9be86027ccdc32",
+  "scope": "Authorized TVP-T1/T2 evidence renewal; no runtime execution",
+  "environment": {
+    "python": "3.11.13",
+    "platform": "Linux",
+    "implementation": "CPython"
+  },
+  "procedure": "Python standard-library audit: retained/original SHA-256 and byte equality; gzip JSON records, frame sequence, phases and observed intervals; Cartesian case coverage; timeout log identities; retained metadata hashes; Git-object hashes; current-file comparisons; parent TVV-T1 state.",
+  "result": "passed",
+  "artifacts": 67,
+  "original_artifact_matches": 67,
+  "frame_records": 4232,
+  "cases": 16,
+  "timeouts": [
+    "delays-160-True",
+    "paging-80-True"
+  ],
+  "retained_metadata_records": 4,
+  "current_file_comparisons": [
+    {
+      "path": "hermes_cli/tui/transcript/anchor.py",
+      "recorded_sha256": "f11a1fba85e9447133e12d6aa01a067addff92419bc897bb3fe412133e9e9d8c",
+      "current_sha256": "f11a1fba85e9447133e12d6aa01a067addff92419bc897bb3fe412133e9e9d8c",
+      "current_matches": true,
+      "prior_audit_current_matches": true,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": "00374e2bf713f4f689a7554b4e7d9bd8fb4b305924670c6880fca48eea0640e0",
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "f11a1fba85e9447133e12d6aa01a067addff92419bc897bb3fe412133e9e9d8c"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": "hermes_cli/tui/transcript/window.py",
+      "recorded_sha256": "e775140ac05f4fff99644da05b37debb72e303fc41b6b49acd5891088ebf9287",
+      "current_sha256": "42867a0eb2ad1db4acbd6fa05783db5de9874f7211cee0e09b2968bfbba54abb",
+      "current_matches": false,
+      "prior_audit_current_matches": false,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": "52a85f090abb2b351499c45f255df19f74776de59bc3fde81796e491cc47e6da",
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "42867a0eb2ad1db4acbd6fa05783db5de9874f7211cee0e09b2968bfbba54abb"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": "hermes_cli/tui/transcript/replay.py",
+      "recorded_sha256": "de5a6d68d5cf988663b16257cc57ceb1ae8b4246d0ac8934cd99675a8f7e09b1",
+      "current_sha256": "de5a6d68d5cf988663b16257cc57ceb1ae8b4246d0ac8934cd99675a8f7e09b1",
+      "current_matches": true,
+      "prior_audit_current_matches": true,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": "c684e4550275d7299e289709cf67b203cc3cb9f67ce8fae7e7219bfb25eaf0cc",
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "de5a6d68d5cf988663b16257cc57ceb1ae8b4246d0ac8934cd99675a8f7e09b1"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": "hermes_cli/tui/services/transcript.py",
+      "recorded_sha256": "fa7ecd68eb3890bd786dd6a7ded69367d6e1950fee865989888b7ad0cc565f7b",
+      "current_sha256": "fa7ecd68eb3890bd786dd6a7ded69367d6e1950fee865989888b7ad0cc565f7b",
+      "current_matches": true,
+      "prior_audit_current_matches": true,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": "aababc5fe9e4556dc703321977610454b339ff5e66bb10cfc330e77a9d4c17a5",
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "273cbc2b24c65c832556a5d40e69bca4e7e77f8ec42f351b4e7ae828ee3506ab"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": "tests/tui/test_transcript_anchor.py",
+      "recorded_sha256": "1240e36918573fabe03b876e39c73ad991edcf17eeda9d676b36a4c9e64def0f",
+      "current_sha256": "1240e36918573fabe03b876e39c73ad991edcf17eeda9d676b36a4c9e64def0f",
+      "current_matches": true,
+      "prior_audit_current_matches": true,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": "e10ddec897cd61e1f4b9dcbb653b6ea6d410b875e10f39c72da24423d9e70528",
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "1240e36918573fabe03b876e39c73ad991edcf17eeda9d676b36a4c9e64def0f"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": "tests/tui/test_transcript_frame_continuity.py",
+      "recorded_sha256": "879ca056f1eadd4fad8048abd01f74e5852ff28df534e526e781fb85a5404b1f",
+      "current_sha256": "99801ff65201c8a7563e1f5c35bd8ea54a623aa329de6315c47847d0c5d7c52a",
+      "current_matches": false,
+      "prior_audit_current_matches": false,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": null,
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "99801ff65201c8a7563e1f5c35bd8ea54a623aa329de6315c47847d0c5d7c52a"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": "specs/2026-10-18-transcript-visibility-viewport-spec.md",
+      "recorded_sha256": "350fd316bfbfbf18aca957407dec81d848b197b88ac0f8a96bb16745a21fef20",
+      "current_sha256": "18ea64ce48f041b04bda3b1faa3cc540270517924d80a82aa0ccb0810ae10b03",
+      "current_matches": false,
+      "prior_audit_current_matches": false,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": "331bd9d4464c8fac6a195b982c791153c945938b6ca4884ade5f3a16b76cde60",
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "f2e8c80120ebd706368e826cb349b3bfd00235b6b262a4d845c980d818d3e310"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": "skills/tui-development/SKILL.md",
+      "recorded_sha256": "02104c93a6ef3d33c018b7c1c30a11597687a23da88c0fa48581192d41ed3e71",
+      "current_sha256": "5c5f857d38aef6b53c413a53b9fc45d76307de2d704e6891cf4ba8478cd2520e",
+      "current_matches": false,
+      "prior_audit_current_matches": false,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": "0d62bb8945fce5c209896af9955076fc10a874ade22460ada17aa7c5b8e20aee",
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "c1b8a7e74cc7f9ce1a1861628402522538e9cb3d9275c605e2204c0e2e2c9bc1"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": ".handoff/HANDOVER.md",
+      "recorded_sha256": "540a755aed3174e115813b82e4ecdece459449d93121eb8470fd413d6ed7d017",
+      "current_sha256": "76439d1f2900c8653698862e20eaade46099bcb240e4736b1ea85684039e0565",
+      "current_matches": false,
+      "prior_audit_current_matches": false,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": "d8c565f17d3f2436c323b73e951a4aec2c353d02486fc1ff03ae6af47e3ef0de",
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "76439d1f2900c8653698862e20eaade46099bcb240e4736b1ea85684039e0565"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": "specs/tvv-verification/terminal_probe.py",
+      "recorded_sha256": "437aa29197d92235f357a566421a23fb344f5dcebdd9f9381a574bd4c59d7faa",
+      "current_sha256": "1637d042243536eeb4d18a4a5746a8e892fe09fa21a4464d97501da23dacb477",
+      "current_matches": false,
+      "prior_audit_current_matches": false,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": null,
+        "b87d5f20f8faef813f1ac797de659929bc005fce": null
+      },
+      "run_association": "unknown"
+    }
+  ],
+  "historical_provenance": "unverified",
+  "replacement_evidence": "unverified",
+  "criteria": {
+    "TVP-AC1": "passed",
+    "TVP-AC2": "passed",
+    "TVP-AC3": "unverified"
+  },
+  "limitations": [
+    "Historical exact invocation and runtime/harness sources remain unknown.",
+    "Current-file hash matches establish present identity only.",
+    "Raw temporary log not rechecked; retained published and compressed hashes pass."
+  ],
+  "skipped": [
+    "runtime baseline",
+    "focused runtime tests: no test changes",
+    "final runtime suite",
+    "PTY checks",
+    "replacement run"
+  ],
+  "document_checks": {
+    "result": "passed",
+    "local_links": 61,
+    "heading_anchors": 20,
+    "table_columns": "passed",
+    "task_and_criterion_states": "passed",
+    "scoped_git_diff_check": "passed"
+  }
+}

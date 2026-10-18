@@ -136,3 +136,18 @@ and tracking edits; original evidence remains intact.
 Skill updates are skipped: no runtime API or reusable domain rule changes.
 Memory updates are skipped: this tracked report owns the findings, and no
 new project fact absent from source and Git history needs a separate memory.
+
+## Authorized implementation renewal — 2026-10-18
+
+The user authorizes TVP-T1/T2 implementation after review pass 15. The existing
+inventory and report meet that scope; renewed artifact and attribution checks
+pass without changing historical evidence. The
+[renewal record](renewal-validation.json) records the tested revision,
+environment, procedure, results, current hash comparisons, and skipped checks.
+The owning spec records execution and criterion states.
+
+All 67 retained traces match their originals. The audit validates 4,232 frame
+records, the complete 16-case matrix, both timeout identities, retained metadata,
+and Git-object hashes. Historical attribution and replacement evidence remain
+unverified. The raw temporary log is not rechecked; the retained published and
+compressed log hashes pass. Runtime tests and replacement execution are skipped.
