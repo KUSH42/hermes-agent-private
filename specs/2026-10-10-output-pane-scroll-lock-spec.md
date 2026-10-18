@@ -163,9 +163,10 @@ Exceptions in every End outcome row: `return_to_live` re-raises `CancelledError`
 state decision, it logs any other `Exception` with `_log.exception` and returns, so the
 `history-live` worker ends without an error and Hermes keeps running. An exception raised
 before `return_to_live` writes `PINNED` (for example, `history_window` is `None` after a
-session transition) gets the same handling, and End writes no state. An exception from the
-`PINNED` write itself, including one from `OutputPanel.watch_scroll_state`, gets the same
-handling, and End applies the "failed" row result. No other statement runs between the
+session transition) gets the same handling, and End writes no state. If the `PINNED` write itself
+raises, including from `OutputPanel.watch_scroll_state`, End applies the "failed" row result
+without checking that row's conditions, and logs the exception. If that restore write also
+raises, End logs that exception too and returns. No other statement runs between the
 `PINNED` write and the await of `return_to_live_edge`.
 
 Space resume never enables follow on a historical page. Scroll input without
@@ -299,8 +300,8 @@ action resumes follow before the callback runs.
 | SL-T2 | SL-2-AC1 | SL-T1 | Route automatic callers through `scroll_end_if_pinned`; add the 4 SL-2 tests. | complete | The 4 tests pass. | Code and tests in `1a5e9bd4ebb`. No run is recorded in this spec; SL-T4 records it. |
 | SL-T3 | SL-1-AC2 | SRJ-1-T2, EAF-1-T3 | Amended rows: owned by SRJ-1 and EAF-1. | blocked | The SRJ-1 tests and the EAF-1 tests pass. | SRJ-1 part passed (SRJ-1 evidence table). Blocked on EAF-1-T3 (pending). Next: EAF-1-T3. |
 | SL-T4 | SL-1-AC1, SL-2-AC1 | SL-T1, SL-T2 | No code change; run `scripts/run_tests.sh tests/tui/test_scroll_integration.py` on a recorded revision. | pending | The 12 named tests pass with no skip. | Not run. |
-| SL-T5 | SL-1-AC4 | None | In `TranscriptService.return_to_live`, keep the state from before End and apply the three End outcome rows (failed, superseded, other end) after `return_to_live_edge` returns or raises, and the failed row when the `PINNED` write raises; add `test_failed_live_return_restores_prior_follow_state`. | pending | The new test passes and fails on the code before the change. | Not started. |
-| SL-T6 | SL-1-AC3 | None | No Hermes code change. Add a script `sl1_ac3.py` to `~/.hermes/tui-e2e-harness/`, based on `e2e2.py`, that follows the SL-1-AC3 precondition, action and retry steps and writes the tree dumps that SL-1-AC3 reads; run it once. | pending | SL-1-AC3 passes, fails or is unverified as SL-1-AC3 defines; the result is in the evidence table. | Not run. |
+| SL-T5 | SL-1-AC4 | None | In `TranscriptService.return_to_live`, keep the state from before End and apply the three End outcome rows (failed, superseded, other end) after `return_to_live_edge` returns or raises, and the failed-row result, without the row conditions, when the `PINNED` write raises; add `test_failed_live_return_restores_prior_follow_state`. | pending | The new test passes and fails on the code before the change. | Not started. |
+| SL-T6 | SL-1-AC3 | None | No Hermes code change. Add a script `sl1_ac3.py` to `~/.hermes/tui-e2e-harness/`, based on `e2e2.py`, that follows the SL-1-AC3 precondition, action and retry steps and writes the tree dumps that SL-1-AC3 reads; run it once. | pending | The evidence table records the SL-1-AC3 result and cites the tree dumps. | Not run. |
 
 ## Verification evidence
 
