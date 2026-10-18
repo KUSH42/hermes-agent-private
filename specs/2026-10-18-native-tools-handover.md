@@ -16,7 +16,7 @@ commit only this follow-up, and push the current branch to `private`.
 | NT-SCHEMA-1 | Reproduce the three failures | None | Run the exact three schema test identities before edits. | complete | `schema-baseline.log`: all three fail with `assert 12 == 11`. |
 | NT-SCHEMA-2 | Assert the current schema contract | NT-SCHEMA-1 | Import the owning constant in the three tests; preserve historical fixture versions and data/search assertions. | complete | All three pass on working schema 12 and committed schema 11. Wider checks: 318 passed, two pre-existing tool-count failures, no skips. |
 | NT-SCHEMA-3 | Record evidence and handover | NT-SCHEMA-2 | Link the installer owners, record remaining suite limits, and update the blocked task evidence. | complete | Follow-up JSON/report and index link preserve historical broad counts and name remaining failures. |
-| NT-SCHEMA-4 | Commit and push | NT-SCHEMA-3 | Commit this patch on `dev`; push to its configured private upstream. | in-progress | Fetch confirms no remote divergence. Commit this patch, push, then read back the remote branch. |
+| NT-SCHEMA-4 | Commit and push | NT-SCHEMA-3 | Commit this patch on `dev`; push to its configured private upstream. | complete | Fix/handover commit `317a9dd234d` is pushed to `private/dev`; `git ls-remote --heads private refs/heads/dev` matches local HEAD. |
 
 ## Owners and remaining work
 
@@ -99,3 +99,8 @@ of local `dev`; the branch is 15 commits ahead before this follow-up. The user
 explicitly requests commit and push. Use a normal push; preserve all unrelated
 working-tree changes. Publish the installer commit and its local ancestors with
 this follow-up. Record the actual pushed commit below after read-back.
+
+Publication check at 2026-10-18T19:59:19.943377Z:
+`317a9dd234d` is pushed to `private/dev`; remote read-back matches. The installer
+commit and its ancestors are included. This publication record follows as a
+documentation commit on the same branch. All unrelated dirty files remain local.
