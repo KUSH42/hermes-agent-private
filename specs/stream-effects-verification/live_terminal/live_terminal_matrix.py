@@ -38,6 +38,7 @@ SETUP_HOME = Path.home() / ".hermes/tui-e2e-harness/setup_home.sh"
 # network delayed the first prompt by up to 77 s in run 2. Only terminal commands run tirith, not execute_code.
 TIRITH_SEED = Path.home() / ".hermes/bin/tirith"
 RESUME_SIGNAL = signal.SIGRTMIN + 1  # passed to the probe as STE_RESUME_SIGNAL
+FORCE_SIGNAL = signal.SIGRTMIN + 2  # passed to the probe as STE_FORCE_SIGNAL (EAFB-3 forced `forward` load)
 FRAME_PERIOD = 1 / 30  # FRAME_POLICY.hz owner: hermes_cli/tui/animation.py
 SIZES = ["80x24", "160x48"]
 SKINS = ["hermes", "mono"]
@@ -69,7 +70,10 @@ def free_port() -> int:
 
 
 def tmux(*args: str) -> str:
-    return subprocess.run(["tmux", *args], check=True, capture_output=True, text=True).stdout
+    done = subprocess.run(["tmux", *args], capture_output=True, text=True)
+    if done.returncode:  # stderr names the cause, for example a session that ended when hermes crashed
+        raise RuntimeError(f"tmux {' '.join(args)} failed ({done.returncode}): {done.stderr.strip()}")
+    return done.stdout
 
 
 def percentile(values: list[float], q: float) -> float | None:
@@ -226,9 +230,24 @@ def slow_frame_causes(samples: dict, frames: list[tuple[float, float]]) -> dict:
     return counts
 
 
+def follow_flips(scroll: list[dict], start: float, end: float) -> list[dict]:
+    """Probe `pinned` → `anchored` transition records with start <= t <= end (EAF-1-AC1)."""
+    return [s for s in scroll if s.get("kind") == "state" and s.get("old") == "pinned"
+            and s.get("new") == "anchored" and start <= s["t"] <= end]
+
+
 def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: float, label: str,
-            tree: Path = REPO, emulator: Emulator | None = None) -> dict:
-    """One 60 s run. Returns the metrics dict; raw samples go beside it."""
+            tree: Path = REPO, emulator: Emulator | None = None, esc: bool = True, force_forward: bool = False,
+            turn2_seconds: float | None = None) -> dict:
+    """One 60 s run. Returns the metrics dict; raw samples go beside it.
+
+    With esc=False (the EAF-1-T1 no-Esc control), a read-only state sample replaces the 38 s abort.
+    force_forward and turn2_seconds are the EAFB-3 controls (see main())."""
+    if out.exists():  # a retried pair: a stale probe-state.json `seq` made state() reject the new
+        # process's dumps, so the retry starts empty and the failed attempt moves out of the result glob
+        failed = out.parent / "failed"
+        failed.mkdir(exist_ok=True)
+        out.rename(failed / f"{out.name}-{sum(1 for _ in failed.iterdir()) + 1}")
     out.mkdir(parents=True, exist_ok=True)
     width, height = map(int, size.split("x"))
     port = free_port()
@@ -237,7 +256,8 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
     scale = seconds / 60  # script offsets below are written for a 60 s window
     # Request 1: prompt, corpus, then an execute_code call. Request 2: the post-tool corpus, ended by
     # the Esc abort. Request 3: the second prompt, a fixed 72-segment source for the copy and geometry checks.
-    plan = [{"seconds": 6 * scale, "tool": TOOL_LINES}, {"seconds": seconds * 2}, {"segments": max(9, int(72 * scale))}]
+    plan = [{"seconds": 6 * scale, "tool": TOOL_LINES}, {"seconds": turn2_seconds or seconds * 2},
+            {"segments": max(9, int(72 * scale))}]
     server = subprocess.Popen([sys.executable, str(HERE / "live_terminal_server.py"), str(port), json.dumps(plan),
                                str(out / "server.log"), str(out)], stderr=subprocess.DEVNULL)
     session = f"ste-t8-{os.getpid()}-{label}"
@@ -246,13 +266,14 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
     index_path.write_text("")
     env = ["env", "TERM=tmux-256color", "COLORTERM=truecolor", f"HERMES_HOME={home}",
            f"PYTHONPATH={tree}:{HERE / 'probe'}" if tree != REPO else f"PYTHONPATH={HERE / 'probe'}",
-           f"STE_PROBE_OUT={out}", f"STE_RESUME_SIGNAL={int(RESUME_SIGNAL)}", "HERMES_DESIGN_MD_SKINS=1"]
+           f"STE_PROBE_OUT={out}", f"STE_RESUME_SIGNAL={int(RESUME_SIGNAL)}", f"STE_FORCE_SIGNAL={int(FORCE_SIGNAL)}",
+           "HERMES_DESIGN_MD_SKINS=1"]
     if motion == "reduced":
         env.append("HERMES_REDUCED_MOTION=1")
     launch = [str(REPO / "venv/bin/python"), "-c", "import sys; from hermes_cli.main import main; sys.exit(main())"]
     result: dict = {"label": label, "size": size, "skin": skin, "motion": motion, "effect": effect,
                     "tree": "HEAD" if tree == REPO else tree.name, "started": stamp(), "assertions": {}, "notes": [],
-                    "plan": plan}
+                    "plan": plan, "probe_direct_dumps": 0}
     client = None
     pid = None
     try:
@@ -275,7 +296,7 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
         def capture() -> str:
             return tmux("capture-pane", "-p", "-t", session)
 
-        def state(timeout: float = 3) -> dict:
+        def state(timeout: float = 10) -> dict:
             """Cheap SIGUSR2 state dump (no samples); waits for the new sequence number."""
             path = out / "probe-state.json"
             previous = json.loads(path.read_text()).get("seq", 0) if path.exists() else 0
@@ -285,6 +306,7 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
                 try:
                     current = json.loads(path.read_text())
                     if current.get("seq", 0) > previous:
+                        result["probe_direct_dumps"] += not current.get("via_loop")  # EAFB-1-AC1 expects 0
                         return current
                 except (OSError, ValueError):
                     pass  # the probe replaces the file atomically; a missing file means not yet written
@@ -300,6 +322,7 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
                 try:
                     current = json.loads(path.read_text())
                     if current.get("seq", 0) > previous:
+                        result["probe_direct_dumps"] += not current.get("via_loop")
                         return current
                 except (OSError, ValueError):
                     pass  # see state(): partial reads cannot occur, but the file may not exist yet
@@ -357,7 +380,7 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
                     after = state()
                     if after["scroll_state"] == "pinned":
                         break
-            record = {"wheel_s": round(time.monotonic() - t0, 2), "wheel_groups": groups,
+            record = {"t0": t0, "wheel_s": round(time.monotonic() - t0, 2), "wheel_groups": groups,
                       "wheel_rejoined": after.get("scroll_state") == "pinned", "space_resume_s": None}
             if not record["wheel_rejoined"]:
                 t1 = time.monotonic()
@@ -376,8 +399,12 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
                 time.sleep(0.05)
             time.sleep(0.5)
             after_up = state()["scroll_state"]
+            force_t = None
+            if force_forward and after_up == "anchored":  # EAFB-3: a `forward` load in progress during the rejoin
+                force_t = time.monotonic()
+                os.kill(pid, FORCE_SIGNAL)
             down = rejoin()
-            result["scroll"] = {"after_up": after_up, "after_down": down.pop("scroll_state"), **down}
+            result["scroll"] = {"after_up": after_up, "after_down": down.pop("scroll_state"), "force_t": force_t, **down}
 
         def hide_show() -> None:
             tmux("send-keys", "-t", session, "F1")  # opens the command overlay
@@ -391,6 +418,7 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
 
         def abort() -> None:
             before = state()
+            result["esc_t"] = time.monotonic()  # CLOCK_MONOTONIC, the clock of the probe's _mono() on Linux
             tmux("send-keys", "-t", session, "Escape")
             time.sleep(1.5)
             after = state()
@@ -400,6 +428,11 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
                 # Finding 5 in live-terminal.md: Esc can leave the pane anchored. Rejoin so the
                 # flush turn stays visible; the lifecycle assertion records the defect.
                 result["abort"]["rejoin"] = rejoin()
+
+        def sample_no_esc() -> None:
+            result["esc_t"] = time.monotonic()  # the no-Esc window starts where the Esc would be sent
+            now = state()
+            result["no_esc_sample"] = {k: now.get(k) for k in ("agent_running", "scroll_state", "history_at_live_edge")}
 
         # Window opens at the first Enter. cpu0/bytes0 mark its start.
         tmux("send-keys", "-t", session, "-l", "stream the synthetic corpus")
@@ -415,9 +448,12 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
                           time.sleep(1.0),
                           tmux("resize-window", "-t", session, "-x", str(width), "-y", str(height)))),
             (26 * scale, hide_show),
-            (38 * scale, abort),  # abort path (Esc interrupts a running agent)
-            (40 * scale, lambda: (tmux("send-keys", "-t", session, "-l", "second turn"),  # flush path
-                                  time.sleep(0.2), tmux("send-keys", "-t", session, "Enter"))),
+            (38 * scale, abort if esc else sample_no_esc),  # abort path (Esc interrupts a running agent)
+            # flush path; this Enter queues the prompt while a turn still runs, and the queued prompt
+            # starts request 3 when that turn ends (EAF-1-T1 report, open item 4)
+            (40 * scale, lambda: (tmux("send-keys", "-t", session, "-l", "second turn"), time.sleep(0.2),
+                                  result.__setitem__("prompt_t", time.monotonic()),
+                                  tmux("send-keys", "-t", session, "Enter"))),
         ]
         pending = list(script)
         next_probe = 4.0
@@ -483,7 +519,15 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
         data = bytes_path.read_bytes()
         source_path = out / "request-3.txt"
         source = source_path.read_text(encoding="utf-8") if source_path.exists() else None
+        # The AC1 window runs from Esc to the idle dump, which follows the end of the second turn.
+        flips = follow_flips(idle_b["samples"].get("scroll", []), result["esc_t"], idle_b["clock_now"])
         result.update({
+            "server_events": [line for line in log_text.splitlines()
+                              if re.search(r"stream request|client disconnected|limit reached|segments complete", line)],
+            # Flips before the second-prompt Enter cannot come from its interrupt (the no-Esc control).
+            "follow_window": {"start": result["esc_t"], "end": idle_b["clock_now"], "prompt_t": result.get("prompt_t"),
+                              "flips_before_prompt": sum(1 for f in flips if f["t"] < result.get("prompt_t", float("inf"))),
+                              "flips": flips},
             "window_s": round(window, 3), "cpu_s": round(cpu1 - cpu0, 4), "terminal_bytes": bytes1 - bytes0,
             "emulator_cpu_s": round(emu1 - emu0, 4) if emu0 is not None else None,
             "xserver_cpu_s": round(x1 - x0, 4) if x0 is not None else None,
@@ -525,7 +569,8 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
             "scroll_anchored": scroll_record.get("after_up") == "anchored",
             "scroll_rejoined_live_edge": scroll_record.get("after_down") == "pinned",
             "abort_stopped_agent": result.get("abort", {}).get("agent_running", [None, None])[1] is False,
-            "abort_kept_live_follow": result.get("abort", {}).get("scroll_state", [None, None]) == ["pinned", "pinned"],
+            "abort_kept_live_follow": result.get("abort", {}).get("scroll_state", [None, None]) == ["pinned", "pinned"]
+                                      and not flips,
             "second_turn_started": "stream request 3" in log_text,
             "flush_turn_completed": "segments complete" in log_text and idle_b.get("agent_running") is False,
             "overlay_closed": not any("overlay did not close" in n for n in result["notes"]),
@@ -533,6 +578,9 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
             "copy_matches_source": copied is not None and source is not None and copied.strip() == source.strip(),
             "input_cleared_after_each_probe": not clear_timeouts,
         }
+        if not esc:  # no abort happened; the control keeps the same flip check from the 38 s sample
+            del result["assertions"]["abort_stopped_agent"], result["assertions"]["abort_kept_live_follow"]
+            result["assertions"]["no_esc_kept_live_follow"] = not flips
         with gzip.open(out / "probe-samples.json.gz", "wt") as handle:
             json.dump({"mid": probe_mid, "idle_a": idle_a, "idle_b": idle_b, "latency_probes": probe_log}, handle)
     except Exception as exc:  # recorded, never swallowed: a failed run is a result
@@ -610,8 +658,13 @@ def main() -> int:
     parser.add_argument("--all", action="store_true", help="every size x skin x motion x effect cell")
     parser.add_argument("--base", help="pre-change revision for the short-label comparison of `none` cells")
     parser.add_argument("--emulator", choices=["xterm", "none"], default="xterm")
+    parser.add_argument("--no-esc", action="store_true", help="EAF-1-T1 control: sample the state at 38 s, send no Esc")
+    parser.add_argument("--force-forward", action="store_true",
+                        help="EAFB-3: when the wheel-up anchors the pane, force a `forward` load before the rejoin")
+    parser.add_argument("--turn2-seconds", type=float, help="EAFB-3: request 2 streams this many seconds")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
+    eafb = {"force_forward": args.force_forward, "turn2_seconds": args.turn2_seconds}
     emulator = Emulator(args.emulator)
     env_record = environment("xterm (Xvfb, DejaVu Sans Mono 9) attached to the tmux session"
                              if args.emulator == "xterm" else "none: tmux pane only", args.base)
@@ -637,8 +690,10 @@ def main() -> int:
                 # goes to errors.jsonl, not the ledger, so it is retried once here and again on a resumed run.
                 for attempt in (1, 2):
                     try:
-                        control = run_one(base_dir / "control", *cell[:3], "none", args.seconds, f"c{pair}", emulator=emulator)
-                        effect = run_one(base_dir / "effect", *cell, args.seconds, f"e{pair}", emulator=emulator)
+                        control = run_one(base_dir / "control", *cell[:3], "none", args.seconds, f"c{pair}",
+                                          emulator=emulator, esc=not args.no_esc, **eafb)
+                        effect = run_one(base_dir / "effect", *cell, args.seconds, f"e{pair}", emulator=emulator,
+                                         esc=not args.no_esc, **eafb)
                         record = {"cell": key[0], "pair": pair, "recorded": stamp(), "verdict": evaluate(effect, control),
                                   "effect": effect, "control": control}
                         if tree is not None and cell[3] == "none":

@@ -22,6 +22,7 @@ _samples = {"frame": [], "layout": [], "refresh": [], "write": [], "callback": [
 _hooks = []
 _bytes = [0]
 _seq = [0]
+_force_until = [None]  # EAFB-3 one-shot flag: the _mono() deadline for marking a `forward` load forced
 
 
 def _wrap(cls, name, kind, label=None):
@@ -58,6 +59,19 @@ def _find_app():
 
 
 def _dump(signum, _frame=None):
+    """Signal handler: schedule the dump on the app loop (EAFB-1).
+
+    A handler runs between two bytecodes of the Textual loop on the main thread. Reading
+    `panel.region` there can start a full arrange inside an arrange in progress, which broke
+    Textual's `_box_model_cache` (KeyError from LRUCache.set). Before the loop exists no panel exists."""
+    loop = getattr(_find_app(), "_loop", None)
+    if loop is None or loop.is_closed():
+        _write_dump(signum)
+    else:
+        loop.call_soon_threadsafe(_write_dump, signum, True)
+
+
+def _write_dump(signum, via_loop=False):
     _seq[0] += 1
     app = _find_app()
     clock = getattr(app, "_anim_clock", None)
@@ -90,6 +104,7 @@ def _dump(signum, _frame=None):
         "focused": type(getattr(app, "focused", None)).__name__,
         "focused_text": getattr(getattr(app, "focused", None), "text", None),
         "seq": _seq[0],
+        "via_loop": via_loop,
         "hooks": list(_hooks),
         "write_bytes": _bytes[0],
         "subscribers": names,
@@ -168,29 +183,72 @@ def _wrap_output_panel(cls):
     cls._scroll_by_user, cls._resume_follow_at_bottom = _scroll_by_user, _resume_follow_at_bottom
 
 
+def _wrap_history_window(cls):
+    """Record each queued history scroll and each page load: `load_page` writes ANCHORED (EAF-1-T1).
+
+    The `load_page` stack names its caller, so all call sites are covered, not only `_queue_scroll`."""
+    import asyncio
+    import traceback
+    queue, load = cls._queue_scroll, cls.load_page
+
+    def _queue_scroll(self, direction):
+        _samples["scroll"].append({"t": _mono(), "kind": "queue", "direction": str(direction),
+                                   "follows_reader": self._follows_reader(), "view": _panel_view(self.panel),
+                                   "stack": traceback.format_stack(limit=10)[:-1]})
+        return queue(self, direction)
+
+    async def load_page(self, direction):
+        record = {"t": _mono(), "kind": "load_page", "direction": str(direction),
+                  "follows_reader": self._follows_reader(), "view": _panel_view(self.panel),
+                  "stack": traceback.format_stack(limit=14)[:-1]}
+        if direction == "forward" and _force_until[0] is not None and record["t"] <= _force_until[0]:
+            # EAFB-3: queue the second `forward` while this load waits; _scroll_navigation replays it
+            _force_until[0] = None
+            record["forced"] = True
+            asyncio.get_running_loop().call_soon(self._queue_scroll, "forward")
+        _samples["scroll"].append(record)
+        try:
+            return await load(self, direction)
+        finally:  # the exit time shows how long a queued direction waits behind this call
+            _samples["scroll"].append({"t": _mono(), "kind": "load_page_done", "direction": str(direction),
+                                       "view": _panel_view(self.panel)})
+
+    cls._queue_scroll, cls.load_page = _queue_scroll, load_page
+
+
 def _install_late():
     """Modules that hermes imports on first use. Each hook is recorded in `hooks` once installed."""
     pending = {"textual._styles_cache", "hermes_cli.stream_effects", "hermes_cli.tui.character_pacer",
-               "hermes_cli.tui.widgets.output_panel"}
+               "hermes_cli.tui.widgets.output_panel", "hermes_cli.tui.transcript.window"}
+    window = "hermes_cli.tui.transcript.window"  # imported when durable history starts, at any time
     deadline = _mono() + 120
-    while pending and _mono() < deadline:
+    while pending and (_mono() < deadline or window in pending):
         time.sleep(0.2)
         for name in sorted(pending):
             module = sys.modules.get(name)
             if module is None:
                 continue
-            if name == "textual._styles_cache":
-                _wrap(module.StylesCache, "render_widget", "render")
-            elif name == "hermes_cli.stream_effects":
-                for value in list(vars(module).values()):
-                    if isinstance(value, type) and "render_tui" in vars(value):
-                        _wrap(value, "render_tui", "render_tui", label=lambda args: type(args[0]).__name__)
-            elif name == "hermes_cli.tui.widgets.output_panel":
-                _wrap_output_panel(module.OutputPanel)
-            else:
-                _wrap_pacer(module.CharacterPacer)
+            try:
+                if name == "textual._styles_cache":
+                    _wrap(module.StylesCache, "render_widget", "render")
+                elif name == "hermes_cli.stream_effects":
+                    for value in list(vars(module).values()):
+                        if isinstance(value, type) and "render_tui" in vars(value):
+                            _wrap(value, "render_tui", "render_tui", label=lambda args: type(args[0]).__name__)
+                elif name == "hermes_cli.tui.widgets.output_panel":
+                    _wrap_output_panel(module.OutputPanel)
+                elif name == window:
+                    controller = getattr(module, "TranscriptWindowController", None)
+                    if controller is None:  # sys.modules holds the module before its class statement runs
+                        continue
+                    _wrap_history_window(controller)
+                else:
+                    _wrap_pacer(module.CharacterPacer)
+                _hooks.append(name)
+            except Exception as exc:
+                # A failed hook is evidence, not a crash: it would end this thread and every later hook.
+                _hooks.append(f"{name} failed: {type(exc).__name__}: {exc}")
             pending.discard(name)
-            _hooks.append(name)
 
 
 def _install():
@@ -232,6 +290,7 @@ def _install():
 
 
 RESUME_SIGNAL = int(os.environ.get("STE_RESUME_SIGNAL", "0"))  # owner: live_terminal_matrix.py RESUME_SIGNAL
+FORCE_SIGNAL = int(os.environ.get("STE_FORCE_SIGNAL", "0"))  # owner: live_terminal_matrix.py FORCE_SIGNAL
 
 
 def _resume_follow(_signum, _frame=None):
@@ -252,10 +311,38 @@ def _resume_follow(_signum, _frame=None):
     loop.call_soon_threadsafe(resume)
 
 
+def _force_forward(_signum, _frame=None):
+    """EAFB-3: queue a `forward` history load, then a second one while it waits (see load_page).
+
+    This copies the flip run sequence: a queue from _refill_near_edge, then one from scroll_changed."""
+    app = _find_app()
+    loop = getattr(app, "_loop", None)
+    if loop is None:
+        _samples["scroll"].append({"t": _mono(), "kind": "force", "skipped": "no loop"})
+        return
+
+    def force():
+        panel = getattr(app, "_output_panel", None)
+        window = getattr(panel, "history_window", None)
+        if window is None:
+            _samples["scroll"].append({"t": _mono(), "kind": "force", "skipped": "no window"})
+            return
+        task = window._navigation_task
+        now = _mono()
+        _samples["scroll"].append({"t": now, "kind": "force", "view": _panel_view(panel),
+                                   "started_task": task is None or task.done()})
+        _force_until[0] = now + 1.0  # a later `forward` load from another caller is not marked forced
+        window._queue_scroll("forward")
+
+    loop.call_soon_threadsafe(force)
+
+
 if _out:
     os.makedirs(_out, exist_ok=True)
     signal.signal(signal.SIGUSR1, _dump)
     signal.signal(signal.SIGUSR2, _dump)
     if RESUME_SIGNAL:
         signal.signal(RESUME_SIGNAL, _resume_follow)
+    if FORCE_SIGNAL:
+        signal.signal(FORCE_SIGNAL, _force_forward)
     threading.Thread(target=_install, daemon=True).start()
