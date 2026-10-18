@@ -1,6 +1,6 @@
 # Transcript history — Archive search and correct jumps
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-18
@@ -12,7 +12,7 @@
 **Addresses:** MEDIUM unloading removes matches; false all-session loading;
 formatted match jumps use incorrect source offsets.
 **Test file:** proposed `tests/tui/test_transcript_archive_search.py`.
-**Estimated tests:** 22 cases: THS-1 10, THS-2 4, THS-3 8.
+**Estimated tests:** 28 cases: THS-1 10, THS-2 4, THS-3 14.
 
 ## Summary
 
@@ -88,9 +88,9 @@ This search cost does not weaken THQ's bounded navigation requirement.
 
 Increment a query generation on edit, close, or session change. Cancel the
 previous worker, and recheck session/query generation before every publish
-and reveal. Publish incremental capped results with an explicit searching
-state until completion or cap. On read failure, clear the searching state,
-retain the transcript viewport, and show **Search failed · Retry**. Log the
+and selection commit. Publish incremental capped results with an explicit
+searching state until completion or cap. On read failure, clear the searching
+state, retain the transcript viewport, and show **Search failed · Retry**. Log the
 traceback. Retry starts a new cutoff and query generation. A canceled or late
 worker cannot clear, replace, or dismiss results from a newer query.
 
@@ -100,7 +100,7 @@ worker cannot clear, replace, or dismiss results from a newer query.
 | New output after query starts | Excluded until next query; cutoff scope stays visible |
 | No match after full scan | Completed empty state, no loading flag |
 | Result cap reached | Capped results and explicit incomplete-coverage label |
-| Query replaced, overlay closed, or session switched | Old work cannot publish or jump; charges release after completion |
+| Query replaced, overlay closed, or session switched | Uncommitted work cannot publish or jump; charges release after completion |
 | Capacity refusal or archive read error | Explicit terminal failure state; current viewport preserved |
 
 ### Acceptance criteria
@@ -203,7 +203,18 @@ If later revisions cannot map that source coordinate, use the existing
 same-entry fallback and show **Exact match position unavailable**. If the
 entry/session is unavailable, preserve the current viewport and report the
 failure. A revision change must not select another session's same entry ID.
-Keyboard and pointer selection use the same locator builder.
+Keyboard and pointer selection use the same locator builder and selection
+commit. Before commit, validate the result's query and session generations.
+Transfer the immutable locator to `TranscriptService.reveal` as a new
+service-owned navigation request before closing the overlay. Closing releases
+search state and cancels scanning; it does not cancel that committed request.
+Later query edits or overlay closure do not revoke committed navigation.
+The navigation owner retains latest-request and session-generation guards:
+a newer reveal or session transition prevents the older request from moving
+the viewport. Ordinary close before selection commit cancels search work and
+starts no reveal. Navigation retains any locator resource charge until its
+request completes or cancels; overlay teardown must not release that charge
+early.
 
 | Mapping condition | Reveal target |
 | --- | --- |
@@ -219,15 +230,23 @@ Keyboard and pointer selection use the same locator builder.
   multiple identities, missing mapping, and cold inherited content. Assert
   raw byte 17 for the audit example and exact source-row reveal for mapped
   fixtures. Assert header fallback/hint for unmappable content. A wrong row,
-  guessed byte, lost range, or wrong-session reveal fails. Run the existing
-  anchor and copy tests to detect changes to the shared mapping owner.
+  guessed byte, lost range, or wrong-session reveal fails. Hold reveal with an
+  event after Enter or pointer selection commits. Close or edit search state,
+  then release the event: the committed request must finish unless a newer
+  reveal or session transition supersedes it. Close before selection commit
+  must start no reveal. Run the existing anchor and copy tests to detect
+  changes to the shared mapping owner.
 
 ### Tests
 
 `test_formatted_archive_match_reveals_recorded_source_position` uses eight
-parameter cases for THS-AC4. Test names or docstrings state why transformed
-text must preserve the reader's target. Parent TVV owns real-terminal
-placement acceptance; headless source-row assertions do not replace it.
+mapping parameter cases for THS-AC4.
+`test_committed_search_selection_survives_overlay_close_until_superseded`
+adds Enter/pointer cases with held reveal, query edits, ordinary close,
+newer navigation, and session transition. Test names or docstrings state why
+transformed text must preserve the reader's target. Parent TVV owns
+real-terminal placement acceptance; headless source-row assertions do not
+replace it.
 
 ## Implementation order
 
@@ -237,7 +256,7 @@ This table owns search execution. No runtime task starts during drafting.
 | --- | --- | --- | --- | --- | --- | --- |
 | THS-T1 | THS-AC1, THS-AC2 | THQ acceptance | Add bounded frozen archive search and query lifecycle | pending | Overlay cases find evicted content and release charges | Review and authorize implementation |
 | THS-T2 | THS-AC3 | THS-T1 | Remove unavailable mode and false loading paths | pending | Four interaction cases preserve current search | Record exact node IDs |
-| THS-T3 | THS-AC4 | THS-T1 | Preserve maps and use the shared reveal path | pending | Eight mapping cases and anchor/copy regressions pass | Record locator and row assertions |
+| THS-T3 | THS-AC4 | THS-T1 | Preserve maps and use the shared reveal path | pending | Mapping/selection cases and anchor/copy regressions pass | Record locator and row assertions |
 | THS-T4 | THS-AC1–AC4 | THS-T2, THS-T3 | Verify combined search/navigation behavior | pending | Scoped final selection and parent TVV checks pass | Record skips and terminal manifest |
 
 ## Verification evidence
@@ -273,3 +292,44 @@ None. The draft selects complete stored conversation-text coverage, preserves
 the old content categories, and removes the unavailable mode. Review can
 change these choices only by updating the owning criteria and reference
 amendment before implementation.
+
+## Review loop — 2026-10-18
+
+The user requests the next spec review loop in the remediation set. THQ is
+APPROVED; this loop reviews THS only. The initial allowance is ten passes.
+Each pass uses a fresh reviewer and returns findings only. Fix HIGH, then
+MEDIUM, then LOW findings. Stop at zero issues or the applicable pass limit;
+the project trend rule can narrow later passes. Review approval authorizes
+no implementation. THS-AC1 through THS-AC4 remain unverified.
+
+The review checks output history B, Owners and behavior (reservations and
+source maps); output history C, Contract owners (cutoffs, lineage, and
+latest-request reveal); streaming I-1 (archive writers); and tool concept
+UX guarantees 4 and 8 (focused reflow and placement). Concepts stay unchanged.
+
+| Pass | Findings | Disposition | Reviewed lines |
+| --- | --- | --- | --- |
+| 1 | 1 HIGH, 0 MEDIUM, 0 LOW | Applied selection commit, navigation ownership, charge lifetime, and held-reveal cases; none rejected | 275 |
+| 2 | 0 HIGH, 0 MEDIUM, 0 LOW | Fresh review checks the complete spec and shared owners; approve THS | 320 |
+
+Baseline, focused, full-suite, benchmark, and terminal checks are skipped
+because this review changes only the spec. No tests change. Skill and memory
+writes are skipped under the spec-review edit boundary; this spec owns the
+review decisions. Document checks cover local links, criterion evidence,
+review state, and whitespace before commit.
+
+Pass 1 adds a selection commit to separate query cancellation from committed
+navigation. The navigation owner keeps its existing latest-request and
+session guards. The review adds no production interface or concept clause.
+
+Pass 2 closes the loop with zero findings. Status becomes APPROVED;
+implementation remains not started and runtime acceptance remains unverified.
+The review changes only this spec. The remediation index retains its dated
+drafting snapshot; this spec header owns the current approval state.
+
+Final document checks validate the local link target, four unique criterion
+definitions and matching evidence rows, lifecycle fields, balanced fences,
+and whitespace. The reviewed environment is branch `dev` at
+`e468f8c272022c0333dc967d83e0a5bb53b8ad98` plus this document diff.
+The staged diff contains no credentials or added personal data. No dependency
+changes, deployment, or durable user-data changes belong to this review.
