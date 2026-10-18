@@ -211,8 +211,12 @@ movement does not cancel an explicit pause.
   without reaching the live edge, or to call it once and then raise
   `RuntimeError("synthetic-end-failure")`. Result: the state is `ANCHORED`, and the next output
   chunk does not move the pane. In the raise case, the `hermes_cli.tui.services.transcript`
-  logger writes exactly one `ERROR` record; its exception message is `"RuntimeError"` and does
-  not contain `synthetic-end-failure`; and the `history-live` worker ends in state `SUCCESS`. Failure: any Result condition does not hold.
+  logger writes exactly one `ERROR` record, and the `history-live` worker ends in state
+  `SUCCESS`. That record has `str(record.exc_info[1]) == "RuntimeError"` and a
+  `record.exc_info[2]` that is not `None`. Its `record.exc_text` contains the function name of
+  the patched `return_to_live_edge` replacement. Neither `record.getMessage()` nor
+  `record.exc_text` contains `synthetic-end-failure`.
+  Failure: any Result condition does not hold.
   Verification: `scripts/run_tests.sh tests/tui/test_scroll_integration.py::test_failed_live_return_restores_prior_follow_state`, Linux.
 
 Coverage of the "History restoration" row: `authored_scroll` on any state is covered by
