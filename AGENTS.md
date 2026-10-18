@@ -270,7 +270,7 @@ cite it.
 | `docs/composer-concept.md` | Composer and input (MODE x KIND x ASSIST frame, ASSIST single write site, locked stash/restore) | Active |
 | `docs/streaming-concept.md` | Streaming response pipeline (chunk, line, paragraph, commit; KIND x SHAPE axes; invariants I-1 to I-4; failure modes FM-1 to FM-6) | APPROVED v0.1 |
 | `docs/renderers-concept.md` | BodyRenderer author surface in `hermes_cli/tui/body_renderers/` (ClassVar contract, tier opt-in, `_swap_renderer` lifecycle, registry order, FM-R-1 to FM-R-7). It does not redefine PHASE x KIND x DENSITY. | APPROVED v0.1 |
-| `docs/project_output_pane_spec.md` | OutputPanel mount and anchor contract | Active |
+| `docs/reference_output_panel_mount_order.md` | OutputPanel mount and anchor contract. `docs/project_output_pane_spec.md` redirects here. It has no follow-state clauses. | Active |
 | `docs/spec_thinking_chroma_gradient.md` | ThinkingWidget chroma gradient | Active |
 | `docs/project_skin_palette_spec.md` | Skin palette and DESIGN.md SkinPayload | Active |
 | `docs/prompt-manager-concept.md` | Prompt manager product direction. Proposals only, not shipped behavior. | DRAFT |
