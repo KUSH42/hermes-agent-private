@@ -163,12 +163,13 @@ Exceptions in every End outcome row: `return_to_live` re-raises `CancelledError`
 state decision, it logs any other `Exception` with `_log.exception` and returns, so the
 `history-live` worker ends without an error and Hermes keeps running. An exception raised
 before `return_to_live` writes `PINNED` (for example, `history_window` is `None` after a
-session transition) gets the same handling, and End writes no state. If the `PINNED` write itself
-raises, including from `OutputPanel.watch_scroll_state`, End applies the "failed" row result
-without checking that row's conditions, logs the exception, and returns without awaiting
-`return_to_live_edge`. If any "failed" row restore write raises, End logs that exception too
-and returns. No other statement runs between the
-`PINNED` write and the await of `return_to_live_edge`.
+session transition) gets the same handling, and `return_to_live` writes no state. If the
+`PINNED` write itself raises, including from `OutputPanel.watch_scroll_state`,
+`return_to_live` applies the "failed" row result without checking that row's conditions, logs
+the exception, and returns without awaiting `return_to_live_edge`. In every path, if the
+"failed" row restore write raises, `return_to_live` logs each exception raised so far with
+`_log.exception`, in the order they were raised, and returns. No other statement runs between
+the `PINNED` write and the await of `return_to_live_edge`.
 
 Space resume never enables follow on a historical page. Scroll input without
 movement does not cancel an explicit pause.
@@ -216,7 +217,8 @@ Rows without a test in this spec: typing, explicit browse jump, scroll-triggered
 whose target does not resolve, explicit live return (End) that succeeds, is superseded or ends
 otherwise, explicit history page load from `ANCHORED` or `JUMPED`, segment page load,
 collapse in any position, content shrink that enters the bottom zone, an End whose code raises
-before or during the `PINNED` write, and a failed Space resume. They are
+before or during the `PINNED` write, a "failed" row restore write that raises, and a failed
+Space resume. They are
 unverified, and acceptance does not cover them (Acceptance and scope).
 
 ### Tests (9)
