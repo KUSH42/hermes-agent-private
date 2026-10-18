@@ -1,0 +1,44 @@
+    raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+textual.css.query.NoMatches: No nodes match '.--microcopy' on ExecuteCodeBody(classes='expanded')
+19:44:01 DEBUG hermes_cli.tui.response_flow: [STREAM-FLUSH] engine=ArchiveParser state=NORMAL partial_chars=0 committed_lines=0
+19:44:01 DEBUG hermes_cli.tui.response_flow: _write_prose: plain='  ┊ 🐍 exec                                               5.0s'
+19:44:01 DEBUG hermes_cli.tui.services.io: [STREAM-SEQ] seq=23 size=0 queued=0
+19:44:01 DEBUG hermes_cli.tui.services.io: [STREAM-DISPATCH] seq=23 elapsed_ms=0.113 queued=0
+19:44:01 DEBUG hermes_cli.tui.response_flow: [STREAM-FLUSH] engine=ResponseFlowEngine state=NORMAL partial_chars=0 committed_lines=0
+19:44:03 DEBUG hermes_cli.tui.response_flow: [STREAM-FLUSH] engine=ArchiveParser state=NORMAL partial_chars=289 committed_lines=0
+19:44:03 DEBUG hermes_cli.tui.response_flow: _write_prose: plain='Checking the synthetic corpus before answering. Checking the synthetic corpus before answering. Checking the synthetic c'
+19:44:03 DEBUG hermes_cli.tui.response_flow: _write_prose: plain='§2.000 The synthetic stream moves through a long paragraph of ordinary prose so '
+19:44:03 DEBUG hermes_cli.tui.services.io: [STREAM-SEQ] seq=24 size=0 queued=0
+19:44:03 DEBUG hermes_cli.tui.services.io: [STREAM-DISPATCH] seq=24 elapsed_ms=0.149 queued=0
+19:44:03 DEBUG hermes_cli.tui.response_flow: _write_prose: plain='one-character tokens arrive here'
+19:44:04 DEBUG hermes_cli.tui.response_flow: _write_prose: plain='The synthetic stream moves through a long paragraph of ordinary prose so that word wrapping, cursor position, and settle'
+19:44:04 DEBUG hermes_cli.tui.services.io: [STREAM-SEQ] seq=25 size=0 queued=0
+19:44:04 DEBUG hermes_cli.tui.services.io: [STREAM-DISPATCH] seq=25 elapsed_ms=0.233 queued=0
+19:44:04 DEBUG hermes_cli.tui.services.io: [STREAM-SEQ] seq=26 size=0 queued=0
+19:44:04 DEBUG hermes_cli.tui.services.io: [STREAM-DISPATCH] seq=26 elapsed_ms=0.145 queued=0
+19:44:04 DEBUG hermes_cli.tui.transcript.window: History fallback preserves the current view
+Traceback (most recent call last):
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 1662, in _replace_request
+    await self.task
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 585, in _run
+    await self.reconcile()
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 1083, in reconcile
+    await self._drop(entry_id)
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 844, in _drop
+    await self._dispose(view, reservations)
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 789, in _dispose
+    await view.remove()
+  File "~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/await_remove.py", line 43, in await_prune
+    await gather(*tasks)
+  File "~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/message_pump.py", line 582, in _process_messages
+    await self._message_loop_exit()
+  File "~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/widget.py", line 4523, in _message_loop_exit
+    await gather(*[node._task for node in children if node._task is not None])
+asyncio.exceptions.CancelledError
+19:44:04 INFO cli: Stopping active agent because the CLI is shutting down
+19:44:04 DEBUG hermes_cli.tui.services.transcript: Archive UI loop closed capture=5ad599fd-106a-4807-bdec-d232b209d17e
+Traceback (most recent call last):
+  File "~/.hermes/hermes-agent/hermes_cli/tui/services/transcript.py", line 566, in _post
+  File "~/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/base_events.py", line 807, in call_soon_threadsafe
+  File "~/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/base_events.py", line 520, in _check_closed
+RuntimeError: Event loop is closed
