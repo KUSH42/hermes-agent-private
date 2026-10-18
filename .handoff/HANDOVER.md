@@ -1,11 +1,11 @@
 # Handover index
 
-Current task, 2026-10-18: [TVV implementation handover](#tvv-implementation-handover--2026-10-18).
-Runtime work is partial and uncommitted. Acceptance fails; follow-up findings
-need spec review. Diagnostic continuation records two local failure mechanisms;
-the upstream context-loss trigger remains unconfirmed.
+Current task, 2026-10-18: [Transcript history remediation](#transcript-history-remediation--2026-10-18).
+The remediation drafts are committed at `b63b05f6be7`. Query scaling (THQ)
+remains DRAFT after two completed review passes. Terminal continuity, whole-process memory,
+and resume latency remain unverified. Existing runtime edits remain intact.
 
-Updated: 2026-10-17 (continuation; order-4 PTC IMPLEMENTED with scoped acceptance passed; AOD APPROVED and unstarted; ATM migrated on all files; three K3 product gaps fixed, `make_live` rebuilt on a real store (ATM accepted); key-order and TLL IMPLEMENTED with scoped acceptance passed; HUP code/tests complete after zero-issue pass 7; acceptance failed; user defers live retries; SEA-3 blocked on findings 5/7 and input latency).
+Updated: 2026-10-18 (transcript remediation handover and THQ review; continuation; order-4 PTC IMPLEMENTED with scoped acceptance passed; AOD APPROVED and unstarted; ATM migrated on all files; three K3 product gaps fixed, `make_live` rebuilt on a real store (ATM accepted); key-order and TLL IMPLEMENTED with scoped acceptance passed; HUP code/tests complete after zero-issue pass 7; acceptance failed; user defers live retries; SEA-3 blocked on findings 5/7 and input latency).
 Repo: `~/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-17). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
@@ -36,6 +36,36 @@ Local state: `feat/textual-migration` is pushed to `private` up to `6e09df89e5c`
 The local model-guidance follow-up uses commit subject
 `docs(repo): clarify handover model guidance`; find the commit in the outer
 workspace repository with `git log --grep="clarify handover model guidance"`.
+
+## Transcript history remediation — 2026-10-18
+
+The [remediation index](../specs/2026-10-18-transcript-history-remediation-index.md)
+maps all six audit findings. Commit `b63b05f6be7` adds the DRAFT index and
+three new specs; document checks pass. That task changes no production code
+and runs no runtime tests. The commit remains local; no push runs.
+
+The index links existing visual repairs, then orders query scaling, archive
+search, and deferred context restoration. Review can precede visual acceptance;
+downstream runtime rollout remains blocked until visual acceptance passes.
+Terminal continuity, whole-process memory, and resume latency remain unverified.
+Earlier settled-state evidence does not close failed visual acceptance.
+
+The current user request authorizes this handover update and a review loop
+for the [query-scaling spec](../specs/2026-10-18-transcript-query-scaling-spec.md).
+The spec owns review findings and pass counts. No implementation is authorized.
+Preserve all pre-existing code, tests, skill edits, specs, and evidence.
+
+THQ pass 1 finds 3 HIGH and 1 MEDIUM issue; pass 2 finds 2 HIGH issues.
+All findings are applied; none are rejected. The user then says “no next pass”.
+Pass 3 is interrupted before findings return. Pass 2 fixes lack a completed
+fresh review; THQ stays DRAFT. Its review log owns the remaining allowance.
+
+Verification: document checks cover links, criterion evidence rows, task IDs,
+and whitespace. Runtime baseline, focused tests, benchmarks, and terminal
+procedures do not run because this task changes documentation only.
+Memory and skill updates are skipped: tracked owners contain all new decisions. Existing runtime work remains a separate workstream.
+The local documentation commit uses `docs(specs): record THQ review and handover`;
+find it with `git log --grep='record THQ review and handover'`. No push runs.
 
 ## TVV implementation handover — 2026-10-18
 
@@ -290,6 +320,7 @@ Report in the final message which of these you updated and which you skipped.
 | Workstream | Status | Owner document |
 |---|---|---|
 | Startup TTE timing | Implementation complete; acceptance failed. Locked TTE 0.14.0 gate: 17 pass. Regression: 741 pass, same 37 baseline failures. Real tmux starts take 7.25 s / 7.20 s and hit max_wall_s; the second start regenerates. D-1 requires a revised spec before changing rate. Local commit subject: `fix(tui): align startup TTE generation and playback timing`; unpushed. STP investigation is IMPLEMENTED with passed acceptance: 18 terminal starts across TTE 0.14.0 and 0.14.2 all hit max_wall_s; hero misses and logo hits on every second start. Composition and pacing consume the producer budget; callback stalls remain unattributed. No production optimization is selected. Next: sampled startup profile with garbage-collection timing. Archival remains open. | [STT spec](../specs/2026-10-16-startup-tte-timing-spec.md); [evidence](../specs/startup-tte-verification/SUMMARY.md); [STP spec](../specs/2026-10-16-startup-tte-performance-spec.md); [STP evidence](../specs/startup-tte-performance-verification/SUMMARY.md) |
+| Transcript history remediation | Six findings mapped at `b63b05f6be7`; THQ stays DRAFT; user stops after two completed passes; last fixes lack review. Terminal continuity, whole-process memory, and resume latency remain unverified. No runtime checks in this task. | [Index](../specs/2026-10-18-transcript-history-remediation-index.md); [THQ](../specs/2026-10-18-transcript-query-scaling-spec.md) |
 | Streaming text effects | STE-T1 configuration, STE-T2 TTE retirement, STE-T3 pacing, and STE-T7 nameplate preparation are complete. SET/SEN are IMPLEMENTED with passed scoped acceptance. SET passes both real PTY sizes; SEN passes four mounted checks and all 18 benchmark cells, with 90% fewer constructions at ten consumers. Bounded run: 376 passed / 12 failed; nine match baseline, three new annotation failures pass focused corrections; no skips. STE-T4 headless checks now pass; its bounded run has 468 passes / 8 failures, with four baseline IDs and four corrected by focused checks. STE-T4 commit: `c41ae30e7bc`. STE-T5 is complete: `transcript/presentation.py` is wired through the window controller, and 21 SEA cases pass; SEA-1-AC2 gaps are listed in archive.md. STE-T6 is complete: active-tail bound, style-run merging, and single-pass record render; 34/34 paired targets pass against `5a098579d6c`, with STE-T5 parity for unstyled settled renders (see rendering.md). STE-T8 is blocked (no valid run); state, review passes, and next steps are in "STE-T8 fixes: review-loop handover" below. Terminal acceptance remains unverified. Local renderer commit subject: `fix(tui): sample stream effects from elapsed time`. Local, unpushed SET: `b5efdf88aaa`; SEN commit subject: `perf(tui): reuse prepared nameplate frames across title rules`. | [Execution plan](../specs/2026-10-16-streaming-text-effects-plan.md); [SET evidence](../specs/stream-effects-verification/tte.md); [SEN evidence](../specs/stream-effects-verification/nameplate.md); [SEA evidence](../specs/stream-effects-verification/archive.md) |
 | Startup optimization (composition SBC, launch SLL) | SOP-T1..T3 complete: prepared-strip compositor committed `9e7af9513c1` (local, unpushed); 758 passed, 37 baseline failures, no new IDs; 12 of 12 terminal starts pass on TTE 0.14.0 and 0.14.2; 74.2% lower median composition time. Launch delay does not reproduce (30 starts, about 1 s takeover); callback cause unresolved. SOP-T4 waits for a reproduced delay (user decision 2026-10-17): measured owner is the AST scan in `discover_builtin_tools` (0.137 s, about 13% of takeover); it cannot meet the 70% target; user chose 2026-10-17 to wait until the delay reproduces, so no launch change is selected. Open: SOP-T4/T5 resume only on a reproduced delay, SOP-T5 (needs explicit user authorization), SOP-T6 (combined acceptance). Raw run data in `startup-launch-verification/{runs,verified-runs,attribution-runs,overlap-runs}` (34 MB) is untracked by choice. Acceptance unverified. | [Plan](../specs/2026-10-16-startup-optimization-plan.md); [composition evidence](../specs/startup-composition-verification/SUMMARY.md); [launch evidence](../specs/startup-launch-verification/SUMMARY.md) |
 | Agentic workflow assessment | Template/workflow review complete: pass 2 reports zero issues after two MEDIUM fixes. Link and catalog checks pass. Other reviews remain stopped. Automated evidence checks, CI alignment, and runtime acceptance remain open | `docs/reports/2026-10-15-agentic-workflow-gaps.md` |

@@ -12,7 +12,7 @@
 **Addresses:** HIGH archive queries scale with total history.
 **Test files:** proposed `tests/tui/test_transcript_query_scaling.py`;
 existing `tests/tui/test_transcript_sessions.py` and resource benchmarks.
-**Estimated tests:** 14 functional cases and one scaling matrix.
+**Estimated tests:** 20 functional cases and two scaling matrices.
 
 ## Summary
 
@@ -82,18 +82,69 @@ extents from the state row. These operations must not execute the historical
 `ROW_NUMBER()` view. Frozen-copy and explicit past-cutoff queries retain their
 existing semantics and are outside this navigation optimization.
 
+`SessionDB` owns a durable derived change journal. Activate journaling for
+only the requested session under its write lock. In that transaction, start a
+build epoch and freeze its maximum entry sequence and receipt watermark using
+indexed reads. Preparation visits ancestor links in separate bounded batches;
+immutable ancestor cutoffs need no journal activation. Never enumerate account
+sessions during activation. Each later rebuild starts a fresh epoch under the
+same lock, even when journaling is already active.
+
+Record every later entry creation and published selection change with its
+archive receipt, including capture identity, commit sequence, and event ordinal.
+Each selection event stores both the previous and new selected revision.
+Receipt retries create no duplicate events. Staging an unpublished revision
+does not change the selected revision.
+
+For the frozen local baseline, include entries through the saved maximum entry
+sequence. Resolve each entry to the previous selection in its first event after
+the epoch watermark, or its unchanged current selection when no event exists.
+Read the entry and that event atomically. Include zero-revision entries with
+zero geometry. Inherited entries retain existing cutoff rules. Replay later
+events in receipt and event order exactly once, including entry-only commits
+and multiple captures. Persist replay progress with each batch.
+
+Retain all events after the oldest unfinished epoch's frozen watermark until
+that epoch finishes or is discarded. With no unfinished epoch, journal cleanup
+can discard prior events. A later rebuild freezes a new baseline and preserves
+all subsequent previous/new selection events. Cleanup must share the epoch
+owner's transaction lock; it cannot delete events required by a new epoch.
+Source bytes and receipt formats remain unchanged.
+
 Build missing indexes in worker-owned bounded transactions, using existing
 page-entry and read-byte limits from `TranscriptPolicy`. Each batch releases
 the database lock. Build into an unpublished generation at a frozen receipt
 watermark. Replay later local receipt deltas in bounded batches. Publish only
 when a transaction confirms the index reaches the current watermark. Readers
-never mix generations. A session switch cancels publication to the old UI;
+never mix generations or receipt watermarks. `TranscriptStore` owns an opaque
+read token containing viewing session, generation, and applied watermark.
+Acquire it only when the generation matches the canonical watermark. Page,
+mount-boundary batch, and extent reads must all validate the same token under
+the database lock. If a receipt or publication invalidates the token, return
+a retryable stale result. Discard candidate results, retain the mounted region,
+and restart the complete operation with a new token. Never mount mixed results.
+No retained database transaction spans UI awaits. A session switch cancels
+publication to the old UI;
 completed durable batches remain safe to resume or discard.
+
+Preparation uses persisted keyset cursors for ancestry links, entries,
+revision segments, and journal events. Read ancestry one indexed parent link at
+a time; persist visited identities to detect cycles. Accumulate geometry for a
+large revision across segment batches. Each transaction processes at most the
+policy page-entry count of records and the policy read-byte allowance; it never
+runs the historical recursive/window query or aggregates an entire revision.
+Each record uses indexed equality or keyset access. These are work bounds, not
+a claimed wall-clock guarantee. Record lock durations as diagnostic evidence.
 
 While building, preserve the current viewport and report archive preparation.
 Do not serve a partial index as complete history or silently run the old full
 scan on every navigation. Invalid or cyclic ancestry reports unavailable.
-A failed build logs a traceback, retains the current viewport, and offers
+A generation is ready only when its watermark matches canonical receipts.
+An older complete generation retains recovery data, but cannot serve navigation
+after canonical receipts advance. A missing or stale generation returns a typed
+preparation result through `TranscriptStore`; page controls, reveal, and
+return-to-live retain the viewport until preparation finishes. No empty `ok`
+page represents preparation. A failed build logs a traceback and offers
 Retry. Retry rebuilds derived rows, never source or model history. Bound
 concurrent preparation to one generation per session; no eager whole-account
 rebuild occurs at application startup.
@@ -104,7 +155,7 @@ rebuild occurs at application startup.
 | Revision, append, or compression commit | Atomic index/receipt update; no partially published order |
 | Ancestor receives a later revision | Descendant retains the recorded revision cutoff |
 | Missing/stale derived index | Bounded preparation; current viewport retained; no false empty page |
-| Build interruption or write failure | Previous complete generation stays usable; retry is idempotent |
+| Build interruption or write failure | Retain mounted content; navigate a previous generation only while its watermark is current; retry is idempotent |
 | Failed mount anchor validation | Existing unavailable behavior; never move the live tool to a guessed position |
 
 ### Acceptance criteria
@@ -135,11 +186,26 @@ and Textual 8.2.8, or record exact replacements in the evidence manifest.
   through the UI. Exact canonical content, receipt atomicity, current-session
   ownership, and final extents must hold. No failed operation drops the
   visible region or rewrites canonical data. Record migration and recovery
-  commands and per-batch lock-held durations.
+  commands and per-batch lock-held durations. Cover entry-only creation, later
+  publication, multiple captures, repeated receipt delivery, and failure after
+  canonical receipts advance. Finish a build, clean its journal, start another
+  build, then revise before its baseline read; the frozen selection must hold.
+  Publish between page, mount, and extent reads;
+  stale tokens must discard candidates without changing the visible region.
+- **THQ-AC5:** At the AC1 sizes, trace preparation SQL steps and query plans
+  for fixed-size batches after five warmups. Include a single revision with
+  100, 1,000, and 10,000 segments and ancestry chains of those depths. For each
+  batch type, the 10,000-size median work must be at most twice the 100-size
+  median. Verify persisted progress, indexed access, policy record/byte bounds,
+  and lock release between batches. Total build work can grow with history;
+  one transaction must not scan all history, segments, or ancestry. Seed 100,
+  1,000, and 10,000 unrelated sessions; activation work must meet the same
+  twofold step bound without enumerating those sessions. Record lock
+  durations without inferring a time guarantee.
 
 ### Tests
 
-Use these names, with parameter cases for the 14 functional cases above.
+Use these names, with parameter cases for the 20 functional cases above.
 
 - `test_indexed_pages_preserve_lineage_cutoffs_and_branch_isolation` — compare
   forward/backward pages and selected geometry with the fixed-cutoff oracle.
@@ -149,6 +215,10 @@ Use these names, with parameter cases for the 14 functional cases above.
   verify order, turn validation, and batched lookup through mounted navigation.
 - `test_index_retry_preserves_canonical_history_after_partial_build` — verify
   interruption, transaction failure, concurrent append, and stale publication.
+- `test_navigation_restarts_when_receipts_invalidate_its_read_token` —
+  publish between each query pair; preserve the viewport and restart all reads.
+- `test_preparation_batches_bound_work_for_deep_lineage_and_large_revisions` —
+  verify THQ-AC5, including persisted progress after restart.
 
 ## Implementation order
 
@@ -156,7 +226,7 @@ The table owns execution for this scope. All runtime tasks remain pending.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| THQ-T1 | THQ-AC1, THQ-AC4 | Existing TVV acceptance | Add migration, generation preparation, and atomic delta maintenance | pending | Oracle and fault cases preserve order and canonical data | Obtain review and implementation authorization |
+| THQ-T1 | THQ-AC1, THQ-AC4, THQ-AC5 | Existing TVV acceptance | Add migration, generation preparation, and atomic delta maintenance | pending | Oracle, fault, and batch-work cases preserve data and bounds | Obtain review and implementation authorization |
 | THQ-T2 | THQ-AC1, THQ-AC2 | THQ-T1 | Replace current navigation SQL and batch mount keys | pending | Store cases and measured query steps meet AC1/AC2 | Record plans and raw step samples |
 | THQ-T3 | THQ-AC3, THQ-AC4 | THQ-T2 | Integrate readiness, retry, and extent consumption | pending | Real navigation, resource matrix, and TVV frames pass | Retain before/after manifests |
 
@@ -171,6 +241,7 @@ No runtime check runs during drafting. Future evidence lives in
 | THQ-AC2 | unverified | Audit timings show scaling; collect indexed plans and step samples |
 | THQ-AC3 | unverified | Old B/C measurements do not verify this tree; renew mounted/PTY checks |
 | THQ-AC4 | unverified | Run migration/fault procedures on a disposable database copy |
+| THQ-AC5 | unverified | Trace preparation batches across entry, segment, and ancestry sizes |
 
 Run a scoped baseline and final selection through `scripts/run_tests.sh`:
 `tests/tui/test_transcript_store.py`, `test_transcript_sessions.py`,
@@ -202,3 +273,27 @@ present backup replacement as lossless after new writes.
 No behavior decision remains in this draft. Review must confirm schema
 compatibility and the reference amendment before runtime rollout. Index build
 and mounted navigation costs remain unverified; acceptance gates decide them.
+
+## Review loop
+
+The user requests a review loop on 2026-10-18. The initial allowance is ten
+passes. Fresh reviewers return findings only. This section owns pass counts;
+review approval authorizes no implementation. Runtime evidence stays unverified.
+
+| Pass | Findings | Resolution | Lines after fixes |
+| --- | --- | --- | --- |
+| 1 | 3 HIGH, 1 MEDIUM, 0 LOW | Define journal baseline and replay, current-watermark readiness, navigation tokens, and measured preparation bounds. All applied; none rejected. | 271 |
+| 2 | 2 HIGH, 0 MEDIUM, 0 LOW | Bound activation to one session and define fresh build epochs with previous/new selection events and cleanup retention. Add repeated-build and unrelated-session checks. All applied; none rejected. | 286 |
+
+The user stops further passes with “no next pass” on 2026-10-18. Pass 3 starts
+but is interrupted before findings return; it does not count as a completed
+pass. Pass 2 fixes lack a completed fresh review. Status remains DRAFT;
+implementation is not authorized. Two completed passes use the ten-pass initial
+allowance. No runtime tests run; all five acceptance criteria remain unverified.
+Skill and memory hygiene checks add no entry: proposed behavior and review
+results stay in this tracked owner; no new runtime fact is established.
+
+Document verification at `2026-10-18T16:35:49Z` on `dev` above `b63b05f6be7`
+passes: five unique criterion/evidence rows, three task IDs, required lifecycle
+headers, local link targets, stopped-review state, and `git diff --check`.
+Runtime checks are excluded; this task changes documentation only.
