@@ -1,6 +1,6 @@
 # Transcript visibility and viewport stability spec
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** failed (current-source baseline; no fix exists)
 **Date:** 2026-10-18
@@ -16,7 +16,7 @@ TVV-3 remaining disappearance and layout reports.
 **Test files:** proposed `tests/tui/test_transcript_frame_continuity.py`;
 existing `tests/tui/test_transcript_anchor.py` and
 `tests/tui/test_transcript_panel_integration.py`.
-**Estimated tests:** 28 cases: TVV-1 14, TVV-2 10, TVV-3 4.
+**Estimated tests:** 29 cases: TVV-1 15, TVV-2 10, TVV-3 4.
 
 ## Summary
 
@@ -112,10 +112,16 @@ cached replacement commits.
    Include every descendant mapping and reservation in the same commit.
    Do not await I/O, mount completion, animation, or refresh callbacks inside
    that scope. Textual's next layout must see exactly one displayed region.
-6. Retire the hidden old region after commit using the existing style-cache
-   cleanup and reservation release rules. Retire by the saved old identities,
-   never by looking up the newly committed entries in `self.views`.
-   Release each old charge once, after its owning subtree detaches.
+6. Before yielding after commit, place the saved old region and its charges
+   in a controller-owned pending-retirement collection. Retire it using the
+   existing style-cache cleanup and reservation release rules. Retire by the
+   saved old identities, never by looking up the newly committed entries
+   in `self.views`.
+   Release each old charge once, after its owning subtree detaches. Remove
+   the pending record only after all its charges release. Retry pending
+   records at the start of each reconciliation and during controller close.
+   A failed close retains the records and charges for a repeated close; it
+   reports incomplete cleanup rather than clearing the ledger.
 7. Release preview ranges only when the committed replacement satisfies the
    existing `_release_painted_tail_for_view` checks. Retain the old preview
    coverage during preparation. Keep `_paint_tail` as its only writer.
@@ -123,10 +129,13 @@ cached replacement commits.
 Do not suppress painting across database reads or across an entire history
 pass. If staging cannot fit, show the existing capacity feedback and retain
 the old region. Do not increase policy limits or discard visible content to
-make replacement fit. Preparation errors preserve the old view and log a
-traceback through the existing redacted error path. Cancellation releases
-candidate resources and propagates. Retirement errors keep their charges
-until cleanup succeeds and log a traceback.
+make replacement fit. A non-`ok` body-page result also rejects a replacement
+candidate: retain the old region, report existing failure feedback, and
+release candidate charges.
+Keep first-admission unavailable views unchanged. Preparation exceptions
+preserve the old view and log a traceback through the existing redacted error
+path. Cancellation releases candidate resources and propagates. Retirement
+errors keep their charges until cleanup succeeds and log a traceback.
 
 ### Behavior table
 
@@ -149,34 +158,39 @@ until cleanup succeeds and log a traceback.
   that remain in the viewport occur exactly once in every frame; no empty
   replacement frame or duplicate displayed revision is permitted. Repeat at
   80×24, with effects disabled and enabled. Record frame traces under TVV-T1.
-- **TVV-1-AC2:** With a visible old revision, inject candidate read failure,
-  capacity refusal, delayed mount acknowledgement, and stale navigation in
+- **TVV-1-AC2:** With a visible old revision, inject a candidate read exception,
+  a non-`ok` body-page result, capacity refusal, delayed mount acknowledgement,
+  and stale navigation in
   separate cases. Drive the next revision through real stream admission.
   The old region remains until valid commit or intentional navigation;
-  failed candidates never become active, and their charges return to the
-  pre-attempt total after cleanup. A delayed candidate commits only after
-  readiness releases, with its new charges retained. A leaked charge or
+  failed candidates never become active, and all candidate-owned charges
+  release after cleanup. Retained old-region charges remain owned. Any
+  optional cache or offscreen eviction accounts for its ledger reduction;
+  aggregate ledger equality is not required. A delayed candidate commits only
+  after readiness releases, with its new charges retained. A leaked charge or
   prematurely hidden old region fails.
 - **TVV-1-AC3:** With a reasoning region containing prose and code, stream
   another revision while a sibling tool remains live. Repeat with existing
   interaction pins and with delayed old-region cleanup. Painted descendants
   remain continuous, live-tool parent and sibling order stay fixed, controls
-  keep their effective target, and each charge has one owner. Check the
-  committed mappings and ledger as well as pixels. Unload and reload the
-  settled turn; source content and order remain exact.
+  keep their effective target, and each charge has one owner. Inject one
+  old-subtree removal failure, then retry reconciliation and close. Pending retirements remain tracked until detach; each old charge
+  releases once. Check the committed mappings and ledger as well as pixels.
+  Unload and reload the settled turn; source content and order remain exact.
 
-### Tests (14 cases)
+### Tests (15 cases)
 
 Proposed tests in `test_transcript_frame_continuity.py`:
 
 - `test_existing_code_rows_survive_each_revision_paint` — 8 cases:
   two channels × two sizes × two effect settings; checks AC1 before settling.
-- `test_failed_candidate_keeps_old_content_and_releases_charges` — 4 cases:
-  read failure, capacity refusal, delayed readiness, and stale navigation; AC2.
+- `test_failed_candidate_keeps_old_content_and_releases_charges` — 5 cases:
+  read exception, non-`ok` body page, capacity refusal, delayed readiness, and
+  stale navigation; AC2.
 - `test_reasoning_region_commit_preserves_children_controls_and_live_tool` —
   one combined region, pin, and unload/reload case for AC3.
 - `test_delayed_old_region_cleanup_keeps_new_view_and_ledger_owned` — one
-  deterministic cleanup barrier case for AC3.
+  deterministic cleanup barrier, removal failure, and retry case for AC3.
 
 ## TVV-2 — Resolve source boundaries to the correct reading row
 
@@ -275,8 +289,9 @@ have no confirmed association with the user's event.
 
 ### Investigation and disposition
 
-TVV-T4 runs these four flows before and after the two fixes, each with both
-effects disabled and enabled, at 80×24 and 160×48:
+TVV-T1 records these four flows before either fix. TVV-T4 repeats the flows
+after both fixes and compares the traces. Each run uses effects disabled
+and enabled, at 80×24 and 160×48:
 
 1. Stream partial reasoning prose, reasoning code, and assistant prose across
    generation/start/completion boundaries; finish the turn and start another.
@@ -305,7 +320,7 @@ Classify each finding as capture loss, projection delay, preview replacement,
 revision replacement, page eviction, anchor drift, follow lag, or terminal-only
 rendering. For each failing flow, record the first bad frame, source retention,
 owning path, deterministic reproduction, and a concrete proposed change.
-Amend this DRAFT with that change and named regression assertions before any
+Return this spec to DRAFT with that change and named assertions before any
 additional runtime fix. If ownership matches SRJ-2, link its owner instead
 of creating a second requirement. An unobserved cause stays unconfirmed.
 
@@ -344,10 +359,10 @@ appears in the evidence section; it does not complete an implementation task.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TVV-T1 | TVV-1-AC1; TVV-2-AC2 | Explicit implementation authorization | Add the scoped frame recorder and failing regressions | pending | Record actual paints; current baseline exposes both defects | E1–E4; save a reproducible harness and traces |
+| TVV-T1 | TVV-1-AC1; TVV-2-AC2; TVV-3-AC1 | Explicit implementation authorization | Add the frame recorder, failing regressions, and four-flow baseline | pending | Record actual paints before either fix; retain every TVV-3 baseline flow | E1–E4; save a reproducible harness and traces |
 | TVV-T2 | TVV-2-AC1–AC3 | TVV-T1 | Correct exact source-boundary matching | pending | Focused anchor, snapshot, and frame cases meet AC1–AC3 | No fix; implement only after approval |
 | TVV-T3 | TVV-1-AC1–AC3 | TVV-T1 | Prepare and commit archive replacement before old-view retirement | pending | Fault, region, pin, ledger, and frame checks meet AC1–AC3 | No fix; verify staged activation and cleanup |
-| TVV-T4 | TVV-3-AC1 | TVV-T2; TVV-T3 | Complete the bounded four-flow investigation and disposition | pending | Save each trace and record every failing path | Amend this draft for any additional fix |
+| TVV-T4 | TVV-3-AC1 | TVV-T2; TVV-T3 | Repeat the four-flow baseline after both fixes and record dispositions | pending | Save each trace and record every failing path | Return to DRAFT for any additional fix |
 | TVV-T5 | TVV-3-AC2; all criteria | TVV-T4 | Run scoped integration and PTY acceptance | pending | Meet every criterion; preserve source and live-tool placement | PTY not run; record readiness and cleanup |
 
 Run the relevant default checks once before and once after implementation,
@@ -439,10 +454,11 @@ scoped checks and one readiness-verified PTY flow after recovery.
 
 ## Open decisions
 
-TVV-1 and TVV-2 define the requested behavior and owners. TVV-3's remaining
-causes are unresolved, so approval and overall acceptance remain blocked.
-If further evidence needs another runtime change, add its exact fix and
-acceptance here before review. No review pass or loop has run on this draft.
+None for the two defined fixes and bounded investigation. TVV-3 causes remain
+unconfirmed; they do not block approval of this scope. They block overall
+runtime acceptance until TVV-3 evidence passes. If investigation requires
+another runtime change, return the affected scope to DRAFT, add its exact fix
+and acceptance criteria, and review it before implementation.
 
 ## Change control
 
@@ -450,3 +466,25 @@ Follow `docs/spec-template.md`, Change control. Keep requirements in their
 owning TVV section and progress in the execution table above. A relevant
 source change makes its probe evidence stale until reproduced. Planning,
 review, and approval do not authorize implementation.
+
+## Review record
+
+The user requests a review loop on 2026-10-18. Review approval covers the
+defined changes and investigation procedure; runtime acceptance requires
+the separate evidence above. No runtime or test implementation is authorized.
+
+| Pass | Findings | Disposition | Lines after fixes |
+| --- | --- | --- | --- |
+| 1 | 3 HIGH, 1 MEDIUM, 0 LOW | Fixed approval cycle, non-`ok` page preservation, retirement recovery ownership, and candidate-charge assertions. No findings rejected. | 475 |
+| 2 | 0 HIGH, 1 MEDIUM, 0 LOW | Fixed baseline ordering: TVV-T1 records all four flows before either fix; TVV-T4 compares after-fix traces. No findings rejected. | 482 |
+| 3 | 0 HIGH, 0 MEDIUM, 0 LOW | Fresh review finds no remaining issues. Set Status to APPROVED; Implementation and Acceptance retain their existing values. | 490 |
+
+Review verification on 2026-10-18 uses the current worktree based on
+`3c315cb7b12`, with only this spec changed by the review. Existing runtime
+edits remain outside this task. `git diff --check --` with this spec path
+passes. A local Python document check confirms all five Markdown link
+targets exist, all eight criteria have evidence rows, all five task rows are
+unique, and the estimated test total matches the section totals. Runtime
+baseline, focused tests, and final tests are skipped for this spec-only
+change. PTY acceptance remains unverified. Skill and memory updates are
+skipped: this review adds no reusable facts outside the spec and its history.
