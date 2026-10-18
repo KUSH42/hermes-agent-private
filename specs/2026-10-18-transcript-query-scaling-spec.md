@@ -1,0 +1,204 @@
+# Transcript archive — Indexed query scaling
+
+**Status:** DRAFT
+**Implementation:** not started
+**Acceptance:** unverified
+**Date:** 2026-10-18
+**Branch base:** `dev`
+**Source revision:** `850b2de741f61889aff3cc9de777c5c6d25e3704`
+**Concept owners:** `docs/output-history-c.md`, Contract owners;
+`docs/output-history-b.md`, Owners and behavior; `docs/concept.md`, UX 4/8;
+`docs/streaming-concept.md`, I-1 archive path and stream preview.
+**Addresses:** HIGH archive queries scale with total history.
+**Test files:** proposed `tests/tui/test_transcript_query_scaling.py`;
+existing `tests/tui/test_transcript_sessions.py` and resource benchmarks.
+**Estimated tests:** 14 functional cases and one scaling matrix.
+
+## Summary
+
+Keep archive navigation responsive as stored history grows. Resolve bounded
+pages, identities, mount boundaries, and extents without rebuilding the entire
+session order for each request.
+
+## Scope and owners
+
+`SessionDB` owns query definitions, transactions, and derived index data.
+`TranscriptStore` remains the typed UI adapter. The window consumes ordered
+pages and extents; it must not create another ordering resolver. Dependencies
+and rollout order come from the [remediation index](2026-10-18-transcript-history-remediation-index.md#implementation-order).
+
+This spec changes query work, not capture semantics, placement, page capacity,
+compression cutoffs, or copy snapshots. Source bytes and revision records stay
+canonical. No new dependency or gateway behavior belongs to this change.
+Recommend an approved amendment to output history C describing derived-index
+readiness and recovery before rollout. No new concept vocabulary is required.
+
+## THQ-1 — Index selected order and maintain extents
+
+### Problem
+
+`hermes_state.py:774-816` selects all eligible revisions and calculates
+`ROW_NUMBER()` before applying a page boundary. Lookup at lines 818–831 and
+extent at lines 833–842 reuse that view. `window.py:971-995` calls
+`TranscriptStore.mount_order_key` once per descriptor, then reads the extent.
+`store.py:61-75` performs an identity lookup for each nonempty mount anchor.
+
+The audit measures a 32-entry warm page increasing from 1.45 ms at 100
+entries to 37.53 ms at 10,000. This measures SQL work, not mounted latency.
+Threaded reads do not remove database lock occupancy or repeated scans.
+
+### Fix
+
+Add one rebuildable selected-order index owned by `SessionDB`. For each
+viewing session, store visible source-session/entry identity, view sequence,
+selected revision, selected logical-row count, and resolved mount-order key.
+Store a view generation, applied receipt watermark, readiness state, entry
+count, first/last sequence, and total logical rows in the associated state row.
+Enforce unique keys on `(viewing_session, view_sequence)` and
+`(viewing_session, source_session, entry_id)`. Index lookup by entry identity;
+an unqualified duplicate identity across source sessions returns unavailable,
+rather than choosing an arbitrary row.
+
+Use the existing root-to-tip lineage order and revision cutoff rules.
+Compression ancestry is immutable at its recorded cutoff. A branch remains
+an independent capture. Preserve unsealed zero-revision entries where the
+current view exposes them. Generate contiguous view sequences during initial
+build; append new local entries after the indexed maximum. A local revision
+changes its selected revision and geometry without changing its sequence.
+Resolve mount boundaries against the same generation using
+`display_order_key`, including its turn-identity validation.
+
+Maintain the index and extent counters in the transaction that publishes
+archive receipts. Apply only the affected entry/revision deltas. Store revision
+geometry when each revision commits, so a new revision does not cause a scan
+of prior revisions or all history. Resolve a page's distinct mount anchors
+with one batched indexed query; preserve reservation and decoded-byte checks.
+No per-descriptor database round trip belongs in reconciliation.
+
+For a ready current view, page by indexed sequence with a keyset cursor and
+one lookahead record. Preserve existing direction, byte refusal, cursor, and
+`Page` behavior. Resolve qualified identities by indexed equality. Read current
+extents from the state row. These operations must not execute the historical
+`ROW_NUMBER()` view. Frozen-copy and explicit past-cutoff queries retain their
+existing semantics and are outside this navigation optimization.
+
+Build missing indexes in worker-owned bounded transactions, using existing
+page-entry and read-byte limits from `TranscriptPolicy`. Each batch releases
+the database lock. Build into an unpublished generation at a frozen receipt
+watermark. Replay later local receipt deltas in bounded batches. Publish only
+when a transaction confirms the index reaches the current watermark. Readers
+never mix generations. A session switch cancels publication to the old UI;
+completed durable batches remain safe to resume or discard.
+
+While building, preserve the current viewport and report archive preparation.
+Do not serve a partial index as complete history or silently run the old full
+scan on every navigation. Invalid or cyclic ancestry reports unavailable.
+A failed build logs a traceback, retains the current viewport, and offers
+Retry. Retry rebuilds derived rows, never source or model history. Bound
+concurrent preparation to one generation per session; no eager whole-account
+rebuild occurs at application startup.
+
+| Operation or condition | Required behavior |
+| --- | --- |
+| Ready local or inherited view | Indexed sequence page, identity lookup, and constant-size extent read |
+| Revision, append, or compression commit | Atomic index/receipt update; no partially published order |
+| Ancestor receives a later revision | Descendant retains the recorded revision cutoff |
+| Missing/stale derived index | Bounded preparation; current viewport retained; no false empty page |
+| Build interruption or write failure | Previous complete generation stays usable; retry is idempotent |
+| Failed mount anchor validation | Existing unavailable behavior; never move the live tool to a guessed position |
+
+### Acceptance criteria
+
+These checks use temporary SQLite databases, synthetic content, Python 3.11.13,
+and Textual 8.2.8, or record exact replacements in the evidence manifest.
+
+- **THQ-AC1:** Seed 100, 1,000, and 10,000 entries. Through `TranscriptStore`,
+  page both ways, look up first/middle/last entries, and read extents. Compare
+  identities, revisions, sequences, and rows with the existing query oracle
+  at fixed cutoffs. Include a two-ancestor compression chain and branch.
+  Any mismatch, cutoff leak, missing boundary, or duplicate fails.
+- **THQ-AC2:** With ready indexes at those sizes, run 100 warm samples per
+  operation after five warmups. Record SQLite virtual-machine steps and
+  `EXPLAIN QUERY PLAN`, with no concurrent benchmark work. At 10,000 entries,
+  median steps must be at most twice the 100-entry median for the same fixed
+  page, qualified lookup, and extent read. No full-view scan or temporary
+  whole-history ordering is permitted. Record timing separately; timing
+  alone cannot pass this criterion.
+- **THQ-AC3:** Through mounted page controls, reveal, and return-to-live,
+  navigate tool-heavy local and inherited fixtures at all three sizes.
+  Trace database calls: mount-boundary reads are one batch per page and
+  extent reads use the state row. Apply the existing policy-owned warm/cold
+  latency targets and B resource-growth acceptance; do not copy new limits.
+  The parent TVV frame procedure must also pass on the changed tree.
+- **THQ-AC4:** Interrupt preparation between batches, inject a commit error,
+  append during preparation, and switch sessions before publication. Retry
+  through the UI. Exact canonical content, receipt atomicity, current-session
+  ownership, and final extents must hold. No failed operation drops the
+  visible region or rewrites canonical data. Record migration and recovery
+  commands and per-batch lock-held durations.
+
+### Tests
+
+Use these names, with parameter cases for the 14 functional cases above.
+
+- `test_indexed_pages_preserve_lineage_cutoffs_and_branch_isolation` — compare
+  forward/backward pages and selected geometry with the fixed-cutoff oracle.
+- `test_indexed_lookup_and_extent_work_stays_bounded_as_history_grows` — fail
+  when SQL work grows with total entries for a fixed request.
+- `test_mount_boundaries_resolve_in_one_batch_without_moving_live_tools` —
+  verify order, turn validation, and batched lookup through mounted navigation.
+- `test_index_retry_preserves_canonical_history_after_partial_build` — verify
+  interruption, transaction failure, concurrent append, and stale publication.
+
+## Implementation order
+
+The table owns execution for this scope. All runtime tasks remain pending.
+
+| Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| THQ-T1 | THQ-AC1, THQ-AC4 | Existing TVV acceptance | Add migration, generation preparation, and atomic delta maintenance | pending | Oracle and fault cases preserve order and canonical data | Obtain review and implementation authorization |
+| THQ-T2 | THQ-AC1, THQ-AC2 | THQ-T1 | Replace current navigation SQL and batch mount keys | pending | Store cases and measured query steps meet AC1/AC2 | Record plans and raw step samples |
+| THQ-T3 | THQ-AC3, THQ-AC4 | THQ-T2 | Integrate readiness, retry, and extent consumption | pending | Real navigation, resource matrix, and TVV frames pass | Retain before/after manifests |
+
+## Verification evidence
+
+No runtime check runs during drafting. Future evidence lives in
+`specs/transcript-query-scaling-verification/`, created during implementation.
+
+| Criterion | Result | Evidence and renewal |
+| --- | --- | --- |
+| THQ-AC1 | unverified | Audit identifies old behavior; run fixed-cutoff oracle cases |
+| THQ-AC2 | unverified | Audit timings show scaling; collect indexed plans and step samples |
+| THQ-AC3 | unverified | Old B/C measurements do not verify this tree; renew mounted/PTY checks |
+| THQ-AC4 | unverified | Run migration/fault procedures on a disposable database copy |
+
+Run a scoped baseline and final selection through `scripts/run_tests.sh`:
+`tests/tui/test_transcript_store.py`, `test_transcript_sessions.py`,
+`test_transcript_navigation.py`, `test_transcript_window.py`,
+`test_transcript_resources.py`, and, after creation, the new query-scaling file. Exclude
+`history_workloads` from functional runs; run the selected benchmark matrix
+separately with the existing opt-in flag. Run each changed regression alone
+between baseline and final runs. Parent TVV owns the terminal procedure.
+Record exact node IDs, revision, dirty-file hashes, OS, terminal type/sizes,
+and every skip or deselection. Never run the whole TUI directory.
+
+## Rollout and recovery
+
+Before migration, back up the database with SQLite's backup API. Add derived
+tables through the existing schema-migration owner; keep canonical tables and
+old query code until the new path passes acceptance. Rebuild only the requested
+session on demand. Record build progress, applied watermark, index size,
+query work, and receipt consistency without storing message text in logs.
+
+Stop rollout on canonical mismatch, cutoff leak, visual regression, or missing
+receipt/index atomicity. Recover with the prior application and the pre-change
+backup if schema compatibility requires it. Discard only derived generations
+when rebuilding on the new version. Preserve later canonical writes through
+an explicit export/restore procedure before using an older backup. Do not
+present backup replacement as lossless after new writes.
+
+## Open decisions
+
+No behavior decision remains in this draft. Review must confirm schema
+compatibility and the reference amendment before runtime rollout. Index build
+and mounted navigation costs remain unverified; acceptance gates decide them.
