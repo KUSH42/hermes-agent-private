@@ -17,6 +17,9 @@ The transcript-history remediation index and its three DRAFT specs are added
 on 2026-10-18. The index links existing visual owners without changing their
 status. These additions do not refresh the other source status claims.
 
+The native-tools index and its ten DRAFT child specs are added on
+2026-10-18. This addition does not refresh other source status claims.
+
 The status column copies the first `**Status:**` or `Status:` header found
 by a source search. Statuses are unverified source claims. A file without a
 matching header stays explicit. The catalog infers no approval, implementation,
@@ -35,6 +38,17 @@ This group is a partial catalog. Location alone proves no lifecycle state.
 
 | Source file | First source status header |
 | --- | --- |
+| [2026-10-18-native-tools-index.md](../specs/2026-10-18-native-tools-index.md) | DRAFT |
+| [2026-10-18-native-tools-registry-spec.md](../specs/2026-10-18-native-tools-registry-spec.md) | DRAFT |
+| [2026-10-18-native-tools-install-spec.md](../specs/2026-10-18-native-tools-install-spec.md) | DRAFT |
+| [2026-10-18-native-tools-bench-spec.md](../specs/2026-10-18-native-tools-bench-spec.md) | DRAFT |
+| [2026-10-18-native-tools-search-spec.md](../specs/2026-10-18-native-tools-search-spec.md) | DRAFT |
+| [2026-10-18-native-tools-clipboard-spec.md](../specs/2026-10-18-native-tools-clipboard-spec.md) | DRAFT |
+| [2026-10-18-native-tools-styling-spec.md](../specs/2026-10-18-native-tools-styling-spec.md) | DRAFT |
+| [2026-10-18-native-tools-interactive-spec.md](../specs/2026-10-18-native-tools-interactive-spec.md) | DRAFT |
+| [2026-10-18-native-tools-previews-spec.md](../specs/2026-10-18-native-tools-previews-spec.md) | DRAFT |
+| [2026-10-18-native-tools-export-spec.md](../specs/2026-10-18-native-tools-export-spec.md) | DRAFT |
+| [2026-10-18-native-tools-structured-spec.md](../specs/2026-10-18-native-tools-structured-spec.md) | DRAFT |
 | [2026-10-18-transcript-history-remediation-index.md](../specs/2026-10-18-transcript-history-remediation-index.md) | DRAFT |
 | [2026-10-18-transcript-query-scaling-spec.md](../specs/2026-10-18-transcript-query-scaling-spec.md) | DRAFT |
 | [2026-10-18-transcript-history-search-spec.md](../specs/2026-10-18-transcript-history-search-spec.md) | DRAFT |
