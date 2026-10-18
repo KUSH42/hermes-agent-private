@@ -39,6 +39,52 @@ workspace repository with `git log --grep="clarify handover model guidance"`.
 
 ## TVV implementation handover — 2026-10-18
 
+### Authorized runtime follow-up
+
+Pass 7 approves batched geometry compensation and app-context mounting at
+`e47bc43c877`. The user authorizes runtime fixes and separately approves the
+third scoped run on 2026-10-18. The user keeps the 25-file read limit.
+Runtime work stays on `dev`; unrelated changes remain untouched.
+
+The boundary fixes compile. Five new cases fail before implementation:
+two removal, two range/control, and one forced context-free mount. All five
+pass after the fixes. The latest core selection has 22 passed and no skips:
+
+```bash
+TVV_TRACE_DIR=/tmp/tvv-runtime-followup/focused-final scripts/run_tests.sh tests/tui/test_transcript_frame_continuity.py -k 'not investigation and not stream_growth'
+```
+
+The two anchored-growth baseline cases fail before the fixes. The user then
+authorizes the candidate-page fix and one final pass. Pass 8 finds one HIGH
+fallback exemption conflict; the scope limits the new safeguard to exact
+mapped old content. The correction has no subsequent fresh review, as the
+user requests one last pass. No review finding remains unresolved.
+
+The candidate page now starts at the located source segment and must retain
+the exact old source row before committing. Source-free, endpoint, and
+unmappable fallback anchors retain their old behavior. Both 120-line growth
+cases pass, as do failed locator and omitted-source assertions. The original
+upstream context-loss trigger remains unknown.
+
+The approved third scoped run completes once: 643 passed, 3 failed, and 16
+benchmark skips across 662 cases. All 40 frame-continuity cases pass. The
+exception invariant passes alone after three comments document existing full
+redacted traceback logging. Two scroll tests fail on archive startup preflight
+with a redacted `ValueError`; their unchanged baseline is unverified. Their
+file is not read because the 25-file limit is reached. No fourth suite runs.
+
+The renewed PTY procedure exits 0. It asserts every anchored-growth frame,
+exact source bytes, rejoin, resize, and cleanup. Evidence and commands live
+in `specs/tvv-verification/runtime-followup/SUMMARY.md`. Runtime behavior
+stays unchanged after the scoped run; only the exception comments follow it.
+Syntax, links, criterion rows, task IDs, whitespace, and skill links pass.
+Complete investigation-trace review and terminal payload publication scans
+remain unverified. The spec is APPROVED, implementation partial, acceptance
+failed. Runtime changes remain uncommitted with their earlier prerequisites;
+remaining ownership diffs cannot be read within the limit. Tracking can be
+committed separately; do not stage unreviewed terminal payloads. No push runs.
+The historical snapshots below do not revoke the new authorizations.
+
 ### Diagnostic continuation
 
 The user requests `continue` after review pass 5, then permits diagnostic

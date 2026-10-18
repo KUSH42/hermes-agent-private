@@ -1,0 +1,29 @@
+{
+  "utc": "2026-10-18T14:02:26.627114Z",
+  "base": "e47bc43c877",
+  "branch": "dev",
+  "runtime_committed": false,
+  "source_hashes": {
+    "hermes_cli/tui/transcript/window.py": "42867a0eb2ad1db4acbd6fa05783db5de9874f7211cee0e09b2968bfbba54abb",
+    "hermes_cli/tui/transcript/replay.py": "de5a6d68d5cf988663b16257cc57ceb1ae8b4246d0ac8934cd99675a8f7e09b1",
+    "tests/tui/test_transcript_frame_continuity.py": "99801ff65201c8a7563e1f5c35bd8ea54a623aa329de6315c47847d0c5d7c52a",
+    "specs/tvv-verification/terminal_probe.py": "1637d042243536eeb4d18a4a5746a8e892fe09fa21a4464d97501da23dacb477"
+  },
+  "hash_timing": "After verification and three comment-only invariant exemptions; no immutable before-run snapshot claim.",
+  "scoped": {
+    "passed": 643,
+    "failed": 3,
+    "skipped": 16,
+    "seconds": 175.59
+  },
+  "focused_invariant": {
+    "passed": 1
+  },
+  "terminal_exit": 0,
+  "read_limit": 25,
+  "remaining": [
+    "scroll follow fixture startup failures: baseline unverified",
+    "complete investigation trace and pinned-lag review",
+    "original upstream context-loss trigger unknown"
+  ]
+}

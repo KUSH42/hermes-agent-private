@@ -70,6 +70,29 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-18: Batched archive geometry must process changed widgets through
+  `Widget._check_refresh()` before `Screen._refresh_layout()`: Textual 8.2.8
+  otherwise defers ancestor arrangement-cache invalidation until idle.
+  Keep mutation, invalidation, measurement, and source-row compensation in
+  one `App.batch_update()` scope. `_mount_ordered` enters `parent.app._context()`
+  across registration and mount acknowledgement so child composition inherits
+  app context. Context-free mounted regressions check archive-owned charges,
+  rather than aggregate live-shell ledger totals. Pin a removal fixture's
+  target until its measured reconciliation starts; natural refill can evict it
+  during setup. Forward candidate pages must locate exact mapped old content
+  before reading: a page ending at byte 930 excludes a marker starting at 930.
+  `_contains_source_anchor` delegates half-open matching to `segment_position`;
+  the locator and commit safeguard bypass source-free, source-end, and
+  unmappable fallback anchors. Failed location or omitted-source pages retain
+  the old region and release candidate charges. The focused growth and fault
+  cases pass; no upstream context-loss trigger is established. Exception
+  invariant ILEX-2 recognizes literal `exc_info=True`, not a redacted exception
+  tuple. Use its documented `il-ex-1-exempt` comment to identify full traceback
+  logging through `_redacted_traceback()`; never expose raw exception text to
+  satisfy the checker. The final scoped run has 643 passed, 3 failed, and 16
+  benchmark skips; the invariant correction passes alone. Two scroll startup
+  fixture failures retain unverified baseline status.
+
 - 2026-10-18: TVV diagnostics distinguish geometry changes from source loss.
   Record range-spacer heights and archive identities at each paint: offscreen
   removal and later spacer/control updates can paint before `restore_anchor`
