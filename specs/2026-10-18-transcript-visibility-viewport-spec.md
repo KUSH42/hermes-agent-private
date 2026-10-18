@@ -1,7 +1,7 @@
 # Transcript visibility and viewport stability spec
 
 **Status:** DRAFT
-**User approval:** 2026-10-18, after the pass-9 fix; the repair proposal below is unapproved.
+**User approval:** 2026-10-18, after the pass-9 fix; remaining-work children are unapproved.
 **Implementation:** partial
 **Acceptance:** failed (isolated checks pass with benchmark skips; painted delay frames fail)
 **Date:** 2026-10-18
@@ -27,7 +27,7 @@ test failures. The isolated real-terminal replay passes. Review of all 40
 prior and 40 isolated traces finds blank code frames in both 80×24 delay
 cases. Both isolated traces end pinned 61 rows below the live edge.
 Source snapshots retain accepted bytes. Visual acceptance fails despite
-passing test assertions. The repair proposal below returns this spec to
+passing test assertions. The remaining-work proposals keep this spec
 DRAFT under TVV-3. The current review continuation below records its review.
 Implementation remains partial. The original upstream context-loss trigger
 remains unknown.
@@ -514,10 +514,10 @@ progress. Baseline and acceptance artifacts live in `tvv-verification/`.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TVV-T1 | TVV-1-AC1; TVV-2-AC2; TVV-3-AC1 | Explicit implementation authorization | Add the frame recorder, failing regressions, and four-flow baseline | in-progress | Record actual paints before either fix; retain every TVV-3 baseline flow | Baseline logs and traces exist in `tvv-verification/baseline*/`; `tvv-verification/invocations.json` records initial commands and revision. The isolated matrix has 14 passes and 2 timeouts. Confirm its exact invocation and before-fix provenance before closing this task; retain timeout dispositions. |
+| TVV-T1 | TVV-1-AC1; TVV-2-AC2; TVV-3-AC1 | Explicit implementation authorization | Add the frame recorder, failing regressions, and four-flow baseline | in-progress | Record actual paints before either fix; retain every TVV-3 baseline flow | Baseline logs and traces exist in `tvv-verification/baseline*/`; `tvv-verification/invocations.json` records initial commands and revision. The isolated matrix has 14 passes and 2 timeouts. The [TVP execution table](2026-10-18-tvv-baseline-provenance-spec.md#implementation-order) owns remaining attribution work; consume its dispositions before closing TVV-T1. |
 | TVV-T2 | TVV-2-AC1; TVV-2-AC3; boundary component of TVV-2-AC2 | TVV-T1 | Correct exact source-boundary matching | complete | Shared-boundary, endpoint, copy, and unchanged roundtrip checks pass; integrated AC2 growth remains under TVV-T4 | Boundary, copy, and integrated growth checks pass in the renewed 646-pass scoped run. Completion records only the boundary correction; TVV-T4 records broader trace failures. |
 | TVV-T3 | TVV-1-AC1–AC3 | TVV-T1 | Prepare and commit archive replacement before old-view retirement | in-progress | Fault, region, pin, ledger, and frame checks meet AC1–AC3 | Replacement and fault assertions pass in the isolated 645-pass scope. Broader visual failures remain under TVV-T4; see `tvv-verification/approval-followup/SUMMARY.md`. |
-| TVV-T4 | TVV-3-AC1; integrated TVV-2-AC2 | TVV-T2; TVV-T3 | Repeat the four-flow baseline, diagnose geometry and context failures, and record dispositions | in-progress | Save each trace and record every failing path | All 40 isolated frame cases pass their assertions, but trace review finds pinned blank frames and follow lag. Repair proposal awaits review; see `tvv-verification/approval-followup/SUMMARY.md`. Upstream context loss remains unknown. |
+| TVV-T4 | TVV-3-AC1; integrated TVV-2-AC2 | TVV-T2; TVV-T3 | Repeat the four-flow baseline, diagnose geometry and context failures, and record dispositions | in-progress | Save each trace and record every failing path | All 40 isolated frame cases pass their assertions, but trace review finds pinned blank frames and follow lag. Remaining proposals await review in the [continuation index](2026-10-18-tvv-remaining-issues-index.md). Its child tables own bounded execution; TVV-T4 consumes their findings. Upstream context loss remains unknown. |
 | TVV-T5 | TVV-3-AC2; all criteria | TVV-T4 | Run scoped integration and PTY acceptance | in-progress | Meet every criterion; preserve source and live-tool placement | Isolated `b87d5f20f8f`: 645 passed, 16 benchmark skips, zero test failures; renewed PTY passes. TVV-3-AC1 fails painted-frame review, so overall acceptance fails. See `tvv-verification/approval-followup/SUMMARY.md`. |
 
 Run the relevant default checks once before and once after implementation,
@@ -936,23 +936,25 @@ acceptance. Both delay traces reproduce blank code frames on the isolated
 commit. No runtime or test files change. No suite rerun is required for this
 evidence-only continuation.
 
-### TVV-3 repair proposal — unapproved
+### TVV-3 remaining-work index — unapproved
 
-The approved TVV-3 disposition rule requires a revised proposal and review
-before another runtime fix. These changes are proposed, not implemented.
+The [remaining-issues index](2026-10-18-tvv-remaining-issues-index.md) links
+five DRAFT children and their implementation order. It replaces this section's
+repair proposal table; the children now own those proposed changes.
 
-| Finding | Proposed bounded change | Named assertion and unresolved result |
-| --- | --- | --- |
-| `window.py:677–695` skips synchronous layout processing for pinned geometry; `output_panel.py:430–451` defers follow through two refresh callbacks | Make the geometry scope process changed-widget layout caches for pinned panes too. Extract the existing validated follow callback into one OutputPanel method. After synchronous measurement inside the batch, call that owner for a current pinned live-edge request, then update scroll layout before publishing. Keep ordinary deferred calls and their generation, attachment, and follow-state checks. Do not change follow-state transitions or add a timer. | Extend `test_investigation_flows_retain_painted_frame_traces[delays]`: record finalization before flush. Keep assertions active through finalization and fault-barrier release. In each paint, require every previously visible source row that remains within the expected post-layout viewport to appear exactly once. Require the first published paint after each completed pinned geometry update to use the measured live-edge maximum, subject to existing generation, attachment, and follow-state checks. Exclude only recorded intentional navigation or collapse. Run both sizes and effect settings. The proposed mechanism still needs a failing assertion before implementation. |
-| `test_transcript_frame_continuity.py:238–240` sends keyboard input without establishing OutputPanel focus | Focus OutputPanel without scrolling before PageUp and End. Record separate phases for input delivery and finalization; assert focus, a real anchored transition after PageUp, and pinned live-edge recovery after End. | Extend `test_investigation_flows_retain_painted_frame_traces[overflow]` across its existing settings. Input delivery is currently unverified; do not classify this as a proven runtime End defect. |
-| `test_transcript_frame_continuity.py:251–255` labels anchored navigation as `resize-pinned`; prior effects-on 80×24 frames 76–77 are blank during anchored resize | Use the service's `return_to_live` owner and assert PINNED before the first resize. Capture the logical source row before the anchored resize; retain it through each actual paint. Record geometry and source-map resolution before proposing a resize runtime change. | Extend `test_investigation_flows_retain_painted_frame_traces[paging]` to assert the two actual states and anchored marker continuity. The resize runtime cause and exact repair remain unresolved and block approval. |
+| Previous finding or gap | Continuation owner |
+| --- | --- |
+| Pinned geometry, blank delay frames, and finalization gap | [TVF pinned follow](2026-10-18-tvv-pinned-follow-spec.md) |
+| Missing keyboard focus and unverified PageUp/End delivery | [TVI headless input](2026-10-18-tvv-headless-input-spec.md) |
+| Mislabeled pinned resize and unresolved anchored blank frames | [TVR resize diagnosis](2026-10-18-tvv-resize-diagnosis-spec.md) |
+| Exact isolated-baseline invocation, immutable origin, and timeouts | [TVP provenance](2026-10-18-tvv-baseline-provenance-spec.md) |
+| Original natural context-loss trigger | [TVC context diagnosis](2026-10-18-tvv-context-trigger-spec.md) |
 
-TVV-T4 owns these dispositions; TVV-T5 remains in-progress until AC1 passes.
-TVV-T1 still lacks the exact isolated-baseline invocation and immutable
-before-fix provenance. At this proposal checkpoint, no additional review
-pass, runtime fix, concept edit, or push runs. This proposal changes behavior
-and returns Status to DRAFT;
-the earlier approval remains a historical record.
+This spec retains shared TVV-1/TVV-2 contracts, TVV-3 recording and overall
+acceptance, and all historical review evidence. Child execution tables own
+bounded continuation work; parent TVV-T1/T4 consume those results, and TVV-T5
+owns integration. No requirement or finding is discarded. The split resolves
+no cause, grants no review passes, and authorizes no implementation.
 
 ## Repair review continuation — 2026-10-18
 
@@ -984,3 +986,15 @@ No concept, runtime code, test, dependency, or exception handler changes.
 Static verification checks local Markdown targets, eight criterion rows, five
 unique execution tasks, and scoped whitespace. All checks pass. These checks
 verify document structure only; prior runtime failures and gaps remain open.
+
+## Remaining-issue drafting — 2026-10-18
+
+The user requests another set of specs for the remaining issues. The five
+DRAFT children linked above separate independent evidence, fixture, and
+runtime diagnosis/repair scopes. The split preserves every open finding and
+the shared contracts here. Previous review counts remain intact; no new
+review, runtime edit, test run, concept change, or push runs.
+
+The child criteria remain unverified. This spec stays DRAFT with partial
+implementation and failed acceptance. The resize cause and exact runtime
+repair still block approval; the split does not resolve either one.

@@ -12,7 +12,8 @@ with tracked paths; it does not cover every tracked spec. Repository-relative
 links work in other checkout locations.
 
 Incremental addition on 2026-10-18: transcript visibility and viewport draft.
-This addition does not refresh the other source status claims.
+The remaining-issues index and its five DRAFT children are also added.
+These additions do not refresh the other source status claims.
 
 The status column copies the first `**Status:**` or `Status:` header found
 by a source search. Statuses are unverified source claims. A file without a
@@ -32,6 +33,12 @@ This group is a partial catalog. Location alone proves no lifecycle state.
 
 | Source file | First source status header |
 | --- | --- |
+| [2026-10-18-tvv-remaining-issues-index.md](../specs/2026-10-18-tvv-remaining-issues-index.md) | DRAFT |
+| [2026-10-18-tvv-baseline-provenance-spec.md](../specs/2026-10-18-tvv-baseline-provenance-spec.md) | DRAFT |
+| [2026-10-18-tvv-context-trigger-spec.md](../specs/2026-10-18-tvv-context-trigger-spec.md) | DRAFT |
+| [2026-10-18-tvv-headless-input-spec.md](../specs/2026-10-18-tvv-headless-input-spec.md) | DRAFT |
+| [2026-10-18-tvv-pinned-follow-spec.md](../specs/2026-10-18-tvv-pinned-follow-spec.md) | DRAFT |
+| [2026-10-18-tvv-resize-diagnosis-spec.md](../specs/2026-10-18-tvv-resize-diagnosis-spec.md) | DRAFT |
 | [2026-10-18-transcript-visibility-viewport-spec.md](../specs/2026-10-18-transcript-visibility-viewport-spec.md) | DRAFT |
 | [2026-10-17-composer-key-order-spec.md](../specs/2026-10-17-composer-key-order-spec.md) | IMPLEMENTED |
 | [2026-10-17-esc-abort-live-follow-spec.md](../specs/2026-10-17-esc-abort-live-follow-spec.md) | DRAFT |
