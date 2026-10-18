@@ -208,10 +208,11 @@ movement does not cancel an explicit pause.
 - **SL-1-AC4** (failed End). Precondition: a mounted `OutputPanel` in a Pilot app with a
   history controller, pane `ANCHORED` on a historical page. Action, one case each: press End, with
   `return_to_live_edge` patched to call `controller._begin_navigation()` once and then return
-  without reaching the live edge, or to call it once and then raise `RuntimeError`. Result: the
-  state is `ANCHORED`, and the next output chunk does not move the pane; in the raise case, exactly one log
-  record at `ERROR` level carries the redacted `RuntimeError` traceback, and the `history-live` worker
-  ends in state `SUCCESS`. Failure: any Result condition does not hold.
+  without reaching the live edge, or to call it once and then raise
+  `RuntimeError("synthetic-end-failure")`. Result: the state is `ANCHORED`, and the next output
+  chunk does not move the pane. In the raise case, the `hermes_cli.tui.services.transcript`
+  logger writes exactly one `ERROR` record; its exception message is `"RuntimeError"` and does
+  not contain `synthetic-end-failure`; and the `history-live` worker ends in state `SUCCESS`. Failure: any Result condition does not hold.
   Verification: `scripts/run_tests.sh tests/tui/test_scroll_integration.py::test_failed_live_return_restores_prior_follow_state`, Linux.
 
 Coverage of the "History restoration" row: `authored_scroll` on any state is covered by
