@@ -675,24 +675,34 @@ class TranscriptWindowController:
 
     @contextmanager
     def _geometry_update(self, *widgets):
-        """Compensate reading geometry before layout can paint an intermediate state."""
-        with self.panel.app.batch_update():
+        """Measure and compensate archive geometry before the next paint."""
+        panel = self.panel
+        generation = (panel._follow_generation
+                      if getattr(panel.scroll_state, "value", panel.scroll_state) == "pinned" else None)
+        with panel.app.batch_update():
             try:
                 yield
             finally:
                 record = self._reading_anchor
                 if record is not None:
                     anchor, valid, user_rows = record
-                    if (valid() and anchor is not None and anchor.entry_id in self.views
-                            and not self._requested_anchor
-                            and getattr(self.panel.scroll_state, "value", self.panel.scroll_state) != "pinned"):
-                        # Textual normally clears ancestor arrangement caches on idle.
+                if (not self.closed and panel.is_attached and panel.history_window is self
+                        and (record is None or valid())):
+                    pinned = getattr(panel.scroll_state, "value", panel.scroll_state) == "pinned"
+                    reading = (record is not None and anchor is not None
+                               and anchor.entry_id in self.views and not self._requested_anchor)
+                    if pinned or reading:
+                        # Textual clears ancestor arrangement caches on idle unless requested here.
                         for widget in widgets:
                             widget.refresh(layout=True)
                             widget._check_refresh()
-                        self.panel.screen._refresh_layout()
-                        self._restore_anchor_position(anchor, request_valid=valid, user_rows=user_rows)
-                        self.panel.screen._refresh_layout(scroll=True)
+                        panel.screen._refresh_layout()
+                        if pinned:
+                            if generation is not None and not self._requested_anchor:
+                                panel._follow_pinned(generation, animate=False)
+                        else:
+                            self._restore_anchor_position(anchor, request_valid=valid, user_rows=user_rows)
+                        panel.screen._refresh_layout(scroll=True)
 
     def _contains_source_anchor(self, view, anchor):
         """Use the source-map owner to distinguish content from endpoint fallbacks."""
@@ -1089,7 +1099,7 @@ class TranscriptWindowController:
                         if key[0] == entry_id:
                             self.cached_views.pop(key)
                             await self._dispose(cached, self.cached_reservations.pop(key))
-                if old is not None and old.descriptor["current_revision"] == revision and old.descriptor["metadata"] == descriptor["metadata"] and self.segment_target is None and old.parent is host and old.header == header and old.collapsed == collapsed and not old.unavailable:
+                if old is not None and old.descriptor["current_revision"] == revision and old.descriptor["metadata"] == descriptor["metadata"] and self.segment_target is None and not self._live_request and old.parent is host and old.header == header and old.collapsed == collapsed and not old.unavailable:
                     old.descriptor["_mount_order_key"] = descriptor["_mount_order_key"]
                     self._release_painted_tail_for_view(old)
                     retained_rows += sum(value["logical_rows"] for value in old.segments) + 1
@@ -1100,7 +1110,7 @@ class TranscriptWindowController:
                 body_store = self.service.store
                 if descriptor.get('source_session_id') and descriptor['source_session_id'] != body_store.session_id and hasattr(body_store, 'for_session'):
                     body_store = body_store.for_session(descriptor['source_session_id'])
-                if (target is None and not self._requested_anchor and old is not None
+                if (target is None and not self._requested_anchor and not self._live_request and old is not None
                         and self._contains_source_anchor(old, anchor)):
                     def locate_reader(limit):
                         position = body_store.locate_segment(entry_id, revision,
@@ -1463,7 +1473,7 @@ class TranscriptWindowController:
                 finally:
                     check_charge.release()
             record = self._reading_anchor
-            if record is not None and record[1]() and not self._requested_anchor and self.segment_target is None:
+            if record is not None and record[1]() and not self._requested_anchor and not self._live_request and self.segment_target is None:
                 reading = record[0]
                 if self._contains_source_anchor(old, reading) and not self._contains_source_anchor(candidate, reading):
                     self._failed = True

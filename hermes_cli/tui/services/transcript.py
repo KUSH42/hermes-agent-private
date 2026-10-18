@@ -544,13 +544,8 @@ class TranscriptService(AppService):
         panel = self.app._output_panel
         controller = panel.history_window
         controller.selected_descriptor = None
-        controller.anchor = None
-        controller._requested_anchor = False
-        controller.cursor,controller.direction = None,'backward'
-        controller.segment_target = None
-        controller.at_live_edge = True
         panel.scroll_state = type(panel.scroll_state)('pinned')
-        await controller._replace_request()
+        await controller.return_to_live_edge()
 
     def preflight(self) -> bool:
         """Run the CLI's session metadata owner on a worker, without a model call."""

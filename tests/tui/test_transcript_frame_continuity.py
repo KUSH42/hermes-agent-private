@@ -26,6 +26,7 @@ class FrameRecorder:
 
     def __init__(self, ctx, name):
         self.ctx, self.frames, self.phase = ctx, [], "startup"
+        self.painted = asyncio.Event()
         self.original = ctx.app._display
         directory = os.environ.get("TVV_TRACE_DIR")
         self.path = Path(directory) / (name + ".jsonl") if directory else None
@@ -44,6 +45,8 @@ class FrameRecorder:
             scroll=panel.scroll_y, maximum=panel.max_scroll_y,
             virtual=panel.virtual_size.height, follow=panel.scroll_state.value,
             request=window.request_id, navigation=window._navigation_id,
+            at_live_edge=window.at_live_edge, follow_generation=panel._follow_generation,
+            startup_hold=panel._startup_hold, user_scroll_active=panel._user_scroll_token is not None,
             anchor=vars(window.anchor) if window.anchor else None,
             views=[dict(entry=key, revision=view.descriptor.get("current_revision"),
                         host=id(view.parent), identity=id(view), display=view.display,
@@ -63,6 +66,7 @@ class FrameRecorder:
         if self.path:
             with self.path.open("a", encoding="utf-8") as output:
                 output.write(json.dumps(frame) + "\n")
+        self.painted.set()
 
     def close(self):
         self.ctx.app._display = self.original
@@ -248,11 +252,30 @@ async def scenario(ctx, flow):
             view.set_code_collapsed(True)
             await ctx.pilot.pause(.08)
             view.set_code_collapsed(False)
+            await settle(ctx)
+            await ctx.service.return_to_live()
+            await settle(ctx)
+            assert panel.scroll_state.value == "pinned" and ctx.window.at_live_edge
+            assert panel.scroll_y == panel.max_scroll_y
             ctx.recorder.phase = "resize-pinned"
+            ctx.recorder.painted.clear()
             await ctx.pilot.resize_terminal(100, 32)
+            await ctx.recorder.painted.wait()
+            assert panel.scroll_state.value == "pinned" and ctx.window.at_live_edge
+            assert panel.scroll_y == panel.max_scroll_y
             panel._scroll_by_user(panel.max_scroll_y - 8, animate=False)
+            await ctx.pilot.pause(.1)
+            assert panel.scroll_state.value == "anchored"
+            visible = ctx.recorder.frames[-1]["rows"]
+            markers = [(i, row.strip()) for i, row in enumerate(visible) if "print(" in row]
+            assert markers
+            expected_row, marker = markers[min(1, len(markers) - 1)]
+            start = len(ctx.recorder.frames)
             ctx.recorder.phase = "resize-anchored"
+            ctx.recorder.painted.clear()
             await ctx.pilot.resize_terminal(90, 28)
+            await ctx.recorder.painted.wait()
+            assert all(rows == [expected_row] for _, rows in marker_frames(ctx, marker, start))
         elif flow == "delays":
             original = ctx.window._mount_ordered
             entered, release = asyncio.Event(), asyncio.Event()
@@ -297,6 +320,22 @@ async def scenario(ctx, flow):
     await settle(ctx)
     assert not ctx.service.failed
     assert ctx.service.ledger.widgets <= ctx.service.policy.mounted_widget_limit
+    if flow == "delays":
+        # Fault recovery must finish at the real live edge, not a stale layout maximum.
+        assert panel.scroll_state.value == "pinned"
+        assert ctx.window.at_live_edge
+        assert panel.scroll_y == panel.max_scroll_y, (panel.scroll_y, panel.max_scroll_y)
+        frames = ctx.recorder.frames
+        first = next(i for i, frame in enumerate(frames)
+                     if any("print(" in row for row in frame["rows"]))
+        assert all(any("print(" in row for row in frame["rows"]) for frame in frames[first:])
+        expected = "```python\n" + "".join(f"print({i})\n" for i in range(123))
+        retained = []
+        for source_id in tuple(ctx.service._sources):
+            page = await asyncio.to_thread(ctx.service.store.read_source, source_id, 0,
+                                           ctx.service.policy.read_page_bytes)
+            retained.append("".join(record["text"] for record in page.records))
+        assert expected in retained
 
 
 @pytest.mark.asyncio
@@ -304,7 +343,7 @@ async def scenario(ctx, flow):
 @pytest.mark.parametrize("size", [(80, 24), (160, 48)])
 @pytest.mark.parametrize("effects", [False, True])
 async def test_investigation_flows_retain_painted_frame_traces(tmp_path, monkeypatch, flow, size, effects):
-    """Each investigation flow must retain real paints across both sizes and effect settings."""
+    """Paint traces must preserve source visibility and pinned recovery after faults."""
     async with mounted(tmp_path, monkeypatch, size=size, effects=effects,
                        name=f"{flow}-{size[0]}-{effects}") as ctx:
         task = asyncio.create_task(scenario(ctx, flow))
@@ -668,3 +707,113 @@ async def test_range_control_geometry_preserves_reader_and_new_scroll(tmp_path, 
                 await ctx.pilot.pause(.1)
             assert all(rows == [expected] for _, rows in marker_frames(ctx, marker, start)), [(frame, rows) for frame, rows in marker_frames(ctx, marker, start) if rows != [expected]]
         assert count >= 2
+
+
+@pytest.mark.asyncio
+async def test_pinned_geometry_growth_keeps_first_paint_at_live_edge(tmp_path, monkeypatch):
+    """Completed archive geometry must not publish a stale pinned viewport."""
+    async with mounted(tmp_path, monkeypatch, size=(80, 24), name="pinned-geometry") as ctx:
+        await write(ctx, "assistant", "```python\n" + "".join(f"print({i})\n" for i in range(120)))
+        await settle(ctx)
+        panel, window = ctx.app._output_panel, ctx.window
+        panel.scroll_end(animate=False, immediate=True)
+        await ctx.pilot.pause(.1)
+        assert panel.scroll_state.value == "pinned" and window.at_live_edge
+        maximum = panel.max_scroll_y
+        start = len(ctx.recorder.frames)
+        with window._geometry_update(window.top):
+            window.top.styles.height = window.top.size.height + 7
+            window.top._check_refresh()
+            panel.screen._refresh_layout()
+        assert panel.max_scroll_y > maximum
+        assert panel.scroll_y == panel.max_scroll_y
+        await ctx.pilot.pause(.1)
+        assert ctx.recorder.frames[start:]
+        assert all(frame["scroll"] == frame["maximum"] for frame in ctx.recorder.frames[start:])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("invalid", ["user", "generation", "startup", "active-scroll", "historical", "detached"])
+async def test_pinned_follow_preserves_reader_authority(tmp_path, monkeypatch, invalid):
+    """Automatic follow must not override changed intent or an unavailable live pane."""
+    async with mounted(tmp_path, monkeypatch, size=(80, 24), name=f"follow-invalid-{invalid}") as ctx:
+        await write(ctx, "assistant", "```python\n" + "".join(f"print({i})\n" for i in range(120)))
+        await settle(ctx)
+        panel, window = ctx.app._output_panel, ctx.window
+        panel.scroll_end(animate=False, immediate=True)
+        await ctx.pilot.pause(.1)
+        panel.scroll_to(y=panel.max_scroll_y - 7, animate=False, immediate=True)
+        generation = panel._follow_generation
+        with monkeypatch.context() as changed:
+            if invalid == "user":
+                panel._scroll_by_user(panel.scroll_y - 1, animate=False)
+            elif invalid == "generation":
+                changed.setattr(panel, "_follow_generation", generation + 1)
+            elif invalid == "startup":
+                changed.setattr(panel, "_startup_hold", True)
+            elif invalid == "active-scroll":
+                changed.setattr(panel, "_user_scroll_token", object())
+            elif invalid == "historical":
+                changed.setattr(window, "at_live_edge", False)
+            else:
+                changed.setattr(type(panel), "is_attached", property(lambda self: False))
+            before = panel.scroll_y
+            panel._follow_pinned(generation, animate=False)
+            assert panel.scroll_y == before
+
+
+@pytest.mark.asyncio
+async def test_invalid_archive_request_cannot_scroll_pinned_geometry(tmp_path, monkeypatch):
+    """A stale archive request must not compensate the current reader's viewport."""
+    async with mounted(tmp_path, monkeypatch, size=(80, 24), name="pinned-stale-request") as ctx:
+        await write(ctx, "assistant", "```python\n" + "".join(f"print({i})\n" for i in range(120)))
+        await settle(ctx)
+        panel, window = ctx.app._output_panel, ctx.window
+        panel.scroll_end(animate=False, immediate=True)
+        await ctx.pilot.pause(.1)
+        before = panel.scroll_y
+        with patch.object(window, "_reading_anchor", (None, lambda: False, window._user_scroll_rows)):
+            with window._geometry_update(window.top):
+                window.top.styles.height = window.top.size.height + 7
+                window.top._check_refresh()
+                panel.screen._refresh_layout()
+            assert panel.max_scroll_y > before
+            assert panel.scroll_y == before
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("effects", [False, True])
+async def test_rapid_expand_resize_keeps_mapped_reader_visible(tmp_path, monkeypatch, effects):
+    """Rapid expansion and resize must preserve a visible reader rather than jump into unloaded history."""
+    async with mounted(tmp_path, monkeypatch, size=(80, 24), effects=effects,
+                       name=f"rapid-expand-resize-{effects}") as ctx:
+        panel, window = ctx.app._output_panel, ctx.window
+        await write(ctx, "assistant", "```python\n" + "".join(f"print({i})\n" for i in range(120)))
+        await settle(ctx)
+        await ctx.service.return_to_live()
+        assert panel.scroll_state.value == "pinned" and window.at_live_edge
+        view = next(v for v in window.views.values()
+                    if v.descriptor["metadata"].get("projection_kind") == "code")
+        view.set_code_collapsed(True)
+        await ctx.pilot.pause(.08)
+        view.set_code_collapsed(False)
+        ctx.recorder.painted.clear()
+        await ctx.pilot.resize_terminal(100, 32)
+        await ctx.recorder.painted.wait()
+        assert panel.scroll_state.value == "pinned" and window.at_live_edge
+        assert panel.scroll_y == panel.max_scroll_y
+        ctx.recorder.painted.clear()
+        before = panel.scroll_y
+        panel._scroll_by_user(before - 8, animate=False)
+        await ctx.recorder.painted.wait()
+        assert panel.scroll_y < before and panel.scroll_state.value == "anchored"
+        visible = ctx.recorder.frames[-1]["rows"]
+        markers = [(i, row.strip()) for i, row in enumerate(visible) if "print(" in row]
+        assert markers
+        expected_row, marker = markers[min(1, len(markers) - 1)]
+        start = len(ctx.recorder.frames)
+        ctx.recorder.phase = "rapid-anchored-resize"
+        ctx.recorder.painted.clear()
+        await ctx.pilot.resize_terminal(90, 28)
+        await ctx.recorder.painted.wait()
+        assert all(rows == [expected_row] for _, rows in marker_frames(ctx, marker, start))

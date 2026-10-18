@@ -1,8 +1,8 @@
 # TVV — Pinned geometry and finalization
 
 **Status:** DRAFT
-**Implementation:** not started
-**Acceptance:** unverified
+**Implementation:** partial
+**Acceptance:** partial
 **Date:** 2026-10-18
 **Branch base:** `dev`
 **Source revision:** `aa8729036042e98e1467e42e46134a8dfe226887`
@@ -115,9 +115,9 @@ This table owns the bounded repair; parent TVV-T4 consumes its evidence.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TVF-T1 | TVF-AC1; TVF-AC2 | Review and implementation authorization; TVP manifest for the new run | Strengthen unchanged-runtime delay reproduction | pending | Named assertion fails with retained blank/gap evidence | Mechanism remains unconfirmed |
-| TVF-T2 | TVF-AC1; TVF-AC2 | TVF-T1 establishes proposed path | Apply bounded batch/follow-owner repair | blocked | Every eligible row survives; completed pinned geometry paints at maximum | Need failing assertion and confirmed path first |
-| TVF-T3 | TVF-AC3 | TVF-T2 | Verify invalid follow and integration safeguards | pending | No stale follow; parent integration evidence renewed | Do not equate scoped assertions with visual acceptance |
+| TVF-T1 | TVF-AC1; TVF-AC2 | User fix authorization on 2026-10-18; TVP manifest for the new run | Strengthen unchanged-runtime delay reproduction | complete | Named assertion fails with retained blank/gap evidence | Mechanism remains unconfirmed |
+| TVF-T2 | TVF-AC1; TVF-AC2 | TVF-T1 establishes proposed path | Apply bounded batch/follow-owner repair | complete | Every eligible row survives; completed pinned geometry paints at maximum | Deterministic geometry and delay checks pass; broader visual acceptance stays open |
+| TVF-T3 | TVF-AC3 | TVF-T2 | Verify invalid follow and integration safeguards | complete | No stale follow; parent integration evidence renewed | Validity cases pass in 443-test continuation; parent acceptance stays open |
 
 ## Verification evidence
 
@@ -149,3 +149,60 @@ Review and explicit implementation authorization precede execution. Follow
 [the spec template](../docs/spec-template.md#change-control). A runtime cause
 found during diagnosis requires a concrete repair proposal, named failing
 assertions, and review before runtime edits. No review loop runs for drafting.
+
+## Authorized failure repair — 2026-10-18
+
+The user requests `fix watchdog and failures`. The 28 existing cases pass
+against the current dirty working tree at `850b2de741f` in 22.51 seconds,
+with no skips or watchdog abort. These cases include all 13 failures from
+the separate pre-fix baseline. Their historical failures remain unchanged.
+
+Current delay traces still finish PINNED with a 62-row gap at 80×24, with
+effects off and on. Both 160×48 cases finish at the live maximum. TVF-T1
+now strengthens the assertions for this remaining current-runtime failure.
+TVF-T2 and TVF-T3 retain the bounded repair and validity checks above.
+The task table remains the sole execution list. No historical artifact,
+concept, unrelated working-tree edit, or watchdog limit changes.
+
+Success requires the delay matrix to retain the measured live edge and
+source bytes, and follow callbacks to reject changed reader intent. Run
+relevant targeted checks before and after runtime edits; use exact cases
+between those runs. The unrestricted default suite is excluded by the
+project's targeted TUI policy. Record omitted visual or terminal criteria
+explicitly. Evidence lives in `tvv-verification/remaining/pinned/repair/`.
+No deployment or durable application-data change requires rollout. Recovery
+reverts only this task's runtime, test, skill, and evidence patch.
+
+The unchanged-runtime targeted baseline passes 368 cases in 67.12 seconds,
+with no skips. The strengthened single delay case passes alone, which
+confirms that the original gap depends on scheduling. A deterministic mounted
+geometry regression grows the measured maximum from 173 to 180 while scroll
+stays at 173; it fails before the runtime edit and passes afterward. The
+runtime now measures pinned geometry and invokes the shared validated follow
+owner inside the same batch. The 12-second scenario bound remains unchanged.
+TVF-T1 completes; TVF-T2 is in-progress pending the delay matrix and validity
+checks. These checks do not establish all source-eligibility or terminal
+criteria from the parent.
+
+## User stop — 2026-10-18
+
+The user says `no next pass`. No further pass runs and no commit or push
+occurs. The measured pinned-geometry repair passes its deterministic case,
+12 focused checks, the preceding 376-case targeted run, and terminal replay.
+Subsequent resize fixture changes expose two unresolved paging failures;
+the [TVR stop record](2026-10-18-tvv-resize-diagnosis-spec.md#user-stop--2026-10-18)
+owns those failures and the unverified WindowPanel fixture compatibility gap.
+The 376-case result does not verify the current test file. TVF and parent
+acceptance remain incomplete; skill changes and repair files stay uncommitted.
+
+## Resumed verification — 2026-10-18
+
+The user resumes repair and authorizes commit and push. The final scoped run
+passes 443 tests with zero skips, including pinned geometry, follow validity,
+paging, rapid expansion, and existing window fixtures. TVF-T2 and TVF-T3
+complete their bounded runtime and validity checks. Broader source-eligibility
+and terminal criteria remain subject to parent TVV acceptance. See the
+[resize continuation](2026-10-18-tvv-resize-diagnosis-spec.md#continuation-verification--2026-10-18)
+and `tvv-verification/remaining/continuation/results.json`. Terminal replay
+runs after the runtime commit. This record supersedes the stop's unresolved
+paging and fixture results; it preserves all historical failures.

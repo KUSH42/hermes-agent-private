@@ -362,3 +362,35 @@ or table entry kinds. Bind the ingress turn before checking that an
 intermediate reset preserves generation mounts. Use bounded segment and
 source reads for large-line assertions. See the
 [order-3 evidence](../../../specs/order-3-verification/SUMMARY.md).
+
+
+## Pinned geometry publication
+
+`TranscriptWindowController._geometry_update` measures changed layout caches
+inside its existing `App.batch_update()` scope for pinned and anchored panes.
+The pinned path calls `OutputPanel._follow_pinned` with the generation captured
+at scope entry. The shared follow owner checks attachment, startup hold, pinned
+state, user-scroll activity, generation, and the true live edge. Reconciliation
+validity and controller ownership remain the geometry owner's checks. Anchored
+source compensation retains its existing owner.
+
+A delay case can settle correctly alone while a matrix retains a pinned gap.
+Use `test_pinned_geometry_growth_keeps_first_paint_at_live_edge` for a bounded,
+deterministic geometry assertion. Keep per-paint code visibility and exact
+source-byte checks in the four delay cases. Intent and invalid-request tests
+must verify that automatic follow leaves the reader's position unchanged.
+
+
+## Explicit live navigation and local geometry
+
+`TranscriptService.return_to_live` sets pinned state and delegates navigation
+ordering to `TranscriptWindowController.return_to_live_edge`. `_live_request`
+prevents reader-page selection, same-revision reuse, and old-anchor retention
+from keeping a historical segment page. The controller clears the flag after
+reconciliation. Anchored fixture panels need no pinned generation attribute.
+
+`HistoricalEntry.set_code_collapsed` measures the entry and its changed children
+inside the controller geometry batch when attached. Child display changes must
+invalidate ancestor caches before pinned follow measures the maximum.
+`OutputPanel.on_resize` uses the same batch for density layout resolution.
+Keep the rapid expansion regression free of extra settlement before resize.

@@ -7,6 +7,7 @@ from .resources import HISTORY_UNAVAILABLE_TEXT
 
 import asyncio
 from collections import deque, OrderedDict
+from contextlib import nullcontext
 import logging
 from pathlib import Path
 from types import SimpleNamespace
@@ -442,15 +443,18 @@ class HistoricalEntry(Vertical):
 
     def set_code_collapsed(self, collapsed):
         """Change presentation immediately while keeping the control row mounted."""
-        self.collapsed = collapsed
-        for child in self.children:
-            if not child.has_class("history-code-controls"):
-                child.display = not collapsed
-        for button in self.query(".history-code-toggle"):
-            action = "Expand" if collapsed else "Collapse"
-            button.label = Text(f"[{action}]" if accessibility_mode()
-                                else GLYPH_EXPAND if collapsed else GLYPH_COLLAPSE)
-            button.tooltip = action
+        geometry = (self.controller._geometry_update(self, *self.children)
+                    if self.controller is not None and self.is_attached else nullcontext())
+        with geometry:
+            self.collapsed = collapsed
+            for child in self.children:
+                if not child.has_class("history-code-controls"):
+                    child.display = not collapsed
+            for button in self.query(".history-code-toggle"):
+                action = "Expand" if collapsed else "Collapse"
+                button.label = Text(f"[{action}]" if accessibility_mode()
+                                    else GLYPH_EXPAND if collapsed else GLYPH_COLLAPSE)
+                button.tooltip = action
 
     async def on_button_pressed(self, event):
         if 'history-code-toggle' in event.button.classes:

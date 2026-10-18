@@ -437,13 +437,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
             generation = self._follow_generation
 
             def follow() -> None:
-                if (generation == self._follow_generation
-                        and not self._startup_hold
-                        and self.scroll_state == ScrollState.PINNED
-                        and self._user_scroll_token is None
-                        and self._at_live_edge()):
-                    self._user_scroll_token = None
-                    self.scroll_end(animate=animate, immediate=True)
+                self._follow_pinned(generation, animate=animate)
 
             def after_layout() -> None:
                 self.call_after_refresh(follow)
@@ -452,6 +446,16 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         else:
             self._anchored_pending_count += 1
             self._update_scroll_badge()
+
+    def _follow_pinned(self, generation: int, *, animate: bool = False) -> None:
+        """Follow measured geometry only while the reader's original intent is valid."""
+        if (generation == self._follow_generation
+                and self.is_attached
+                and not self._startup_hold
+                and self.scroll_state == ScrollState.PINNED
+                and self._user_scroll_token is None
+                and self._at_live_edge()):
+            self.scroll_end(animate=animate, immediate=True)
 
     # W-11: badge helpers -------------------------------------------------------
 
@@ -767,7 +771,11 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         new_h = getattr(getattr(event, "size", None), "height", 0)
         last_w, last_h = self._last_resize_geom
         if new_w != last_w or new_h != last_h:
-            self._resolve_layout()
+            if self.history_window is not None:
+                with self.history_window._geometry_update(self):
+                    self._resolve_layout()
+            else:
+                self._resolve_layout()
             self._last_resize_geom = (new_w, new_h)
             self._check_underfill()  # VFD-D1
         # Set startup banner width on first resize (size.width is 0 at on_mount in Textual 8.x).

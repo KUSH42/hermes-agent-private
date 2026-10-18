@@ -1,0 +1,40 @@
+{
+  "date": "2026-10-18",
+  "base_revision": "6bbfa7c319a24e2dfa35bbad69f1ef122266025f",
+  "working_tree": "Unrelated archive-display removal changes remain unstaged; evidence describes the shared working tree.",
+  "baseline": {
+    "passed": 9,
+    "failed": 23,
+    "log": "/tmp/tvv-resume-baseline.log"
+  },
+  "focused": {
+    "passed": 6,
+    "failed": 1,
+    "log": "/tmp/tvv-resume-single.log",
+    "remaining_case": "test_rapid_expand_resize_keeps_mapped_reader_visible[False]",
+    "single_after_collapse_repair": "passed"
+  },
+  "final": {
+    "command": "TVV_TRACE_DIR=/tmp/tvv-resume-final/traces scripts/run_tests.sh tests/tui/test_transcript_window.py tests/tui/test_transcript_frame_continuity.py tests/tui/test_transcript_anchor.py tests/tui/test_scroll_integration.py tests/tui/test_scroll_rejoin_pinned.py tests/tui/test_transcript_replay.py tests/tui/test_archive_code_controls.py tests/tui/test_invariants.py --junitxml=/tmp/tvv-resume-final.xml",
+    "passed": 443,
+    "failed": 0,
+    "skipped": 0,
+    "elapsed_seconds": 87.26,
+    "log": "/tmp/tvv-resume-final.log",
+    "junit": "/tmp/tvv-resume-final.xml"
+  },
+  "terminal": "pending after runtime commit",
+  "full_suite": "Not run: project targeted TUI policy",
+  "acceptance": {
+    "TVR_AC1": "passed",
+    "TVR_AC2": "partial; complete causal event instrumentation remains open",
+    "TVR_AC3": "partial; terminal continuation pending",
+    "parent_TVV": "unverified"
+  },
+  "hygiene": {
+    "skill": "updated; agents-links check passes",
+    "memory": "skipped: no new facts absent from code and history",
+    "dependencies": "unchanged",
+    "exceptions": "existing swallowing paths unchanged; no new exception blocks"
+  }
+}

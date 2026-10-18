@@ -70,6 +70,25 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-18: Explicit archive return-to-live uses the controller navigation
+  owner and reloads same-revision historical body pages. Pinned geometry reads
+  follow generation only for pinned panels; anchored WindowPanel fixtures do
+  not implement pinned follow. Code collapse/expansion measures the entry and
+  changed children in the geometry batch. Resize measurement uses that same
+  owner. Test rapid expansion without settlement before resize to catch a
+  first-paint gap that ordinary paging misses.
+
+- 2026-10-18: `TranscriptWindowController._geometry_update` measures pinned
+  archive layout before the batch publishes a paint. `OutputPanel._follow_pinned`
+  owns generation, attachment, startup, user-intent, and live-edge validation;
+  deferred follow and measured geometry use that owner. A deterministic mounted
+  regression grows a range spacer inside the geometry batch and checks the
+  new live maximum before another paint. Delay scenarios assert continuous
+  code visibility after the first visible code row and exact accepted source
+  bytes through recovery. Keep the 12-second watchdog: old-runtime failures
+  do not justify raising it. A single delay case can pass while a matrix
+  leaves a pinned gap, so retain the deterministic geometry regression.
+
 - 2026-10-18: Bounded transcript result pages do not imply bounded SQL work.
   `_TRANSCRIPT_VIEW` computes revision selection and `ROW_NUMBER()` before
   page or identity filters. Audit page, lookup, extent, and per-entry mount
