@@ -145,6 +145,7 @@ class TranscriptWindowController:
         self._controls_reservation = None
         self._navigation_task = None
         self._scroll_direction = None
+        self._shielded_cleanups = set()
         self.last_navigation_event = None
 
     async def start(self):
@@ -382,18 +383,26 @@ class TranscriptWindowController:
                 if self.turn_host(turn) is not None:
                     return
         shell = HistoricalTurn(turn)
+        removing = False
+
+        async def detach():
+            await self._remove(shell)
+            charge.release()
         try:
             await self._mount_ordered(self.panel, shell, descriptor)
             if not valid():
-                await shell.remove()
-                charge.release()
+                removing = True
+                await self._shield(detach())
                 return
             self.cold_turns[turn] = shell
             self.cold_reservations[turn] = charge
         except BaseException:
-            if shell.is_attached:
-                await shell.remove()
-            charge.release()
+            # A started shielded removal owns the shell and its charge.
+            if not removing:
+                if shell.is_attached:
+                    await self._shield(detach())
+                else:
+                    charge.release()
             raise
 
     async def _clean_cold_turns(self):
@@ -402,13 +411,42 @@ class TranscriptWindowController:
                 continue
             self.cold_turns.pop(turn, None)
             charge = self.cold_reservations.pop(turn, None)
-            try:
-                with self._geometry_update(shell):
-                    shell.display = False
-                await shell.remove()
-            finally:
-                if charge is not None:
-                    charge.release()
+
+            async def detach(shell=shell, charge=charge):
+                # The turn and its charge are popped, so no later call can release the charge.
+                try:
+                    with self._geometry_update(shell):
+                        shell.display = False
+                    await self._remove(shell)
+                finally:
+                    if charge is not None:
+                        charge.release()
+            await self._shield(detach())
+
+    def _shield(self, cleanup):
+        """Finish one removal and its cleanup when the awaiting task is canceled.
+
+        A cancel that reaches a Textual remove ends the app (EAF-1 Step 3).
+        """
+        task = asyncio.ensure_future(cleanup)
+        self._shielded_cleanups.add(task)
+        task.add_done_callback(self._shielded_done)
+        return asyncio.shield(task)
+
+    def _shielded_done(self, task):
+        self._shielded_cleanups.discard(task)
+        if not task.cancelled():
+            # _remove logged the failure; a canceled caller cannot receive it.
+            task.exception()
+
+    async def _remove(self, widget):
+        try:
+            await widget.remove()
+        except Exception:
+            from ..services.transcript import _redacted_traceback
+            # il-ex-1-exempt: The redacted exception tuple retains the full traceback.
+            _log.error("History widget removal failed", exc_info=_redacted_traceback())
+            raise
 
     def set_live_tail(self, sources):
         """Accept the unprojected text of each open top-level stream source."""
@@ -583,6 +621,9 @@ class TranscriptWindowController:
                 if not self._ready:
                     await self.start()
                 started = time.monotonic()
+                if self._shielded_cleanups:
+                    # A disposal from a canceled pass must end before this pass reads the tree.
+                    await asyncio.gather(*self._shielded_cleanups, return_exceptions=True)
                 await self.reconcile()
                 from ..perf import record_frame_metric
                 record_frame_metric('reconciliation_ms', (time.monotonic() - started) * 1000)
@@ -788,11 +829,15 @@ class TranscriptWindowController:
         for child in (view, *tuple(view.walk_children())):
             # Textual caches StylesCache instances globally; clear their row payloads.
             child._styles_cache.clear()
-        await view.remove()
-        for reservation in reservations:
-            reservation.release()
-        view.segments = ()
-        view.descriptor = {}
+
+        async def detach():
+            await self._remove(view)
+            # Reservations stay charged until the subtree detaches.
+            for reservation in reservations:
+                reservation.release()
+            view.segments = ()
+            view.descriptor = {}
+        await self._shield(detach())
 
     async def retire_pending(self):
         """Keep saved identities and charges until each old subtree detaches."""
@@ -806,6 +851,10 @@ class TranscriptWindowController:
                 try:
                     await self._dispose(view, charges)
                 except asyncio.CancelledError:
+                    # The shielded disposal finishes this item. A later pass must not dispose it again.
+                    region.remove(item)
+                    if not region:
+                        self.pending_retirements.remove(region)
                     raise
                 except Exception:
                     from ..services.transcript import _redacted_traceback
@@ -1948,6 +1997,9 @@ class TranscriptWindowController:
         try:
             while self._scroll_direction is not None and not self.closed:
                 direction, self._scroll_direction = self._scroll_direction, None
+                if getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned":
+                    # User movement leaves the pane unpinned when it queues. A rejoin replaced it (EAF-1 Step 2).
+                    continue
                 if isinstance(direction, tuple):
                     await self.seek_sequence(direction[1])
                 else:
