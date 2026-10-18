@@ -1,0 +1,23 @@
+{
+  "flow": "context-missing",
+  "runtime_changed": false,
+  "forced": true,
+  "timeout": true,
+  "phase": "paging-initial-settle",
+  "exercise": [
+    "probe.<locals>.exercise",
+    "scenario",
+    "settle",
+    "FutureIter"
+  ],
+  "window": [
+    "TranscriptWindowController._run",
+    "TranscriptWindowController.reconcile",
+    "probe.<locals>.observe",
+    "TranscriptWindowController.restore_anchor",
+    "Event.wait",
+    "FutureIter"
+  ],
+  "error": "NoActiveAppError",
+  "traceback": "Traceback (most recent call last):\n  File \"<REPO>/venv/lib/python3.11/site-packages/textual/message_pump.py\", line 257, in app\n    return active_app.get()\n           ^^^^^^^^^^^^^^^^\nLookupError: <ContextVar name='active_app' at 0x7db50a00cc70>\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<REPO>/specs/tvv-verification/diagnostic_probe.py\", line 41, in probe\n    async with mounted(temporary, patches, size=(160, 48) if context_flow else (80, 24),\n  File \"<HOME>/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/contextlib.py\", line 217, in __aexit__\n    await anext(self.gen)\n  File \"<REPO>/tests/tui/test_transcript_frame_continuity.py\", line 79, in mounted\n    async with app.run_test(size=size) as pilot:\n  File \"<HOME>/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/contextlib.py\", line 217, in __aexit__\n    await anext(self.gen)\n  File \"<REPO>/venv/lib/python3.11/site-packages/textual/app.py\", line 2218, in run_test\n    raise self._exception\n  File \"<REPO>/venv/lib/python3.11/site-packages/textual/widget.py\", line 4718, in _compose\n    widgets = [*self._pending_children, *compose(self)]\n                                         ^^^^^^^^^^^^^\n  File \"<REPO>/venv/lib/python3.11/site-packages/textual/compose.py\", line 54, in compose\n    child = next(iter_compose)\n            ^^^^^^^^^^^^^^^^^^\n  File \"<REPO>/specs/tvv-verification/diagnostic_probe.py\", line 99, in observe_compose\n    yield from compose(view)\n  File \"<REPO>/hermes_cli/tui/transcript/replay.py\", line 530, in compose\n    with Horizontal(classes=\"history-code-controls\"):\n  File \"<REPO>/venv/lib/python3.11/site-packages/textual/widget.py\", line 1014, in __enter__\n    self.app._compose_stacks[-1].append(self)\n    ^^^^^^^^\n  File \"<REPO>/venv/lib/python3.11/site-packages/textual/message_pump.py\", line 264, in app\n    raise NoActiveAppError()\ntextual._context.NoActiveAppError\n"
+}

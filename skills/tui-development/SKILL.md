@@ -70,6 +70,27 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-18: TVV diagnostics distinguish geometry changes from source loss.
+  Record range-spacer heights and archive identities at each paint: offscreen
+  removal and later spacer/control updates can paint before `restore_anchor`
+  applies compensation. A forced context-free `_mount_ordered` reproduces
+  `NoActiveAppError` in an unattached code-control `Horizontal`. Textual's
+  `MessagePump._context` sets only `active_message_pump`; `App._context` also
+  sets `active_app`, which new child message tasks inherit. Two unforced
+  probes retain context, so the original upstream trigger remains unknown.
+  See `specs/tvv-verification/diagnostic-followup/SUMMARY.md`; fixes remain
+  proposed and runtime acceptance remains failed.
+
+- 2026-10-18: TVV replacement work adds `HistoricalEntry.stage` and
+  `activate` for hidden preparation and synchronous ownership publication.
+  `TranscriptWindowController.pending_retirements` retains saved old view
+  identities and charges; `retire_pending` serializes cleanup and retries
+  failures. Same-revision page switches must retain mounted caches and row
+  indexes. First admission must recheck the host after frame-clock admission;
+  renderer bodies can detach during that await. The initial focused cases
+  pass, but large-page painted anchors and effects-enabled investigation
+  remain unresolved. Do not treat settled geometry as frame acceptance.
+
 - 2026-10-18: Source-anchor drift can occur without streaming. Inclusive
   source-run ends let `resolve_anchor` choose the earlier segment at a shared
   boundary. Three unchanged capture/restore cycles moved scroll 16 to 13.

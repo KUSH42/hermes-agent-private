@@ -1,5 +1,10 @@
 # Handover index
 
+Current task, 2026-10-18: [TVV implementation handover](#tvv-implementation-handover--2026-10-18).
+Runtime work is partial and uncommitted. Acceptance fails; follow-up findings
+need spec review. Diagnostic continuation records two local failure mechanisms;
+the upstream context-loss trigger remains unconfirmed.
+
 Updated: 2026-10-17 (continuation; order-4 PTC IMPLEMENTED with scoped acceptance passed; AOD APPROVED and unstarted; ATM migrated on all files; three K3 product gaps fixed, `make_live` rebuilt on a real store (ATM accepted); key-order and TLL IMPLEMENTED with scoped acceptance passed; HUP code/tests complete after zero-issue pass 7; acceptance failed; user defers live retries; SEA-3 blocked on findings 5/7 and input latency).
 Repo: `~/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-17). Start here. Open a deep document only for its workstream.
 
@@ -31,6 +36,173 @@ Local state: `feat/textual-migration` is pushed to `private` up to `6e09df89e5c`
 The local model-guidance follow-up uses commit subject
 `docs(repo): clarify handover model guidance`; find the commit in the outer
 workspace repository with `git log --grep="clarify handover model guidance"`.
+
+## TVV implementation handover — 2026-10-18
+
+### Diagnostic continuation
+
+The user requests `continue` after review pass 5, then permits diagnostic
+artifact reads beyond 25 files. Six bounded probes retain runtime behavior.
+The [diagnostic report](../specs/tvv-verification/diagnostic-followup/SUMMARY.md)
+owns results, commands, environment, sanitized traces, and provenance limits.
+
+Assistant growth moves `print(93)` one row when the top spacer grows from
+60 to 61 rows before restoration. Reasoning refill removes an entry above
+the reader and paints two missing-marker frames before compensating scroll.
+Both measurements start anchored. A forced mount-only context control
+reproduces `NoActiveAppError` in code-control composition; two unforced runs
+complete with valid context. The original upstream trigger remains unknown.
+
+The TVV spec returns to DRAFT for concrete geometry and mounting-context
+proposals. Implementation remains partial and acceptance remains failed.
+Review those proposals before runtime edits. Third scoped-suite approval
+remains pending; no scoped suite or PTY rerun executes. The TUI skill records
+the reusable details. Memory writes are skipped because tracked owners contain
+the findings. Existing runtime and test edits remain uncommitted.
+
+### Implementation snapshot before diagnostic continuation
+
+The user authorizes `impl`, then requests `handover`. Stop runtime work here.
+The checkout stays on `dev`; HEAD remains `14aa2214873`. No commit or push
+runs. [The TVV spec](../specs/2026-10-18-transcript-visibility-viewport-spec.md)
+is now DRAFT, Implementation partial, Acceptance failed. The original review
+ends at zero issues after three passes. New investigation findings are
+unreviewed; the original review does not approve their runtime fixes.
+
+### Preserve the worktree
+
+The implementation starts with 20 pre-existing changed files. Its binary
+diff fingerprint is
+`8925bfac14ae790e221bf32e65a76fb2b9af9b6a71a8a2de9e8f002320ec4604`.
+Preserve all unrelated edits and the startup measurement directories.
+`specs/stream-effects-verification/live_terminal/probe/sitecustomize.py`
+also appears changed later; this session does not edit it.
+
+This task changes these runtime and test owners:
+
+- `hermes_cli/tui/transcript/anchor.py`: add `include_end=True`; use
+  half-open exact matching only in `resolve_anchor`. Copy defaults stay
+  inclusive.
+- `hermes_cli/tui/transcript/replay.py`: staged construction plus `stage`
+  and `activate`. Hidden candidates defer runtime retry ownership.
+- `hermes_cli/tui/transcript/window.py`: hidden region preparation, revision
+  and host checks, synchronous display/mapping commit, saved pending
+  retirements, serialized cleanup, and retry on reconciliation and close.
+  Clone mounted archive descendants; retain live tool placement.
+  Reject non-`ok` replacement pages. Preserve same-revision mounted caches.
+- `hermes_cli/tui/services/transcript.py`: this task adds only the two lines
+  that await `controller._retirement_task` after `controller.close()` in
+  `finish_close`. Other changes in this file predate this task. The original
+  service diff is saved at `/tmp/tvv-preexisting-service.patch`; do not stage
+  the full file without separating ownership.
+- `tests/tui/test_transcript_anchor.py`: six new parameterized cases.
+- `tests/tui/test_transcript_frame_continuity.py`: compositor recorder,
+  revision/fault/region/cleanup checks, anchored growth, and four investigation
+  scenarios. The settings matrix uses one app per pytest case.
+
+Tracking changes are this handover, the spec, the canonical TUI skill, and
+`specs/tvv-verification/`. No concept document changes.
+
+### Verification and evidence
+
+Evidence lives in `specs/tvv-verification/`. The directory retains 27 logs,
+121 compressed frame traces, terminal bytes, metadata, and source checks.
+Read traces with `gzip -dc PATH.jsonl.gz`. The recorder writes uncompressed
+JSONL when rerun. `invocations.json` records the original baseline commands;
+run the commands below from the repo root. Logs replace machine-specific
+home and checkout paths with aliases.
+
+| Check | Result | Retained evidence |
+| --- | --- | --- |
+| Scoped baseline | 208 passed, 1 failed, 16 opt-in benchmark skips | `logs/tvv-baseline.log` |
+| Shared-boundary regressions before fix | All three fail | `logs/tvv-anchor-before.log` |
+| Anchor file after fix | 15 passed | `logs/tvv-anchor-after.log` |
+| Unchanged roundtrip after fix | 2 passed | `logs/tvv-roundtrip-after.log` |
+| First replacement selection | 12 passed | `logs/tvv-replacement-after.log` |
+| First scoped final | 212 passed, 3 failed, 16 benchmark skips | `logs/tvv-final.log` |
+| Two introduced regressions after correction | 2 passed | `logs/tvv-regressions-fixed.log` |
+| Latest focused core selection | 17 passed; no skips | `logs/tvv-core-final.log`, `core-final/` |
+| Four-flow baseline with isolated apps | 14 passed, 2 effects/paging timeouts | `logs/tvv-baseline-isolated.log`, `baseline-isolated/` |
+| Four-flow after-fix matrix | 14 passed, 2 effects timeouts | `logs/tvv-investigation-after.log`, `investigation-after/` |
+| Bounded effects diagnosis | 1 passed, 1 failed | `logs/tvv-investigation-diagnosis.log`, `investigation-diagnosis/` |
+| Expanded anchored page | Both channels fail | `logs/tvv-anchor-page-after.log`, `anchored-page-after/` |
+| Real PTY procedure | Exact source retained; wheel/rejoin/resize and cleanup recorded; intermediate movement remains | `terminal-final/` |
+
+The baseline failure is
+`test_regression_live_user_message_keeps_its_text_when_the_page_moves_on`.
+The first final adds failures in
+`test_warmed_fence_target_reuses_nearest_source_page_and_row_index` and
+`TestYieldAndUnload::test_detached_tool_body_rechecks_owner_during_admission[True]`.
+Both added failures pass focused corrections. No broad run verifies those
+corrections yet.
+
+The third scoped-suite approval request remains unanswered. WR-009 requires
+that approval after the failed final run. Do not treat elapsed time or the
+handover request as approval. The user separately approves reads beyond the
+25-file limit for this implementation's callers, logs, and terminal checks.
+
+Scoped command used before and after implementation:
+
+```bash
+scripts/run_tests.sh tests/tui/test_transcript_anchor.py tests/tui/test_transcript_copy.py tests/tui/test_transcript_window.py tests/tui/test_transcript_replay.py tests/tui/test_transcript_panel_integration.py tests/tui/test_archive_stream_effects.py tests/tui/test_transcript_resources.py
+```
+
+Latest focused command:
+
+```bash
+TVV_TRACE_DIR=specs/tvv-verification/core-final scripts/run_tests.sh tests/tui/test_transcript_frame_continuity.py -k 'not investigation and not stream_growth'
+```
+
+Terminal command:
+
+```bash
+PYTHONPATH=. venv/bin/python specs/tvv-verification/terminal_probe.py --output specs/tvv-verification/terminal-final
+```
+
+Use a new output directory for a repeat; existing readiness files would make
+waits invalid. The terminal script pins the interpreter and imports the
+supported `HermesApp` directly. It uses a synthetic provider through app
+entry points, never Ink. Failed `terminal/` and `terminal-verified/` attempts
+remain separate. The final source check selects the assistant source by
+`source_type`; flushing empties `_display_sources`.
+
+### Open findings and next actions
+
+The 120-line anchored-growth cases expose movement beyond the fixed shared
+boundary. In the assistant trace, `print(93)` disappears at frame 29 while
+its byte offset 930 remains inside active revision 120's source range
+250–1220. This is a layout/anchor-restoration lead, not confirmed source loss
+or page eviction. A trial pre-retirement restoration does not resolve it;
+that trial code is removed. The latest core run excludes these two failing
+expanded cases explicitly.
+
+The effects diagnosis waits in `restore_anchor` while Textual raises
+`NoActiveAppError` during `HistoricalEntry.compose`, at the code controls'
+`Horizontal.__enter__`. The context-loss mechanism remains unconfirmed.
+The spec records a proposed mounting-context investigation and named test.
+Do not implement that proposed fix before review.
+
+Resume with these actions:
+
+1. Read the spec's new investigation findings and inspect the first bad
+   frames. Separate pending page-refill geometry from revision replacement.
+2. Reproduce the context failure with bounded task diagnostics. Confirm the
+   owner before approving a fix.
+3. Review the concrete follow-up scope. The spec must be approved before
+   additional runtime changes. This handover starts no review loop.
+4. Obtain the pending third-suite approval, then run the scoped verification
+   after any authorized corrections. Preserve all baseline failures and skips.
+5. Repeat the large-page and real-terminal frame checks. Final source bytes
+   and a pinned final screen do not prove frame acceptance.
+6. Complete the criterion evidence, skill notes, and ownership-safe commit
+   only after verification. Push only on an explicit user request.
+
+All test and terminal processes started by this task have finished. The
+canonical `skills/tui-development/SKILL.md` records the new APIs and gotchas.
+`~/.agents/bin/agents-links check` passes. Memory and feedback additions are
+skipped: the existing memory index already points to this handover, and the
+spec owns these unfinished findings. No new role, preference, or external
+reference needs storage.
 
 ## K3 product-gap fixes — 2026-10-17
 

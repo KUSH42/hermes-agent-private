@@ -1,0 +1,40 @@
+{
+  "flow": "anchored-assistant",
+  "runtime_changed": false,
+  "marker": "print(93)",
+  "expected_row": 0,
+  "starting_follow": "anchored",
+  "start_frame": 36,
+  "bad_frames": [
+    {
+      "frame": 40,
+      "rows": [
+        1
+      ]
+    },
+    {
+      "frame": 41,
+      "rows": [
+        1
+      ]
+    },
+    {
+      "frame": 57,
+      "rows": [
+        1
+      ]
+    },
+    {
+      "frame": 68,
+      "rows": [
+        1
+      ]
+    },
+    {
+      "frame": 75,
+      "rows": [
+        1
+      ]
+    }
+  ]
+}

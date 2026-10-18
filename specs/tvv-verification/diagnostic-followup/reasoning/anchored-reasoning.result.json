@@ -1,0 +1,44 @@
+{
+  "flow": "anchored-reasoning",
+  "runtime_changed": false,
+  "forced": false,
+  "marker": "\u258f print(93)",
+  "expected_row": 0,
+  "starting_follow": "anchored",
+  "start_frame": 25,
+  "bad_frames": [
+    {
+      "frame": 25,
+      "rows": []
+    },
+    {
+      "frame": 26,
+      "rows": []
+    },
+    {
+      "frame": 32,
+      "rows": [
+        1
+      ]
+    },
+    {
+      "frame": 46,
+      "rows": [
+        1
+      ]
+    },
+    {
+      "frame": 58,
+      "rows": [
+        1
+      ]
+    },
+    {
+      "frame": 70,
+      "rows": [
+        1
+      ]
+    }
+  ],
+  "completed": true
+}

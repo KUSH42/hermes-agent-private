@@ -1,6 +1,6 @@
 # Transcript visibility and viewport stability spec
 
-**Status:** APPROVED
+**Status:** DRAFT
 **Implementation:** partial
 **Acceptance:** failed (large-page frame movement and effects investigation remain open)
 **Date:** 2026-10-18
@@ -16,7 +16,7 @@ TVV-3 remaining disappearance and layout reports.
 **Test files:** proposed `tests/tui/test_transcript_frame_continuity.py`;
 existing `tests/tui/test_transcript_anchor.py` and
 `tests/tui/test_transcript_panel_integration.py`.
-**Estimated tests:** 29 cases: TVV-1 15, TVV-2 10, TVV-3 4.
+**Estimated tests:** 34 cases: TVV-1 15, TVV-2 14, TVV-3 5.
 
 ## Summary
 
@@ -227,6 +227,40 @@ Do not prefer `segment_key` over a valid source offset; segment keys can change
 across revisions. Preserve source-free anchors, entry-header fallback,
 transformed source maps, and mismatched-source behavior.
 
+### Geometry follow-up from retained probes
+
+`window.py:966` restores after offscreen removal. Removal can already yield
+and paint changed geometry. Lines 1177–1194 change range spacers and page
+controls after `hold()` at line 1166. The final `restore_anchor` at line 1219
+waits for another refresh before applying the scroll correction. The retained
+follow-up probes identify these two paths separately; see
+[the diagnostic report](tvv-verification/diagnostic-followup/SUMMARY.md).
+
+Extend the viewport part of TVV-2 without changing source-boundary matching:
+
+1. Capture the logical source anchor and user-scroll counter at reconciliation
+   start. Retain that record through removal, replacement, and range refill.
+   Keep existing navigation/session validity checks and follow-state ownership.
+2. Extract the post-layout source resolution and scroll calculation from
+   `restore_anchor` into one synchronous helper. Keep the async method as its
+   refresh-waiting caller. Both paths use the same source maps and user-scroll
+   delta; do not duplicate anchor arithmetic or add a timer.
+3. Before each geometry change can yield to painting, update layout and call
+   that helper. For an optional view above the reader, hide its layout region,
+   restore the anchor, then await removal and release charges after detachment.
+   For range spacers, page controls, and archive sibling ordering, apply all
+   synchronous changes, measure layout, and restore before the next await.
+   For a replacement region, use its existing synchronous visibility commit.
+   If first admission above the reader changes layout, mount it hidden and
+   publish its display with the same measured restoration. Keep first
+   admission separate from region replacement and preserve live-tool order.
+4. Recheck the captured request before restoring. Preserve user-scroll rows
+   admitted after capture with the existing counter delta. Pinned panes retain
+   their existing follow owner; compensation must not select a new follow state.
+
+These are proposed runtime changes. DRAFT status requires review and explicit
+implementation authorization before any runtime edit.
+
 ### Behavior table
 
 | Source coordinate | Required resolution |
@@ -256,7 +290,7 @@ transformed source maps, and mismatched-source behavior.
   transformed segment. Existing copy bytes and fallback choices remain exact.
   Run the existing anchor and snapshot suites; report any baseline failure.
 
-### Tests (10 cases)
+### Tests (14 cases)
 
 Extend `test_transcript_anchor.py` with:
 
@@ -274,6 +308,13 @@ Extend frame/integration coverage with:
   cases; AC2.
 - `test_unchanged_anchor_roundtrip_cannot_move_reader` — 2 channel cases,
   ten cycles each; AC2.
+- `test_refill_removal_above_reader_keeps_source_row_each_paint` — 2
+  channel cases; hold revision growth, trigger removal above the captured
+  source row, and assert AC2 before the first subsequent paint.
+- `test_range_control_geometry_preserves_reader_and_new_scroll` — 2 channel
+  cases; force a spacer-height and page-control change. Assert AC2 before
+  the first paint; repeat after user movement during preparation and assert
+  the captured source row plus the admitted scroll delta.
 
 ## TVV-3 — Classify remaining disappearance and layout reports
 
@@ -340,7 +381,35 @@ of creating a second requirement. An unobserved cause stays unconfirmed.
   differences require a finding; missing PTY evidence remains unverified.
   Never use the unsupported Ink dispatch as Textual evidence.
 
-### Tests (4 scenarios)
+### Context hardening proposal
+
+The forced mount-only control reproduces the original `NoActiveAppError` in
+code-control composition. Two unforced probes complete with valid context;
+the original upstream context-loss path remains unconfirmed. Missing app
+context is sufficient for this failure, but the probe does not identify its
+natural trigger.
+
+`window.py::_mount_ordered` must enter the attached parent's Textual
+`App._context()` while registering each archive subtree and awaiting its
+mount acknowledgement. Child message tasks then inherit app context before
+`HistoricalEntry.compose` creates unattached `Horizontal` controls. Resolve
+this app through the attached parent; preserve the existing attachment and
+host checks. Keep placement decisions and `AnimationClock.apply_projection`
+unchanged. The existing context around `TranscriptService._post` does not
+cover every direct controller caller.
+
+Add `test_archive_mount_retains_app_context_during_effect_projection`.
+Run the real archive mount path from a task with an empty context, with effects
+enabled. Controls must compose, reconciliation must finish within the existing
+bounded diagnostic timeout, and resources must release on close. The probe's
+forced mount-only failure is its before-fix evidence. A passing forced case
+verifies this boundary, not the original upstream trigger; keep that trigger
+open until an unforced trace identifies it.
+
+This proposal changes required behavior and returns the spec to DRAFT.
+No runtime context change is implemented by the diagnostic work.
+
+### Tests (5 scenarios)
 
 Proposed `test_transcript_frame_continuity.py` scenario names:
 
@@ -348,9 +417,10 @@ Proposed `test_transcript_frame_continuity.py` scenario names:
 - `test_overflow_pause_and_rejoin_preserve_user_viewport_intent`
 - `test_paging_collapse_and_resize_have_explained_frame_changes`
 - `test_storage_and_capacity_delays_preserve_visible_source`
+- `test_archive_mount_retains_app_context_during_effect_projection`
 
-Each scenario asserts the TVV-3-AC1 frame and source conditions. The settings
-matrix runs inside each bounded scenario. The PTY procedure is separate.
+The first four scenarios assert TVV-3-AC1 across its settings matrix. The
+context case uses the forced setup defined above. The PTY procedure is separate.
 
 ## Implementation order
 
@@ -362,7 +432,7 @@ progress. Baseline and acceptance artifacts live in `tvv-verification/`.
 | TVV-T1 | TVV-1-AC1; TVV-2-AC2; TVV-3-AC1 | Explicit implementation authorization | Add the frame recorder, failing regressions, and four-flow baseline | in-progress | Record actual paints before either fix; retain every TVV-3 baseline flow | Baseline logs and traces exist in `tvv-verification/baseline*/`; `tvv-verification/invocations.json` records initial commands and revision. The isolated matrix has 14 passes and 2 timeouts. Confirm its exact invocation and before-fix provenance before closing this task; retain timeout dispositions. |
 | TVV-T2 | TVV-2-AC1; TVV-2-AC3; boundary component of TVV-2-AC2 | TVV-T1 | Correct exact source-boundary matching | complete | Shared-boundary, endpoint, copy, and unchanged roundtrip checks pass; integrated AC2 growth remains under TVV-T4 | 15 anchor checks and 2 unchanged roundtrip cases pass; broad copy coverage passes in the first final run. Completion records only the boundary correction; TVV-2-AC2 remains failed. See current handover. |
 | TVV-T3 | TVV-1-AC1–AC3 | TVV-T1 | Prepare and commit archive replacement before old-view retirement | in-progress | Fault, region, pin, ledger, and frame checks meet AC1–AC3 | 17 focused cases pass after cache and host corrections. Large-page frame acceptance remains failed. See current handover. |
-| TVV-T4 | TVV-3-AC1; integrated TVV-2-AC2 | TVV-T2; TVV-T3 | Repeat the four-flow baseline, diagnose geometry and context failures, and record dispositions | in-progress | Save each trace and record every failing path | Diagnostic follow-up approved at pass 5; large-page movement and effects-enabled mount failure remain unresolved. See investigation findings below. |
+| TVV-T4 | TVV-3-AC1; integrated TVV-2-AC2 | TVV-T2; TVV-T3 | Repeat the four-flow baseline, diagnose geometry and context failures, and record dispositions | in-progress | Save each trace and record every failing path | User continuation authorizes diagnostic probes. Six bounded runs and their dispositions are retained in `tvv-verification/diagnostic-followup/SUMMARY.md`. Geometry and missing-context mechanisms have proposed fixes; upstream context loss remains unconfirmed. Review the revised DRAFT before runtime changes; third-run approval remains pending. |
 | TVV-T5 | TVV-3-AC2; all criteria | TVV-T4 | Run scoped integration and PTY acceptance | in-progress | Meet every criterion; preserve source and live-tool placement | PTY source retention, wheel anchoring, rejoin, resize, and cleanup recorded; frame acceptance fails. Third scoped-suite approval remains pending. |
 
 Run the relevant default checks once before and once after implementation,
@@ -432,7 +502,7 @@ those unrelated changes or claim evidence on a clean checkout.
 | TVV-1-AC2 | passed | 17-case focused core run | 5 fault cases pass; candidate and old charges checked; `.handoff/HANDOVER.md`, TVV section | Cancellation is not separately injected |
 | TVV-1-AC3 | passed | 17-case focused core run | Reasoning root, live sibling, pin, unload/reload, failed retirement, and repeated close pass; `.handoff/HANDOVER.md`, TVV section | Focus pin tested; other pin types use the existing owner |
 | TVV-2-AC1 | passed | Current uncommitted implementation | 15 anchor-file checks pass, including 3 shared-boundary cases; `.handoff/HANDOVER.md`, TVV section | None for exact boundary matching |
-| TVV-2-AC2 | failed | Current uncommitted implementation | 2 unchanged roundtrips pass; both 120-line anchored-growth cases fail; `.handoff/HANDOVER.md`, TVV section | Review new layout finding before another runtime fix |
+| TVV-2-AC2 | failed | Current uncommitted implementation; diagnostic follow-up | Both 120-line channel probes retain anchored state and reproduce intermediate row movement; geometry fix is unimplemented; `.handoff/HANDOVER.md`, TVV section | Review new layout finding before another runtime fix |
 | TVV-2-AC3 | passed | Anchor file and first final scoped run | Inclusive endpoint, legacy fallback, and existing copy checks pass; `.handoff/HANDOVER.md`, TVV section | Third scoped run remains pending approval |
 | TVV-3-AC1 | failed | After-fix matrix and bounded diagnosis | 14 matrix cases pass; 2 time out; active-context and large-page findings remain; `.handoff/HANDOVER.md`, TVV section | Review proposed follow-up scope |
 | TVV-3-AC2 | failed | Real PTY terminal-final run | Exact source, wheel anchoring, rejoin, resize, and cleanup recorded; intermediate movement remains; `.handoff/HANDOVER.md`, TVV section | Compare renewed headless and terminal frames after approved fix |
@@ -450,7 +520,8 @@ entry point is [the current handover](../.handoff/HANDOVER.md#tvv-implementation
 Its TVV section owns commands, results, blockers, and next actions. The original
 review covers the two defined fixes. The continuation review covers diagnostic
 work under TVV-3 for the unresolved acceptance findings. No additional runtime
-fix is approved here; the app-context change remains a hypothesis.
+fix is approved here. The diagnostic report separates confirmed local failure
+mechanisms from the unconfirmed upstream context-loss trigger.
 
 The initial baseline has 208 passed, 1 failed, and 16 opt-in benchmark skips.
 The first final scoped run has 212 passed, 3 failed, and the same 16 skips.
@@ -512,11 +583,26 @@ scoped checks and one readiness-verified PTY flow after recovery.
 
 ## Open decisions
 
-None for the two defined fixes and bounded investigation. The geometry and
-active-app-context causes remain unconfirmed. Approval covers investigation,
-not either hypothesized runtime fix. Overall runtime acceptance remains failed
-until TVV-3 evidence passes. If investigation requires another runtime change, return the affected scope to DRAFT, add its exact fix
-and acceptance criteria, and review it before implementation.
+The proposed geometry compensation and mounting-context boundary require
+review before approval and explicit authorization before implementation. The
+original upstream context-loss trigger remains unconfirmed. The two unforced
+context probes do not close that investigation. Runtime acceptance remains
+failed; the third scoped run still requires its pending user approval.
+
+## Diagnostic continuation evidence
+
+The user requests continuation after pass 5 and permits diagnostic artifact
+reads beyond 25 files. The six bounded probes retain frames, geometry events,
+results, sanitized process logs, and exact commands under
+`tvv-verification/diagnostic-followup/`. The report owns observations,
+provenance limits, and the rejected whole-scenario context control.
+
+TVV-2-AC2 remains failed. TVV-3-AC1 and AC2 remain failed; this continuation
+adds no passing runtime acceptance. The geometry and context proposals above
+are unimplemented. Original boundary and replacement evidence remains evidence
+for those unchanged components, not proof of the proposed runtime fixes.
+The full suite, third scoped run, new automated regression tests, and PTY rerun
+do not execute because this work changes only diagnostic tooling and tracking.
 
 ## Change control
 
@@ -573,3 +659,14 @@ Skill and memory updates are skipped: the spec owns the unresolved findings,
 and this review adds no reusable fact outside the spec and Git history.
 Handover and memory mirrors remain unchanged because spec-only review permits
 edits only to this spec, resulting children, and their tracking plans.
+
+
+### Diagnostic continuation checkpoint
+
+After pass 5, the user requests `continue`. The approved investigation runs
+six bounded probes without changing runtime source. TVV-2 geometry and
+TVV-3 mounting-context requirements change, so Status returns to DRAFT.
+These proposals have not received a new review pass. The upstream
+context-loss trigger remains unconfirmed; third scoped-run approval remains
+pending. Static checks pass; the diagnostic report owns commands, results,
+source-provenance limits, skipped checks, and next actions.
