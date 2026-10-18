@@ -41,6 +41,7 @@ This group is a partial catalog. Location alone proves no lifecycle state.
 | [2026-10-18-tvv-resize-diagnosis-spec.md](../specs/2026-10-18-tvv-resize-diagnosis-spec.md) | DRAFT |
 | [2026-10-18-transcript-visibility-viewport-spec.md](../specs/2026-10-18-transcript-visibility-viewport-spec.md) | DRAFT |
 | [2026-10-17-composer-key-order-spec.md](../specs/2026-10-17-composer-key-order-spec.md) | IMPLEMENTED |
+| [2026-10-18-eaf1-verification-batch-b-spec.md](../specs/2026-10-18-eaf1-verification-batch-b-spec.md) | APPROVED |
 | [2026-10-17-esc-abort-live-follow-spec.md](../specs/2026-10-17-esc-abort-live-follow-spec.md) | DRAFT |
 | [2026-10-17-scroll-rejoin-pinned-downward-spec.md](../specs/2026-10-17-scroll-rejoin-pinned-downward-spec.md) | DRAFT |
 | [2026-10-17-tui-hangup-exit-spec.md](../specs/2026-10-17-tui-hangup-exit-spec.md) | IMPLEMENTED |
