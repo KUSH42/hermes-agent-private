@@ -1,9 +1,9 @@
 # Native tools concept
 
 **Status:** DRAFT
-**Version:** 0.2
+**Version:** 0.3
 **Date:** 2026-10-18
-**Source baseline:** `dev` at `d6885af6aba`
+**Source baseline:** `dev` at `bfe0aa0156e`
 **Scope:** use of external native binaries (`rg`, `fd`, `fzf`, `xclip`,
 `bat`, `delta`) on the host and in agent execution environments, and the
 theme data that styles them
@@ -48,11 +48,12 @@ Excluded:
 | `@` file completion list (`rg`, `fd`) | `hermes_cli/commands.py:1561` | Transfer the backend list and probe to the registry. Caller keeps cache policy. | None |
 | Context reference file list (`rg --files`) | `agent/context_references.py:477` `_rg_files` | Transfer the backend call to the registry. | None |
 | TUI path completion walk (`os.scandir`) | `hermes_cli/tui/path_search.py:119` `PathSearchProvider._walk` | Add a native `FILE_LIST` backend. Worker model stays in `path_search.py`. | None |
-| Fuzzy ranking | `hermes_cli/tui/fuzzy.py:32` `fuzzy_rank` (contiguous substring) | Replace with `fzf` matching semantics. Delete `fuzzy_rank` after migration. | NT-D3 |
+| Fuzzy ranking | `hermes_cli/tui/fuzzy.py:32` `fuzzy_rank` (contiguous substring) | Replace with `fzf --filter`. Delete `fuzzy_rank` after migration. | None |
 | Clipboard write and read | `hermes_cli/tui/osc52.py`, `hermes_cli/services/clipboard.py`, `hermes_cli/clipboard.py`, `cli.py:17775` | Transfer the Linux tool probe (`wl-copy`, `xclip`, `xsel`) to the registry. OSC 52 stays in `osc52.py`. | None |
 | Diff body structure | `docs/renderers-concept.md`; `hermes_cli/tui/body_renderers/diff.py` | Retain. See "Diff renderer decision". | None |
-| Syntax highlighting (Pygments through Rich) | `docs/renderers-concept.md`; skin `syntax-theme` var (`hermes_cli/tui/theme_manager.py:183`) | Retain until the `bat` comparison runs. | NT-D2 |
-| Skin palette | `docs/project_skin_palette_spec.md`; alpha stripping at `hermes_cli/tui/theme_manager.py:160` | Retain. Base16 import and export, and alpha, need a change by that owner. | NT-D4 |
+| Syntax highlighting (Pygments through Rich) | `docs/renderers-concept.md`; skin `syntax-theme` var (`hermes_cli/tui/theme_manager.py:183`) | Retain. See "Syntax highlighting decision". | None |
+| Skin palette | `docs/project_skin_palette_spec.md`; opaque colors only (`hermes_cli/tui/theme_manager.py:160` strips alpha) | Retain. Base16 import and export need a change by that owner. | None |
+| Settings | `hermes_cli/config.py` `DEFAULT_CONFIG` | Add a top-level `native_tools` section. | None |
 | Downloaded binaries | `tools/tirith_security.py` (downloads `releases/latest`, checks SHA-256) | The registry owns the pin manifest for native tools. Tirith keeps its own path. | NT-D5 |
 | OSC 8 hyperlinks | `hermes_cli/tui/osc8.py` | Retain. Native output with OSC 8 links passes through NT-I3. | None |
 
@@ -71,7 +72,8 @@ Excluded:
 | Parity check | A comparison of normalized backend results on the same input before timing. | Bench |
 | Bench run | One timed comparison of all available backends for one capability on a fixed corpus. | Bench |
 | Theme bridge | Code that converts the active skin palette to native theme input: a `bat` `.tmTheme`, `delta` options, an `fzf --color` string. | Registry, reading the skin palette owner |
-| Base16 palette | 16 color slots `base00` to `base0F` with roles from tinted-theming `styling.md`. The exchange format of the theme bridge. Each slot can carry an optional alpha byte (`#RRGGBBAA`). | tinted-theming, external; alpha extension by this concept |
+| Base16 palette | 16 opaque color slots `base00` to `base0F` with roles from tinted-theming `styling.md`. The exchange format of the theme bridge. | tinted-theming, external |
+| Degraded filter | Case-insensitive substring filter without ranking. `FUZZY_FILTER` uses it only when `fzf` is unavailable. | NT-I5 |
 
 ### Capabilities
 
@@ -82,15 +84,20 @@ parity check.
 | --- | --- | --- | --- | --- |
 | `FILE_LIST` | relative paths, `.gitignore` aware | `rg --files` | `fd -t f`; Python walk with ignore rules | host, environment |
 | `CONTENT_SEARCH` | `(path, line, text)` matches | `rg --json` | `grep -rnH`; Python `re` scan | host, environment |
-| `FUZZY_FILTER` | ranked candidates with match spans | `fzf --filter` | Python subsequence matcher (NT-D3) | host |
+| `FUZZY_FILTER` | ranked candidates with match spans | `fzf --filter` | degraded filter | host |
 | `CLIPBOARD_WRITE` | success flag | OSC 52 | `wl-copy`, `xclip`, `xsel` | host |
 | `CLIPBOARD_READ` | text or image bytes | none | `wl-paste`, `xclip -o` | host |
 | `DIFF_STYLE` | per-line Rich `Text` styles for `DiffRenderer` | `DiffRenderer` skin colors | `delta --color-only` | host |
-| `SYNTAX_STYLE` | Rich `Text` | Rich `Syntax` with Pygments | `bat --color=always` | host |
 | `PICKER` | one selected item | Textual overlay | interactive `fzf` | host; classic CLI only, or under `App.suspend()` |
 
-`prettybat` (bat-extras) needs one formatter per language. It is not a
-capability in this draft. `yaml2json` (debrouwere) is rejected: version
+`fzf` needs no Python matcher. Release 0.74.5 ships binaries for Linux
+(amd64, arm64, armv5 to armv7, and four other architectures), macOS,
+Windows, Android arm64, FreeBSD, and OpenBSD, with
+`fzf_0.74.5_checksums.txt`. That covers every Hermes platform, so the
+installer can always provide it.
+
+`bat` and `prettybat` (bat-extras) are not capabilities. See "Syntax
+highlighting decision". `yaml2json` (debrouwere) is rejected: version
 0.3.0 fails on Node.js 22 with `primordials is not defined`. PyYAML 6.0.3
 is already pinned in `pyproject.toml`.
 
@@ -118,6 +125,30 @@ so `DIFF_STYLE` can supply syntax colors per line without a change to the
 structure. Line numbers can come from hunk headers in Python. Side-by-side
 is out of scope.
 
+### Syntax highlighting decision
+
+Evidence, 2026-10-18: `bat` 0.26.1 against Rich `Syntax` with Pygments,
+theme Monokai, line numbers, width 120, median of 3 to 5 runs. Rich
+`Syntax` is used by `code.py`, `json.py`, `fallback.py`, `skill.py`, and
+`streaming.py` in `hermes_cli/tui/body_renderers/`.
+
+| Input | Rich `Syntax` | `bat` | `bat` and `Text.from_ansi` |
+| --- | --- | --- | --- |
+| `hermes_cli/tui/fuzzy.py`, 76 lines | 3.2 ms | 17.4 ms | 24.3 ms |
+| `hermes_cli/tui/body_renderers/diff.py`, 573 lines | 36.6 ms | 45.1 ms | 79.2 ms |
+| `cli.py`, 18,463 lines | 1,202.5 ms | 1,001.4 ms | 1,989.8 ms |
+
+| Feature | Rich `Syntax` | `bat` |
+| --- | --- | --- |
+| Languages | 597 Pygments lexers | 183 |
+| Streaming chunks (`streaming.py`) | in process | one process per chunk |
+| Distinct token styles, Python | 8 | 10 to 13 |
+| Git change markers, file header | no | yes |
+
+Rich `Syntax` stays. After the ANSI parse that Textual needs (NT-I3), `bat`
+is slower at every size, and it supports fewer languages. `bat` adds token
+detail and Git markers only. The skin `syntax-theme` var keeps styling.
+
 ## Model and responsibilities
 
 ```
@@ -143,10 +174,11 @@ version, then a `PATH` binary. A `PATH` binary is marked unpinned in
 the registry resolves a `PATH` binary only, unless a spec adds an installer
 for that environment.
 
-The selection setting is one value per capability: `auto` or a backend
+The selection setting is one value per capability in the `native_tools`
+section of `config.yaml`. The key is the capability name in lowercase, for
+example `native_tools.file_list: fd`. The value is `auto` or a backend
 name. `auto` picks the fastest backend that passed parity on the last bench,
-else the reference if available, else the first available backend. The
-setting key name is open (NT-D6).
+else the reference if available, else the first available backend.
 
 ## Lifecycle and interactions
 
@@ -163,17 +195,17 @@ setting key name is open (NT-D6).
 
 | Clause ID | Condition and required behavior | Observable violation | Enforcement or verification owner |
 | --- | --- | --- | --- |
-| NT-I1 | Each capability that a core path uses has a Python backend, except `CLIPBOARD_READ` and `PICKER`. A missing binary never disables a feature. | A feature fails or hides when a binary is absent. | Open gap: unit test with an empty `PATH`. |
+| NT-I1 | Each capability that a core path uses has a Python backend, except `CLIPBOARD_READ`, `PICKER`, and `FUZZY_FILTER` (degraded filter only). A missing binary never disables a feature. | A feature fails or hides when a binary is absent. | Open gap: unit test with an empty `PATH`. |
 | NT-I2 | Each binary is probed at most once per process and plane. No probe or backend subprocess runs on the Textual event loop thread. | Input lag during a probe; repeated `--version` calls in a trace. | Open gap: invariant gate in `tests/tui/test_invariants.py`. |
 | NT-I3 | Native output never goes to the terminal as raw bytes while Textual owns the screen. ANSI output is parsed to Rich `Text` first. `Text.from_ansi` keeps OSC 8 links as `link` styles (checked 2026-10-18). | Screen corruption; escape codes in transcript text. | Open gap: renderer test. |
 | NT-I4 | Styled native output uses colors from the active skin through the theme bridge. No backend hardcodes a native theme name. | `bat` or `delta` output keeps its default colors after a skin change. | Open gap. |
-| NT-I5 | A Python backend that differs from the reference by design is used only when no native backend is available. Bench reports show the divergence. | Results change silently between machines. | Bench parity check. |
+| NT-I5 | The degraded filter runs only when no `fzf` binary is available. `hermes native status` and a one-time log `warning` name it. | Unranked completion without a visible reason. | Open gap: unit test with an empty `PATH`. |
 | NT-I6 | Every backend subprocess uses an argv list without a shell, a timeout from a monotonic clock, and a byte limit on output. | A hung binary blocks a worker; unbounded memory. | Open gap: registry unit test. |
 | NT-I7 | A probe result belongs to one plane. Host results never decide environment behavior. | The agent calls `rg` in a container that lacks it because the host has it. | Registry probes through the environment `_exec`. |
 | NT-I8 | The pin manifest is the one owner of each binary version, URL, and SHA-256. Code and documents cite it. | Two modules name different versions of one binary. | Open gap: test that greps for version literals. |
 | NT-I9 | The bench compares normalized results before it reports timing. A backend that fails parity gets no speed rank. | A faster backend is ranked although it returns other results. | Bench. |
 | NT-I10 | The installer writes a binary only after its SHA-256 matches the manifest. It never installs `latest`. | A managed binary whose hash differs from the manifest. | Open gap: installer test with a corrupted download. |
-| NT-I11 | The theme bridge writes opaque colors to native tools. It composites an alpha slot over `base00` first. It never writes an alpha byte to a `bat` theme, because `bat` reads alpha `00` as "use terminal palette color number RR" (`sharkdp/bat` `src/terminal.rs`, `to_ansi_color`). | Wrong colors in `bat` or `delta` output for a skin with alpha. | Open gap: bridge unit test. |
+| NT-I11 | The theme bridge writes only opaque `#RRGGBB` colors. `delta` reads `bat` themes, and `bat` reads alpha `00` as "use terminal palette color number RR" (`sharkdp/bat` `src/terminal.rs`, `to_ansi_color`). | Wrong colors in `delta` output. | Open gap: bridge unit test. |
 
 ## Failure and recovery
 
@@ -199,7 +231,8 @@ parity, except step 5, which changes fuzzy matching on purpose.
    both planes. Output must stay equal; existing tests are the check.
 4. Add `hermes native bench`. Store reports with RFC 3339 UTC timestamps
    and binary versions.
-5. Switch `FUZZY_FILTER` to `fzf` semantics and delete `fuzzy_rank`.
+5. Switch `FUZZY_FILTER` to `fzf --filter` with the degraded filter, and
+   delete `fuzzy_rank`.
 6. Add the `FILE_LIST` native backend to TUI path completion.
 7. Add the theme bridge, then `DIFF_STYLE` with `delta --color-only`.
 8. Add the interactive `fzf` picker in the classic CLI.
@@ -253,17 +286,16 @@ Resolved by the user on 2026-10-18:
 - The environment plane joins the registry (NT-I7 keeps the planes apart).
 - `DiffRenderer` stays; `delta` supplies line colors only (see "Diff
   renderer decision").
+- Rich `Syntax` stays; `bat` is not used (see "Syntax highlighting
+  decision").
 - Hermes installs pinned binaries where it can (NT-I8, NT-I10).
-- Base16 is the exchange format, with optional alpha per slot (NT-I11).
-- `fzf` matching replaces contiguous matching.
+- Base16 is the exchange format. Colors stay opaque (NT-I11).
+- `fzf` replaces `fuzzy_rank`; no Python matcher (NT-I5).
+- Settings live in a `native_tools` section of `config.yaml`.
 
 | ID and kind | Source or evidence | Gap or unresolved question | Required disposition and owner |
 | --- | --- | --- | --- |
-| NT-D2, unknown | `docs/renderers-concept.md` | The `bat` and Rich `Syntax` comparison has not run. | Run the same feature comparison as for `delta`; renderers-concept owner |
-| NT-D3, decision | `pfzy` 0.3.4 ports `fzy`, not `fzf` | The Python fallback for `FUZZY_FILTER` cannot equal `fzf`. Accept a divergent fallback (NT-I5) or require `fzf`? | Spec author proposes; user decides |
-| NT-D4, decision | `theme_manager.py:160` strips alpha | Alpha in Textual skin surfaces needs a change to the skin palette contract. Native tools get composited colors either way. | Skin palette owner |
 | NT-D5, observation | `tools/tirith_security.py:346` downloads `releases/latest` | Tirith is an unpinned binary dependency. | Report only; change when the user asks |
-| NT-D6, unknown | None | Setting key name and location, for example `native_tools.<capability>` in `config.yaml` | Spec author |
 
 ## Review and change control
 
@@ -272,6 +304,11 @@ This draft has no review. Approval does not authorize implementation or
 approve dependent specs.
 
 ## Changelog
+
+- 2026-10-18: v0.3. Keep Rich `Syntax` over `bat` on measured evidence;
+  remove `SYNTAX_STYLE`. Use `fzf` without a Python matcher (degraded
+  filter, NT-I5). Drop alpha (NT-I11). Settle the `native_tools` settings
+  section.
 
 - 2026-10-18: v0.2. Apply user decisions: environment plane in scope, pin
   manifest and installer (NT-I8, NT-I10), base16 with alpha (NT-I11), `fzf`
