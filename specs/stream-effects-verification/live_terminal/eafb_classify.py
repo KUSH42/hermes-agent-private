@@ -115,8 +115,14 @@ def classify(run_dir: Path, result: dict) -> dict:
         ends = [t for t, text in after2 if text.startswith(("segments complete", "limit reached"))]
         row["esc_ended_request2"] = disconnect is not None and (not ends or disconnect < ends[0])
     row["second_turn"] = bool(result["assertions"].get("second_turn_started"))
-    row["second_turn_ended"] = any(text.startswith("segments complete") and t < fw["end"]
-                                   for t, text in after_request(evts, 3))
+    turn_end = next((t for t, text in after_request(evts, 3)
+                     if text.startswith("segments complete") and t < fw["end"]), None)
+    row["second_turn_ended"] = turn_end is not None
+    # EAF-1-AC1 (specs/2026-10-17-esc-abort-live-follow-spec.md) owns `second_turn_end` and
+    # `ac1_flip`: the AC1 window runs from `esc_t` to the first "Second turn ended" line, and its
+    # flips are the `follow_window.flips` records at or before that end, compared without rounding.
+    row["second_turn_end"] = None if turn_end is None else round(turn_end - esc_t, 2)
+    row["ac1_flip"] = turn_end is not None and any(flip["t"] <= turn_end for flip in fw["flips"])
     row["flush_turn_completed"] = result["assertions"].get("flush_turn_completed")
     row["flips"] = []
     for flip in fw["flips"]:
@@ -158,6 +164,7 @@ def main() -> int:
         "counted": len([r for r in ok if r["counted"]]),
         "counted_used": len(counted),
         "counted_used_that_flip": sum(1 for r in counted if r["flips"]),
+        "counted_used_ac1_flip": sum(1 for r in counted if r["ac1_flip"]),  # EAF-1-AC1 requires 0
     }
     print("SUMMARY", json.dumps(summary))
     return 0
