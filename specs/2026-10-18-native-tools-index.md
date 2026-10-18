@@ -30,6 +30,16 @@ support and unrelated TUI work remain outside this set. THQ remains under its
 existing owner; this set neither changes its status nor proves its runtime
 acceptance.
 
+## Implementation review follow-up
+
+The [2026-10-18 implementation review](2026-10-18-native-tools-review.md)
+records three HIGH and five MEDIUM issues against the registry and installer.
+Its two repair children own the proposed changes and execution tasks. Existing
+targeted checks pass, but do not cover those failures. Historical acceptance
+records remain evidence for their original tested cases; repair acceptance is
+unverified. The review does not authorize implementation or change concept
+approval. Pending consumer migrations remain under their existing children.
+
 ## Children and coverage
 
 Each issue or candidate has one primary change owner below. References to shared
