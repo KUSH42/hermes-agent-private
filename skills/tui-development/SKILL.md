@@ -70,6 +70,13 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-19: Large archive spacers add Textual spatial-map insertion and
+  style-cache dirty-row costs even when their content is blank. Test-process
+  probes can isolate these costs. Bucket tuning, alone or combined with
+  bypassed spacer dirty rows, still fails the active-bash latency gate. Retain
+  raw movement samples and source hashes; periodic slow movements need timing
+  before a production fix. See the THQ continuation evidence.
+
 - 2026-10-19: Shared file-drop resolution uses `_path_exists` for candidate
   probes. `Path.exists()` can raise `OSError` for long pasted commands or
   comments after a valid path. Treat failed probes as text and keep testing

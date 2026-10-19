@@ -70,3 +70,11 @@ tracked owners contain the decisions and gaps; no new role or external pointer
 is established.
 No dependency is added. Existing silent catches remain in `hermes_state.py`
 (for example, rollback cleanup); they are outside this change.
+
+## Continuation — 2026-10-19
+
+The [continuation report](continuation-20261019/SUMMARY.md) supersedes the
+pending third-run result above: the approved selection passes 723 tests in
+844.87 seconds without failures or skips. SQL navigation and preparation
+samples are renewed. Active-bash latency still fails. No production fix,
+complete resource matrix, parent visual renewal, or THS implementation occurs.

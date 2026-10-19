@@ -353,3 +353,31 @@ labels, and explicit older revisions after migration. All three focused tests
 pass. Those fixes invalidate earlier runtime measurements as final-tree
 acceptance. The spec stays APPROVED, implementation partial, acceptance partial.
 THS-T1 remains blocked by THQ acceptance. The user requests handover and push.
+
+## Diagnostic continuation — 2026-10-19
+
+The user requests continuation and approves one third combined functional run.
+THS remains unstarted. The current checkout contains later commits and unrelated
+working-tree changes; the continuation preserves both. No live migration or
+deployment belongs to this work.
+
+| Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| THQ-D1 | THQ-AC3 | THQ-T2 | Diagnose active-bash navigation latency without changing policy limits | in-progress | Reproduce the focused case and identify measured dominant work | Retained continuation evidence measures repeated layout work; a safe geometry reduction remains unresolved |
+| THQ-D2 | THQ-AC1–THQ-AC5 | THQ-D1 | Renew evidence on the resulting source tree | in-progress | Run the approved third combined selection once; renew SQL and resource evidence | 723 combined tests pass without skips; SQL samples renewed; latency and parent frame/PTY evidence remain open |
+
+The repository-wide default suite does not run: repository policy requires
+selected TUI owner tests and excludes the complete TUI directory. The earlier
+scoped baseline and combined results remain diagnostic evidence of their trees.
+The focused active-bash case runs before any production change in this
+continuation. Stack sampling adds diagnostic overhead; its timing cannot prove
+acceptance.
+
+The approved third combined selection completes on the unchanged runtime tree:
+723 passed in 844.87 seconds, with zero failures or skips. No fourth combined
+selection runs. Renewed SQL samples have equal median instruction counts at
+100, 1,000, and 10,000 entries. The [continuation evidence](transcript-query-scaling-verification/continuation-20261019/SUMMARY.md)
+retains commands, logs, raw samples, preparation results, and source hashes.
+The active-bash latency gate still fails. Controller timing localizes the long
+seeks to reconciliation; the CPU profile measures repeated layout work.
+A safe geometry reduction remains unresolved.

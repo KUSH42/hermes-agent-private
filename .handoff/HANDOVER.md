@@ -38,6 +38,14 @@ workspace repository with `git log --grep="clarify handover model guidance"`.
 
 ## Transcript history remediation — 2026-10-18
 
+Continuation, 2026-10-19: the approved third combined selection passes 723
+tests in 844.87 seconds without failures or skips. SQL navigation and
+preparation samples are renewed. Active-bash latency still fails. Temporary
+layout probes reduce the delay but do not pass the gate. CPU profiling
+measures repeated layout work; a safe geometry reduction remains unresolved.
+No production change or THS implementation belongs to this continuation.
+See the [continuation evidence](../specs/transcript-query-scaling-verification/continuation-20261019/SUMMARY.md).
+
 The user authorizes THQ implementation before THS, with commit and push.
 The later instruction, “stop b4 next impl”, stops execution before THS.
 The user also requests this handover update and push. Stay on `dev` and push
