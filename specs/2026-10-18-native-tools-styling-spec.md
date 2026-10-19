@@ -280,12 +280,18 @@ The palette owner must approve a complete Base16 role mapping and the matching
 syntax scopes for the exported theme. The amendment must name one mapping
 owner and its tests. This blocks NT-STYLING-1; this draft does not invent
 missing colors or amend `docs/project_skin_palette_spec.md`.
+That document points to a missing file; its archived equivalent is
+`SUPERSEDED`. The approval must identify a current authoritative document
+with exact palette keys, syntax-scope assignments, and tests.
 
 The theme producer also needs an adopted bat version and exact cache
 preparation API, verified with a real native consumer. The descriptor fields
 above define the handoff, but `.tmTheme` output alone does not satisfy it.
 Resolve this prerequisite with the installation and delta integration owners
 before approval.
+Record the adopted pin-manifest entry, cache preparation procedure, isolated
+cache environment, and real-consumer verification command in this spec before
+the next review.
 
 The user approves rejection with whole-diff reference fallback on 2026-10-20.
 The amended NT-F4 in `docs/native-tools-concept.md` owns this policy.
@@ -339,6 +345,21 @@ Baseline, individual-test, and final runtime runs are skipped because this
 task changes documents only. Skill and memory updates are skipped: the spec
 and approved concept amendment contain the lasting decisions; no new fact
 outside source and history needs another owner.
+
+Pass 6 on 2026-10-20 uses a fresh reviewer for NT-T-AC2 and shared contracts.
+It reports no new findings and two existing HIGH approval blockers: the
+Base16 mapping and adopted bat/cache preparation API. MEDIUM and LOW counts
+are zero. No findings are rejected. The open decisions now name the required
+owner evidence and the broken palette-owner pointer. The fixed draft has
+367 lines. Review stops pending owner decisions; neither blocker is resolved.
+Status remains DRAFT, implementation remains not started, and all three
+acceptance criteria remain unverified. Resume review after the owner decisions.
+
+Pass 6 document checks use Linux at `a1e5324a28c19830109855365e32a1f06920ec1c`
+plus this spec and index diff. `git diff --check` and a Python check pass:
+47 relative link targets exist, 12 test names remain distinct, and all three
+criteria remain unverified. Runtime checks, skill updates, and memory updates
+are skipped for this spec-only review; this record owns the findings.
 
 ## Test file layout
 
