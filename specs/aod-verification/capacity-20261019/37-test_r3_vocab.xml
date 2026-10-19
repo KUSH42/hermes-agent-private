@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="15" skipped="0" tests="20" time="0.805" timestamp="2026-10-19T13:38:49.207966+00:00" hostname="host"><testcase classname="tests.tui.test_r3_vocab.TestSkinColorsNewFields" name="test_skincolors_default_has_icon_dim_and_separator_dim" time="0.386" /><testcase classname="tests.tui.test_r3_vocab.TestSkinColorsNewFields" name="test_skincolors_from_app_reads_new_vars" time="0.002" /><testcase classname="tests.tui.test_r3_vocab.TestSkinColorsNewFields" name="test_skincolors_from_app_invalid_hex_falls_back" time="0.001" /><testcase classname="tests.tui.test_r3_vocab.TestToolHeaderColorsCache" name="test_tool_header_colors_cache_lazy" time="0.001" /><testcase classname="tests.tui.test_r3_vocab.TestToolHeaderColorsCache" name="test_tool_header_colors_no_app_returns_default" time="0.001" /><testcase classname="tests.tui.test_r3_vocab.TestToolHeaderUsesSkinColors" name="test_chevron_slot_uses_separator_dim" time="0.002"><failure message="textual.reactive.ReactiveError: Node is missing data; Check you are calling super().__init__(...) in the ToolHeader() constructor, before getting reactives.">tests/tui/test_r3_vocab.py:153: in test_chevron_slot_uses_separator_dim
+    result = _render(h, from_app_colors=custom, width=120)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/tui/test_r3_vocab.py:64: in _render
+    return h._render_v4()
+           ^^^^^^^^^^^^^^
+hermes_cli/tui/tool_blocks/_header.py:360: in _render_v4
+    if not self.collapsed:
+           ^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:300: in __get__
+    raise ReactiveError(
+E   textual.reactive.ReactiveError: Node is missing data; Check you are calling super().__init__(...) in the ToolHeader() constructor, before getting reactives.</failure></testcase><testcase classname="tests.tui.test_r3_vocab.TestToolHeaderUsesSkinColors" name="test_meta_separator_uses_separator_dim" time="0.002"><failure message="textual.reactive.ReactiveError: Node is missing data; Check you are calling super().__init__(...) in the ToolHeader() constructor, before getting reactives.">tests/tui/test_r3_vocab.py:171: in test_meta_separator_uses_separator_dim
+    result = _render(h, from_app_colors=custom, width=200)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/tui/test_r3_vocab.py:64: in _render
+    return h._render_v4()
+           ^^^^^^^^^^^^^^
+hermes_cli/tui/tool_blocks/_header.py:360: in _render_v4
+    if not self.collapsed:
+           ^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:300: in __get__
+    raise ReactiveError(
+E   textual.reactive.ReactiveError: Node is missing data; Check you are calling super().__init__(...) in the ToolHeader() constructor, before getting reactives.</failure></testcase><testcase classname="tests.tui.test_r3_vocab.TestToolHeaderUsesSkinColors" name="test_warn_fallback_uses_skincolors_warning" time="0.002"><failure message="textual.reactive.ReactiveError: Node is missing data; Check you are calling super().__init__(...) in the ToolHeader() constructor, before getting reactives.">tests/tui/test_r3_vocab.py:189: in test_warn_fallback_uses_skincolors_warning
+    result = _render(h, from_app_colors=custom, css_vars={}, width=200)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/tui/test_r3_vocab.py:64: in _render
+    return h._render_v4()
+           ^^^^^^^^^^^^^^
+hermes_cli/tui/tool_blocks/_header.py:360: in _render_v4
+    if not self.collapsed:
+           ^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:300: in __get__
+    raise ReactiveError(
+E   textual.reactive.ReactiveError: Node is missing data; Check you are calling super().__init__(...) in the ToolHeader() constructor, before getting reactives.</failure></testcase><testcase classname="tests.tui.test_r3_vocab.TestToolHeaderUsesSkinColors" name="test_focus_accent_falls_back_to_skin_accent[None]" time="0.002"><failure message="textual.reactive.ReactiveError: Node is missing data; Check you are calling super().__init__(...) in the ToolHeader() constructor, before getting reactives.">tests/tui/test_r3_vocab.py:207: in test_focus_accent_falls_back_to_skin_accent
+    result = _render(h, from_app_colors=custom, width=120)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/tui/test_r3_vocab.py:64: in _render
+    return h._render_v4()
+           ^^^^^^^^^^^^^^
+hermes_cli/tui/tool_blocks/_header.py:360: in _render_v4
+    if not self.collapsed:
+           ^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:300: in __get__
+    raise ReactiveError(
+E   textual.reactive.ReactiveError: Node is missing data; Check you are calling super().__init__(...) in the ToolHeader() constructor, before getting reactives.</failure></testcase><testcase classname="tests.tui.test_r3_vocab.TestToolHeaderUsesSkinColors" name="test_focus_accent_falls_back_to_skin_accent[]" time="0.002"><failure message="textual.reactive.ReactiveError: Node is missing data; Check you are calling super().__init__(...) in the ToolHeader() constructor, before getting reactives.">tests/tui/test_r3_vocab.py:207: in test_focus_accent_falls_back_to_skin_accent
+    result = _render(h, from_app_colors=custom, width=120)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/tui/test_r3_vocab.py:64: in _render
+    return h._render_v4()
+           ^^^^^^^^^^^^^^
+hermes_cli/tui/tool_blocks/_header.py:360: in _render_v4
+    if not self.collapsed:
+           ^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:300: in __get__
+    raise ReactiveError(
+E   textual.reactive.ReactiveError: Node is missing data; Check you are calling super().__init__(...) in the ToolHeader() constructor, before getting reactives.</failure></testcase><testcase classname="tests.tui.test_r3_vocab.TestExceptionSweepBareSwallows" name="test_pattern_a_logs_debug_for_each_site[l201]" time="0.002"><failure message="AssertionError: site=l201 expected log &quot;DrawbrailleOverlay.signal('reasoning') failed&quot;, got []&#10;assert False&#10; +  where False = any(&lt;generator object TestExceptionSweepBareSwallows.test_pattern_a_logs_debug_for_each_site.&lt;locals&gt;.&lt;genexpr&gt; at 0x79f2dc0be500&gt;)">tests/tui/test_r3_vocab.py:320: in test_pattern_a_logs_debug_for_each_site
+    assert any(msg in m for m in msgs), f"site={site} expected log {msg!r}, got {msgs}"
+E   AssertionError: site=l201 expected log "DrawbrailleOverlay.signal('reasoning') failed", got []
+E   assert False
+E    +  where False = any(&lt;generator object TestExceptionSweepBareSwallows.test_pattern_a_logs_debug_for_each_site.&lt;locals&gt;.&lt;genexpr&gt; at 0x79f2dc0be500&gt;)</failure></testcase><testcase classname="tests.tui.test_r3_vocab.TestExceptionSweepBareSwallows" name="test_pattern_a_logs_debug_for_each_site[l219]" time="0.046"><failure message="AssertionError: site=l219 expected log &quot;DrawbrailleOverlay.signal('thinking') failed&quot;, got []&#10;assert False&#10; +  where False = any(&lt;generator object TestExceptionSweepBareSwallows.test_pattern_a_logs_debug_for_each_site.&lt;locals&gt;.&lt;genexpr&gt; at 0x79f2d45aec00&gt;)">tests/tui/test_r3_vocab.py:320: in test_pattern_a_logs_debug_for_each_site
+    assert any(msg in m for m in msgs), f"site={site} expected log {msg!r}, got {msgs}"
+E   AssertionError: site=l219 expected log "DrawbrailleOverlay.signal('thinking') failed", got []
+E   assert False
+E    +  where False = any(&lt;generator object TestExceptionSweepBareSwallows.test_pattern_a_logs_debug_for_each_site.&lt;locals&gt;.&lt;genexpr&gt; at 0x79f2d45aec00&gt;)</failure></testcase><testcase classname="tests.tui.test_r3_vocab.TestExceptionSweepBareSwallows" name="test_pattern_a_logs_debug_for_each_site[l409]" time="0.003"><failure message="AssertionError: site=l409 expected log &quot;panel.add_class('--streaming') failed&quot;, got ['services.tools:744: swallowed']&#10;assert False&#10; +  where False = any(&lt;generator object TestExceptionSweepBareSwallows.test_pattern_a_logs_debug_for_each_site.&lt;locals&gt;.&lt;genexpr&gt; at 0x79f2c78884a0&gt;)">tests/tui/test_r3_vocab.py:320: in test_pattern_a_logs_debug_for_each_site
+    assert any(msg in m for m in msgs), f"site={site} expected log {msg!r}, got {msgs}"
+E   AssertionError: site=l409 expected log "panel.add_class('--streaming') failed", got ['services.tools:744: swallowed']
+E   assert False
+E    +  where False = any(&lt;generator object TestExceptionSweepBareSwallows.test_pattern_a_logs_debug_for_each_site.&lt;locals&gt;.&lt;genexpr&gt; at 0x79f2c78884a0&gt;)</failure></testcase><testcase classname="tests.tui.test_r3_vocab.TestExceptionSweepBareSwallows" name="test_pattern_a_logs_debug_for_each_site[l418]" time="0.003"><failure message="AssertionError: site=l418 expected log &quot;DrawbrailleOverlay.signal('tool') failed&quot;, got ['services.tools:744: swallowed']&#10;assert False&#10; +  where False = any(&lt;generator object TestExceptionSweepBareSwallows.test_pattern_a_logs_debug_for_each_site.&lt;locals&gt;.&lt;genexpr&gt; at 0x79f2c7888ba0&gt;)">tests/tui/test_r3_vocab.py:320: in test_pattern_a_logs_debug_for_each_site
+    assert any(msg in m for m in msgs), f"site={site} expected log {msg!r}, got {msgs}"
+E   AssertionError: site=l418 expected log "DrawbrailleOverlay.signal('tool') failed", got ['services.tools:744: swallowed']
+E   assert False
+E    +  where False = any(&lt;generator object TestExceptionSweepBareSwallows.test_pattern_a_logs_debug_for_each_site.&lt;locals&gt;.&lt;genexpr&gt; at 0x79f2c7888ba0&gt;)</failure></testcase><testcase classname="tests.tui.test_r3_vocab.TestExceptionSweepBareSwallows" name="test_pattern_a_logs_debug_for_each_site[l777]" time="0.002"><failure message="ValueError: JSON slices must hold a UTF-8 code point">tests/tui/test_r3_vocab.py:318: in test_pattern_a_logs_debug_for_each_site
+    trigger(svc, app)
+tests/tui/test_r3_vocab.py:292: in _trigger_l777
+    svc._wire_args(view, {"a": 1})
+hermes_cli/tui/services/tools.py:1516: in _wire_args
+    for part in canonical_json_slices(args, history.policy.source_chunk_bytes):
+hermes_cli/tui/transcript/policy.py:174: in canonical_json_slices
+    raise ValueError("JSON slices must hold a UTF-8 code point")
+E   ValueError: JSON slices must hold a UTF-8 code point</failure></testcase><testcase classname="tests.tui.test_r3_vocab.TestExceptionSweepClassifyToolDead" name="test_no_try_except_wraps_classify_tool_or_ct" time="0.013"><failure message="AssertionError: classify_tool/_ct still wrapped in try/except Exception: [(1500, &quot;Name(id='classify_tool', ctx=Load())&quot;), (1050, &quot;Name(id='classify_tool', ctx=Load())&quot;), (1290, &quot;Name(id='classify_tool', ctx=Load())&quot;)]&#10;assert not [(1500, &quot;Name(id='classify_tool', ctx=Load())&quot;), (1050, &quot;Name(id='classify_tool', ctx=Load())&quot;), (1290, &quot;Name(id='classify_tool', ctx=Load())&quot;)]">tests/tui/test_r3_vocab.py:360: in test_no_try_except_wraps_classify_tool_or_ct
+    assert not offenders, f"classify_tool/_ct still wrapped in try/except Exception: {offenders}"
+E   AssertionError: classify_tool/_ct still wrapped in try/except Exception: [(1500, "Name(id='classify_tool', ctx=Load())"), (1050, "Name(id='classify_tool', ctx=Load())"), (1290, "Name(id='classify_tool', ctx=Load())")]
+E   assert not [(1500, "Name(id='classify_tool', ctx=Load())"), (1050, "Name(id='classify_tool', ctx=Load())"), (1290, "Name(id='classify_tool', ctx=Load())")]</failure></testcase><testcase classname="tests.tui.test_r3_vocab.TestExceptionSweepValueCoalesce" name="test_query_one_panel_id_collision" time="0.003"><failure message="Failed: DID NOT RAISE &lt;class 'RuntimeError'&gt;">tests/tui/test_r3_vocab.py:407: in test_query_one_panel_id_collision
+    with pytest.raises(RuntimeError, match="dom-broken"):
+E   Failed: DID NOT RAISE &lt;class 'RuntimeError'&gt;</failure></testcase><testcase classname="tests.tui.test_r3_vocab.TestExceptionSweepValueCoalesce" name="test_json_dumps_preview_unserializable_returns_empty" time="0.002"><failure message="Failed: DID NOT RAISE &lt;class 'RuntimeError'&gt;">tests/tui/test_r3_vocab.py:422: in test_json_dumps_preview_unserializable_returns_empty
+    with pytest.raises(RuntimeError, match="boom"):
+E   Failed: DID NOT RAISE &lt;class 'RuntimeError'&gt;</failure></testcase><testcase classname="tests.tui.test_r3_vocab.TestExceptionSweepValueCoalesce" name="test_partial_json_stream_skipped_logs_debug" time="0.002"><failure message="AttributeError: 'ToolRenderingService' object has no attribute '_apply_gen_arg_delta'">tests/tui/test_r3_vocab.py:431: in test_partial_json_stream_skipped_logs_debug
+    svc._apply_gen_arg_delta(block, "write_file", delta="{", accumulated='{"total_size":')
+    ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ToolRenderingService' object has no attribute '_apply_gen_arg_delta'</failure></testcase><testcase classname="tests.tui.test_r3_vocab.TestExceptionSweepLoggerContract" name="test_pattern_a_loggers_use_exc_info_true" time="0.002"><failure message="AssertionError: site=l201: no matching debug call for &quot;DrawbrailleOverlay.signal('reasoning') failed&quot;&#10;assert []">tests/tui/test_r3_vocab.py:480: in test_pattern_a_loggers_use_exc_info_true
+    assert target_calls, f"site={site}: no matching debug call for {expected_msg!r}"
+E   AssertionError: site=l201: no matching debug call for "DrawbrailleOverlay.signal('reasoning') failed"
+E   assert []</failure></testcase></testsuite></testsuites>

@@ -1,14 +1,15 @@
 # Handover index
 
-Current task, 2026-10-19: [AOD third-selection checkpoint](#aod-third-selection-checkpoint--2026-10-19).
-AOD is APPROVED with partial implementation and acceptance. Corrected source
-remains uncommitted. The approved third run stops at a new collection error.
-THQ-D2 has not resumed; THS remains unstarted. Do not push.
+Current task, 2026-10-19: [AOD capacity continuation](#aod-capacity-continuation--2026-10-19).
+AOD is APPROVED with partial implementation and failed acceptance. Earlier
+AOD edits remain uncommitted. The approved shutdown capacity repair passes
+34 checks. The continuation stops at file 73; nine files are unverified. THQ-D2 remains paused; THS is unstarted.
+Nothing is pushed.
 
-Updated: 2026-10-19 (approved third AOD selection stops at collection).
+Updated: 2026-10-19 (capacity repair verified; continuation stops at file 73).
 Repo: `~/.hermes/hermes-agent`. Current branch: `dev`.
-The AOD source base is `65ba1e23ba0`; later handover commits contain no
-production or test changes. Start with the section below.
+Commit `16696116be3` owns the import and spacing repairs. Commit
+`1b60bea25c1` owns the capacity repair, regression, skill update, and evidence. Start with the section below.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
 `fe443235839` on `private/dev`. The cloud spec revisions are authoritative.
@@ -38,6 +39,37 @@ Local state: `feat/textual-migration` is pushed to `private` up to `6e09df89e5c`
 The local model-guidance follow-up uses commit subject
 `docs(repo): clarify handover model guidance`; find the commit in the outer
 workspace repository with `git log --grep="clarify handover model guidance"`.
+
+## AOD capacity continuation — 2026-10-19
+
+The user grants approval to repair the new teardown capacity failure and
+continue the remaining 47 files. The [AOD spec](../specs/spec_archive_only_display.md)
+owns AOD-C1 and AOD-C2 execution state. The previous
+[continuation summary](../specs/aod-verification/continuation-20261019/SUMMARY.md)
+retains the 35-file stop and earlier repair evidence.
+
+`TranscriptService.finish_close` now finishes the writer with interrupted
+capture state when parser projection runs out of resident capacity. The
+raw admitted source remains recoverable. The corrected deterministic
+regression fails before the repair and passes after it. The affected-file
+verification has 34 passes and no skips; see
+`specs/aod-verification/capacity-20261019/final.xml`.
+
+Files 36–73 finish under the same resource limits and timeouts. File 73
+has one new failure: `test_failed_resume_preserves_current_reading_state`.
+Importing the CLI exits because profile `aod_watchdog` does not exist. The
+likely cause is a collision with pytest's `-p aod_watchdog` flag. No new
+repair or isolated rerun follows the stop. Nine files remain unverified.
+Read the [capacity summary](../specs/aod-verification/capacity-20261019/SUMMARY.md).
+
+AOD-T5 step 3 needs a new user decision before runtime work continues.
+Proposed action: load the watchdog with `PYTEST_PLUGINS=aod_watchdog`,
+remove its `-p` argument, rerun file 73, then resume files 74–82. The
+correction remains unverified. AOD-T6 and AOD-T7 remain open.
+Preserve pending AOD edits and unrelated SVG/evidence changes. THQ-D2 and
+THS do not run in this continuation. Nothing is pushed.
+
+The following sections preserve historical checkpoints and approval states.
 
 ## AOD third-selection checkpoint — 2026-10-19
 
@@ -531,7 +563,7 @@ owns its review log, pass count, and recommended profile.
 | `spec_tool_response_close_failures.md` (TRF) | Close-delivery failure handling (split from TRB) | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_stream_partial_flush_integrity.md` (SFP) | Raw Textual assistant source and ordered flushes | A1; order 3 | Initial pass 1: 0/0/0; IMPLEMENTED; scoped acceptance passed | No |
 | `spec_file_tool_result_interpretation.md` (FRI) | Read summary size; `search_files` files/count/empty/truncated summary and body | A10; order 3a, complete; next is order 4 (AOD, APPROVED) | Pass 8: 0/0/0; IMPLEMENTED; loop complete after 8 passes; 96 FRI cases pass; acceptance passed after RFB-1 (re-run 2026-10-17); post-change full suite times out at 98%, full comparison unverified; D1-D4 resolved | No (18 tests, two owners) |
-| `spec_archive_only_display.md` (AOD) | Spec 6 index: delete `enabled`, live output route, `evict_old_turns` | P3; order 4 | APPROVED after 11 passes (2026-10-17); pass 11: 0/0/0; implementation partial; acceptance partial; third AOD targeted selection needs approval; see the renewal summary | Split into PTC and ATM at drafting |
+| `spec_archive_only_display.md` (AOD) | Spec 6 index: delete `enabled`, live output route, `evict_old_turns` | P3; order 4 | APPROVED after 11 passes (2026-10-17); pass 11: 0/0/0; implementation partial; acceptance failed; capacity repair verified; selection stops at file 73 on a profile-loading failure; nine files unverified; see the capacity summary | Split into PTC and ATM at drafting |
 | `spec_archive_pre_turn_capture.md` (PTC) | Archive pre-turn output as `status` entries; logged drop before capture | P3; order 4, first | IMPLEMENTED 2026-10-17; seven runtime criteria passed; 11 focused cases and live startup/order/resume pass; final broad regression comparison unverified at user request; `ptc-verification/results.json` owns evidence | No |
 | `spec_archive_only_test_migration.md` (ATM) | Move about 190 tests off the non-archive path | P3; order 4, second | APPROVED; IMPLEMENTED; acceptance passed 2026-10-17 (AC1..AC4: 662 tests pass, 192 classified rows). `make_live` uses a real store; `_non_archive.py` is deleted. See `specs/aod-verification/test-migration.md`. | No |
 | `spec_tool_panel_width_floor_resolver.md` (WFR) | Resolver floor decisions (split from WG-1) | A3; order 7 | Split after WG-1 pass 5; no own pass yet | No |
@@ -635,9 +667,10 @@ Order 3 is implemented with [scoped acceptance passed](../specs/order-3-verifica
 Order 4 remains APPROVED. PTC and ATM are IMPLEMENTED with acceptance
 passed. AOD-2 and AOD-3 are committed; AOD-1 source and test stubs remain
 uncommitted. Corrected-tree verification and AOD-4 documents remain open.
-The user requests handover on 2026-10-19 instead of approving a third AOD
-selection. Read [the current handover](#aod-verification-handover--2026-10-19)
-and the linked renewal summary. The AOD review log retains its 11 passes;
+The user approves the capacity repair and continuation on 2026-10-19.
+The capacity repair passes 34 checks; the selection stops at file 73 on a
+new profile-loading failure, with nine files unverified. Read
+[the current handover](#aod-capacity-continuation--2026-10-19) and its summary. The AOD review log retains its 11 passes;
 no new review loop starts. D1 remains closed.
 FU-1's missing/late/empty provider-ID limits still need the user decision.
 Full-suite and real-provider checks remain unverified.

@@ -1,7 +1,8 @@
 # AOD-1 test changes
 
-All 50 parameterized nodes pass after the permitted stubs. Corrected-tree
-acceptance remains unverified; the third AOD selection has no approval.
+All 50 parameterized nodes pass after the permitted stubs and in the approved
+selection through file 73. AOD-T5 stops on an unrelated new profile-loading
+failure; nine files remain unverified. See `capacity-20261019/SUMMARY.md`.
 
 | Test node | HEAD reference | First pending error | Stub | Focused result |
 | --- | --- | --- | --- | --- |

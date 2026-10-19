@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="17" skipped="0" tests="33" time="14.989" timestamp="2026-10-19T13:43:34.570755+00:00" hostname="host"><testcase classname="tests.tui.test_tool_response_boundaries.TestCliResponseBookkeeping" name="test_regression_trb_2_rejected_response_panels_cancelled_at_close[executed]" time="0.029" /><testcase classname="tests.tui.test_tool_response_boundaries.TestCliResponseBookkeeping" name="test_regression_trb_2_rejected_response_panels_cancelled_at_close[rejected]" time="0.002" /><testcase classname="tests.tui.test_tool_response_boundaries.TestCliResponseBookkeeping" name="test_regression_trb_2_rejected_response_panels_cancelled_at_close[abandoned]" time="0.002" /><testcase classname="tests.tui.test_tool_response_boundaries.TestCliResponseBookkeeping" name="test_regression_trb_2_rejected_response_panels_cancelled_at_close[no_tools]" time="0.002" /><testcase classname="tests.tui.test_tool_response_boundaries.TestCliResponseBookkeeping" name="test_trb_2_close_of_other_response_is_ignored" time="0.002" /><testcase classname="tests.tui.test_tool_response_boundaries.TestCliResponseBookkeeping" name="test_trb_2_identity_generation_sets_new_response_and_clears_slots" time="0.002" /><testcase classname="tests.tui.test_tool_response_boundaries.TestCliResponseBookkeeping" name="test_trb_2_generation_of_closed_response_is_dropped[closed]" time="0.649" /><testcase classname="tests.tui.test_tool_response_boundaries.TestCliResponseBookkeeping" name="test_trb_2_generation_of_closed_response_is_dropped[multiple_closes]" time="0.262" /><testcase classname="tests.tui.test_tool_response_boundaries.TestCliResponseBookkeeping" name="test_trb_2_generation_of_closed_response_is_dropped[next_turn]" time="0.363" /><testcase classname="tests.tui.test_tool_response_boundaries.TestCliResponseBookkeeping" name="test_trb_2_close_delivery_failure_raises_stream_delivery_error[stub_failure]" time="1.180" /><testcase classname="tests.tui.test_tool_response_boundaries.TestCliResponseBookkeeping" name="test_trb_2_close_delivery_failure_raises_stream_delivery_error[accepting]" time="1.141" /><testcase classname="tests.tui.test_tool_response_boundaries.TestCliResponseBookkeeping" name="test_trb_2_close_delivery_failure_raises_stream_delivery_error[stopped]" time="1.121" /><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_removal_acknowledgement_preserves_capture_and_single_release[success-none]" time="0.002"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:177: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_removal_acknowledgement_preserves_capture_and_single_release[success-abort]" time="0.002"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:177: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_removal_acknowledgement_preserves_capture_and_single_release[success-same_session_abort]" time="0.002"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:177: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_removal_acknowledgement_preserves_capture_and_single_release[success-rebind]" time="0.002"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:177: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_removal_acknowledgement_preserves_capture_and_single_release[success-shutdown]" time="0.002"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:177: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_removal_acknowledgement_preserves_capture_and_single_release[failure-none]" time="0.002"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:177: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_removal_acknowledgement_preserves_capture_and_single_release[failure-abort]" time="0.002"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:177: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_removal_acknowledgement_preserves_capture_and_single_release[failure-same_session_abort]" time="0.002"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:177: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_removal_acknowledgement_preserves_capture_and_single_release[failure-rebind]" time="0.002"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:177: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_removal_acknowledgement_preserves_capture_and_single_release[failure-shutdown]" time="0.002"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:177: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_removal_acknowledgement_preserves_capture_and_single_release[cancel-none]" time="0.002"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:177: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_removal_acknowledgement_preserves_capture_and_single_release[cancel-abort]" time="0.002"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:177: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_removal_acknowledgement_preserves_capture_and_single_release[cancel-same_session_abort]" time="0.002"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:177: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_removal_acknowledgement_preserves_capture_and_single_release[cancel-rebind]" time="0.002"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:177: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_removal_acknowledgement_preserves_capture_and_single_release[cancel-shutdown]" time="0.002"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:177: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_shutdown_rejects_removal_acknowledgement_after_queue_retirement" time="0.001"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:246: in test_shutdown_rejects_removal_acknowledgement_after_queue_retirement
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_failed_removal_reports_exception_and_retains_charges" time="1.537" /><testcase classname="tests.tui.test_tool_response_boundaries.TestRemovalBarrier" name="test_off_loop_shutdown_cancels_pending_barrier_without_cancelling_cleanup" time="0.002"><failure message="TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'">tests/tui/test_tool_response_boundaries.py:288: in test_off_loop_shutdown_cancels_pending_barrier_without_cancelling_cleanup
+    app, history, ingress = make_live()
+                            ^^^^^^^^^^^
+tests/tui/test_stream_ingress.py:55: in make_live
+    db = SessionDB(_STORE_DIR[0] / 'state.db')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'</failure></testcase><testcase classname="tests.tui.test_tool_response_boundaries.TestResponseRetirement" name="test_trb_3_rejected_response_panels_removed_before_next_response" time="2.456" /><testcase classname="tests.tui.test_tool_response_boundaries.TestResponseRetirement" name="test_trb_3_stream_helper_retry_removes_panel_before_restream" time="2.273" /><testcase classname="tests.tui.test_tool_response_boundaries.TestResponseRetirement" name="test_trb_3_retired_response_keeps_later_ord_anchor" time="2.901" /></testsuite></testsuites>
