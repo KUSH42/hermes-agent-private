@@ -282,7 +282,7 @@ rejection. The registry spec owns exhaustion behavior.
 | NT-F1 | Binary not on `PATH` and not managed | Slower Python path; no data risk | Registry selects the next backend; user runs `hermes native install` | NT-I1 |
 | NT-F2 | Binary version changes output format | Parser error; empty results if unhandled | Registry falls back for the call and logs; bench parity flags the backend | NT-I6, NT-I9 |
 | NT-F3 | Binary hangs, for example `xclip` without an X server | Worker blocked until timeout | Timeout kills the process; registry falls back | NT-I6 |
-| NT-F4 | Native output contains control sequences other than SGR and OSC 8 | Wrong layout in a renderer | Parser strips unknown sequences before `Text.from_ansi` | NT-I3 |
+| NT-F4 | Native output contains unsupported or malformed escape sequences | Wrong layout in a renderer | Reject the complete native style result and use reference styling for the whole diff. The [styling spec](../specs/2026-10-18-native-tools-styling-spec.md#fix) owns the concrete allowlist; raw native bytes never reach the terminal. | NT-I3 |
 | NT-F5 | Skin has no base16 palette | Native colors do not match the skin | Bridge uses the reference backend for styling | NT-I4 |
 | NT-F6 | Download fails or SHA-256 differs | No managed binary; supply-chain risk if ignored | Installer deletes the file, logs an error, keeps the `PATH` or Python backend | NT-I10 |
 | NT-F7 | No release asset or no claimed executor containment for the host | No managed binary or native execution | With claimed containment, use an unpinned `PATH` binary; on unclaimed hosts, skip native descriptors as `unsupported_executor` and keep Python reference adapters | NT-I8, NT-I6 |
@@ -445,6 +445,10 @@ Skill and memory updates are skipped; tracked documents and history own the
 review decisions and benchmark requirement.
 
 ## Changelog
+
+- 2026-10-20: Apply the user-approved NT-F4 amendment: reject unsupported
+  escapes and use reference styling for the whole diff. The styling child
+  owns the allowlist; its implementation and acceptance remain unverified.
 
 - 2026-10-19: Apply the approved NT-F7 repair: unclaimed hosts skip native
   descriptors and keep Python reference adapters. Claimed hosts retain PATH
