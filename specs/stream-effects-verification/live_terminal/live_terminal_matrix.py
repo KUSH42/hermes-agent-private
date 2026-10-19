@@ -265,7 +265,9 @@ def run_one(out: Path, size: str, skin: str, motion: str, effect: str, seconds: 
     bytes_path.write_bytes(b"")
     index_path.write_text("")
     env = ["env", "TERM=tmux-256color", "COLORTERM=truecolor", f"HERMES_HOME={home}",
-           f"PYTHONPATH={tree}:{HERE / 'probe'}" if tree != REPO else f"PYTHONPATH={HERE / 'probe'}",
+           # The tree root comes first also for REPO: the venv's editable install points at the main
+           # checkout, so a run from a git worktree would otherwise import the main checkout's code.
+           f"PYTHONPATH={tree}:{HERE / 'probe'}",
            f"STE_PROBE_OUT={out}", f"STE_RESUME_SIGNAL={int(RESUME_SIGNAL)}", f"STE_FORCE_SIGNAL={int(FORCE_SIGNAL)}",
            "HERMES_DESIGN_MD_SKINS=1"]
     if motion == "reduced":
