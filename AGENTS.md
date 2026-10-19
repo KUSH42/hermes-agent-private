@@ -46,8 +46,9 @@ main checkout).
 ### Product direction
 
 `docs/product-vision.md` owns the product direction (user decision,
-2026-10-19). Read it before you propose features or scope. In short: the TUI
-and the local harness are the open, permissively licensed funnel, not the
+2026-10-19). Read it before you propose features or scope. In short:
+hermes-agent is a coding-agent harness and AI developer environment built on
+fast native tools and a local model pipeline. The TUI and the local harness are the open, permissively licensed funnel, not the
 product. Do not add paid-only hooks, license checks, or feature gates to
 them. Multi-tenant orchestration, access control, and audit logs are the
 possible paid boundary; do not start them without a user decision.
