@@ -9,8 +9,10 @@ process, active-bash passes at 1,257.4/1,282.1 ms
 ([isolated run](../specs/transcript-query-scaling-verification/thq-d4-isolate-20261019/SUMMARY.md)).
 Process state from earlier cases explains most of the cycle-1 gap; the best
 isolated margin is 18 ms. The next decision is option 2 (performance work)
-or option 3 (one process per cold 160×48 case). The one approved combined
-run is not used yet.
+or option 3 (one process per cold 160×48 case). The user rejects a bisect
+against the 2026-10-09 calibration: that baseline code still failed cases
+that now work, so a slower number is not proof of a regression. The one
+approved combined run is not used yet.
 THQ-D3 is complete. The user
 approved a 600-second case budget for
 `test_history_workloads_meet_local_latency_targets` (marker and
