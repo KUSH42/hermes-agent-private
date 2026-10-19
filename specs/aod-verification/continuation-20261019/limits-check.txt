@@ -1,0 +1,11 @@
+RuntimeMaxUSec=10min
+MemoryCurrent=2023559168
+MemorySwapCurrent=0
+CPUQuotaPerSecUSec=2s
+MemoryHigh=4294967296
+MemoryMax=6442450944
+MemorySwapMax=0
+TasksMax=256
+Nice=15
+IOSchedulingClass=3
+ActiveState=active

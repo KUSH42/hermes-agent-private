@@ -2,7 +2,7 @@
 
 **Status:** APPROVED
 **Implementation:** partial <!-- not started | partial | complete -->
-**Acceptance:** partial <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
+**Acceptance:** failed <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `aa4d718f9fd`
@@ -500,7 +500,7 @@ Tests of the deleted method, changed in the same commit:
 | AOD-T2 | AOD-1-AC1, AOD-2-AC1, AOD-3-AC1 | AOD-T1 | Add `test_aod_2_...`, `test_aod_3_...`, `test_no_transcript_enabled_flag`; confirm each fails before its fix. | complete | Single-test runs; expected failures. | Renewal: both removal regressions fail at `370b5d19463^`; historical `aod-t3t4.xml` records the failing flag gate. `renewal-20261019/pre-removal-regressions.log` retains the renewed failures. |
 | AOD-T3 | AOD-2-AC1..AC3 | AOD-T2 | AOD-2 steps 1-12 and its test table. | complete | `test_aod_2_...` and the rewritten table tests pass; AC2 grep empty; targeted set has no new failure against AOD-T1 (AOD-2-AC3). | `370b5d19463`; historical comparison and renewed focused/static results are in `renewal-20261019/SUMMARY.md`. Corrected-tree comparison remains AOD-T5-owned. |
 | AOD-T4 | AOD-3-AC1..AC2 | AOD-T3 | AOD-3 steps 1-4 and its test table. | complete | `test_aod_3_...` passes; AC2 grep as stated; targeted set has no new failure against the AOD-T3 run, apart from the tests the AOD-3 table deletes. | `370b5d19463`; historical comparison and renewed focused/static results are in `renewal-20261019/SUMMARY.md`. Corrected-tree comparison remains AOD-T5-owned. |
-| AOD-T5 | AOD-1-AC1..AC4 | AOD-T4 | AOD-1 rules, line results, and "Test changes", in one commit. | blocked | `test_no_transcript_enabled_flag` passes; step 6 run has no new failure against the AOD-T4 run. | User approves the third selection on 2026-10-19. It stops after 16/82 files: 361 passed, 17 reference failures, one fresh-file circular-import collection error. Step 3 requires a user decision. See `aod-verification/serial-20261019/SUMMARY.md`. |
+| AOD-T5 | AOD-1-AC1..AC4 | AOD-T4 | AOD-1 rules, line results, and "Test changes", in one commit. | blocked | `test_no_transcript_enabled_flag` passes; step 6 run has no new failure against the AOD-T4 run. | The user authorizes continuation and both import/spacing repairs on 2026-10-19. Both repairs pass. Verification reaches 35/82 files, then stops on a new real-app teardown CapacityError. Forty-seven files remain unverified; step 3 requires a user decision. See `aod-verification/continuation-20261019/SUMMARY.md`. |
 | AOD-T6 | AOD-4-AC1 | AOD-T5 | AOD-4 documents. | pending | AC1 grep. | Not run. |
 | AOD-T7 | Plan row P3 | AOD-T6 | No change. | pending | Real PTY: rerun PTC-1-AC5 and the ORD tmux procedure at the final revision. | Renewed PTC and ORD terminal checks pass; runtime hashes match. Reconcile against the accepted AOD-T5 tree before completion. |
 
@@ -529,7 +529,7 @@ and `vulture hermes_cli/tui/ --min-confidence 80`; record new hits.
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | AOD-1-AC1 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Three focused acceptance checks; flag invariant passes. | Full repository/TUI suites excluded; resume from the handover. |
-| AOD-1-AC2 | unverified | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Approved third selection stops after 16/82 files at a circular-import collection error; see `aod-verification/serial-20261019/SUMMARY.md`. | Full repository/TUI suites excluded; resume from the handover. |
+| AOD-1-AC2 | failed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Continuation reaches 35/82 files after import and spacing repairs. One new CapacityError remains; see `aod-verification/continuation-20261019/SUMMARY.md`. Earlier files precede the repairs. | Full repository/TUI suites excluded; resume from the handover. |
 | AOD-1-AC3 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: `aod1-tests.txt` is empty. | Full repository/TUI suites excluded; resume from the handover. |
 | AOD-1-AC4 | partial | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Fifty per-node rows pass focused checks; source remains uncommitted. | Full repository/TUI suites excluded; resume from the handover. |
 | AOD-2-AC1 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Uncaptured-stream regression passes. | Full repository/TUI suites excluded; resume from the handover. |
@@ -621,3 +621,116 @@ user to decide before further runtime work. No source commit occurs.
 owns commands, limits, failure details, and the next decision. Earlier
 statements that the third run lacks approval are historical. AOD-T6 and
 AOD-T7 remain pending; THQ-D2 does not resume and THS stays unstarted.
+
+
+### Approved continuation — 2026-10-19
+
+The user says “approve and continue” for diagnosis of the import failure
+and continuation of the remaining 66 files. AOD-T5 resumes at file 17
+under the existing resource limits. The runner stops for another new
+failure or an infrastructure failure. File 16 remains a collection error;
+its 18 nodes do not count as verified. No production repair or import
+preload occurs.
+
+Import probes reproduce the cycle on the unchanged HEAD modules:
+`widgets.prose` first fails; `widgets.renderers` first succeeds. The
+compatibility re-export in `renderers.py:1369` imports the partially
+initialized `prose.py`. Earlier combined collection supplies a successful
+import order. This finding remains outside the AOD deletion scope.
+
+Continuation evidence lives in
+`aod-verification/continuation-20261019/`. AOD-T6 and AOD-T7 remain pending
+until AOD-T5 has sufficient acceptance evidence.
+
+
+### Import repair execution — 2026-10-19
+
+The user clarifies: “oh i meant for u to fix the import error”. The
+continuation controller pauses while its current file service finishes.
+The repair is a separate prerequisite to AOD-T5 acceptance.
+
+| Task ID | Owning criterion | Depends on | Bounded change | State | Verification and expected result |
+| --- | --- | --- | --- | --- | --- |
+| AOD-IMP1 | Fresh-file collection and compatible class imports | None | Defer the two prose compatibility exports in `widgets/renderers.py`, using the package's PEP 562 lazy-export convention. | complete | Fresh processes import prose first and renderers first, with identical exported classes; unknown names raise `AttributeError`. |
+| AOD-IMP2 | AOD-IMP1 verification | AOD-IMP1 | Add fresh-process import regressions and run file 16; resume remaining files. | complete | Regression fails before repair and passes after; file 16 collects all 18 existing tests; preserve reference failures. |
+
+`docs/streaming-concept.md` I-1 owns the prose write boundary. The repair
+changes import initialization only and adds no prose writer. Full repository
+and whole-directory TUI suites remain excluded under project policy.
+Existing terminal evidence predates this production repair and needs
+reconciliation before AOD-T7 can pass.
+
+
+Import repair checkpoint: the fresh-process baseline has one failure
+(prose first) and one pass. The corrected single regression passes. The
+final bounded run has 20 passes: both import orders and all 18 tests in
+file 16. Evidence: `import-baseline.xml`, `import-single.xml`, and
+`import-final.xml` in the continuation directory. No test is skipped in
+these runs. The continuation resumes; its file-18 worker started before
+the repair, so that invocation does not establish post-repair coverage.
+
+The full repository and whole-directory TUI commands do not run because
+project policy requires targeted TUI files. Existing best-effort catches
+in `widgets/renderers.py` remain unchanged; the repair adds no catch.
+The canonical TUI skill records the import rule. Link checks pass. Memory
+updates are skipped: the repair, cause, and verification have tracked
+owners, with no new external constraint or lasting user preference.
+
+
+Continuation checkpoint: file 27 (`test_invariants.py`) passes. File 32
+stops on the same-content spacing node. Its assertion matches the
+retained `renewal-20261019/spacing-reference.xml` HEAD reproduction. The
+existing approval for diagnosis and continuation after that finding
+applies. `supplemental-reference.json` records that single reference gap;
+it does not excuse another failure. Continue from file 33 without
+rerunning files 17–32.
+
+
+### Spacing repair execution — 2026-10-19
+
+The user says “fix spacing”. The continuation controller pauses after
+starting file 33. The recorded file-32 baseline fails the same-content
+spacing assertion; its other ten tests pass.
+
+| Task ID | Owning criterion | Depends on | Bounded change | State | Verification and expected result |
+| --- | --- | --- | --- | --- | --- |
+| AOD-SP1 | Consecutive same-type blocks have no inserted spacer | None | Keep the bootstrap spacer immediately before the empty response block when another same-type block arrives. Preserve different-type gaps and mount acknowledgements. | complete | Parameterized mounted regression covers empty and populated prose, with two same-type blocks adjacent. Different-type test retains its gap. |
+| AOD-SP2 | AOD-SP1 verification | AOD-SP1 | Run the regression alone, then its file once; resume from file 34. | complete | No new failure against the recorded file-32 baseline. Record all retained failures, skips, and production source phases. |
+
+`docs/concept.md` “Multi-block rhythm” owns CSS spacing between real tool
+blocks; this repair changes only the extra inserted bootstrap spacer.
+“Independent tool blocks” owns direct children and admission order. The
+repair keeps both blocks as direct children in their original order.
+`docs/streaming-concept.md` I-1 keeps prose writes in the existing owner.
+The populated-prose test uses the existing `write_with_source` API to
+record text even when the archive placeholder has no layout width.
+
+
+Spacing checkpoint: the expanded regression baseline has one failure
+(empty prose) and one pass (populated prose). The corrected empty-prose
+case passes alone. The full layout file is the final verification run;
+its XML retains the complete result. The repair adds no exception handler.
+Existing best-effort exception handlers in `message_panel.py` remain
+unchanged. No concept change or dependency change occurs.
+
+
+Spacing final: `spacing-final.xml` records 12 passed, zero failed, zero
+skipped. The original regression becomes two parameterized cases; the
+comparison records the superseded reference identity. File 32 uses this
+post-repair result. The controller resumes at file 34 after retaining the
+already-finished file-33 invocation. `repair-source.json` records both
+repair hashes and which files precede each change. AOD-T7 terminal
+evidence predates the spacing repair; its old source match is stale.
+
+
+### Continuation stop — 2026-10-19
+
+Both requested repairs pass their final checks. The combined evidence
+reaches 35/82 files: 924 passed, 28 failed, four errors, one skipped.
+`test_output_panel.py::test_queue_backpressure_does_not_crash` adds a
+real-app `CapacityError` during parser completion at teardown. The
+reference passes this node. AOD-T5 stops before file 36 under step 3;
+47 files remain unverified. The user decision for this new failure is
+pending. No capacity repair or rerun occurs. The continuation
+[summary](aod-verification/continuation-20261019/SUMMARY.md) owns the
+comparison, source phases, limits, repair checks, and skipped checks.

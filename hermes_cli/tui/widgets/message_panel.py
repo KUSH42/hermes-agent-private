@@ -358,6 +358,7 @@ class MessagePanel(Widget):
             _log_id=f"response-{self._msg_id}",
         )
         self._prose_blocks: list[CopyableBlock] = [self._response_block]
+        self._bootstrap_type_gap: Static | None = None
         self._thinking_blocks: list[ReasoningPanel] = []
         self._active_thinking_block: ReasoningPanel | None = None
         self._active_prose_block: CopyableBlock = self._response_block
@@ -588,17 +589,23 @@ class MessagePanel(Widget):
             and self.children[-1] is self._response_block
             and not self._has_any_prose_content()
         ):
-            # Bootstrap: mount before response_block, then add type gap
-            # between the new block and response_block if types differ.
-            # GPR-1: discard of an unstarted generation awaits this mount.
-            block._history_mount_ack = self.mount(block, before=self._response_block)
+            # Keep an existing trailing gap after consecutive same-type blocks.
+            before = self._response_block
             block_type = getattr(block, "_content_type", None)
+            gap = self._bootstrap_type_gap
+            if gap is not None and len(self.children) >= 3 and self.children[-2] is gap:
+                prev_type = getattr(self.children[-3], "_content_type", None)
+                if block_type and block_type == prev_type:
+                    before = gap
+            # GPR-1: discard of an unstarted generation awaits this mount.
+            block._history_mount_ack = self.mount(block, before=before)
             resp_type = getattr(self._response_block, "_content_type", None)
-            if block_type and resp_type and block_type != resp_type:
+            if before is self._response_block and block_type and resp_type and block_type != resp_type:
                 spacer = Static("")
                 spacer.styles.height = 1
                 spacer.styles.min_height = 1
                 self.mount(spacer, before=self._response_block)
+                self._bootstrap_type_gap = spacer
         else:
             self._maybe_insert_type_gap(block)
             block._history_mount_ack = self.mount(block)

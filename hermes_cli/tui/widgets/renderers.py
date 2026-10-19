@@ -59,6 +59,7 @@ from .utils import (
 
 if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
+    from hermes_cli.tui.widgets.prose import InlineProseLog, MathBlockWidget
 
 import logging
 _log = logging.getLogger(__name__)
@@ -1366,4 +1367,13 @@ class PlainRule(Widget):
 
 from hermes_cli.tui.widgets.code_blocks import CodeBlockFooter, StreamingCodeBlock  # noqa: F401, E402
 from hermes_cli.tui.widgets.inline_media import InlineImage, InlineThumbnail, InlineImageBar  # noqa: F401, E402
-from hermes_cli.tui.widgets.prose import InlineProseLog, MathBlockWidget  # noqa: F401, E402
+
+def __getattr__(name: str) -> Any:
+    # Prose subclasses CopyableRichLog, so defer its compatibility exports.
+    if name in {"InlineProseLog", "MathBlockWidget"}:
+        from hermes_cli.tui.widgets import prose
+
+        value = getattr(prose, name)
+        globals()[name] = value
+        return value
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -1,0 +1,3 @@
+{"event": "start", "nodeid": "tests/tui/test_io_service.py::test_io_dropped_counter_thread_safe", "monotonic": 91456.639221502, "utc": "2026-10-19T13:20:56.773659Z"}
+{"event": "passed", "nodeid": "tests/tui/test_io_service.py::test_io_dropped_counter_thread_safe", "monotonic": 91457.075630031, "utc": "2026-10-19T13:20:57.210067Z"}
+{"event": "finish", "nodeid": "tests/tui/test_io_service.py::test_io_dropped_counter_thread_safe", "monotonic": 91457.076380716, "utc": "2026-10-19T13:20:57.210818Z"}

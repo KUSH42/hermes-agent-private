@@ -18,6 +18,7 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
+from rich.text import Text
 from tests.tui.test_browse_minimap_lifecycle import archive_app_factory
 from tests.tui.test_transcript_rollout import ready
 from tests.tui.test_transcript_panel_integration import settle
@@ -263,19 +264,19 @@ class TestToolBlockGrouping:
             ), [type(c).__name__ for c in kids]
 
     @pytest.mark.asyncio
-    async def test_no_spacer_between_same_content_type(self, archive_app_factory):
-        """Once prose exists, the bootstrap branch is skipped and two adjacent
-        same-typed tool blocks are mounted with no spacer between them."""
+    @pytest.mark.parametrize("seed_prose", [False, True])
+    async def test_no_spacer_between_same_content_type(self, archive_app_factory, seed_prose):
+        """Same-type blocks stay adjacent before and after prose begins."""
         app = archive_app_factory()
         async with app.run_test(size=(80, 24)) as pilot:
             await ready(app)
             op = _output_panel(app)
             mp = op.new_message(user_text="hi")
             await _pause(pilot)
-            # Seed prose so _has_any_prose_content() is True and subsequent
-            # _mount_nonprose_block calls take the append-at-end branch.
-            mp.response_log.write("seed prose\n")
-            await _pause(pilot)
+            if seed_prose:
+                mp.response_log.write_with_source(Text("seed prose"), "seed prose")
+                await _pause(pilot)
+            assert mp._has_any_prose_content() is seed_prose
             t1 = _TypedStub("tool", "T1")
             mp._mount_nonprose_block(t1)
             await _pause(pilot)

@@ -1,0 +1,29 @@
+{
+  "prose_first_exit": 1,
+  "renderers_first_exit": 0,
+  "unchanged_head_paths": [
+    "hermes_cli/tui/widgets/prose.py",
+    "hermes_cli/tui/widgets/renderers.py",
+    "tests/tui/test_aud4_st_fixes.py"
+  ],
+  "failure": "ImportError: cannot import name InlineProseLog from partially initialized module hermes_cli.tui.widgets.prose",
+  "production_repair": true,
+  "test_preload": false,
+  "repair": "PEP 562 lazy prose compatibility exports in widgets.renderers",
+  "baseline": {
+    "passed": 1,
+    "failed": 1
+  },
+  "single": {
+    "passed": 1
+  },
+  "final": {
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0
+  },
+  "file_16": {
+    "passed": 18,
+    "collection_error_resolved": true
+  }
+}

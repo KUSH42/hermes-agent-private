@@ -70,6 +70,28 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-19: `MessagePanel._bootstrap_type_gap` tracks the spacer before
+  its empty response block. Consecutive same-type non-prose blocks mount
+  before that spacer; different types keep their gap. Preserve each
+  block's `_history_mount_ack` when choosing the insertion anchor. An
+  archived placeholder can have no layout width, so `response_log.write`
+  need not populate `_plain_lines`. Mounted branch tests must establish
+  prose through `write_with_source(Text(...), plain)` and assert
+  `_has_any_prose_content()` before mounting blocks. Cover both empty and
+  populated prose, because the empty branch formerly put a spacer between
+  consecutive same-type blocks. Real tool-block CSS rhythm remains owned
+  by `docs/concept.md` “Multi-block rhythm”.
+
+- 2026-10-19: `widgets.renderers` resolves the prose compatibility exports
+  `InlineProseLog` and `MathBlockWidget` through module `__getattr__`
+  (PEP 562) and caches the resolved classes. Eager re-exporting imports
+  `prose` while its `CopyableRichLog` base is still loading. Test both
+  module orders in fresh subprocesses; in-process imports can hide the
+  cycle through `sys.modules`. `tests/tui/test_prose_imports.py` checks
+  identity with the owning classes and missing-name behavior. The original
+  file-16 collection error now has 18 passing tests; see
+  `specs/aod-verification/continuation-20261019/`.
+
 - 2026-10-19: Fresh-process AOD verification exposes a collection-time circular
   import when `test_aud4_st_fixes.py` imports `widgets.prose` before
   `widgets.renderers`. The test and both modules match HEAD. Combined

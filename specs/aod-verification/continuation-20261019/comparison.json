@@ -1,0 +1,3990 @@
+{
+  "superseded_reference_nodes": [
+    "tests/tui/test_message_panel_order_layout.py::TestToolBlockGrouping::test_no_spacer_between_same_content_type"
+  ],
+  "completed_files": 35,
+  "total_files": 82,
+  "continuation_files": 19,
+  "counts": {
+    "passed": 924,
+    "failed": 28,
+    "error": 4,
+    "skipped": 1
+  },
+  "new_failures": {
+    "tests/tui/test_output_panel.py::test_queue_backpressure_does_not_crash": {
+      "current": {
+        "status": "failed",
+        "message": "hermes_cli.tui.transcript.resources.CapacityError: Output capacity reached"
+      },
+      "reference": {
+        "status": "passed",
+        "error": "",
+        "detail": ""
+      }
+    }
+  },
+  "missing_reference_nodes": [],
+  "unverified_files": [
+    "tests/tui/test_perf_instrumentation_gaps.py",
+    "tests/tui/test_r3_vocab.py",
+    "tests/tui/test_reasoning_panel.py",
+    "tests/tui/test_response_flow_heading_wrap.py",
+    "tests/tui/test_response_flow.py",
+    "tests/tui/test_services_wiring.py",
+    "tests/tui/test_session_resume.py",
+    "tests/tui/test_skin_var_diagnostics.py",
+    "tests/tui/test_stream_cumulative_prefix.py",
+    "tests/tui/test_stream_flush_cadence.py",
+    "tests/tui/test_streaming_buffer_safety.py",
+    "tests/tui/test_streaming_exception_sweep.py",
+    "tests/tui/test_streaming_integration.py",
+    "tests/tui/test_streaming_io_hardening.py",
+    "tests/tui/test_streaming_perf.py",
+    "tests/tui/test_streaming_response.py",
+    "tests/tui/test_stream_ingress.py",
+    "tests/tui/test_stream_storage_isolation.py",
+    "tests/tui/test_tdb_a_fixes.py",
+    "tests/tui/test_tdb_ei_fixes.py",
+    "tests/tui/test_thinking_label_liveness.py",
+    "tests/tui/test_tool_call_lifecycle_regression.py",
+    "tests/tui/test_tool_call_state_machine.py",
+    "tests/tui/test_tool_generation_identity_projection.py",
+    "tests/tui/test_tool_grouping_removed.py",
+    "tests/tui/test_tool_mount_order.py",
+    "tests/tui/test_tool_response_boundaries.py",
+    "tests/tui/test_transcript_anchor.py",
+    "tests/tui/test_transcript_capture.py",
+    "tests/tui/test_transcript_copy.py",
+    "tests/tui/test_transcript_lifecycle.py",
+    "tests/tui/test_transcript_live.py",
+    "tests/tui/test_transcript_navigation.py",
+    "tests/tui/test_transcript_panel_integration.py",
+    "tests/tui/test_transcript_replay.py",
+    "tests/tui/test_transcript_resources.py",
+    "tests/tui/test_transcript_rollout.py",
+    "tests/tui/test_transcript_sessions.py",
+    "tests/tui/test_transcript_store.py",
+    "tests/tui/test_transcript_window.py",
+    "tests/tui/test_tte_playback_lifecycle.py",
+    "tests/tui/test_typewriter.py",
+    "tests/tui/test_war_cascade.py",
+    "tests/tui/test_worker_exception_discipline.py",
+    "tests/tui/test_archive_only_display.py",
+    "tests/tui/test_transcript_frame_continuity.py",
+    "tests/tui/test_transcript_query_scaling.py"
+  ],
+  "watchdogs": [
+    "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_resets_first_chunk_flag",
+    "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_normal_none_sentinel_unaffected",
+    "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_fires_streaming_end",
+    "tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_every_4_chunks"
+  ],
+  "evidence_files_read": [
+    "serial-20261019/01-test_cli_stream_per_token.xml",
+    "serial-20261019/01-test_cli_stream_per_token/journal-1068423.jsonl",
+    "serial-20261019/02-test_cprint_textual.xml",
+    "serial-20261019/02-test_cprint_textual/journal-1068495.jsonl",
+    "serial-20261019/03-test_speculative_md.xml",
+    "serial-20261019/03-test_speculative_md/journal-1068545.jsonl",
+    "serial-20261019/04-test_streaming_fixes.xml",
+    "serial-20261019/04-test_streaming_fixes/journal-1068615.jsonl",
+    "serial-20261019/05-test_stream_partial_flush_integrity.xml",
+    "serial-20261019/05-test_stream_partial_flush_integrity/journal-1068658.jsonl",
+    "serial-20261019/06-test_tok_s_metrics.xml",
+    "serial-20261019/06-test_tok_s_metrics/journal-1072566.jsonl",
+    "serial-20261019/07-test_eh_a_services.xml",
+    "serial-20261019/07-test_eh_a_services/journal-1072595.jsonl",
+    "serial-20261019/08-test_lifecycle_hooks_phase_b.xml",
+    "serial-20261019/08-test_lifecycle_hooks_phase_b/journal-1072656.jsonl",
+    "serial-20261019/09-test_app_services_cleanup.xml",
+    "serial-20261019/09-test_app_services_cleanup/journal-1072703.jsonl",
+    "serial-20261019/10-test_app_services_iv.xml",
+    "serial-20261019/10-test_app_services_iv/journal-1072738.jsonl",
+    "serial-20261019/11-test_app_services_v.xml",
+    "serial-20261019/11-test_app_services_v/journal-1072840.jsonl",
+    "serial-20261019/12-test_archive_pre_turn_capture.xml",
+    "serial-20261019/12-test_archive_pre_turn_capture/journal-1072904.jsonl",
+    "serial-20261019/13-test_aud2_st_streaming_tools.xml",
+    "serial-20261019/13-test_aud2_st_streaming_tools/journal-1073015.jsonl",
+    "serial-20261019/14-test_aud3_st_fixes.xml",
+    "serial-20261019/14-test_aud3_st_fixes/journal-1073078.jsonl",
+    "serial-20261019/15-test_aud4_al_fixes.xml",
+    "serial-20261019/15-test_aud4_al_fixes/journal-1073284.jsonl",
+    "continuation-20261019/17-test_aud4_sv_fixes.xml",
+    "continuation-20261019/17-test_aud4_sv_fixes/journal-1075352.jsonl",
+    "continuation-20261019/18-test_aud_c_core_services.xml",
+    "continuation-20261019/18-test_aud_c_core_services/journal-1075434.jsonl",
+    "continuation-20261019/18-test_aud_c_core_services/journal-1075454.jsonl",
+    "continuation-20261019/18-test_aud_c_core_services/journal-1075815.jsonl",
+    "continuation-20261019/18-test_aud_c_core_services/journal-1076097.jsonl",
+    "continuation-20261019/18-test_aud_c_core_services/journal-1076339.jsonl",
+    "continuation-20261019/19-test_aud_h_services_resource.xml",
+    "continuation-20261019/19-test_aud_h_services_resource/journal-1076561.jsonl",
+    "continuation-20261019/19-test_aud_h_services_resource/journal-1076575.jsonl",
+    "continuation-20261019/19-test_aud_h_services_resource/journal-1076860.jsonl",
+    "continuation-20261019/20-test_audit1_phase_legibility.xml",
+    "continuation-20261019/20-test_audit1_phase_legibility/journal-1076885.jsonl",
+    "continuation-20261019/21-test_browse_minimap_lifecycle.xml",
+    "continuation-20261019/21-test_browse_minimap_lifecycle/journal-1076954.jsonl",
+    "continuation-20261019/22-test_browse_minimap.xml",
+    "continuation-20261019/22-test_browse_minimap/journal-1077100.jsonl",
+    "continuation-20261019/23-test_browse_minimap_render.xml",
+    "continuation-20261019/23-test_browse_minimap_render/journal-1077166.jsonl",
+    "continuation-20261019/24-test_browse_nav_markers.xml",
+    "continuation-20261019/24-test_browse_nav_markers/journal-1077237.jsonl",
+    "continuation-20261019/25-test_frame_scheduler.xml",
+    "continuation-20261019/25-test_frame_scheduler/journal-1077592.jsonl",
+    "continuation-20261019/26-test_integration.xml",
+    "continuation-20261019/26-test_integration/journal-1077671.jsonl",
+    "continuation-20261019/27-test_invariants.xml",
+    "continuation-20261019/27-test_invariants/journal-1077794.jsonl",
+    "continuation-20261019/28-test_io_exc_test_discipline.xml",
+    "continuation-20261019/28-test_io_exc_test_discipline/journal-1078496.jsonl",
+    "continuation-20261019/29-test_io_service.xml",
+    "continuation-20261019/29-test_io_service/journal-1078607.jsonl",
+    "continuation-20261019/30-test_io_service_queue_overflow.xml",
+    "continuation-20261019/30-test_io_service_queue_overflow/journal-1078678.jsonl",
+    "continuation-20261019/31-test_io_service_thread_safety.xml",
+    "continuation-20261019/31-test_io_service_thread_safety/journal-1078702.jsonl",
+    "continuation-20261019/spacing-final.xml",
+    "continuation-20261019/32-test_message_panel_order_layout/journal-1078726.jsonl",
+    "continuation-20261019/33-test_mount_order.xml",
+    "continuation-20261019/33-test_mount_order/journal-1079116.jsonl",
+    "continuation-20261019/34-test_output_history_single_mode.xml",
+    "continuation-20261019/34-test_output_history_single_mode/journal-1080468.jsonl",
+    "continuation-20261019/35-test_output_panel.xml",
+    "continuation-20261019/35-test_output_panel/journal-1080500.jsonl",
+    "continuation-20261019/import-final.xml"
+  ],
+  "results": {
+    "tests/cli/test_cli_stream_per_token.py::TestEmitStreamTextLineBuf::test_no_partial_pt_print_for_partial_token": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestEmitStreamTextLineBuf::test_token_accumulates_in_buf": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestEmitStreamTextLineBuf::test_multi_token_accumulation": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestEmitStreamTextLineBuf::test_complete_line_goes_to_cprint": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestEmitStreamTextLineBuf::test_complete_line_clears_buf": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestEmitStreamTextLineBuf::test_no_cr_clear_sequence_for_partial": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestFlushStreamNoClear::test_no_cr_clear_in_flush_stream": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestFlushStreamNoClear::test_remaining_buf_rendered_via_cprint": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestReasoningDeltaLineBuf::test_no_partial_pt_print_for_short_token": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestReasoningDeltaLineBuf::test_token_stays_in_buf": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestReasoningDeltaLineBuf::test_complete_reasoning_line_goes_to_cprint": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestReasoningDeltaLineBuf::test_no_80_char_forced_flush": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestReasoningDeltaLineBuf::test_no_cr_clear_on_newline": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestCloseReasoningBoxFinalRender::test_no_clear_sequence_emitted": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestCloseReasoningBoxFinalRender::test_final_render_uses_cprint": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestEmitStreamTextRichBuf::test_no_partial_in_rich_mode": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestEmitStreamTextRichBuf::test_complete_line_goes_through_block_buf_in_rich_mode": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestEmitStreamTextRichBuf::test_partial_not_sent_through_block_buf": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestWordBoundaryFlush::test_no_flush_below_threshold": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestWordBoundaryFlush::test_flush_at_word_boundary": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestWordBoundaryFlush::test_remaining_stays_in_buf_after_flush": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestWordBoundaryFlush::test_no_flush_for_no_space_token": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestWordBoundaryFlush::test_no_flush_for_structural_prefix": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestWordBoundaryFlush::test_text_color_applied_to_flushed_chunk": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestWordBoundaryFlush::test_reasoning_no_flush_below_threshold": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestWordBoundaryFlush::test_reasoning_flush_at_word_boundary": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestWordBoundaryFlush::test_reasoning_remaining_stays_in_buf": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestPartialFlushKeepsSourceOrder::test_regression_stream_order_blank_line_precedes_next_paragraph": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestPartialFlushKeepsSourceOrder::test_regression_stream_order_previous_line_precedes_partial_chunk": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cli_stream_per_token.py::TestPartialFlushKeepsSourceOrder::test_partial_flush_waits_while_table_header_is_held": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cprint_textual.py::test_complete_lines_reach_textual_queue_without_losing_content[Complete answer \\U0001f600 :tada:]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cprint_textual.py::test_complete_lines_reach_textual_queue_without_losing_content[MEDIA: /tmp/synthetic-chart.png]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cprint_textual.py::test_complete_lines_reach_textual_queue_without_losing_content[A reference [^1].\\n[^1]: Synthetic footnote.]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cprint_textual.py::test_complete_lines_reach_textual_queue_without_losing_content[[CITE:1 Example \\u2014 https://example.invalid/reference]\\n]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cprint_textual.py::test_complete_lines_reach_textual_queue_without_losing_content[\\x9b31mColored answer\\x9b0m]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_cprint_textual.py::test_complete_reply_body_remains_visible_in_mounted_textual_message": {
+      "status": "failed",
+      "message": "hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped"
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_balanced_bold": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_balanced_bold_italic": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_balanced_code": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_balanced_italic": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_balanced_strike": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_balanced_then_unclosed": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_empty_string": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_multiple_unclosed": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_no_delimiters": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_star_inside_code_not_detected": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_star_run_decomposition_4stars": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_star_run_decomposition_5stars": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_unclosed_bold": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_unclosed_bold_italic": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_unclosed_code": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_unclosed_italic": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestFindUnclosedMdOpeners::test_unclosed_strike": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_balanced_bold_processed": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_balanced_then_unclosed": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_close_bold": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_close_italic": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_close_nested_inner_first": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_close_then_reopen": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_delimiter_at_end": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_empty_text": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_empty_text_with_open_stack": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_nested_openers": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_no_closing_in_chunk": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_no_delimiters_passthrough": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_unclosed_bold_italic_opens_spec": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_unclosed_bold_opens_spec": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_unclosed_code_opens_spec": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_unclosed_italic_opens_spec": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestApplySpeculativeInlineMd::test_unclosed_strike_opens_spec": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestStreamPartialFlushSpeculative::test_balanced_flush_still_works": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestStreamPartialFlushSpeculative::test_flushed_chunk_has_no_raw_delimiters": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestStreamPartialFlushSpeculative::test_spec_stack_set_after_unclosed_flush": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestStreamPartialFlushSpeculative::test_star_at_pos0_with_space_still_blocked": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestStreamPartialFlushSpeculative::test_starstar_at_pos0_without_space_flushes": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestStreamPartialFlushSpeculative::test_unclosed_bold_flushes": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestStreamPartialFlushSpeculative::test_unclosed_italic_flushes": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestStreamNewlineClosesSpec::test_newline_closes_spec_and_strips_closer": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestStreamNewlineClosesSpec::test_newline_without_closer_still_resets_stack": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestStreamNewlineClosesSpec::test_text_after_closer_processed_normally": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestStreamFlushClosesSpec::test_flush_closes_open_spec": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestStreamFlushClosesSpec::test_flush_no_spec_works_normally": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestEndToEndStreaming::test_bold_span_across_flushes": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_speculative_md.py::TestEndToEndStreaming::test_multiple_lines_each_with_bold": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestOrphanCloseTagStripping::test_bare_think_tag_stripped": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestOrphanCloseTagStripping::test_multiple_tags_stripped": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestOrphanCloseTagStripping::test_only_tag_produces_no_output": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestOrphanCloseTagStripping::test_reasoning_scratchpad_tag_stripped": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestOrphanCloseTagStripping::test_text_around_tag_preserved": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestOrphanCloseTagStripping::test_think_tag_at_end_of_line": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestOrphanCloseTagStripping::test_thinking_tag_stripped": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestWordBoundaryFlushMarkdown::test_closed_bold_allows_flush": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestWordBoundaryFlushMarkdown::test_complete_line_still_processes_markdown": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestWordBoundaryFlushMarkdown::test_unclosed_bold_flushes_speculatively": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestWordBoundaryFlushMarkdown::test_unclosed_italic_flushes_speculatively": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestReasoningCprintIsolation::test_close_reasoning_skips_cprint_in_tui_mode": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestReasoningCprintIsolation::test_close_reasoning_uses_cprint_in_pt_mode": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestReasoningCprintIsolation::test_reasoning_box_open_skips_cprint_in_tui": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestReasoningCprintIsolation::test_reasoning_delta_skips_cprint_in_tui_mode": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestReasoningCprintIsolation::test_reasoning_delta_uses_cprint_in_pt_mode": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestStreamDeltaTagFilter::test_split_close_tag_across_chunks": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestStreamDeltaTagFilter::test_text_after_close_tag_emitted": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestStreamDeltaTagFilter::test_think_tags_suppressed_in_stream": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestWordBoundaryFlushInsideCodeBlock::test_flush_allowed_when_not_in_code_block": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestWordBoundaryFlushInsideCodeBlock::test_no_code_hl_suppression_when_rich_response_off": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_streaming_fixes.py::TestWordBoundaryFlushInsideCodeBlock::test_no_flush_when_inside_code_block": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_setext_heading_keeps_every_word_across_fragment_splits[True-=====]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_setext_heading_keeps_every_word_across_fragment_splits[True------]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_setext_heading_keeps_every_word_across_fragment_splits[False-=====]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_setext_heading_keeps_every_word_across_fragment_splits[False------]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_loose_table_keeps_header_before_and_after_first_pipe[True]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_loose_table_keeps_header_before_and_after_first_pipe[False]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_paragraph_order_survives_character_at_a_time_delivery[True]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_paragraph_order_survives_character_at_a_time_delivery[False]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_inline_delimiters_reach_textual_parser_unchanged[True]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_inline_delimiters_reach_textual_parser_unchanged[False]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_structural_lines_match_unsplit_archive_classification[True-```python\\nprint('synthetic')\\n```\\n]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_structural_lines_match_unsplit_archive_classification[True-> Synthetic quotation\\n]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_structural_lines_match_unsplit_archive_classification[True-1. Synthetic list item\\n]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_structural_lines_match_unsplit_archive_classification[False-```python\\nprint('synthetic')\\n```\\n]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_structural_lines_match_unsplit_archive_classification[False-> Synthetic quotation\\n]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_structural_lines_match_unsplit_archive_classification[False-1. Synthetic list item\\n]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_textual_source_is_independent_of_classic_rich_flag[True]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_textual_source_is_independent_of_classic_rich_flag[False]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_large_line_keeps_source_without_cli_retention": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_unicode_fragments_preserve_archive_source": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_required_admission_failure_cannot_replay_through_classic_output": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_inactive_textual_loop_keeps_classic_output_path": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_final_flush_preserves_unterminated_source_once[Long synthetic heading with final words\\n=====]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_final_flush_preserves_unterminated_source_once[Long synthetic name | Synthetic value\\n--- | ---\\nalpha | beta]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_final_flush_preserves_unterminated_source_once[Synthetic plain line]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_final_flush_preserves_unterminated_source_once[```python\\nprint(1)]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_repeated_flush_does_not_create_another_source": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_false_reasoning_tag_recovery_reaches_raw_source_before_flush": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_generation_flush_keeps_prose_before_tool_anchor": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_intermediate_reset_keeps_order_two_generation_ownership": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_cumulative_stream_and_flush_do_not_duplicate_source": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_cold_reload_keeps_complete_heading_table_and_tool_order[delta]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_cold_reload_keeps_complete_heading_table_and_tool_order[cumulative]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_flush_admission_failure_cannot_print_or_retry": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_tok_s_metrics.py::TestTokSUsesTextTokensNotApiUsage::test_single_chunk_accumulates_correctly": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_tok_s_metrics.py::TestTokSUsesTextTokensNotApiUsage::test_multiple_chunks_sum_correctly": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_tok_s_metrics.py::TestTokSUsesTextTokensNotApiUsage::test_counter_independent_of_agent_last_turn_tokens": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_tok_s_metrics.py::TestTokSUsesTextTokensNotApiUsage::test_pause_stream_state_does_not_add_api_tokens": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_tok_s_metrics.py::TestTokSUsesTextTokensNotApiUsage::test_empty_text_does_not_increment": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_tok_s_metrics.py::TestTokSResetsPerTurn::test_counter_starts_at_zero_each_turn": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/cli/test_tok_s_metrics.py::TestTokSResetsPerTurn::test_multi_segment_turn_accumulates_across_segments": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestCommandsService::test_has_rollback_checkpoint_logs_on_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestCommandsService::test_handle_layout_command_logs_save_failure": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestCommandsService::test_open_anim_config_logs_unexpected_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestCommandsService::test_update_anim_hint_logs_unexpected": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestCommandsService::test_handle_anim_on_logs_unexpected": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestCommandsService::test_handle_anim_list_logs_panel_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestCommandsService::test_handle_anim_sdf_logs_overlay_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestCommandsService::test_handle_anim_speed_logs_overlay_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestCommandsService::test_handle_anim_ambient_logs_overlay_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestCommandsService::test_handle_anim_color_logs_overlay_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestCommandsService::test_handle_anim_gradient_off_logs_overlay_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestCommandsService::test_handle_anim_hue_logs_overlay_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestCommandsService::test_handle_anim_size_logs_overlay_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestCommandsService::test_handle_anim_engine_preview_logs_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestCommandsService::test_try_auto_title_logs_worker_failure": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestCommandsService::test_toggle_drawbraille_logs_unexpected": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestKeysService::test_get_interrupt_overlay_logs_unexpected": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestKeysService::test_dispatch_key_browse_enter_logs_unexpected": {
+      "status": "failed",
+      "message": "AssertionError: Expected 'debug' to have been called."
+    },
+    "tests/tui/services/test_eh_a_services.py::TestKeysService::test_dispatch_input_submitted_logs_postamble_failure": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestKeysService::test_dispatch_input_submitted_logs_reset_failure": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestBrowseService::test_mount_minimap_default_logs_error": {
+      "status": "failed",
+      "message": "NameError: name 'asyncio' is not defined"
+    },
+    "tests/tui/services/test_eh_a_services.py::TestBrowseService::test_toggle_minimap_mount_logs_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestBrowseService::test_rebuild_browse_anchors_logs_media_import_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestBrowseService::test_scroll_to_tool_logs_unexpected": {
+      "status": "failed",
+      "message": "assert <coroutine object BrowseService._archive_tool at 0x74d8204dafc0> is False"
+    },
+    "tests/tui/services/test_eh_a_services.py::TestBrowseService::test_browse_service_module_has_log": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestIOService::test_play_effects_async_logs_on_failure": {
+      "status": "failed",
+      "message": "AttributeError: 'IOService' object has no attribute '_effects_closed'"
+    },
+    "tests/tui/services/test_eh_a_services.py::TestIOService::test_get_working_directory_logs_on_bad_path": {
+      "status": "failed",
+      "message": "ValueError: bad path"
+    },
+    "tests/tui/services/test_eh_a_services.py::TestLifecycleHooks::test_fire_logs_callback_exception_with_exc_info": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestSessionsService::test_sessions_enabled_logs_on_config_error": {
+      "status": "failed",
+      "message": "AttributeError: 'SessionsService' object has no attribute '_sessions_enabled_cached'"
+    },
+    "tests/tui/services/test_eh_a_services.py::TestSessionsService::test_open_merge_overlay_logs_diff_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestSessionsService::test_run_merge_logs_subprocess_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestSpinnerService::test_tick_spinner_logs_shimmer_failure": {
+      "status": "failed",
+      "message": "AssertionError: Expected 'debug' to have been called."
+    },
+    "tests/tui/services/test_eh_a_services.py::TestSpinnerService::test_drawbraille_show_hide_logs_unexpected": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestBashService::test_exec_sync_logs_unexpected_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_eh_a_services.py::TestContextMenuService::test_copy_code_block_logs_on_error": {
+      "status": "failed",
+      "message": "TypeError: '>' not supported between instances of 'int' and 'MagicMock'"
+    },
+    "tests/tui/services/test_eh_a_services.py::TestContextMenuService::test_copy_all_output_logs_on_error": {
+      "status": "failed",
+      "message": "TypeError: '>' not supported between instances of 'int' and 'MagicMock'"
+    },
+    "tests/tui/services/test_eh_a_services.py::TestWatchersService::test_post_interrupt_focus_logs_with_exc_info": {
+      "status": "failed",
+      "message": "AssertionError: Expected 'debug' to have been called."
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestStreamingHooks::test_streaming_start_fires_on_first_chunk": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestStreamingHooks::test_streaming_end_fires_with_no_ctx": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestStreamingHooks::test_streaming_start_before_end": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestStreamingHooks::test_multiple_streaming_cycles": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestD2CompactionStreamEnd::test_compact_flags_reset_via_on_compact_complete": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestD2CompactionStreamEnd::test_status_compaction_progress_zeroed_triggers_compact_complete": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestD2CompactionStreamEnd::test_io_service_sets_progress_zero_when_stuck": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestD2CompactionStreamEnd::test_io_service_does_not_zero_progress_when_not_streaming": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestD2CompactionStreamEnd::test_io_service_does_not_zero_when_already_zero": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestE1ErrorAutoClear::test_on_error_set_hook_receives_error_kwarg": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestE1ErrorAutoClear::test_on_error_clear_hook_fires": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestE1ErrorAutoClear::test_lc_schedule_error_autoclear_sets_timer": {
+      "status": "failed",
+      "message": "AttributeError: type object 'HermesApp' has no attribute '_lc_schedule_error_autoclear'"
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestE1ErrorAutoClear::test_lc_cancel_error_timer_stops_existing": {
+      "status": "failed",
+      "message": "AttributeError: type object 'HermesApp' has no attribute '_lc_cancel_error_timer'"
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestE1ErrorAutoClear::test_lc_cancel_error_timer_noop_when_no_timer": {
+      "status": "failed",
+      "message": "AttributeError: type object 'HermesApp' has no attribute '_lc_cancel_error_timer'"
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestInlineRemoved::test_on_status_compaction_progress_no_inline_flag_reset": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestInlineRemoved::test_on_status_error_no_inline_timer": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestInlineRemoved::test_watch_agent_running_no_inline_osc_start": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestInlineRemoved::test_watch_agent_running_no_inline_maybe_notify": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestInlineRemoved::test_watch_agent_running_no_inline_auto_title": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestInlineRemoved::test_watch_agent_running_no_inline_clear_output_dropped": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestInlineRemoved::test_watch_agent_running_no_inline_spinner_clear": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestInlineRemoved::test_io_service_fires_streaming_hooks": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py::TestInlineRemoved::test_io_service_has_d2_guard": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_cleanup.py::TestA1_BrowseAnchorOwner::test_hermes_app_no_browse_anchor_attrs": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_cleanup.py::TestA1_BrowseAnchorOwner::test_browse_service_has_reset_for_session_resume": {
+      "status": "failed",
+      "message": "AttributeError: 'BrowseService' object has no attribute '_archive_index_charge'"
+    },
+    "tests/tui/test_app_services_cleanup.py::TestA2_ResolveUserEmoji::test_resolve_user_emoji_no_dead_imports": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_cleanup.py::TestA3_FeedbackLifecycle::test_feedback_service_has_one_lifecycle_method": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_cleanup.py::TestA4_KeysNarrowExcept::test_keys_service_narrow_exception": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_cleanup.py::TestA5_WorkspaceService::test_workspace_service_exists": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_cleanup.py::TestA5_WorkspaceService::test_workspace_service_has_expected_methods": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_cleanup.py::TestA5_WorkspaceService::test_workspace_polling_stops_when_no_longer_needed": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_cleanup.py::TestA6_HooksViaServices::test_lifecycle_hooks_wired_via_service": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_cleanup.py::TestA6_HooksViaServices::test_app_has_no_inline_hook_registrations": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_cleanup.py::TestA7_FeedbackAppInjection::test_feedback_service_app_injected": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_cleanup.py::TestA8_NoCompatShims::test_no_underscore_shim_files": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestTimerHandleOneShotDeregistersOnFire::test_timer_handle_one_shot_deregisters_on_fire": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestTimerHandleOneShotDeregistersOnFire::test_timer_handle_one_shot_deregisters_on_explicit_stop": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestTimerHandleOneShotDeregistersOnFire::test_timer_handle_stop_idempotent": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestTimerHandleOneShotDeregistersOnFire::test_timer_handle_interval_stays_registered_across_fires": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestTimerHandleOneShotDeregistersOnFire::test_timer_handle_context_manager_stops_on_exit": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC41AppScheduler::test_app_scheduler_after_registered_in_app_timers": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC41AppScheduler::test_revert_sdf_guard_on_unmount": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC41AppScheduler::test_feedback_long_duration_timer_routes_through_track_timer": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC42TrackTimerDeregisters::test_track_timer_self_deregisters_on_fire": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC42TrackTimerDeregisters::test_track_timer_callback_exception_still_deregisters": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC43NotifyListener::test_notify_listener_sock_assigned_before_listen": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC43NotifyListener::test_notify_listener_normal_teardown_unchanged": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC44SendFlush::test_send_flush_drop_increments_counter": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC44SendFlush::test_send_flush_retry_drains_queue_without_drop": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC44SendFlush::test_first_chunk_in_turn_continuation_after_drop": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC44SendFlush::test_io_dropped_counter_resets_per_turn": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC45PIDTracking::test_safe_run_cancellation_recheck_after_popen": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC45PIDTracking::test_cancel_all_sigkill_escalation_present_in_source": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC46SessionIndexWriteLock::test_session_index_write_concurrent_single_timer": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC47IOBoundaryContract::test_io_boundary_workers_dispatched_on_app": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC48BashWatchdogRemoved::test_bash_service_no_watchdog_timer": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC49ClipboardDaemonTimer::test_clipboard_probe_timer_daemon": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC410ServicesTeardownLoop::test_all_svc_attrs_in_services_list": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC410ServicesTeardownLoop::test_feedback_clipboard_torn_down_via_services": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC411NotifyDaemonExecutor::test_stalled_client_cannot_pin_a_handler_past_the_timeout": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC411NotifyDaemonExecutor::test_executor_has_no_daemon_initializer": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC412OrphanKill::test_create_new_session_orphan_killed_on_failure": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC412OrphanKill::test_reopen_orphan_session_kills_failed_spawn": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC413ActiveMediaRuntimeError::test_inc_active_media_rejects_worker_thread": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC413ActiveMediaRuntimeError::test_inc_active_media_source_uses_raise_not_assert": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC414TrackTimerNameKwarg::test_track_timer_name_kwarg_present": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC415RotateLock::test_output_jsonl_rotate_locked_exists": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC415RotateLock::test_output_jsonl_write_under_lock": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_iv.py::TestSVC415RotateLock::test_output_jsonl_threaded_write_consistent": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestILSERVICE1::test_ilservice_1_register_service_method_exists": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestILSERVICE1::test_ilservice_1_all_services_registered": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestILSERVICE1::test_ilservice_1_teardown_iterates_registry": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestILSERVICE1::test_ilservice_1_shutdown_failure_doesnt_block_next": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestILSERVICE1::test_ilservice_1_negative_unregistered_service_not_in_registry": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestILSERVICE1::test_ilservice_1_teardown_loop_uses_shutdown_services": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestILSERVICE1::test_ilservice_1_no_app_hooks_file": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestILSERVICE1::test_b8_ilservice_enumerates_classes": {
+      "status": "failed",
+      "message": "AssertionError: B8/ILSERVICE-1: service-class assignments without register_service or il-service-exempt:\n    L632: self._anim_clock = AnimationClock(app=self, on_work_changed=self._sync_frame_timer)\n    L633: self._stream_ingress = StreamIngress(self)\n    L1235: self._animation_workers = AnimationWorkerController()\nassert not ['L632: self._anim_clock = AnimationClock(app=self, on_work_changed=self._sync_frame_timer)', 'L633: self._stream_ingress = StreamIngress(self)', 'L1235: self._animation_workers = AnimationWorkerController()']"
+    },
+    "tests/tui/test_app_services_v.py::TestILSERVICE1::test_b8_ilservice_fresh_service_without_register_caught": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_1::test_clipboard_read_text_method_exists": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_1::test_clipboard_read_text_dispatches_via_dispatch_text": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_1::test_context_menu_paste_uses_svc_clipboard": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_1::test_textual_clipboard_dispatch_text_uses_safe_call": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_2::test_auto_clear_token_initialised": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_2::test_set_status_error_cancels_existing_timer": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_2::test_set_status_error_no_token_when_no_auto_clear": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_3::test_feedback_in_register_service_calls": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_4::test_sessions_service_teardown_calls_index_teardown": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_4::test_sessions_service_teardown_no_crash_when_no_session_mgr": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_4::test_sessions_service_teardown_index_missing_attr": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_5::test_write_osc_method_exists": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_5::test_osc_lock_initialised": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_5::test_theme_copy_text_uses_write_osc": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_6::test_notify_listener_stop_joins_before_shutdown": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_7::test_consume_output_returns_early_when_unmounting": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_8::test_watch_loop_uses_safe_call_from_thread": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_9_11::test_try_auto_title_uses_safe_call": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_9_11::test_play_tte_uses_safe_call": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_9_11::test_stop_tte_uses_safe_call": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_10::test_app_hooks_file_deleted": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_12::test_cancel_all_skips_sleep_with_empty_pids": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_13::test_one_shot_raises_runtime_error_off_main_thread": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_14::test_kill_resets_running_after_sigkill": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_15::test_timer_cancel_token_double_stop_no_op": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_app_services_v.py::TestSVC5_15::test_timer_cancel_token_stopped_flag": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_startup_line_before_first_turn_is_archived_and_visible": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_first_user_turn_follows_startup_status_entry": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_startup_lines_survive_cold_reload": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_retry_after_failed_preflight_starts_capture": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_busy_ingress_latch_fails_preflight_and_second_retry_starts_capture": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_archive_pre_turn_capture.py::test_ptc_2_output_before_capture_logs_warning_and_is_not_queued": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_archive_pre_turn_capture.py::test_startup_paragraphs_stay_status_so_first_response_follows_user": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestHST1MainThreadGuard::test_h_st_1_worker_thread_call_raises": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestHST1MainThreadGuard::test_h_st_1_main_thread_call_runs_set_block_state": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestHST2OrphanDrop::test_h_st_2_orphan_drops_and_logs": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestHST2OrphanDrop::test_h_st_2_tracked_id_passes_through_f1": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestHST3TurnAbortMarshall::test_h_st_3_uses_call_soon_threadsafe_from_worker": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestHST3TurnAbortMarshall::test_h_st_3_event_loop_none_no_op": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTToolsServiceLeaks::test_m_st_2_cancel_drains_pending_arg_deltas": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTToolsServiceLeaks::test_m_st_3_turn_end_clears_turn_tool_calls": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTToolsServiceLeaks::test_m_st_3_prune_leaves_live_panels": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTToolsServiceLeaks::test_m_st_6_single_flash_on_preempt": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTToolsServiceLeaks::test_m_st_7_logs_caller_context": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTToolsServiceLeaks::test_l_st_1_recursion_logs_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTToolsServiceLeaks::test_m_st_8_orphan_running_logs_debug": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTToolsServiceLeaks::test_m_st_8_orphan_done_logs_debug": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTToolsServiceLeaks::test_m_st_8_orphan_cancelled_logs_debug": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTFeedbackChokepoints::test_m_st_4_prune_runs_every_16th_call": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTFeedbackChokepoints::test_m_st_9_error_bypasses_settled": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTFeedbackChokepoints::test_m_st_9_warn_suppressed_on_settled": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTResponseFlow::test_m_st_1_ispd1_fires_prose_path": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTResponseFlow::test_m_st_1_ispd1_fires_inline_path": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTResponseFlow::test_m_st_1_rewrite_append_not_affected": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTMicrocopy::test_m_st_5_vision_produces_nonempty_text": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTMicrocopy::test_m_st_5_unknown_category_raises": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTMicrocopy::test_m_st_13_narrow_skips_shimmer": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTSmallFixes::test_m_st_10_uses_caller_duration": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTSmallFixes::test_m_st_11_inflight_gauge_increments": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTSmallFixes::test_m_st_12_write_fn_false_does_not_advance": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTSmallFixes::test_m_st_14_worker_call_uses_call_soon_threadsafe": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTSmallFixes::test_m_st_14_cpython_fast_path_removed": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestMSTSmallFixes::test_m_st_15_comment_present": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestLSTPolish::test_l_st_1_recursion_logs_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestLSTPolish::test_l_st_2_docstring_documents_swallow": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestLSTPolish::test_l_st_3_batched_post_rate": {
+      "status": "failed",
+      "message": "AttributeError: 'StreamingToolBlock' object has no attribute '_tool_name'"
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestLSTPolish::test_l_st_4_dup_body_ring_preserved_across_log_switch": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestLSTPolish::test_l_st_5_assert_log_invariant_logs_warning": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud2_st_streaming_tools.py::TestLSTPolish::test_l_st_6_hint_bar_adapter_none_comment": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestHStLogPreservation::test_aud3_st1_full_log_preserved_after_rewrite": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestHStLogPreservation::test_aud3_st1_no_spurious_clear_when_inline_absent": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestHStLogPreservation::test_aud3_st1_rewrite_at_boundary": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestHStLogPreservation::test_aud3_st1_visible_count_matches_log_texts": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestHStEmojiDedup::test_aud3_st2_response_flow_imports_from_dedup": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestHStEmojiDedup::test_aud3_st2_single_source_of_truth": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestHStWriteResult::test_aud3_st3_none_return_does_not_advance": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestHStWriteResult::test_aud3_st3_skipped_does_not_advance_index": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestHStWriteResult::test_aud3_st3_wrote_advances_index": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestHStBusyLock::test_aud3_st4_busy_flag_cleared_on_exception": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestHStBusyLock::test_aud3_st4_concurrent_callers_serialise": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestMedSt::test_m_st10_make_rule_cached": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestMedSt::test_m_st11_emoji_mount_decrement_wired": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestMedSt::test_m_st12_getcwd_cached": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestMedSt::test_m_st13_render_worker_stops_on_teardown": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestMedSt::test_m_st1_counter_accuracy": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestMedSt::test_m_st2_sixel_warned_once": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestMedSt::test_m_st3_streaming_state_no_dead_fields": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestMedSt::test_m_st4_mount_math_unicode_detach_guard": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestMedSt::test_m_st5_strict_invariant_raises": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestMedSt::test_m_st6_ispd1_inline_rewrite": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestMedSt::test_m_st7_classify_cache_no_key_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestMedSt::test_m_st8_dispatch_prose_wrong_state": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestMedSt::test_m_st9_cancel_mid_classify": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestLowSt::test_l_st1_dup_body_min_len_not_in_prod": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestLowSt::test_l_st2_sentinel_is_enum": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestLowSt::test_l_st3_teardown_resets_emoji_mounts": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestLowSt::test_l_st4_commit_with_ring_alias_has_deprecated_comment": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestLowSt::test_l_st5_no_class_dup_trace_sites": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestLowSt::test_l_st6_math_renderer_is_functions": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestLowSt::test_l_st7_phase_tool_exec_has_owner": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud3_st_fixes.py::TestLowSt::test_l_st8_copy_result_reflects_failure": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_al_fixes.py::TestHAlWriteOutput::test_queuefull_increments_drop_counter": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_al_fixes.py::TestHAlWriteOutput::test_runtime_error_when_loop_closed": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_al_fixes.py::TestHAlWriterClose::test_run_closes_writer_even_on_complete_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_al_fixes.py::TestHAlQueueCap::test_queue_capped_drops_oldest": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_al_fixes.py::TestMedAl::test_rebuild_gen_counter_initialized": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_al_fixes.py::TestMedAl::test_lifecycle_hooks_wired_reset_on_unmount": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_al_fixes.py::TestMedAl::test_switch_to_session_drains_index": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_al_fixes.py::TestMedAl::test_shutdown_services_removes_attrs": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_al_fixes.py::TestMedAl::test_on_workspace_updated_short_circuits_on_unmount": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_al_fixes.py::TestMedAl::test_asymmetric_floor_preserves_three": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_al_fixes.py::TestLowAl::test_timer_handle_refuses_after_unmount": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_al_fixes.py::TestLowAl::test_lag_logger_close_releases_handler": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_al_fixes.py::TestLowAl::test_on_complete_index_read_oserror_caught": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_al_fixes.py::TestLowAl::test_teardown_stops_poll_timer_before_listener": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_al_fixes.py::TestLowAl::test_sessionnotification_has_queue_cap_constant": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestHsv1CompatShimAsync::test_compat_shim_is_async": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestHsv1CompatShimAsync::test_compat_shim_awaits_mount": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestHsv1CompatShimAsync::test_compat_shim_logs_deprecation_warning": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestHsv2BashKillRace::test_bash_kill_proc_clear_exists": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestHsv2BashKillRace::test_bash_kill_uses_local_proc_ref": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestHsv2BashKillRace::test_bash_clear_proc_sets_none": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestHsv3ClipboardClosedExecutor::test_clipboard_probe_after_close_no_raise": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestHsv3ClipboardClosedExecutor::test_clipboard_read_text_after_close_no_raise": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestHsv3ClipboardClosedExecutor::test_clipboard_closed_flag_set": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestMsv1LifecycleFiringDead::test_lifecycle_hooks_no_firing_attribute": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestMsv3SkinReentrantRegister::test_skin_consumer_no_reentrant_fire": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestMsv4DesktopNotifyMainThread::test_desktop_notify_main_thread_check": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestMsv5AutoTitleSingleFlight::test_try_auto_title_single_flight": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestMsv6SessionsPreservesInnerExc::test_create_new_session_exception_preserved": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestMsv7WatchersTeardownLogs::test_watchers_teardown_logs_timer_stop_failure": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestMsv8ThemeNoDeadTimers::test_theme_service_no_dead_timer_state": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestMsv8ThemeNoDeadTimers::test_theme_service_teardown_stops_auto_clear_token": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestMsv9IoBoundaryPollSleep::test_cancel_all_function_exists": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestMsv10SessionMetaLru::test_session_meta_has_move_to_end_calls": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestLsv3Osc8CwdInvalidate::test_bash_finalize_calls_osc8": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestLsv4IoGetWdNarrowCatch::test_io_get_working_directory_narrow_catch": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestLsv5LifecycleRegOrderDead::test_lifecycle_hooks_uses_reg_order": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestLsv6SessionsEnabledCached::test_sessions_enabled_has_cache_field": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestLsv7FocusToolPanelTeardown::test_focus_tool_panel_exists": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_sv_fixes.py::TestLsv8DismissOverlaysServiceSeam::test_dismiss_all_info_overlays_calls_watchers": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestClearGuard::test_clear_guard_reset_on_scheduling_failure": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestClearGuard::test_clear_guard_set_during_normal_schedule": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestClearGuard::test_clear_guard_cleared_by_finally_on_normal_completion": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestSessionSwitchAbort::test_switch_aborts_on_rmw_failure": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestSessionSwitchAbort::test_switch_flashes_error_on_rmw_failure": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestSessionSwitchAbort::test_switch_proceeds_normally_on_success": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestPendingExecOrder::test_pending_exec_called_after_teardown": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestPendingExecOrder::test_pending_exec_oserror_exits": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestPendingExecOrder::test_no_pending_exec_teardown_unaffected": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestLifecycleHookExceptions::test_lc_clear_streaming_blocks_swallows_no_matches": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestLifecycleHookExceptions::test_lc_clear_streaming_blocks_logs_unexpected_exception": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestLifecycleHookExceptions::test_lc_restore_input_placeholder_swallows_no_matches": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestLifecycleHookExceptions::test_lc_restore_input_placeholder_logs_unexpected_exception": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestLifecycleHookExceptions::test_lc_chevron_done_pulse_swallows_no_matches_and_attribute_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_resets_first_chunk_flag": {
+      "status": "error",
+      "message": "failed on setup with \"worker 'gw0' crashed while running 'tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_resets_first_chunk_flag'\""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_normal_none_sentinel_unaffected": {
+      "status": "error",
+      "message": "failed on setup with \"worker 'gw1' crashed while running 'tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_normal_none_sentinel_unaffected'\""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestSessionBarDeferred::test_init_sessions_immediate_update_when_bar_present": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_fires_streaming_end": {
+      "status": "error",
+      "message": "failed on setup with \"worker 'gw2' crashed while running 'tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_fires_streaming_end'\""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_next_turn_gets_streaming_start_after_abort": {
+      "status": "failed",
+      "message": "AssertionError: expected 2 on_streaming_start, got []\nassert 0 == 2\n +  where 0 = len([])"
+    },
+    "tests/tui/test_aud_c_core_services.py::TestBashKillLookupError::test_kill_clears_running_on_process_lookup_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestBashKillLookupError::test_kill_running_cleared_after_sigkill": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestSessionBarDeferred::test_init_sessions_schedules_deferred_refresh_when_bar_absent": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_no_streaming_end_if_not_streaming": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestProcLeakOnWorkerCrash::test_proc_terminated_when_poll_raises": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestProcLeakOnWorkerCrash::test_proc_not_terminated_on_success": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestProcLeakOnWorkerCrash::test_worker_crash_reraises_after_terminate": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestModalThreadGuard::test_push_modal_on_main_thread_ok": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestModalThreadGuard::test_pop_modal_on_main_thread_ok": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestModalThreadGuard::test_push_modal_on_worker_thread_raises": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestModalThreadGuard::test_pop_modal_on_worker_thread_raises": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestClipboardExecutor::test_spawn_uses_probe_executor_not_raw_thread": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestClipboardExecutor::test_spawn_submit_called_with_run_closure": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestClipboardExecutor::test_close_shuts_down_probe_executor": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestRmwLatencyWarning::test_switch_to_session_warns_when_rmw_slow": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestRmwLatencyWarning::test_switch_to_session_no_warning_when_fast": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestLifecycleHooksPrune::test_fire_prunes_dead_weakmethods": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestLifecycleHooksPrune::test_fire_prunes_in_single_pass": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestLifecycleHooksPrune::test_fire_with_no_dead_entries_no_prune": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestStreamingEndOnce::test_turn_end_any_not_wired_to_streaming_end": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestStreamingEndOnce::test_on_streaming_end_fires_once_per_turn": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestStreamingEndOnce::test_on_streaming_end_fires_once_on_abort": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_every_4_chunks": {
+      "status": "error",
+      "message": "failed on setup with \"worker 'gw0' crashed while running 'tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_every_4_chunks'\""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_batching_does_not_drop_chunks": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestRevertEngineSpinnerGuard::test_revert_engine_no_crash_when_spinner_none": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestRevertEngineSpinnerGuard::test_revert_engine_calls_spinner_when_available": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestRevertEngineSpinnerGuard::test_revert_engine_returns_early_on_unmounting": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_not_called_for_first_three_chunks": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestPhaseConstants::test_phase_constants_values": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestPhaseConstants::test_phase_idle_on_init": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestAgentRunningPhase::test_open_tool_count_reset_on_turn_start": {
+      "status": "failed",
+      "message": "AttributeError: type object 'HermesApp' has no attribute '_lc_reset_turn_state'"
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestAgentRunningPhase::test_phase_idle_on_turn_end": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestAgentRunningPhase::test_phase_reasoning_on_turn_start": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestAgentRunningPhase::test_watch_status_phase_adds_css_class": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestStreamingPhase::test_streaming_end_reverts_phase": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestStreamingPhase::test_streaming_end_sets_idle_when_not_running": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestStreamingPhase::test_streaming_start_sets_phase": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestToolExecPhase::test_open_tool_count_initialized_to_zero": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestErrorPhase::test_error_clear_restores_phase": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestErrorPhase::test_error_set_saves_phase": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestErrorPhase::test_phase_before_error_initialized": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestErrorPhase::test_phase_error_on_status_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestErrorPhase::test_restores_streaming_after_error_clear": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestNameplatePhasePause::test_nameplate_pauses_on_streaming": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestNameplatePhasePause::test_nameplate_pauses_on_tool_exec": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestNameplatePhasePause::test_nameplate_resumes_on_reasoning": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestNameplatePhasePause::test_on_mount_registers_phase_watcher": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestNameplatePhasePause::test_on_phase_change_method_exists": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestNameplatePhasePause::test_pause_pulse_keeps_active_class": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestNameplatePhasePause::test_pause_pulse_method_exists": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestNameplatePhasePause::test_pause_pulse_stops_timer": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestDeepModeThreshold::test_cfg_deep_after_s_initialized": {
+      "status": "failed",
+      "message": "AssertionError: False is not true"
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestDeepModeThreshold::test_cfg_deep_after_s_loaded_from_config": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestDeepModeThreshold::test_compact_below_deep_threshold": {
+      "status": "failed",
+      "message": "AssertionError: <ThinkingMode.DEEP: 'deep'> != <ThinkingMode.COMPACT: 'compact'>"
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestDeepModeThreshold::test_deep_after_threshold": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestDeepModeThreshold::test_deep_config_override_low_threshold": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestDeepModeThreshold::test_deep_gated_by_width_narrow": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestDeepModeThreshold::test_deep_requires_deep_threshold_not_met": {
+      "status": "failed",
+      "message": "AssertionError: <ThinkingMode.DEEP: 'deep'> != <ThinkingMode.COMPACT: 'compact'>"
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestDeepModeThreshold::test_substate_start_set_on_long_wait_entry": {
+      "status": "failed",
+      "message": "AssertionError: '_substate_start' not found in '    def _tick(self) -> None:\\n        \"\"\"Compatibility tick for standalone hosts without the shared frame owner.\"\"\"\\n        self._tick_state()\\n        self._tick_decoration()\\n'"
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestChipSemanticsA5::test_chip_all_done_when_no_pending": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestChipSemanticsA5::test_chip_errors_shown": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestChipSemanticsA5::test_chip_no_done_count": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestChipSemanticsA5::test_chip_no_running_count": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestChipSemanticsA5::test_chip_placeholder_before_plan": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestChipSemanticsA5::test_chip_shows_next_tool_name": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestChipSemanticsA5::test_rebuild_header_passes_next_tool_name": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestChipSemanticsA5::test_update_header_signature_has_next_tool_name": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestStartedLabel::test_deterministic_skips_started": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestStartedLabel::test_get_label_text_method_exists": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestStartedLabel::test_long_wait_label_has_elapsed": {
+      "status": "failed",
+      "message": "AttributeError: 'ThinkingWidget' object has no attribute '_last_token_time'"
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestStartedLabel::test_started_label_is_connecting": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_audit1_phase_legibility.py::TestStartedLabel::test_working_label_is_thinking": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_lifecycle.py::TestStateOwnership::test_service_exposes_anchors_and_cursor": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_lifecycle.py::TestStateOwnership::test_app_holds_no_duplicate_anchor_state": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_lifecycle.py::TestToggleSerialization::test_toggle_double_press_no_double_mount": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_lifecycle.py::TestToggleSerialization::test_toggle_mount_failure_reverts_flag": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_lifecycle.py::TestToggleSerialization::test_toggle_unmount_when_query_fails": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_lifecycle.py::TestUnifiedMountPath::test_default_mount_uses_unified_path": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_lifecycle.py::TestUnifiedMountPath::test_default_mount_failure_resets_flag": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_lifecycle.py::TestUnifiedMountPath::test_default_mount_skipped_when_markers_disabled": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_lifecycle.py::TestUnifiedMountPath::test_mount_minimap_default_symbol_removed": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_lifecycle.py::TestBlockedToggleHint::test_blocked_toggle_flashes_hint": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_lifecycle.py::TestBlockedToggleHint::test_blocked_toggle_does_not_mount": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_lifecycle.py::TestBlockedToggleHint::test_unblocked_toggle_no_hint": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_lifecycle.py::TestHelpOverlay::test_browse_help_overlay_exists_or_documented[60]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_lifecycle.py::TestHelpOverlay::test_browse_help_overlay_exists_or_documented[100]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap.py::test_minimap_mounts_on_backslash": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap.py::test_minimap_unmounts_on_second_backslash": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap.py::test_minimap_render_line_glyph_for_anchor": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap.py::test_minimap_render_line_blank_for_empty_anchors": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap.py::test_minimap_cursor_row_uses_reverse_style": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap.py::test_minimap_default_true_auto_mounts": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap.py::test_minimap_does_not_raise_on_default_state": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap.py::test_minimap_zero_virtual_height_returns_blank": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap.py::test_minimap_blocked_when_markers_disabled": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestGlyphMapConsolidation::test_minimap_glyph_subagent_root": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestGlyphMapConsolidation::test_minimap_glyph_all_types[TURN_START-\\u276f]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestGlyphMapConsolidation::test_minimap_glyph_all_types[CODE_BLOCK-\\u2039]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestGlyphMapConsolidation::test_minimap_glyph_all_types[TOOL_BLOCK-\\u25a3]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestGlyphMapConsolidation::test_minimap_glyph_all_types[MEDIA-\\u25b6]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestGlyphMapConsolidation::test_minimap_glyph_all_types[SUBAGENT_ROOT-\\u25c6]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestGlyphMapConsolidation::test_status_bar_glyph_unchanged": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestGlyphMapConsolidation::test_minimap_glyph_unknown_type": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestRefreshHooks::test_refresh_minimap_no_match_safe": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestRefreshHooks::test_minimap_refresh_on_focus_anchor": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestRefreshHooks::test_minimap_refresh_on_rebuild": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestBandCollision::test_minimap_band_collision_cursor_first": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestBandCollision::test_minimap_band_collision_cursor_outside": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestBandCollision::test_minimap_band_collision_no_cursor_match": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestAccentCache::test_minimap_accent_cached_once_per_repaint": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestAccentCache::test_minimap_accent_invalidates_on_skin_change": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestAccentCache::test_minimap_accent_default_on_lookup_failure": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestImportHoist::test_minimap_module_import_no_cycle": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestVirtualRegionFailures::test_minimap_partial_unmounted_anchors_render": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestVirtualRegionFailures::test_minimap_full_miss_logs_warning_once": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestVirtualRegionFailures::test_minimap_full_miss_resets_after_recovery": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestLastRowCoverage::test_minimap_last_row_covers_tail": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestLastRowCoverage::test_minimap_aliasing_no_double_count": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestExceptionNarrowing::test_browse_service_no_bare_exception": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestZeroHeightCoverage::test_minimap_does_not_raise_on_default_state": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_minimap_render.py::TestZeroHeightCoverage::test_minimap_zero_virtual_height_returns_blank": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_rebuild_anchors_empty": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_rebuild_anchors_turn_start": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_rebuild_anchors_code_block_complete": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_rebuild_anchors_code_block_streaming": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_rebuild_anchors_tool_header": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_rebuild_anchors_document_order": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_rebuild_anchors_diff_header_label": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_jump_anchor_forward_any": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_jump_anchor_backward_any": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_jump_anchor_forward_wrap": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_jump_anchor_backward_wrap": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_jump_code_block_filtered": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_jump_code_block_no_blocks": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_jump_turn_start_forward": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_jump_turn_start_backward": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_focus_anchor_adds_class": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_focus_anchor_clears_previous": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_focus_anchor_scroll_called": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_clear_browse_highlight_removes_all": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_focus_anchor_unmounted_widget": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_tab_path_unchanged": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_browse_entry_no_anchors_allowed": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::test_rebuild_called_on_agent_stop": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::TestAltArrowNav::test_alt_up_noop_during_streaming": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::TestAltArrowNav::test_alt_down_noop_during_streaming": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::TestAltArrowNav::test_alt_up_delegates_to_jump_anchor": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::TestAltArrowNav::test_alt_down_delegates_to_jump_anchor": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_browse_nav_markers.py::TestAltArrowNav::test_no_prev_turn_action_method": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_thinking_overrun_preserves_label_motion_and_restarts_cheaper_braille": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_thinking_state_tick_does_not_overwrite_label_effect": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_thinking_state_tick_writes_label_when_effect_cannot_run": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_projection_consumers_share_one_budget": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_status_load_cannot_starve_frame_progress": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_many_animations_cannot_exceed_launch_budget": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_input_progress_survives_animation_load": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_legacy_divisors_preserve_cadence": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_late_frame_does_not_replay_ticks": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_overrun_freezes_only_decoration": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_idle_scheduler_stops_recurring_work": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_settled_focus_and_error_feedback_bypasses_frame_gate": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_dirty_flush_obeys_time_and_launch_limits": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_visibility_changes_restart_idle_scheduler": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_offscreen_animations_do_no_frame_work": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_dirty_widget_refreshes_once": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_paint_motion_cannot_trigger_layout": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_reduced_motion_keeps_static_liveness": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_unmount_releases_all_scheduler_ownership": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_owned_widgets_have_no_private_visual_intervals": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_textual_layout_and_modal_notifications_reveal_parked_work": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_session_invalidation_releases_awaiting_display_without_stale_apply": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_app_status_subscriptions_follow_active_state": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_reduced_motion_preserves_thinking_elapsed_without_engine_frames": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_decoration_overrun_excludes_garbage_collection": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_nested_invoke_excludes_inner_collection": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_frame_scheduler.py::test_gc_stop_without_start_is_not_counted": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_integration.py::test_full_app_composes_all_widgets": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_integration.py::test_agent_turn_lifecycle": {
+      "status": "failed",
+      "message": "hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped"
+    },
+    "tests/tui/test_integration.py::test_streaming_pipeline_stress": {
+      "status": "failed",
+      "message": "hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped"
+    },
+    "tests/tui/test_integration.py::test_error_boundary_cprint_no_app": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_integration.py::test_concurrent_overlay_transitions": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_integration.py::test_skin_switch_mid_session": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL1SiblingPrivateReads::test_no_sibling_private_reads_in_owner_paths": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL1SiblingPrivateReads::test_owner_module_self_reads_allowed": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL1SiblingPrivateReads::test_known_violation_caught": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL1SiblingPrivateReads::test_test_files_exempt": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL1SiblingPrivateReads::test_no_parent_walk_in_services_tools": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL6RendererPurity::test_renderers_no_view_state_reads": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL6RendererPurity::test_renderers_no_app_reads": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL6RendererPurity::test_renderer_purity_meta": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL2RawHex::test_no_raw_hex_in_owner_paths": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL2RawHex::test_skin_default_palette_exempt": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL2RawHex::test_noqa_hex_escape_hatch_works": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL3MicrocopyForm::test_all_hint_keys_match_form": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL3MicrocopyForm::test_all_hint_labels_match_form": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL3MicrocopyForm::test_no_capital_letter_in_brackets": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL3MicrocopyForm::test_no_label_leading_space_or_empty": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestChipRenderForm::test_il_chip_render_form_under_18_chars": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL4ChipCountCaps::test_hero_drop_order_under_tight_budget": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL4ChipCountCaps::test_default_drop_order_under_tight_budget": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL4ChipCountCaps::test_compact_drop_order_under_tight_budget": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL5StatusChipCasing::test_all_status_chips_uppercase": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL5StatusChipCasing::test_no_sentence_case_status_in_owner_paths": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL8ExceptHandling::test_no_silent_swallows_in_owner_paths": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL8ExceptHandling::test_modules_with_except_have_logger": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL8ExceptHandling::test_meta_silent_swallow_caught": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL8ExceptHandling::test_il8_broad_exception_requires_log_or_narrow": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL8GateCoverage::test_il8_gate_covers_all_six_concept_owner_paths": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL8GateCoverage::test_il8_gate_covers_composer_paths": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL8GateCoverage::test_il8_gate_covers_overlay_paths": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL8GateCoverage::test_il8_gate_covers_animation_paths": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL8GateCoverage::test_il8_gate_covers_widget_paths": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL8GateCoverage::test_il8_gate_no_boilerplate_swallow_in_message_panel": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL8GateCoverage::test_il8_gate_no_boilerplate_swallow_in_renderers": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL8GateCoverage::test_il8_gate_no_boilerplate_swallow_in_widgets": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL8GateCoverage::test_il8_all_touched_modules_have_logger": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL8GateCoverage::test_il8_logger_name_convention": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL9ViewMirrorOrdering::test_il9_no_post_state_view_mirror_writes": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestUserOverrideHelperInvariant::test_no_direct_user_kind_override_writes_in_tool_panel": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestUserOverrideHelperInvariant::test_no_direct_user_kind_override_writes_in_tool_blocks": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestWorkerExceptionDiscipline::test_il_w1_passes_on_compliant_module": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestWorkerExceptionDiscipline::test_il_w1_rejects_unwrapped_worker": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestWorkerExceptionDiscipline::test_il_w1_honors_exemption_comment": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestAnimationSharedState::test_il_a1_no_module_level_mutable_buffers": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestAnimationSharedState::test_il_a1_passes_on_compliant_module": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestAnimationSharedState::test_il_a1_rejects_module_level_list": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestAnimationSharedState::test_il_a1_honors_exemption_comment": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestModalDiscipline::test_il_m1_rejects_raw_modal_class_add": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestModalDiscipline::test_il_m1w_flags_triple_without_mixin": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestModalDiscipline::test_il_m1w_passes_with_mixin": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestModalDiscipline::test_il_m1w_passes_with_il_m1_annotation": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestModalDiscipline::test_il_m1w_repo_walk_passes_after_migrations": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestSkinDiagnostics::test_il_s1_passes_on_compliant_call": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestSkinDiagnostics::test_il_s1_rejects_bare_swallow": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestSkinDiagnostics::test_il_s1_honors_exemption_comment": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL11PressureGates::test_il11_high_pressure_unfocused_not_hero[0.85]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL11PressureGates::test_il11_high_pressure_unfocused_not_hero[0.9]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL11PressureGates::test_il11_high_pressure_unfocused_not_hero[1.0]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL11PressureGates::test_il11_high_pressure_unfocused_not_hero[1.2]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL11PressureGates::test_il11_focused_exempt_at_high_pressure": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL11PressureGates::test_il11_err_bypasses_cascade": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL12NoBodyFooterImportInRenderers::test_il12_no_body_footer_imports_in_renderers": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL12NoBodyFooterImportInRenderers::test_il12_known_violation_caught": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL12NoBodyFooterImportInRenderers::test_il12_exempt_modules_not_flagged": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL13NoDeadYKey::test_il13_no_y_bracket_in_owner_paths": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL13NoDeadYKey::test_il13_no_y_copy_tuple_in_chrome_paths": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL13NoDeadYKey::test_il13_yes_no_prompts_not_flagged": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL13NoDeadYKey::test_il13_known_violations_caught": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIL13NoDeadYKey::test_il13_test_files_and_non_chrome_paths_exempt": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILFooter1ActionRowGate::test_il_footer_1a_no_action_row_rule_in_tool_panel_python": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILFooter1ActionRowGate::test_il_footer_1b_single_action_row_rule_in_hermes_tcss": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILFooter1ActionRowGate::test_il_footer_1c_no_dead_class_mutations": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILChip1::test_il_chip_1_no_bracket_hotkey_format": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILChip1::test_il_chip_1_self_test": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_il_wrap_1_search_renderer[80]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_il_wrap_1_search_renderer[160]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_il_wrap_1_search_renderer[5000]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_il_wrap_1_streaming_search_renderer": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_il_wrap_1_fallback_when_no_viewport": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestInvariantILMSG1::test_invariant_il_msg_1_basic": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestInvariantILMSG1::test_invariant_il_msg_1_dedup_guard": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestInvariantILMSG1::test_invariant_il_msg_1_reflow_idempotent": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILLP1::test_il_lp_1_body_indent_uses_token": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILLP1::test_il_lp_1_self_test": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILLP1::test_il_lp_1_passes_on_token_usage": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILLP1::test_il_lp_1_honors_exemption": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILLP2::test_il_lp_2_top_level_panels_have_uniform_margin_bottom": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILLP2::test_il_lp_2_self_test": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILLP2::test_il_lp_2_rejects_missing_rule": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILLP2::test_il_lp_2_honors_exemption": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILRZ1::test_il_rz_1_on_resize_has_delta_gate": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILRZ1::test_il_rz_1_self_test": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILRZ1::test_il_rz_1_passes_on_gated": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILRZ1::test_il_rz_1_honors_exemption": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX1::test_il_ex_1_no_silent_swallow": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX1::test_il_ex_1_self_test": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX1::test_il_ex_1_passes_on_logged": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX1::test_il_ex_1_honors_exemption": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTOK1::test_il_tok_1_no_hardcoded_color_literals": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTOK1::test_il_tok_1_self_test": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTOK1::test_il_tok_1_passes_on_skin_var": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTOK1::test_il_tok_1_honors_exemption": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILBR1::test_ilbr_1_all_browser_specs_render_header": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILBR2::test_ilbr_2_browser_renderers_accept_mcp_prefix[BrowserNavigateRenderer-browser_navigate]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILBR2::test_ilbr_2_browser_renderers_accept_mcp_prefix[BrowserNavigateRenderer-browser_back]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILBR2::test_ilbr_2_browser_renderers_accept_mcp_prefix[BrowserNavigateRenderer-browser_click]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILBR2::test_ilbr_2_browser_renderers_accept_mcp_prefix[BrowserNavigateRenderer-browser_type]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILBR2::test_ilbr_2_browser_renderers_accept_mcp_prefix[BrowserNavigateRenderer-browser_scroll]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILBR2::test_ilbr_2_browser_renderers_accept_mcp_prefix[BrowserNavigateRenderer-browser_press]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILBR2::test_ilbr_2_browser_renderers_accept_mcp_prefix[BrowserSnapshotRenderer-browser_snapshot]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEMO1NoSurvivingShortcodeLiterals::test_ilemo1_passes_on_clean_session": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEMO1NoSurvivingShortcodeLiterals::test_ilemo1_fails_on_skull_leak": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEMO1NoSurvivingShortcodeLiterals::test_ilemo1_allowlist_honors_known_unresolved": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTBF1FallbackViewportWidth::test_iltbf1_fallback_respects_viewport_width[plain_long_line-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTBF1FallbackViewportWidth::test_iltbf1_fallback_respects_viewport_width[json_dict-{\"a\":1,\"b\":2,\"c\":3}]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTBF1FallbackViewportWidth::test_iltbf1_fallback_respects_viewport_width[json_list-[{\"x\":1},{\"x\":2},{\"x\":3}]]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTBF1FallbackViewportWidth::test_iltbf1_fallback_respects_viewport_width[long_plain_not_json-not json with a really really long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long ]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTBF1FallbackViewportWidth::test_iltbf1_ansi_payload_exempt": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTBF2MCPJsonRouting::test_iltbf2_mcp_phase_c_routes_json_through_seam[mcp__github__search_issues-{\"total_count\": 3, \"items\": [{\"title\": \"Bug\"}]}]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTBF2MCPJsonRouting::test_iltbf2_mcp_phase_c_routes_json_through_seam[mcp__github__search_issues_list-[{\"title\": \"A\"}, {\"title\": \"B\"}]]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTBF2MCPJsonRouting::test_iltbf2_mcp_phase_c_routes_json_through_seam[mcp__github__create_issue-{\"id\": 1, \"url\": \"https://github.com/x/y/issues/1\"}]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTBF2MCPJsonRouting::test_iltbf2_mcp_phase_c_routes_json_through_seam[mcp__github__create_issue_list-[{\"id\": 1}]]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTBF2MCPJsonRouting::test_iltbf2_mcp_phase_c_routes_json_through_seam[mcp__playwright__browser_screenshot-{\"success\": true, \"path\": \"/tmp/shot.png\"}]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTBF2MCPJsonRouting::test_iltbf2_mcp_phase_c_routes_json_through_seam[mcp__playwright__browser_screenshot_list-[{\"file\": \"shot.png\"}]]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTBF2MCPJsonRouting::test_iltbf2_exempt_marker_honoured": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILWARN1BannerXorBody::test_il_warn_1_banner_xor_body": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILWARN1BannerXorBody::test_il_warn_1_exempt_token_honored": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_ilfallback_1_cls_result_preserved": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILMSG2::test_ilmsg_2_passes_on_current_source": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILMSG2::test_ilmsg_2_catches_external_caller": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILMSG2::test_ilmsg_2_allowlist_documented": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_ilassist_1_single_write_site": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_ilassist_1_extended_no_direct_hide_outside_resolve": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_ilex_2_no_untagged_swallows": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX3Gate::test_ilex3_passes_on_empty_codebase": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX3Gate::test_ilex3_flags_worker_missing_try": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX3Gate::test_ilex3_accepts_il_w1_tagged_worker": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX3Gate::test_ilex3_accepts_top_level_try": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX3Gate::test_ilex3_runs_against_real_codebase_and_passes": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX3Gate::test_ilex3_detects_async_worker_distinct": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX3Gate::test_worker_try_has_logging_or_reraise": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX3Gate::test_il_w1_rationale_is_non_empty": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX3Gate::test_worker_with_logging_passes": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX3TagSplit::test_ilex3_accepts_split_tags": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX3TagSplit::test_ilex3_rationale_required": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX3TagSplit::test_ilex3_legacy_exempt_warns_not_fails": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX3TagSplit::test_ilw1_rationale_wired_into_ast_walk_workers": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILEX3TagSplit::test_ilw1_sufficient_rationale_exempts_worker": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILMOCK1ConstrainedMocks::test_mock_factory_constrained": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILMOCK1ConstrainedMocks::test_ilmock1_clean_in_migrated_files": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestCRLClearContract::test_clear_resets_all_five_fields": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILFallback1Completion::test_ilfallback_1_completion_no_dummy_cls": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILENV1NoLegacyTruthy::test_no_legacy_truthy_in_tui": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILENV1NoLegacyTruthy::test_no_bool_env_get_in_tui": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILENV1NoLegacyTruthy::test_exempt_files_exist": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILANSI1::test_canonical_file_exists": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILANSI1::test_no_esc_re_compile_outside_ansi_py": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILANSI1::test_no_strip_ansi_fundef_outside_ansi_py": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILANIM2::test_no_lazy_overlay_import_in_orchestrator": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILANIM2::test_no_dict_literal_engine_meta_in_drawbraille": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILFLUSH1::test_ilflush1_all_fields_assigned": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILMCL1::test_ilmcl1_no_bare_set_microcopy_in_update_microcopy": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILMCL1::test_ilmcl1_no_header_has_timer_in_microcopy_text_sig": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILAPP1::test_app_py_loc_under_2500": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILAPP2::test_no_svc_tools_passthroughs": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILAPP2::test_no_svc_io_passthroughs": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILAPP2::test_no_svc_context_passthroughs": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILAPP2::test_no_svc_theme_passthroughs": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILAPP2::test_no_svc_sessions_passthroughs": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILFLASH1::test_ilring_1_commit_chokepoints_update_dup_ring": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILFLASH1::test_all_flash_methods_delegate_to_feedback": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILCFT1Gate::test_no_bare_call_from_thread_anywhere": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILSuperChain1::test_ilsuper_chain1_passes_on_empty": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILSuperChain1::test_ilsuper_chain1_flags_missing_super": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILSuperChain1::test_ilsuper_chain1_accepts_super_call": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILSuperChain1::test_ilsuper_chain1_accepts_exempt_tag": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILSuperChain1::test_ilsuper_chain1_runs_against_real_codebase": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILSuperChain1::test_b9_ilsuper_chain_widget_bases_transitive": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILSuperChain1::test_b9_fresh_static_subclass_missing_super_chain_caught": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestNoCrossPackagePrivateImports::test_no_private_cross_pkg_imports": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILLogAlias1Gate::test_all_modules_bind_log_if_used": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILLogAlias1Gate::test_il_log_alias_1_synthetic_violation": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILCFT1GateWidened::test_no_bare_call_from_thread_tui_wide": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTimer1Gate::test_iltimer_1_tui_wide": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILTimer1Gate::test_iltimer_1_synthetic_violation": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILAXIS1Gate::test_set_axis_kind_has_at_most_one_external_writer": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILAXIS1Gate::test_set_axis_user_kind_override_zero_external_writers": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILAXIS1Gate::test_no_direct_assignment_to_view_kind": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILAXIS1Gate::test_no_kind_override_attribute_in_tool_blocks": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILMCP1Gate::test_every_can_render_canonicalises_mcp_names": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIlGlyph1NoLiteralGlyphs::test_il_glyph_1_no_literal_glyphs": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIlGlyph1NoLiteralGlyphs::test_il_glyph_1_allows_exempt_marker": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestIlGlyph1NoLiteralGlyphs::test_il_glyph_1_blocks_new_literal_addition": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILMotion1::test_il_motion_1_no_direct_reduced_motion_checks": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestOldHistoryActionNames::test_old_history_action_names_absent": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILSTREAM1::test_record_committed_prose_called_in_both_chokepoints": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILSTREAM1::test_no_unauthorised_last_prose_idx_mutation": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILSTREAM1::test_no_unauthorised_dup_body_ring_mutation": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILSTREAM1::test_at_least_one_exempt_tag_present": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILGLYPH1::test_no_literal_glyph_placeholder": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILGLYPH1::test_synthetic_fstring_passes": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILGLYPH1::test_synthetic_bare_literal_fails": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILSTREAM2::test_commit_methods_call_commit_with_ring": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILSTREAM2::test_direct_dup_ring_writes_outside_chokepoint_need_exempt_tag": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILSTREAM2::test_b2_widened_chokepoint_set_silences_log_texts_writes": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILSTREAM2::test_b2_synthetic_log_texts_append_outside_chokepoint_flagged": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILOSC5NoRawOscWrites::test_no_raw_osc_writes_outside_writer": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestCO5RenameGate::test_completion_overlay_visible_string_absent": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestSK8HexGate::test_no_bare_hex_in_skin_paths": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestSK8HexGate::test_gate_catches_bare_hex": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_skin_lookup_declared": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_no_circular_top_imports": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_error_taxonomy_closure": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_worker_thread_marshalling": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_overlay_lifecycle_pattern": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_predicate_single_source": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_grapheme_aware_slicing": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_tool_state_exhaustive": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_super_init_first": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_widget_class_attr_mutable_ban": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_no_unbounded_session_state": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_bindings_resolve": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_il8_justification_specificity": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_il8_baseline_is_tight": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_il8_baseline_has_no_zero_entries": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_rev_search_does_not_call_load_text": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_skill_renderer_registered_in_both_tiers": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_hint_microcopy_contract": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_no_unused_tool_call_state_values": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_skill_renderer_precedes_fallback_and_agent": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_pulse_mixin_subclasses_call_super_on_unmount": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_eopd_single_chokepoint": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILExemptInsideStringLiteral::test_no_il_exempt_inside_string_literal": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::TestILExemptInsideStringLiteral::test_no_invalid_escape_in_multiline_strings": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_teardown_order_covers_all_svc": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_g2_push_modal_paired_with_modal_registered": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_call_soon_threadsafe_put_banned": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_getattr_literal_name_has_writer_baseline": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_ruff_f841_f821_baseline": {
+      "status": "skipped",
+      "message": "ruff not installed"
+    },
+    "tests/tui/test_invariants.py::test_invariant_tool_name_keyed_renderers_swap_on_text_kind": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_arg_restate_map_consumed_by_both_paths": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_renderer_swap_clears_streaming_when_target_non_streaming": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_shutil_get_terminal_size_banned_in_md_layer": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_emit_rule_capture_in_else_arm": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_body_renderer_init_forwards_base_kwargs": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_swap_renderer_does_not_synthesise_decision": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_scp_in_replay_default_false": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_no_open_coded_diff_gutter": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_regression_grp_3_no_live_tool_panel_moves": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_invariants.py::test_no_transcript_enabled_flag": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestEXC21AccessibilityMode::test_accessibility_mode_env_false_means_no_accessibility": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestEXC21AccessibilityMode::test_accessibility_mode_hermes_no_unicode_true": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestEXC21AccessibilityMode::test_accessibility_mode_hermes_accessible_true": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestEXC22BashServiceKill::test_kill_sigint_then_sigterm": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestEXC22BashServiceKill::test_kill_escalates_to_sigkill": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestEXC22BashServiceKill::test_kill_running_flag_clears_on_permission_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestEXC23PlayEffectsBlockingTimeout::test_play_effects_blocking_timeout": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestEXC24NotifyListenerBindFailure::test_notify_listener_bind_failure_logs_warning": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestEXC25Osc52TruncationLog::test_osc52_truncation_log_shows_original_size": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestEXC26HasInlineRationale::test_ilw1_rationale_enforced_short_fails": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestEXC26HasInlineRationale::test_ilw1_rationale_enforced_sufficient_passes": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestEXC27TtyUnavailableReset::test_tty_unavailable_cleared_on_reset": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestEXC28DesktopNotifyCleanup::test_desktop_notify_last_fired_cleanup_each_insert": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestEXC29IoBoundaryRouteTags::test_exc2_9_io_boundary_route_tags": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestPRF21KittyAllocId::test_kitty_alloc_id_skips_active": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestPRF22SessionIndexDebounce::test_session_index_debounce_defers_write": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestPRF23CachedClassify::test_cached_classify_hits_on_same_hash": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestPRF24SineTableWarn::test_get_sine_table_warns_large_period_once": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestPRF25AnimClockPopEmpty::test_animation_clock_subscriber_failure_pop_empty": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestPRF26LerpColorRgbSameResult::test_lerp_color_rgb_same_result_as_lerp_color": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestTST1MockFactory::test_mock_factory_constrained": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestTST1MockFactory::test_mock_factory_panel_constrained": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestTST1MockFactory::test_mock_factory_input_constrained": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestTST2NoDeferredSkips::test_tst2_no_deferred_skips": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestTST3PilImportskipAbsent::test_tst3_pil_importskip_absent": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_exc_test_discipline.py::TestTST4NoLiveConsumerSkips::test_tst4_no_live_consumer_skips": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_service.py::test_io_dropped_counter_thread_safe": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_first_drop_increments_counter": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_first_drop_logs_warning": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_turn_end_logs_drop_count_and_resets": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_turn_end_no_drops_no_warning": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_io_service_thread_safety.py::TestIOServiceThreadSafety::test_reactive_writes_use_safe_call_from_thread": {
+      "status": "failed",
+      "message": "AssertionError: False is not true : expected setattr via safe_call_from_thread; got calls: []"
+    },
+    "tests/tui/test_io_service_thread_safety.py::TestIOServiceThreadSafety::test_write_output_does_not_raise_from_thread": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_message_panel_order_layout.py::TestTurnMountOrder::test_ump_precedes_message_panel_on_single_turn": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_message_panel_order_layout.py::TestTurnMountOrder::test_multi_turn_alternates_ump_and_mp": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_message_panel_order_layout.py::TestTurnMountOrder::test_new_message_after_ump_when_echo_lands_first": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_message_panel_order_layout.py::TestReasoningPlacement::test_reasoning_block_mounts_before_response_block_when_no_prose": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_message_panel_order_layout.py::TestReasoningPlacement::test_open_thinking_reuses_empty_prior_block": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_message_panel_order_layout.py::TestReasoningPlacement::test_open_thinking_creates_new_block_after_content": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_message_panel_order_layout.py::TestReasoningPlacement::test_reasoning_panel_super_chain_on_unmount": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_message_panel_order_layout.py::TestToolBlockGrouping::test_type_gap_spacer_between_differing_content_types": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_message_panel_order_layout.py::TestToolBlockGrouping::test_no_spacer_between_same_content_type[False]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_message_panel_order_layout.py::TestToolBlockGrouping::test_no_spacer_between_same_content_type[True]": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_message_panel_order_layout.py::TestLayoutReflow::test_resize_preserves_child_order": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_message_panel_order_layout.py::TestLayoutReflow::test_new_message_inserts_before_live_anchor_when_no_ump": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_mount_order.py::test_output_panel_initial_compose_order": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_mount_order.py::test_new_message_goes_before_duo": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_mount_order.py::test_echo_user_message_goes_before_duo": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_mount_order.py::test_live_duo_always_last_after_messages": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_mount_order.py::test_tool_block_mounts_before_duo": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_mount_order.py::test_streaming_tool_block_mounts_before_duo": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_mount_order.py::test_streaming_tool_block_is_in_output_panel_not_message_panel": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_mount_order.py::test_completed_stb_stays_above_next_turn": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_mount_order.py::test_multi_turn_order": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_mount_order.py::test_scroll_guard_on_echo_user_message": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_mount_order.py::test_scroll_guard_on_close_streaming_tool_block": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_mount_order.py::test_thinking_widget_activates_without_layout_shift": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_history_single_mode.py::TestPolicyWithoutMode::test_ohm_1_policy_has_no_mode_field": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_history_single_mode.py::TestPolicyWithoutMode::test_regression_ohm_1_legacy_mode_value_keeps_custom_limits": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_history_single_mode.py::TestPolicyWithoutMode::test_ohm_1_windowed_mode_value_accepted_silently": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_history_single_mode.py::TestPolicyWithoutMode::test_ohm_1_empty_output_history_section_does_not_crash": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_history_single_mode.py::TestWindowPaging::test_ohm_2_scroll_changed_reads_no_mode": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_history_single_mode.py::TestDocsAndDefaults::test_ohm_3_docs_have_no_mode_instruction": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_history_single_mode.py::TestDocsAndDefaults::test_ohm_3_config_default_has_no_mode": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_layout_scroll_does_not_navigate_away_from_live_messages": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_windowed_turn_keeps_question_reasoning_and_response_visible": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_output_panel_composes_children": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_cprint_routes_to_queue": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_queue_sentinel_flushes_live_line": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_live_line_commits_complete_lines": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_queue_backpressure_does_not_crash": {
+      "status": "failed",
+      "message": "hermes_cli.tui.transcript.resources.CapacityError: Output capacity reached"
+    },
+    "tests/tui/test_output_panel.py::test_cprint_falls_through_when_no_app": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_thinking_widget_hidden_by_default": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_thinking_widget_activates_on_submit": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_thinking_widget_deactivates_on_first_chunk": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_thinking_widget_deactivate_idempotent": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_thinking_widget_deactivates_on_flush_live": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_thinking_widget_render_line_width": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_thinking_widget_render_line_nonzero_y": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_message_panel_fade_in_starts_at_zero": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_message_panel_fade_in_completes": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_submit_activates_shimmer_first_chunk_hides_it": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_agent_running_triggers_pulse": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_context_bar_color_changes_with_progress": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_copyable_rich_log_render_line_has_offsets": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_copyable_rich_log_widget_and_offset_resolves": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_output_panel.py::test_output_panel_content_width_stable_when_overflow_starts": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestHighStreaming::test_h_st4_1_output_panel_imports_response_engine": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestHighStreaming::test_h_st4_2_has_inline_anywhere_predicate": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestHighStreaming::test_h_st4_3_pre_engine_cap_warned_init": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestMedStreaming::test_m_st4_1_gate_walks_all_tui_files": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestMedStreaming::test_m_st4_2_single_i3_warning_only": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestMedStreaming::test_m_st4_3_inline_prose_on_resize_documented": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestMedStreaming::test_m_st4_4_thinking_shimmer_has_try_except": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestMedStreaming::test_m_st4_5_char_pacer_has_safe_reveal": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestMedStreaming::test_m_st4_6_pre_engine_cap_warned_init": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestMedStreaming::test_m_st4_7_commit_paragraph_handles_inline_no_fn": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestMedStreaming::test_m_st4_9_dim_proxy_write_raises": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestMedStreaming::test_m_st4_10_inline_emit_seen_is_ordered_dict": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestLowStreaming::test_l_st4_1_alias_kept_for_tests": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestLowStreaming::test_l_st4_3_stall_style_function_exists": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestLowStreaming::test_l_st4_4_pacer_replaces_drain_chars": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestLowStreaming::test_l_st4_6_ring_reset_single_site": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestLowStreaming::test_l_st4_7_handle_turn_abort_catches_runtime_error": {
+      "status": "passed",
+      "message": ""
+    },
+    "tests/tui/test_aud4_st_fixes.py::TestLowStreaming::test_l_st4_8_microcopy_no_double_shimmer": {
+      "status": "passed",
+      "message": ""
+    }
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="2" time="4.332" timestamp="2026-10-19T13:23:19.283683+00:00" hostname="local-test-host"><testcase classname="tests.tui.test_message_panel_order_layout.TestToolBlockGrouping" name="test_no_spacer_between_same_content_type[False]" time="2.198"><failure message="AssertionError: ['TitledRule', '_TypedStub', 'Static', '_TypedStub', 'Static', 'CopyableBlock']&#10;assert [Static()] == []&#10;  &#10;  Left contains one more item: Static()&#10;  Use -v to get more diff">tests/tui/test_message_panel_order_layout.py:290: in test_no_spacer_between_same_content_type
+    assert between == [], [type(c).__name__ for c in kids]
+E   AssertionError: ['TitledRule', '_TypedStub', 'Static', '_TypedStub', 'Static', 'CopyableBlock']
+E   assert [Static()] == []
+E
+E     Left contains one more item: Static()
+E     Use -v to get more diff</failure></testcase><testcase classname="tests.tui.test_message_panel_order_layout.TestToolBlockGrouping" name="test_no_spacer_between_same_content_type[True]" time="1.895" /></testsuite></testsuites>
