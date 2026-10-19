@@ -80,13 +80,13 @@ definitions.
 The current concepts retain authority. Read `docs/concept.md` renderer purity
 and concurrency clauses, `docs/renderers-concept.md` lifecycle and swap
 contracts, and `docs/composer-concept.md` ASSIST ownership before relevant
-implementation. The styling child records a required Base16 amendment by the
-palette owner. Candidate families record required capability mappings. Those
-recommendations do not change the concepts.
+implementation. The palette owner records the user-approved SYN-N1 mapping;
+the styling child owns its cache contract. Candidate families record required
+capability mappings; their recommendations do not amend the concepts.
 
 Approval blockers are owned in the children, including the environment argv
 adapter, fzf spans and failure semantics, file ignore parity, exact pin and
-platform evidence, Base16 mapping, and concrete candidate consumers. Resolve
+platform evidence and concrete candidate consumers. Resolve
 those decisions before approving affected specs. Drafting starts no review loop,
 and approval alone permits no implementation.
 
@@ -111,7 +111,7 @@ evaluate proposals; they do not authorize installing a candidate for product use
 | NT-SEARCH-2 | [NT-S acceptance](2026-10-18-native-tools-search-spec.md#acceptance-criteria) | NT-SEARCH-1, NT-REGISTRY-2, NT-BENCH-2 | Implement the approved core scope, or run the approved candidate evaluation. | pending | Run every child criterion; record each passing, failed, or unverified result. | Not authorized or run; obtain explicit implementation instruction after approval. |
 | NT-CLIPBOARD-1 | [Clipboard backend consolidation](2026-10-18-native-tools-clipboard-spec.md#open-decisions) | NT-REGISTRY-2 | Resolve this child's decisions and approve its exact proposal. | pending | Review decisions and source owners; no unresolved behavior or ownership. | DRAFT; resolve child blockers and obtain review. |
 | NT-CLIPBOARD-2 | [NT-C acceptance](2026-10-18-native-tools-clipboard-spec.md#acceptance-criteria) | NT-CLIPBOARD-1, NT-REGISTRY-2 | Implement the approved core scope, or run the approved candidate evaluation. | pending | Run every child criterion; record each passing, failed, or unverified result. | Not authorized or run; obtain explicit implementation instruction after approval. |
-| NT-STYLING-1 | [Native theme bridge and diff colors](2026-10-18-native-tools-styling-spec.md#open-decisions) | NT-REGISTRY-2, NT-BENCH-2 | Resolve this child's decisions and approve its exact proposal. | blocked | Review decisions and source owners; no unresolved behavior or ownership. | Pass 6 finds no new issues; two HIGH blockers remain. Obtain an approved Base16 mapping with a current owner and an adopted bat/cache preparation API, then resume review. |
+| NT-STYLING-1 | [Native theme bridge and diff colors](2026-10-18-native-tools-styling-spec.md#open-decisions) | NT-REGISTRY-2, NT-BENCH-2 | Resolve this child's decisions and approve its exact proposal. | complete | Review decisions and source owners; no unresolved behavior or ownership. | User approves palette direction and cache compiler on 2026-10-20. Pass 7 reviews SYN-N1 and the exact cache contract with zero findings; the styling child is APPROVED. An isolated bat/delta probe passes. Managed releases, isolated registry environments, bench eligibility, and application acceptance remain implementation gates. |
 | NT-STYLING-2 | [NT-T acceptance](2026-10-18-native-tools-styling-spec.md#acceptance-criteria) | NT-STYLING-1, NT-REGISTRY-2, NT-BENCH-2 | Implement the approved core scope, or run the approved candidate evaluation. | pending | Run every child criterion; record each passing, failed, or unverified result. | Not authorized or run; obtain explicit implementation instruction after approval. |
 | NT-DELTA-1 | [Delta open decisions](2026-10-20-delta-diff-integration-spec.md#open-decisions) | NT-STYLING-1 | Resolve executor environment amendment and exact binary evidence; review the integration child. | pending | No unresolved behavior, version, or shared API ownership. | DRAFT; draft the executor amendment, verify delta flags, and request review. |
 | NT-DELTA-2 | DDI-1-AC1, DDI-1-AC2 in [delta child](2026-10-20-delta-diff-integration-spec.md#acceptance-criteria) | NT-DELTA-1, NT-STYLING-2, NT-REGISTRY-2, NT-BENCH-2 | Register reference and delta adapters through the existing executor. | pending | Proposed adapter tests prove whole-diff jobs, isolated options, fallback, and cleanup. | Not authorized or run; implemented registry repair must remain applicable. |

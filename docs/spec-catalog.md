@@ -12,6 +12,8 @@ with tracked paths; it does not cover every tracked spec. Repository-relative
 links work in other checkout locations.
 
 Incremental addition on 2026-10-18: transcript visibility and viewport draft.
+Incremental update on 2026-10-20: the native-tools styling child is APPROVED;
+its local cache probe is indexed. Runtime acceptance remains unverified.
 The remaining-issues index and its five DRAFT children are also added.
 The transcript-history remediation index and its three DRAFT specs are added
 on 2026-10-18. The index links existing visual owners without changing their
@@ -56,7 +58,8 @@ This group is a partial catalog. Location alone proves no lifecycle state.
 | [2026-10-18-native-tools-bench-spec.md](../specs/2026-10-18-native-tools-bench-spec.md) | DRAFT |
 | [2026-10-18-native-tools-search-spec.md](../specs/2026-10-18-native-tools-search-spec.md) | DRAFT |
 | [2026-10-18-native-tools-clipboard-spec.md](../specs/2026-10-18-native-tools-clipboard-spec.md) | DRAFT |
-| [2026-10-18-native-tools-styling-spec.md](../specs/2026-10-18-native-tools-styling-spec.md) | DRAFT |
+| [2026-10-18-native-tools-styling-spec.md](../specs/2026-10-18-native-tools-styling-spec.md) | APPROVED |
+| [Native theme cache contract probe](../specs/native-tools-verification/styling/theme-contract-review.md) | No status header |
 | [2026-10-20-delta-diff-integration-spec.md](../specs/2026-10-20-delta-diff-integration-spec.md) | DRAFT |
 | [2026-10-18-native-tools-interactive-spec.md](../specs/2026-10-18-native-tools-interactive-spec.md) | DRAFT |
 | [2026-10-18-native-tools-previews-spec.md](../specs/2026-10-18-native-tools-previews-spec.md) | DRAFT |

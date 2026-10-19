@@ -67,9 +67,14 @@ Use the registry executor with argv, cancellation, and its existing default
 job limits. Disable paging, terminal color queries, Git configuration, and
 environment feature overrides. Request `--color-only`, `--paging=never`,
 `--no-gitconfig`, `--true-color=always`, `--detect-dark-light=never`, and
-`--max-line-length=0`. Use the private theme through `BAT_CACHE_PATH` and its
-exported theme name. Clear `DELTA_FEATURES`, `DELTA_PAGER`, and `PAGER` in the
-child environment. Do not change the parent environment. Validate these exact
+`--max-line-length=0` and `--tabs=0`. Set `--minus-style=syntax`,
+`--plus-style=syntax`, `--zero-style=syntax`, `--minus-emph-style=syntax`, and
+`--plus-emph-style=syntax` to suppress native backgrounds and erase controls.
+Pass the exported name with `--syntax-theme`. Use the theme owner's private
+cache environment contract, including child-only `XDG_CACHE_HOME` on Linux;
+`BAT_CACHE_PATH` alone does not select delta 0.20.1's cache. Clear inherited
+native feature and pager overrides through that contract. Do not change the
+parent environment. Validate these exact
 options against the adopted binary before approving this child.
 
 Pass stdout through the theme owner's `validate_diff_styles`. Keep stderr out
@@ -305,7 +310,9 @@ No database, durable diff data, or user native-tool configuration changes.
 
 Approval requires the following decisions and evidence.
 
-1. Approve the theme child's palette mapping through its existing owner.
+1. The theme child's SYN-N1 mapping and cache contract are APPROVED after
+   user approval and review pass 7 on 2026-10-20. This prerequisite is resolved;
+   this integration retains the following adoption and acceptance gates.
 2. Draft and approve a bounded registry API amendment for isolated child
    environments. `execution.py:132` has no environment argument, and
    `descriptors.py:68` gives `Job` no environment field. The amendment must

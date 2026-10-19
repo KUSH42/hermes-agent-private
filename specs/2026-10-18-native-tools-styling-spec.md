@@ -1,6 +1,6 @@
 # Native tools — Theme bridge and validated diff styles
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-18
@@ -10,7 +10,7 @@
 **Concept owners:** `docs/native-tools-concept.md`, NT-I2, NT-I3, NT-I4,
 NT-I6, NT-I11, and Diff renderer decision; `docs/concept.md`, renderer
 purity and concurrency; `docs/renderers-concept.md`, lifecycle;
-`docs/project_skin_palette_spec.md`, SYN-1 and SYN-2
+`docs/project_skin_palette_spec.md`, SYN-1, SYN-2, and SYN-N1
 **Addresses:** NT-T; DIFF_STYLE shared style validation; opaque palette
 **Test file:** `tests/native_tools/test_styling.py` (proposed)
 **Estimated tests:** 12 parameterized test functions
@@ -29,14 +29,17 @@ export and a validated style result. It uses `SkinColors` and its syntax
 palette; it does not create another skin palette or change Rich Syntax.
 
 The [set index](2026-10-18-native-tools-index.md) owns execution tasks. The
-native-tools concept is APPROVED v0.6. This child remains DRAFT. Drafting
-permits neither a concept amendment nor implementation. The delta integration
+native-tools concept is APPROVED v0.6. This child is APPROVED after pass 7. The user
+approves the palette-owner amendment and bat cache direction on 2026-10-20;
+this approval permits specification changes, not implementation. The delta integration
 child replaces this draft's earlier renderer integration wording; NT-T-AC1
 through NT-T-AC3 retain their IDs with the bounded meanings below.
 
-No new concept is needed for this consumer. The existing palette owner needs
-an approved Base16 mapping amendment before theme implementation. The proposal
-and unresolved decisions remain here; no concept file changes in this task.
+No new concept is needed for this consumer. The existing
+[palette owner](../docs/project_skin_palette_spec.md#native-export-mapping-syn-n1)
+defines the Base16 mapping and syntax scopes under the approved direction.
+This spec owns the cache preparation procedure below; the installation owner
+retains managed release assets and the pin-manifest schema.
 
 ## NT-T — Theme export and validated style data
 
@@ -54,8 +57,8 @@ cannot prove text preservation across all supported inputs.
 Define the proposed shared adapter in `hermes_cli/native_tools/styling.py`.
 Its request receives an immutable snapshot of resolved skin colors and syntax
 colors. Capture the snapshot on the event loop; export files in a worker.
-The palette owner defines all Base16 roles. Until that amendment is approved,
-missing, incomplete, or invalid mappings select reference styling.
+Use SYN-N1's `SkinColors.resolve_native_palette(css_vars)` for the Base16 and
+scope tuples. Missing, incomplete, or invalid mappings select reference styling.
 
 Define frozen `PaletteSnapshot(generation, base16, syntax_scopes)` and
 `ExportedTheme(generation, name, cache_path)` records here. Palette and scope
@@ -70,8 +73,8 @@ A descriptor becomes available only after its `.tmTheme` and compiled bat
 theme cache are complete in a private staging directory and a consumer can
 resolve its name. Partial preparation publishes nothing, logs a traceback
 without palette or source text, removes unused staging assets, and selects
-reference styling. The exact cache preparation API and adopted bat version
-remain approval blockers below; do not guess a cache binary format.
+reference styling. Use the cache procedure below; do not encode bat's binary
+cache format in Hermes.
 
 Export a bat-compatible syntax theme with only opaque `#RRGGBB` colors.
 The generated theme name identifies the resolved palette; it is not a bundled
@@ -128,8 +131,9 @@ operations. Subscription returns an unsubscribe function. Accessors read
 committed state only; they never resolve `app.get_css_variables()` on demand.
 
 In `ThemeManager.apply()`, after `refresh_css()` succeeds and before
-`refresh_skin_consumers()`, capture `SkinColors.from_app(app)` plus its resolved
-syntax palette and pass them to `commit_palette`. This is the sole snapshot
+`refresh_skin_consumers()`, capture `SkinColors.from_app(app)` and a copy of
+the applied CSS variables. Resolve SYN-N1 from that capture and pass its result
+to `commit_palette`. This is the sole snapshot
 write site. Compare immutable palette and scope tuples with the last committed
 snapshot. Changed tuples advance the generation and clear the available theme;
 unchanged tuples keep the generation. Missing mappings commit an unavailable
@@ -169,6 +173,52 @@ Retain each generation's assets until all preparation and styling workers
 using it finish executor cleanup. Cancellation alone never releases a borrow.
 Shutdown rejects new work, cancels preparation and styling, joins cleanup,
 then deletes the application's temporary directory. No worker reads widgets.
+
+### Cache preparation contract
+
+Select bat 0.26.1 as the cache compiler. The installation owner must add its
+verified release record to `hermes_cli/native_tools/pins.json` during authorized
+implementation; that manifest then owns version, URL, and checksum. The current
+manifest contains no bat record. This decision neither installs bat nor adds it
+to the core install set. A missing compatible compiler keeps reference styling.
+
+For each generation, allocate a private root with `source/themes/`,
+`source/empty-config`, and `cache/bat/`. Write an empty configuration file and
+`source/themes/<name>.tmTheme`. The generated XML uses SYN-N1's default and
+scope rules. Choose a unique application-local name `hermes-native-<generation>`;
+generation reuse is forbidden within an application. Reuse the name only while
+its immutable palette is unchanged. Run preparation with `source/` as the
+working directory. That directory must not contain a child named `cache`,
+because bat disables its cache subcommand when that child exists.
+
+Use the shared bounded host executor for compilation and discovery, in a
+worker, with the registry's existing limits and cleanup. This requires the
+isolated child-environment amendment owned by the delta child; do not bypass
+the executor. Override `BAT_CONFIG_DIR=source`, `BAT_CONFIG_PATH=source/empty-config`,
+`BAT_CACHE_PATH=cache/bat`, and `XDG_CACHE_HOME=cache` in each child only. Clear
+inherited `BAT_*` and `DELTA_*` variables before setting these values; clear
+`PAGER`, `NO_COLOR`, and `FORCE_COLOR`. Use absolute paths. This initial cache
+lookup contract covers Linux; other hosts retain reference styling until their
+native cache location and consumer compatibility have evidence.
+
+Compile with argv `[bat_path, "cache", "--build", "--source", source,
+"--target", cache_path]`, where `cache_path` is `cache/bat`. Omit `--blank`, so
+bat retains its bundled language definitions. Do not prepend `--no-config`:
+that form fails to recognize the cache subcommand in the selected binary.
+Discover with `[bat_path, "--list-themes", "--color=never"]` under the same
+environment and require an exact theme-name line. Publish only after successful
+compilation and discovery; never merge with or clear user caches.
+
+`ExportedTheme.cache_path` is the absolute `cache/bat` path. For Linux delta,
+set `XDG_CACHE_HOME` to its parent as well as `BAT_CACHE_PATH` to that path.
+Delta 0.20.1 reads `XDG_CACHE_HOME/bat`; `BAT_CACHE_PATH` alone does not select
+the exported cache. The delta child owns its adopted version and foreground-only
+argv. Its adoption gate must discover the generated theme and assert known
+RGB spans from a real diff; successful exit or bat discovery alone cannot pass.
+
+The [cache probe](native-tools-verification/styling/theme-contract-review.md)
+records local compiler and consumer evidence, including failed invocation
+forms. This probe does not satisfy application lifecycle or terminal acceptance.
 
 ### Behavior table
 
@@ -212,7 +262,10 @@ Every criterion requires implementation evidence in
   failure without automatic retry, and asset deletion after cleanup. Resolve
   the prepared theme name through a real adopted native consumer and assert
   its exported palette colors. Verify adapter and theme-manager tests on Linux;
-  record generated theme metadata without diff data.
+  compare every SYN-N1 slot and scope, reject incomplete or invalid mappings,
+  and preserve supported font flags. Assert private child environments and
+  working directories, no user-cache access, and fallback on incompatible cache
+  discovery. Record generated theme metadata without diff data.
 - **NT-T-AC3:** Pass SGR, OSC 8, OSC 52, cursor motion, reset, malformed escape,
   and invalid UTF-8 fixtures through `validate_diff_styles`. Assert the
   allowlist outcomes above and zero terminal writes. Include every SGR
@@ -258,12 +311,13 @@ The delta child depends on these tasks. No second task list belongs here.
 
 ## Verification evidence
 
-Drafting records no runtime evidence. Source locations refer to the header
-revision and require renewal before implementation.
+The cache probe supplies bounded external-tool evidence only. No criterion has
+implementation evidence. Source locations refer to the header revision and
+require renewal before implementation.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| NT-T-AC1 | unverified | Not run | Not recorded | `scripts/run_tests.sh tests/native_tools/test_styling.py` | No implementation evidence | Approve mapping and review this draft. |
+| NT-T-AC1 | unverified | Not run | Not recorded | `scripts/run_tests.sh tests/native_tools/test_styling.py` | No implementation evidence | Review the revised contract before implementation. |
 | NT-T-AC2 | unverified | Not run | Not recorded | Adapter tests plus `tests/tui/test_theme_manager.py` and `tests/tui/test_skin_palette.py` | No implementation evidence | Run baseline and final targeted checks during authorized implementation. |
 | NT-T-AC3 | unverified | Not run | Not recorded | Parameterized adapter escape fixtures | No implementation evidence | Implement canonical allowlist after approval. |
 
@@ -276,22 +330,15 @@ presentation. No database migration applies.
 
 ## Open decisions
 
-The palette owner must approve a complete Base16 role mapping and the matching
-syntax scopes for the exported theme. The amendment must name one mapping
-owner and its tests. This blocks NT-STYLING-1; this draft does not invent
-missing colors or amend `docs/project_skin_palette_spec.md`.
-That document points to a missing file; its archived equivalent is
-`SUPERSEDED`. The approval must identify a current authoritative document
-with exact palette keys, syntax-scope assignments, and tests.
+None for this child. The user approves the existing-palette mapping direction
+and cache compiler choice on 2026-10-20. Pass 7 reviews SYN-N1 and the exact
+cache preparation contract with zero remaining findings.
 
-The theme producer also needs an adopted bat version and exact cache
-preparation API, verified with a real native consumer. The descriptor fields
-above define the handoff, but `.tmTheme` output alone does not satisfy it.
-Resolve this prerequisite with the installation and delta integration owners
-before approval.
-Record the adopted pin-manifest entry, cache preparation procedure, isolated
-cache environment, and real-consumer verification command in this spec before
-the next review.
+Managed bat release verification, the registry child-environment amendment,
+and delta adoption remain implementation prerequisites owned by the installation
+and delta children. They do not authorize a second executor or user-cache writes.
+Native styling stays unavailable until those prerequisites and NT-T acceptance
+pass. The cache probe is local compatibility evidence, not managed adoption.
 
 The user approves rejection with whole-diff reference fallback on 2026-10-20.
 The amended NT-F4 in `docs/native-tools-concept.md` owns this policy.
@@ -360,6 +407,21 @@ plus this spec and index diff. `git diff --check` and a Python check pass:
 47 relative link targets exist, 12 test names remain distinct, and all three
 criteria remain unverified. Runtime checks, skill updates, and memory updates
 are skipped for this spec-only review; this record owns the findings.
+
+Pass 7 on 2026-10-20 follows user approval of the two blocker recommendations.
+A fresh reviewer checks the revised palette mapping, cache procedure, consumer
+handoff, and shared contracts. HIGH, MEDIUM, and LOW counts are zero; no findings
+are rejected. SYN-N1 now owns the complete mapping; the cache procedure names
+the compiler, isolated paths, invocation, discovery, and consumer gate. The
+private-cache probe passes with the corrected invocation and Linux lookup.
+The spec becomes APPROVED with implementation not started and acceptance
+unverified. This ends the loop after seven total passes, including two passes
+in this continuation. No production code or automated test file changes occur.
+The final styling spec has 429 lines; the palette owner has 120 lines.
+Document checks validate local link targets, all mapping rows, planned test
+names, and criterion states. Full runtime checks and skill/memory updates are
+skipped: no implementation changes, and these documents own the lasting facts.
+
 
 ## Test file layout
 
