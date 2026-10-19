@@ -1,6 +1,6 @@
 # Handover index
 
-Current task, 2026-10-19 (latest): THQ-D9 (`179c730fda5`) cuts screen layouts per cold run by 26% but p95 and the frame gap do not fall ([THQ-D9 run](../specs/transcript-query-scaling-verification/thq-d9-20261019/SUMMARY.md)). Open user decision: the range-spacer change (option b). Product direction: [product vision](../docs/product-vision.md). The paragraph below is the earlier state.
+Current task, 2026-10-20 (latest): THQ-D9 (`179c730fda5`) cuts screen layouts per cold run by 26% but p95 and the frame gap do not fall ([THQ-D9 run](../specs/transcript-query-scaling-verification/thq-d9-20261019/SUMMARY.md)). The user chose to measure the cause before option b. The [cause run](../specs/transcript-query-scaling-verification/thq-d10-20261020/SUMMARY.md) finds two full-screen layout and paint passes per movement (about 200 ms) and worker-thread store reads (about 137 ms); option b is not a main cost. Open user decision: the next change. Product direction: [product vision](../docs/product-vision.md). The paragraph below is the earlier state.
 
 Current task, 2026-10-19: THQ-D4 stays blocked; THQ-D5 (lexer cache) and
 THQ-D6 (group reveal, `2c51154c965`) are complete in the

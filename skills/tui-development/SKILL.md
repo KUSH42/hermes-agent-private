@@ -70,6 +70,17 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-20: A thread that samples the event-loop thread with
+  `sys._current_frames()` gets the GIL at once while the loop waits in
+  `select`, but only at the 5 ms switch interval while Python code runs.
+  Unweighted sample counts overstate idle time 5 to 10 times; weight each
+  sample by the time since the previous one. Wrap the frame walk in
+  `try/except AttributeError`: a frame chain read from another thread can
+  hold a non-frame object and kill the sampler. `call_after_refresh`
+  callbacks run only after the next timer-driven `Screen._refresh_layout`,
+  so `refresh(layout=True)` plus a wait costs one full layout and paint
+  (49 ms median, 170 ms worst on a 160×48 history screen). Evidence:
+  `specs/transcript-query-scaling-verification/thq-d10-20261020/SUMMARY.md`.
 - 2026-10-19: Textual 8.2.8 layout gotchas (THQ-D9). `Screen._refresh_layout()` clears `_layout_widgets` but not `_layout_required`, and `Layout` messages queued before an explicit layout set the flag again, so the update timer repeats the full reflow; `TranscriptWindowController._settle_layout_requests` drops them with a `screen.call_later` callback (screen messages run in order). A `display=False` widget's layout request still forces a full screen reflow. A non-scroll `_refresh_layout` also paints the whole screen. `SpatialMap` (100×20 grid) appends a tall widget to every grid square it covers, and `StylesCache.set_dirty` adds every row number of a refreshed region to a set.
 - 2026-10-19: Textual paints only from the screen update timer
   (`Screen._on_timer_update`, `MAX_FPS` 60), and only when
