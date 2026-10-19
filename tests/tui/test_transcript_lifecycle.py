@@ -208,3 +208,37 @@ async def test_window_display_wakeup_does_not_materialize_source_twice(tmp_path)
     assert await service.next_display() is None
     service.store.read_source.assert_not_called()
     finish(db, service)
+
+
+@pytest.mark.asyncio
+async def test_shutdown_capacity_preserves_raw_tail_and_stops_writer(tmp_path):
+    """Projection pressure must keep raw recovery data and close the writer."""
+    db, service = make_capture(tmp_path)
+    held = None
+    try:
+        service.begin_turn("synthetic question")
+        text = "synthetic accepted prefix\n\nsynthetic unprojected tail"
+        service.write_assistant(text)
+        source = service._assistant_source
+        assert service._parsers[source].initial_used
+        entry = service._sources[source]["entry_id"]
+        drain(service)
+        held = service.ledger.reserve("synthetic-pressure",
+                                      service.ledger.available_bytes)
+        await service.finish_close()
+        assert service.closed
+        assert not service.writer.thread.is_alive()
+        assert not service.failed
+        assert service._workspace.released and service._capture_cache.released
+        row = service.store.lookup_entry(service.store.session_id, entry)
+        assert row["capture_state"] == "interrupted"
+        assert service.store.recovery_ranges(entry)
+        page = service.store.read_source(source, 0, service.policy.read_page_bytes)
+        assert "".join(record["text"] for record in page.records) == text
+    finally:
+        if held is not None:
+            held.release()
+        if service.writer.thread.is_alive():
+            finish(db, service)
+        else:
+            db.close()

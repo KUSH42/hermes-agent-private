@@ -1730,6 +1730,8 @@ class TranscriptService(AppService):
                     for source_id in tuple(self._sources):
                         self.close_source(source_id)
                     self._parsers.clear()
+                except CapacityError:
+                    raise
                 except CaptureStopped:
                     # The deadline already stops internal admission; the raw prefix remains recoverable.
                     _log.debug("Archive projection drain stopped capture=%s", self.capture_id, exc_info=True)
@@ -1742,6 +1744,10 @@ class TranscriptService(AppService):
             complete = await asyncio.to_thread(self.writer.finish, deadline, state="gap" if self._capture_gap else "complete")
             if not complete:
                 _log.warning("Archive shutdown interrupted capture=%s", self.capture_id)
+        except CapacityError:  # il-ex-1-exempt: redacted traceback retains frames without source content
+            _log.warning("Archive shutdown projection capacity reached capture=%s", self.capture_id,
+                         exc_info=_redacted_traceback())
+            await asyncio.to_thread(self.writer.finish, deadline, state="interrupted")
         except TimeoutError:
             _log.warning("Archive shutdown deadline expired capture=%s", self.capture_id, exc_info=True)
             await asyncio.to_thread(self.writer.finish, deadline, state="interrupted")

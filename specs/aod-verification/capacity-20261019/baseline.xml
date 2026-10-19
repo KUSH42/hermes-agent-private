@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="31" time="25.249" timestamp="2026-10-19T13:36:35.268964+00:00" hostname="<host>"><testcase classname="tests.tui.test_output_panel" name="test_layout_scroll_does_not_navigate_away_from_live_messages" time="0.921" /><testcase classname="tests.tui.test_output_panel" name="test_windowed_turn_keeps_question_reasoning_and_response_visible" time="2.889" /><testcase classname="tests.tui.test_output_panel" name="test_output_panel_composes_children" time="0.529" /><testcase classname="tests.tui.test_output_panel" name="test_cprint_routes_to_queue" time="1.495" /><testcase classname="tests.tui.test_output_panel" name="test_queue_sentinel_flushes_live_line" time="1.266" /><testcase classname="tests.tui.test_output_panel" name="test_live_line_commits_complete_lines" time="1.692" /><testcase classname="tests.tui.test_output_panel" name="test_queue_backpressure_does_not_crash" time="3.509"><failure message="hermes_cli.tui.transcript.resources.CapacityError: Output capacity reached">tests/tui/test_output_panel.py:170: in test_queue_backpressure_does_not_crash
+    async with app.run_test(size=(80, 24)) as pilot:
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/contextlib.py:217: in __aexit__
+    await anext(self.gen)
+venv/lib/python3.11/site-packages/textual/app.py:2214: in run_test
+    await app._shutdown()
+venv/lib/python3.11/site-packages/textual/app.py:3746: in _shutdown
+    await self._dispatch_message(events.Unmount())
+venv/lib/python3.11/site-packages/textual/message_pump.py:727: in _dispatch_message
+    await self.on_event(message)
+venv/lib/python3.11/site-packages/textual/app.py:4148: in on_event
+    await super().on_event(event)
+venv/lib/python3.11/site-packages/textual/message_pump.py:808: in on_event
+    await self._on_message(event)
+venv/lib/python3.11/site-packages/textual/message_pump.py:829: in _on_message
+    await invoke(method, message)
+venv/lib/python3.11/site-packages/textual/_callback.py:96: in invoke
+    return await _invoke(callback, *params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/_callback.py:58: in _invoke
+    result = await result
+             ^^^^^^^^^^^^
+hermes_cli/tui/app.py:1243: in on_unmount
+    await self._svc_transcript.prepare_close()
+hermes_cli/tui/services/transcript.py:1300: in prepare_close
+    await self.finish_close()
+hermes_cli/tui/services/transcript.py:1699: in finish_close
+    await asyncio.wait_for(asyncio.to_thread(project_tails), max(0, deadline - time.monotonic()))
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:489: in wait_for
+    return fut.result()
+           ^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/threads.py:25: in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/concurrent/futures/thread.py:58: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/transcript.py:1687: in project_tails
+    parser.finish()
+hermes_cli/tui/transcript/parser.py:487: in finish
+    self.flush()
+hermes_cli/tui/response_flow.py:2585: in flush
+    self._flush_block_buf()
+hermes_cli/tui/response_flow.py:3001: in _flush_block_buf
+    self._stash_or_commit_prose(line, inline_ansi, rich_text, plain)
+hermes_cli/tui/response_flow.py:1730: in _stash_or_commit_prose
+    self._commit_prose_line(inline_ansi, plain)
+hermes_cli/tui/transcript/parser.py:310: in _commit_prose_line
+    super()._commit_prose_line(inline_ansi, plain)
+hermes_cli/tui/response_flow.py:2855: in _commit_prose_line
+    self._write_prose(rich_text, plain)
+hermes_cli/tui/response_flow.py:1654: in _write_prose
+    self._commit_to_log(rich_text, plain)
+hermes_cli/tui/response_flow.py:1340: in _commit_to_log
+    self.commit_paragraph(rich_text, plain, kind="prose")  # il-stream-2-exempt: chokepoint call site required by ILSTREAM-2 gate
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/transcript/parser.py:254: in commit_paragraph
+    entry = self.new_entry("prose") if plain.strip() else None
+            ^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/transcript/parser.py:189: in new_entry
+    entry = self.service.reserve_entry(entry_kind, parent=self.initial_entry
+hermes_cli/tui/services/transcript.py:745: in reserve_entry
+    self._capture_cache.resize((len(self._entries) + 1) * self.policy.descriptor_metadata_bytes,
+hermes_cli/tui/transcript/resources.py:53: in resize
+    raise CapacityError(CAPACITY_TEXT)
+E   hermes_cli.tui.transcript.resources.CapacityError: Output capacity reached</failure></testcase><testcase classname="tests.tui.test_output_panel" name="test_cprint_falls_through_when_no_app" time="0.037" /><testcase classname="tests.tui.test_output_panel" name="test_thinking_widget_hidden_by_default" time="0.516" /><testcase classname="tests.tui.test_output_panel" name="test_thinking_widget_activates_on_submit" time="0.715" /><testcase classname="tests.tui.test_output_panel" name="test_thinking_widget_deactivates_on_first_chunk" time="0.877" /><testcase classname="tests.tui.test_output_panel" name="test_thinking_widget_deactivate_idempotent" time="0.591" /><testcase classname="tests.tui.test_output_panel" name="test_thinking_widget_deactivates_on_flush_live" time="0.976" /><testcase classname="tests.tui.test_output_panel" name="test_thinking_widget_render_line_width" time="0.529" /><testcase classname="tests.tui.test_output_panel" name="test_thinking_widget_render_line_nonzero_y" time="0.599" /><testcase classname="tests.tui.test_output_panel" name="test_message_panel_fade_in_starts_at_zero" time="1.475" /><testcase classname="tests.tui.test_output_panel" name="test_message_panel_fade_in_completes" time="1.077" /><testcase classname="tests.tui.test_output_panel" name="test_submit_activates_shimmer_first_chunk_hides_it" time="1.049" /><testcase classname="tests.tui.test_output_panel" name="test_agent_running_triggers_pulse" time="1.145" /><testcase classname="tests.tui.test_output_panel" name="test_context_bar_color_changes_with_progress" time="0.002" /><testcase classname="tests.tui.test_output_panel" name="test_copyable_rich_log_render_line_has_offsets" time="0.585" /><testcase classname="tests.tui.test_output_panel" name="test_copyable_rich_log_widget_and_offset_resolves" time="0.784" /><testcase classname="tests.tui.test_output_panel" name="test_output_panel_content_width_stable_when_overflow_starts" time="0.736" /><testcase classname="tests.tui.test_transcript_lifecycle" name="test_unload_releases_historical_widget_references" time="0.218" /><testcase classname="tests.tui.test_transcript_lifecycle" name="test_unload_stops_widget_work_without_canceling_tools" time="0.041" /><testcase classname="tests.tui.test_transcript_lifecycle" name="test_active_bash_body_unload_cannot_kill_process" time="0.133" /><testcase classname="tests.tui.test_transcript_lifecycle" name="test_pins_preserve_focus_approval_and_retry" time="0.100" /><testcase classname="tests.tui.test_transcript_lifecycle" name="test_retry_chain_does_not_retain_detached_payloads" time="0.006" /><testcase classname="tests.tui.test_transcript_lifecycle" name="test_capacity_failure_preserves_admitted_content" time="0.052" /><testcase classname="tests.tui.test_transcript_lifecycle" name="test_source_capacity_wait_keeps_the_running_producer_alive" time="0.100" /><testcase classname="tests.tui.test_transcript_lifecycle" name="test_window_display_wakeup_does_not_materialize_source_twice" time="0.054" /></testsuite></testsuites>

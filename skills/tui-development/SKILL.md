@@ -70,6 +70,16 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-19: `TranscriptService.finish_close` handles parser-drain
+  `CapacityError` as interrupted projection, then finishes the writer within
+  the existing deadline. Raw admitted source and recovery ranges remain.
+  Keep this exception separate from `_writer_failed`: resident metadata
+  pressure is not a storage failure. A deterministic regression first commits
+  a prose prefix, keeps another tail pending, then reserves all remaining
+  ledger bytes. A lone tail reuses the initial entry and does not force the
+  failing metadata reservation. Assert writer termination and release of
+  workspace/cache reservations after `finish_close`.
+
 - 2026-10-19: `MessagePanel._bootstrap_type_gap` tracks the spacer before
   its empty response block. Consecutive same-type non-prose blocks mount
   before that spacer; different types keep their gap. Preserve each
