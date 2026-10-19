@@ -70,6 +70,15 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-19: Textual 8.2.8: an explicit `screen._refresh_layout()` inside
+  `app.batch_update()` queues `_compositor_refresh` through `call_later`,
+  and it does not clear `screen._layout_required`. One explicit layout per
+  mounted view therefore costs two full layouts and two full renders. Under
+  a held batch, `call_after_refresh` callbacks still run on idle, but a
+  `restore_anchor` inside the batch reads stale geometry. Benchmark apps that
+  subclass plain `App` regenerate the design on every
+  `get_css_variables()`; `HermesApp` memoizes it. Evidence:
+  `specs/transcript-query-scaling-verification/cold-diagnosis-20261019/SUMMARY.md`.
 - 2026-10-19: AOD-4 removes the obsolete `LiveOutput` reservation route
   from the output-history reference. The archive owns admitted source;
   `StreamIngress` retains local terminal backpressure.

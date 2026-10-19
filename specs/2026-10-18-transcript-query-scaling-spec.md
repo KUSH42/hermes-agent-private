@@ -433,3 +433,13 @@ active-bash reach p95 1,448–1,461 ms against the 1,300 ms policy target and
 hit the 300-second alarm. THQ-D2 is blocked on that THQ-AC3 failure. No
 runtime change, limit change, or fourth combined selection follows. THS stays
 unstarted.
+
+### Cold latency diagnosis — 2026-10-19
+
+The user approves THQ-D3 with the THQ-D1 method, and one combined functional
+run on the final tree after THQ-D3. Policy limits stay unchanged.
+
+| Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| THQ-D3 | THQ-AC3 | THQ-D2 | Diagnose cold 160×48 turn-fixture latency; fix only measured dominant work | blocked | Focused cold 160×48 mixed-session and active-bash pass the 1,300 ms target unpatched; window and frame checks pass | Cause measured: two layouts and two full renders per mounted view; 19 views at 160×48 ([diagnosis](transcript-query-scaling-verification/cold-diagnosis-20261019/SUMMARY.md)). Next: user decides on a slice-bounded paint batch |
+| THQ-D4 | THQ-AC1–THQ-AC5 | THQ-D3 | Renew the resource matrix and run one combined functional selection on the final tree | pending | 16 of 16 resource cases and the combined selection pass with zero skips | Waits on THQ-D3 |
