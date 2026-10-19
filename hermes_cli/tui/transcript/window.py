@@ -758,6 +758,35 @@ class TranscriptWindowController:
                         else:
                             self._restore_anchor_position(anchor, request_valid=valid, user_rows=user_rows)
                         panel.screen._refresh_layout(scroll=True)
+                        self._settle_layout_requests(panel.screen)
+
+    @staticmethod
+    def _settle_layout_requests(screen):
+        """Drop the layout requests that the explicit layout just served (THQ-D9).
+
+        Textual's update timer otherwise repeats the full layout. Screen messages run in order, so
+        the callback sees only the requests posted before the explicit layout; later ones stay.
+        """
+        def settle():
+            if screen._layout_widgets:
+                screen._layout_widgets.clear()
+                screen._layout_required = False
+        screen._layout_required = bool(screen._layout_widgets)
+        screen.call_later(settle)
+
+    def _drop_hidden_layout_requests(self):
+        """Hidden group views move no row until the reveal, and the reveal lays them out (THQ-D9)."""
+        screen = self.panel.screen
+        requests = screen._layout_widgets
+        hidden = {id(view) for view in self._group_views}
+        leaves = [widget for widgets in requests.values() for widget in widgets if widget not in requests]
+        if not leaves:
+            return
+        for widget in leaves:
+            if not any(id(node) in hidden for node in (widget, *widget.ancestors)):
+                return
+        requests.clear()
+        screen._layout_required = False
 
     def _begin_paint_slice(self):
         """Hold paints and geometry compensation for one reconcile slice."""
@@ -794,6 +823,8 @@ class TranscriptWindowController:
             elif held:
                 await hold()
         finally:
+            if self._group_views:
+                self._drop_hidden_layout_requests()
             if slice_open:
                 # Animations paint only while no batch is open, so every slice releases it.
                 self.panel.app._end_batch()
@@ -872,6 +903,7 @@ class TranscriptWindowController:
                 self.panel.screen._refresh_layout()
                 self._restore_anchor_position(anchor, request_valid=request_valid, user_rows=user_rows)
                 self.panel.screen._refresh_layout(scroll=True)
+                self._settle_layout_requests(self.panel.screen)
         else:
             ready = asyncio.Event()
             self.panel.call_after_refresh(ready.set)

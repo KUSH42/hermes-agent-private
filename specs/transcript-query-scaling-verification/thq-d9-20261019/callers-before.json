@@ -1,0 +1,96 @@
+{
+ "total": 7086,
+ "total_s": 111.07,
+ "rows": [
+  {
+   "n": 1929,
+   "s": 40.8,
+   "chain": "textual/screen.py:1241:_on_timer_update < hermes_cli/tui/transcript/window.py:806:_end_paint_slice < hermes_cli/tui/transcript/window.py:1387:reconcile < hermes_cli/tui/transcript/window.py:636:_run"
+  },
+  {
+   "n": 1514,
+   "s": 45.84,
+   "chain": "textual/screen.py:1241:_on_timer_update < textual/_callback.py:56:_invoke < textual/_callback.py:96:invoke < textual/timer.py:189:_tick"
+  },
+  {
+   "n": 333,
+   "s": 7.87,
+   "chain": "hermes_cli/tui/transcript/window.py:754:_geometry_update < hermes_cli/tui/transcript/window.py:790:_end_paint_slice < hermes_cli/tui/transcript/window.py:1387:reconcile < hermes_cli/tui/transcript/window.py:636:_run"
+  },
+  {
+   "n": 333,
+   "s": 0.25,
+   "chain": "scroll hermes_cli/tui/transcript/window.py:760:_geometry_update < hermes_cli/tui/transcript/window.py:790:_end_paint_slice < hermes_cli/tui/transcript/window.py:1387:reconcile < hermes_cli/tui/transcript/window.py:636:_run"
+  },
+  {
+   "n": 302,
+   "s": 0.33,
+   "chain": "hermes_cli/tui/transcript/window.py:872:restore_anchor < hermes_cli/tui/transcript/window.py:1105:hold < hermes_cli/tui/transcript/window.py:1172:reconcile < hermes_cli/tui/transcript/window.py:636:_run"
+  },
+  {
+   "n": 302,
+   "s": 0.15,
+   "chain": "scroll hermes_cli/tui/transcript/window.py:874:restore_anchor < hermes_cli/tui/transcript/window.py:1105:hold < hermes_cli/tui/transcript/window.py:1172:reconcile < hermes_cli/tui/transcript/window.py:636:_run"
+  },
+  {
+   "n": 302,
+   "s": 1.01,
+   "chain": "hermes_cli/tui/transcript/window.py:872:restore_anchor < hermes_cli/tui/transcript/window.py:1105:hold < hermes_cli/tui/transcript/window.py:1398:reconcile < hermes_cli/tui/transcript/window.py:636:_run"
+  },
+  {
+   "n": 302,
+   "s": 0.22,
+   "chain": "scroll hermes_cli/tui/transcript/window.py:874:restore_anchor < hermes_cli/tui/transcript/window.py:1105:hold < hermes_cli/tui/transcript/window.py:1398:reconcile < hermes_cli/tui/transcript/window.py:636:_run"
+  },
+  {
+   "n": 302,
+   "s": 5.43,
+   "chain": "hermes_cli/tui/transcript/window.py:754:_geometry_update < hermes_cli/tui/transcript/window.py:1404:reconcile < hermes_cli/tui/transcript/window.py:636:_run"
+  },
+  {
+   "n": 302,
+   "s": 0.22,
+   "chain": "scroll hermes_cli/tui/transcript/window.py:760:_geometry_update < hermes_cli/tui/transcript/window.py:1404:reconcile < hermes_cli/tui/transcript/window.py:636:_run"
+  },
+  {
+   "n": 302,
+   "s": 3.71,
+   "chain": "hermes_cli/tui/transcript/window.py:754:_geometry_update < hermes_cli/tui/transcript/window.py:1437:reconcile < hermes_cli/tui/transcript/window.py:636:_run"
+  },
+  {
+   "n": 302,
+   "s": 0.22,
+   "chain": "scroll hermes_cli/tui/transcript/window.py:760:_geometry_update < hermes_cli/tui/transcript/window.py:1437:reconcile < hermes_cli/tui/transcript/window.py:636:_run"
+  },
+  {
+   "n": 278,
+   "s": 4.76,
+   "chain": "hermes_cli/tui/transcript/window.py:754:_geometry_update < hermes_cli/tui/transcript/window.py:790:_end_paint_slice < hermes_cli/tui/transcript/window.py:1391:reconcile < hermes_cli/tui/transcript/window.py:636:_run"
+  },
+  {
+   "n": 278,
+   "s": 0.2,
+   "chain": "scroll hermes_cli/tui/transcript/window.py:760:_geometry_update < hermes_cli/tui/transcript/window.py:790:_end_paint_slice < hermes_cli/tui/transcript/window.py:1391:reconcile < hermes_cli/tui/transcript/window.py:636:_run"
+  },
+  {
+   "n": 2,
+   "s": 0.0,
+   "chain": "textual/screen.py:1463:_screen_resized < textual/screen.py:1512:_on_resize < textual/_callback.py:58:_invoke < textual/_callback.py:96:invoke"
+  },
+  {
+   "n": 1,
+   "s": 0.01,
+   "chain": "textual/screen.py:1482:_on_screen_resume < textual/_callback.py:56:_invoke < textual/_callback.py:96:invoke < textual/message_pump.py:829:_on_message"
+  },
+  {
+   "n": 1,
+   "s": 0.05,
+   "chain": "hermes_cli/tui/transcript/window.py:872:restore_anchor < hermes_cli/tui/transcript/window.py:1979:seek"
+  },
+  {
+   "n": 1,
+   "s": 0.0,
+   "chain": "scroll hermes_cli/tui/transcript/window.py:874:restore_anchor < hermes_cli/tui/transcript/window.py:1979:seek"
+  }
+ ]
+}

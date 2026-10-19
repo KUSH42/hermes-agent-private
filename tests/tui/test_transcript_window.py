@@ -225,6 +225,65 @@ async def test_regression_thq_d7_visible_slice_change_reveals_hidden_group_at_on
         window.close()
 
 
+def _count_full_layouts(screen):
+    layouts = []
+    original = screen._refresh_layout
+    def counted(*args, scroll=False, **kwargs):
+        if not scroll:
+            layouts.append(1)
+        return original(*args, scroll=scroll, **kwargs)
+    screen._refresh_layout = counted
+    return layouts
+
+
+@pytest.mark.asyncio
+async def test_regression_thq_d9_explicit_layout_serves_queued_layout_requests():
+    """THQ-D9: Textual's timer repeated each explicit window layout; one cold movement ran 368 such repeats."""
+    app = WindowApp()
+    async with app.run_test(size=(160, 48)) as pilot:
+        store = WindowStore(20)
+        window, _service = await setup_window(app, store)
+        await pilot.pause()
+        view = next(reversed(window.views.values()))
+        # A request that is queued before the explicit layout is served by it.
+        view.refresh(layout=True)
+        view._check_refresh()
+        layouts = _count_full_layouts(app.screen)
+        await window.restore_anchor(window.capture_anchor(), mounted_cache=True, paint=False)
+        await pilot.pause()
+        del app.screen._refresh_layout
+        assert len(layouts) == 1
+        window.close()
+
+
+@pytest.mark.asyncio
+async def test_regression_thq_d9_hidden_group_views_do_not_force_a_layout():
+    """THQ-D9: layouts requested only by hidden views were half of the cold movement's timer layouts."""
+    from dataclasses import replace
+    app = WindowApp()
+    async with app.run_test(size=(160, 48)) as pilot:
+        store = WindowStore(20)
+        window, _service = await setup_window(app, store)
+        window.policy = replace(store.policy, reveal_group_ms=60_000)
+        hidden = next(reversed(window.views.values()))
+        hidden.display = False
+        await pilot.pause()
+        async def hold(view=None):
+            pass
+        window._begin_paint_slice()
+        window._group_views, window._group_started = [hidden], time.monotonic()
+        hidden.children[0].refresh(layout=True)
+        await pilot.pause()
+        assert app.screen._layout_required
+        layouts = _count_full_layouts(app.screen)
+        # The slice end paints one animation frame; the hidden request must not lay out the screen.
+        await window._end_paint_slice(hold, group=True)
+        await pilot.pause()
+        del app.screen._refresh_layout
+        assert layouts == [] and not hidden.display
+        window.close()
+
+
 @pytest.mark.asyncio
 async def test_shell_unload_releases_nested_history_before_later_mounts():
     """A detached live shell must not leave an archive view as a mount anchor."""
