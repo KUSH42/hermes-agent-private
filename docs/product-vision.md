@@ -3,6 +3,8 @@
 Status: adopted by the user on 2026-10-19. This document owns the product
 direction for hermes-agent. Change it only with explicit user approval.
 
+Rift is the working name, subject to change; Hermes Agent is upstream.
+
 ## Summary
 
 hermes-agent is an AI developer environment and coding-agent harness, not a
