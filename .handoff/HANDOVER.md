@@ -1,11 +1,14 @@
 # Handover index
 
-Current task, 2026-10-18: [Transcript history remediation](#transcript-history-remediation--2026-10-18).
-THQ implementation is in progress. THS remains approved and unstarted.
-The user stops execution before THS and requests a handover update and push.
+Current task, 2026-10-19: [AOD verification handover](#aod-verification-handover--2026-10-19).
+AOD is APPROVED with partial implementation and acceptance. Corrected source
+remains uncommitted. The third AOD targeted run has no approval. THQ-D2 has
+not resumed; THS remains unstarted. Do not push.
 
-Updated: 2026-10-18 (transcript remediation handover and THQ review; continuation; order-4 PTC IMPLEMENTED with scoped acceptance passed; AOD APPROVED and unstarted; ATM migrated on all files; three K3 product gaps fixed, `make_live` rebuilt on a real store (ATM accepted); key-order and TLL IMPLEMENTED with scoped acceptance passed; HUP code/tests complete after zero-issue pass 7; acceptance failed; user defers live retries; SEA-3 blocked on findings 5/7 and input latency).
-Repo: `~/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-17). Start here. Open a deep document only for its workstream.
+Updated: 2026-10-19 (AOD evidence renewal and user-requested handover).
+Repo: `~/.hermes/hermes-agent`. Current branch: `dev`.
+The AOD source base is `65ba1e23ba0`; later handover commits contain no
+production or test changes. Start with the section below.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
 `fe443235839` on `private/dev`. The cloud spec revisions are authoritative.
@@ -36,24 +39,61 @@ The local model-guidance follow-up uses commit subject
 `docs(repo): clarify handover model guidance`; find the commit in the outer
 workspace repository with `git log --grep="clarify handover model guidance"`.
 
+## AOD verification handover — 2026-10-19
+
+The user requests a handover instead of approving the third AOD targeted
+selection. The [AOD spec](../specs/spec_archive_only_display.md) owns task
+state. The [renewal summary](../specs/aod-verification/renewal-20261019/SUMMARY.md)
+owns commands, results, decisions, and remaining checks. Read those two
+files before changing source. No AOD source commit or push occurs.
+
+PTC and ATM are implemented and accepted. `370b5d19463` already contains
+AOD-2 and AOD-3. The pending production diff removes the transcript flag.
+This session adds 44 permitted mock stub lines for 50 parameterized nodes
+in eight test files. All 50 nodes pass focused checks. The spacing failure
+reproduces on HEAD. Eight new integration setup timeouts pass in isolation.
+No production, spacing, or paging fix occurs.
+
+The completed 82-file discovery records 1,867 passed, 113 failed, 15 errors,
+and 16 opt-in benchmark skips. It precedes the last two stubs and is not
+corrected-tree acceptance. Its window/frame cases pass all 77 tests. PTC
+startup/order/resume terminal checks and ORD's 69 header captures pass.
+`handover-source-manifest.json` confirms that the terminal runtime hashes
+match all 18 pending production files. Ten test files remain modified,
+including the invariant and thinking-label edits present at session start.
+
+The next agent must obtain approval for the third AOD selection. The
+proposed run uses fresh file processes and serial file execution. The
+normal test timeout stays unchanged; the evidence-only protocol watchdog
+bounds non-yielding mock consumers. The renewal summary explains its use.
+Finish AOD-T5, AOD-4 documents, and AOD-T7 before committing AOD source.
+Preserve both modified report SVGs and all unrelated untracked evidence.
+
+After AOD is verified and committed, resume THQ-D2: renew the complete
+resource matrix, SQL plans and measurements, preparation lock evidence,
+and parent terminal acceptance. The 723-test combined result predates
+`65ba1e23ba0`. No fourth THQ combined run is authorized. TVR-AC3 stays
+unverified under the recorded exception. THQ acceptance remains partial;
+THS stays unstarted. No THQ verification runs in this AOD session.
+
 ## Transcript history remediation — 2026-10-18
 
-Continuation, 2026-10-19: the approved third combined selection passes 723
-tests in 844.87 seconds without failures or skips. SQL navigation and
-preparation samples are renewed. Active-bash latency still fails. Temporary
-layout probes reduce the delay but do not pass the gate. CPU profiling
-measures repeated layout work; a safe geometry reduction remains unresolved.
-No production change or THS implementation belongs to this continuation.
-See the [continuation evidence](../specs/transcript-query-scaling-verification/continuation-20261019/SUMMARY.md).
+Continuation, 2026-10-19: `65ba1e23ba0` fixes warm archive-body eviction.
+The focused active-bash benchmark passes at p95 131.96/133.53 ms against
+350 ms. All 77 window/frame checks pass before this AOD session. The
+723-test combined result predates that fix and is stale as final-tree
+acceptance. THQ-D2 still needs the full resource matrix, renewed SQL and
+preparation lock evidence, and parent terminal acceptance. See the
+[continuation evidence](../specs/transcript-query-scaling-verification/continuation-20261019/SUMMARY.md).
 
-The user authorizes THQ implementation before THS, with commit and push.
-The later instruction, “stop b4 next impl”, stops execution before THS.
-The user also requests this handover update and push. Stay on `dev` and push
-only to its configured `private` upstream. Preserve unrelated dirty changes.
+The current instruction requires AOD completion and commit before THQ-D2.
+The latest user request stops at the handover above. Do not run a fourth
+THQ combined selection, start THS, or push. Earlier push authorization is
+superseded by the current no-push instruction.
 
 Both [THQ](../specs/2026-10-18-transcript-query-scaling-spec.md) and
 [THS](../specs/2026-10-18-transcript-history-search-spec.md) are APPROVED.
-THQ implementation is partial; acceptance remains unverified. THS implementation
+THQ implementation and acceptance remain partial. THS implementation
 has not started. THS-T1 still requires THQ acceptance. Do not start THS under
 this continuation. The user explicitly permits THQ to proceed with TVR-AC3's
 historical resize evidence gap retained. The user also approves inspection
@@ -470,7 +510,7 @@ owns its review log, pass count, and recommended profile.
 | `spec_tool_response_close_failures.md` (TRF) | Close-delivery failure handling (split from TRB) | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_stream_partial_flush_integrity.md` (SFP) | Raw Textual assistant source and ordered flushes | A1; order 3 | Initial pass 1: 0/0/0; IMPLEMENTED; scoped acceptance passed | No |
 | `spec_file_tool_result_interpretation.md` (FRI) | Read summary size; `search_files` files/count/empty/truncated summary and body | A10; order 3a, complete; next is order 4 (AOD, APPROVED) | Pass 8: 0/0/0; IMPLEMENTED; loop complete after 8 passes; 96 FRI cases pass; acceptance passed after RFB-1 (re-run 2026-10-17); post-change full suite times out at 98%, full comparison unverified; D1-D4 resolved | No (18 tests, two owners) |
-| `spec_archive_only_display.md` (AOD) | Spec 6 index: delete `enabled`, live output route, `evict_old_turns` | P3; order 4 | APPROVED after 11 passes (2026-10-17); pass 11: 0/0/0; implementation not started; runtime acceptance unverified; D1 closed; see the AOD review log | Split into PTC and ATM at drafting |
+| `spec_archive_only_display.md` (AOD) | Spec 6 index: delete `enabled`, live output route, `evict_old_turns` | P3; order 4 | APPROVED after 11 passes (2026-10-17); pass 11: 0/0/0; implementation partial; acceptance partial; third AOD targeted selection needs approval; see the renewal summary | Split into PTC and ATM at drafting |
 | `spec_archive_pre_turn_capture.md` (PTC) | Archive pre-turn output as `status` entries; logged drop before capture | P3; order 4, first | IMPLEMENTED 2026-10-17; seven runtime criteria passed; 11 focused cases and live startup/order/resume pass; final broad regression comparison unverified at user request; `ptc-verification/results.json` owns evidence | No |
 | `spec_archive_only_test_migration.md` (ATM) | Move about 190 tests off the non-archive path | P3; order 4, second | APPROVED; IMPLEMENTED; acceptance passed 2026-10-17 (AC1..AC4: 662 tests pass, 192 classified rows). `make_live` uses a real store; `_non_archive.py` is deleted. See `specs/aod-verification/test-migration.md`. | No |
 | `spec_tool_panel_width_floor_resolver.md` (WFR) | Resolver floor decisions (split from WG-1) | A3; order 7 | Split after WG-1 pass 5; no own pass yet | No |
@@ -571,31 +611,13 @@ FU-2's reviewed amendment and FU-8's runtime liveness check pass. Review
 counts and stopped loops stay unchanged.
 
 Order 3 is implemented with [scoped acceptance passed](../specs/order-3-verification/SUMMARY.md).
-Order 4 is APPROVED (2026-10-17): AOD index with PTC and ATM children. Drafting found a defect: the archive display drops
-output written before the first user turn (headless probe at
-`aa4d718f9fd`; real terminal unverified). The user chose to archive that
-output as `status` entries; PTC owns the fix. The user requested a review
-loop on 2026-10-17. Passes 1-11 ran; the AOD review log owns the results.
-The user accepted D1: AOD-1 "Test changes" now owns the mock-app test stubs
-(former ATM-3), and ATM owns only the ATM-1 and ATM-2 tables. The user
-authorized up to five further passes after pass 9. Pass 10 found
-1 HIGH and 1 LOW; both fixes are applied. Fresh pass 11 found 0 HIGH,
-0 MEDIUM, and 0 LOW, so all three specs are APPROVED and the loop stops.
-PTC is IMPLEMENTED with scoped acceptance passed: seven headless checks,
-four ownership regression cases, and the real-terminal check pass.
-The user declined a third broad scoped run; final ownership edits have
-focused verification only. AOD remains unstarted. ATM has passing focused
-evidence for twelve migrated files. The response-flow setup trial has
-31 failures and 20 passes; its source is restored and its patch is retained.
-The user keeps ATM stopped for review and selects focused checks only.
-See `specs/aod-verification/test-migration.md`. Baseline and xfail fixes
-are committed as `f3631226277`; no third combined run runs.
-Implementation authorized 2026-10-17. PTC is accepted; baseline and
-regression evidence lives in `specs/ptc-verification/`. Next: review ATM
-response-flow findings. Resume migration only after a user decision; AOD
-follows accepted ATM.
-Local, unpushed review commits: `c2ab106ef4b` (pass-10 fixes) and
-`docs(specs): approve archive-only specs after pass 11` (approval record).
+Order 4 remains APPROVED. PTC and ATM are IMPLEMENTED with acceptance
+passed. AOD-2 and AOD-3 are committed; AOD-1 source and test stubs remain
+uncommitted. Corrected-tree verification and AOD-4 documents remain open.
+The user requests handover on 2026-10-19 instead of approving a third AOD
+selection. Read [the current handover](#aod-verification-handover--2026-10-19)
+and the linked renewal summary. The AOD review log retains its 11 passes;
+no new review loop starts. D1 remains closed.
 FU-1's missing/late/empty provider-ID limits still need the user decision.
 Full-suite and real-provider checks remain unverified.
 Order 2 does not close the whole completion plan.

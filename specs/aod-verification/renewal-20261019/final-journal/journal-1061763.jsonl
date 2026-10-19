@@ -1,0 +1,15 @@
+{"event": "start", "nodeid": "tests/tui/test_aud_c_core_services.py::TestBashKillLookupError::test_kill_clears_running_on_process_lookup_error", "monotonic": 89364.031092381}
+{"event": "passed", "nodeid": "tests/tui/test_aud_c_core_services.py::TestBashKillLookupError::test_kill_clears_running_on_process_lookup_error", "monotonic": 89364.040016167}
+{"event": "finish", "nodeid": "tests/tui/test_aud_c_core_services.py::TestBashKillLookupError::test_kill_clears_running_on_process_lookup_error", "monotonic": 89364.040405517}
+{"event": "start", "nodeid": "tests/tui/test_aud_c_core_services.py::TestBashKillLookupError::test_kill_running_cleared_after_sigkill", "monotonic": 89364.040670939}
+{"event": "passed", "nodeid": "tests/tui/test_aud_c_core_services.py::TestBashKillLookupError::test_kill_running_cleared_after_sigkill", "monotonic": 89364.074517181}
+{"event": "finish", "nodeid": "tests/tui/test_aud_c_core_services.py::TestBashKillLookupError::test_kill_running_cleared_after_sigkill", "monotonic": 89364.074959496}
+{"event": "start", "nodeid": "tests/tui/test_aud_c_core_services.py::TestSessionBarDeferred::test_init_sessions_schedules_deferred_refresh_when_bar_absent", "monotonic": 89364.075247334}
+{"event": "passed", "nodeid": "tests/tui/test_aud_c_core_services.py::TestSessionBarDeferred::test_init_sessions_schedules_deferred_refresh_when_bar_absent", "monotonic": 89364.078611222}
+{"event": "finish", "nodeid": "tests/tui/test_aud_c_core_services.py::TestSessionBarDeferred::test_init_sessions_schedules_deferred_refresh_when_bar_absent", "monotonic": 89364.078938675}
+{"event": "start", "nodeid": "tests/tui/test_aud_c_core_services.py::TestSessionBarDeferred::test_init_sessions_immediate_update_when_bar_present", "monotonic": 89364.07917552}
+{"event": "passed", "nodeid": "tests/tui/test_aud_c_core_services.py::TestSessionBarDeferred::test_init_sessions_immediate_update_when_bar_present", "monotonic": 89364.081624722}
+{"event": "finish", "nodeid": "tests/tui/test_aud_c_core_services.py::TestSessionBarDeferred::test_init_sessions_immediate_update_when_bar_present", "monotonic": 89364.08196642}
+{"event": "start", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_batching_does_not_drop_chunks", "monotonic": 89364.082232757}
+{"event": "passed", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_batching_does_not_drop_chunks", "monotonic": 89364.085267677}
+{"event": "finish", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_batching_does_not_drop_chunks", "monotonic": 89364.085634875}

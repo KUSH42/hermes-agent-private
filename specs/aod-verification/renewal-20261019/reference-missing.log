@@ -1,0 +1,17 @@
+▶ running pytest with 4 workers, hermetic env, in /tmp/aod-head-_oilbypk
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+bringing up nodes...
+bringing up nodes...
+
+....................                                                     [100%]
+=============================== warnings summary ===============================
+tests/tui/test_streaming_perf.py::test_live_line_feed_midline_chunk_under_0_5ms
+  /tmp/aod-head-_oilbypk/tests/tui/test_streaming_perf.py:105: UserWarning: PERF: feed() mid-line median: 0.725ms (target <0.5ms)
+    _assert_or_warn(
+
+tests/tui/test_streaming_perf.py::test_consume_output_100_chunks_drains_within_5s
+  /tmp/aod-head-_oilbypk/tests/tui/test_streaming_perf.py:162: UserWarning: PERF: 100-chunk drain: 3723.2ms (target <500ms)
+    _assert_or_warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+20 passed, 2 warnings in 8.13s

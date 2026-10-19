@@ -1,0 +1,14 @@
+{
+  "ruff": {
+    "reference_count": 33,
+    "pending_count": 33,
+    "added": [],
+    "removed": []
+  },
+  "vulture": {
+    "reference_count": 31,
+    "pending_count": 31,
+    "added": [],
+    "removed": []
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "failure_count": 142,
+  "new_failures": [
+    "tests/tui/test_invariants::test_no_transcript_enabled_flag"
+  ],
+  "expected_red_invariant": "tests/tui/test_invariants::test_no_transcript_enabled_flag"
+}

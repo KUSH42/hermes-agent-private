@@ -1,0 +1,15 @@
+▶ running pytest with 4 workers, hermetic env, in /tmp/aod-head-_oilbypk
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________ TestToolBlockGrouping.test_no_spacer_between_same_content_type ________
+tests/tui/test_message_panel_order_layout.py:290: in test_no_spacer_between_same_content_type
+    assert between == [], [type(c).__name__ for c in kids]
+E   AssertionError: ['TitledRule', '_TypedStub', 'Static', '_TypedStub', 'Static', 'CopyableBlock']
+E   assert [Static()] == []
+E
+E     Left contains one more item: Static()
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/tui/test_message_panel_order_layout.py::TestToolBlockGrouping::test_no_spacer_between_same_content_type
+1 failed in 2.71s

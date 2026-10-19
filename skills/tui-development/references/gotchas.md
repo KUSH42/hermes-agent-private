@@ -1395,3 +1395,27 @@ Order-2 implementation (2026-10-15) uses these ownership boundaries:
 The named owner methods define the exact schema and behavior. The
 `specs/order-2-verification/` evidence covers shutdown, failure, removal,
 archive reload, and the real tmux entry point with a synthetic provider.
+
+## Mock transcript consumers can catch the test timeout (2026-10-19)
+
+`tests/conftest.py::_timeout_handler` raises `TimeoutError`, which is an
+`Exception`. `IOService.consume_output` logs and recovers from `Exception`.
+If `_svc_transcript` is an auto-created `MagicMock`, the consumer can await
+its non-awaitable `next_display` result and spin without yielding. The
+repository timeout can then be caught, and cancellation cannot execute.
+
+For tests of mock apps without archive behavior, set `_svc_transcript = None`.
+For tests of the retained queue fallbacks, also set `_stream_ingress = None`.
+Keep these changes within the owning spec's permitted stub procedure.
+A broad test run can lose remaining nodes when a worker never terminates.
+
+The evidence-only owner is
+`specs/aod-verification/renewal-20261019/aod_watchdog.py`. It journals each
+node and bounds the whole test protocol, including teardown, with a process
+exit. It preserves the runner's normal test timeout. Use xdist when a
+worker exit must leave the remaining nodes runnable. Keep setup, call,
+teardown, and watchdog results separate when comparing node outcomes.
+
+In AOD renewal, eight integration setup timeouts pass in a separate serial
+check. A spacing failure also reproduces on HEAD. Neither result justifies
+a production fix. The renewal summary records the exact scope and limits.

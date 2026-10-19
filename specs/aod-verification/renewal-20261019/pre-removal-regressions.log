@@ -1,0 +1,18 @@
+▶ running pytest with 4 workers, hermetic env, in /tmp/aod-regression-_ughq_mb
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_ TestLiveRouteRemoved.test_aod_2_uncaptured_stream_events_release_without_display _
+tests/tui/test_archive_only_display.py:31: in test_aod_2_uncaptured_stream_events_release_without_display
+    assert ingress.payload_bytes == before
+E   assert 124 == 0
+E    +  where 124 = <hermes_cli.tui.services.stream_ingress.StreamIngress object at 0x726aeec0bc50>.payload_bytes
+______ TestTurnEndResidency.test_aod_3_turn_end_schedules_history_window _______
+tests/tui/test_archive_only_display.py:47: in test_aod_3_turn_end_schedules_history_window
+    assert not hasattr(OutputPanel, 'evict_old_turns')
+E   AssertionError: assert not True
+E    +  where True = hasattr(OutputPanel, 'evict_old_turns')
+=========================== short test summary info ============================
+FAILED tests/tui/test_archive_only_display.py::TestLiveRouteRemoved::test_aod_2_uncaptured_stream_events_release_without_display
+FAILED tests/tui/test_archive_only_display.py::TestTurnEndResidency::test_aod_3_turn_end_schedules_history_window
+2 failed in 1.93s

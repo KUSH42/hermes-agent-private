@@ -1,0 +1,2 @@
+{"event": "start", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_not_called_for_first_three_chunks", "monotonic": 89313.787576883}
+{"event": "watchdog", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_not_called_for_first_three_chunks", "monotonic": 89358.788478714}

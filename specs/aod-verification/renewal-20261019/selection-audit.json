@@ -1,0 +1,34 @@
+{
+  "candidate_files": [
+    "tests/cli/test_cprint_textual.py",
+    "tests/tui/services/test_eh_a_services.py",
+    "tests/tui/services/test_lifecycle_hooks_phase_b.py",
+    "tests/tui/test_app_services_cleanup.py",
+    "tests/tui/test_app_services_iv.py",
+    "tests/tui/test_app_services_v.py",
+    "tests/tui/test_aud2_st_streaming_tools.py",
+    "tests/tui/test_aud3_st_fixes.py",
+    "tests/tui/test_aud4_al_fixes.py",
+    "tests/tui/test_aud4_st_fixes.py",
+    "tests/tui/test_aud4_sv_fixes.py",
+    "tests/tui/test_aud_c_core_services.py",
+    "tests/tui/test_aud_h_services_resource.py",
+    "tests/tui/test_audit1_phase_legibility.py",
+    "tests/tui/test_io_exc_test_discipline.py",
+    "tests/tui/test_io_service.py",
+    "tests/tui/test_io_service_queue_overflow.py",
+    "tests/tui/test_io_service_thread_safety.py",
+    "tests/tui/test_perf_instrumentation_gaps.py",
+    "tests/tui/test_services_wiring.py",
+    "tests/tui/test_skin_var_diagnostics.py",
+    "tests/tui/test_streaming_exception_sweep.py",
+    "tests/tui/test_streaming_io_hardening.py",
+    "tests/tui/test_tdb_a_fixes.py",
+    "tests/tui/test_tte_playback_lifecycle.py",
+    "tests/tui/test_worker_exception_discipline.py"
+  ],
+  "missing_from_historical_selection": [
+    "tests/tui/test_transcript_frame_continuity.py",
+    "tests/tui/test_transcript_query_scaling.py"
+  ]
+}

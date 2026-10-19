@@ -70,6 +70,17 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-19: AOD mock-harness verification finds that the repository's
+  `tests/conftest.py::_timeout_handler` raises ordinary `TimeoutError`.
+  `IOService.consume_output` catches `Exception`; a mock transcript can
+  make recovery spin without yielding and catch that timeout. Use explicit
+  `_svc_transcript = None` in non-archive mock tests. Queue fallback tests
+  also require `_stream_ingress = None`. Keep per-node journals and an
+  external protocol watchdog when checking these harnesses. Preserve the
+  normal test timeout. Check isolated setup failures before changing
+  production code. See the AOD renewal summary and the testing note in
+  `references/gotchas.md`; corrected-tree acceptance remains open.
+
 - 2026-10-19: Archive overscan can evict explicitly requested warm bodies
   under FIFO cache eviction. Caller timing separates this recurring seek
   failure from total layout cost: preserving the two benchmark targets passes

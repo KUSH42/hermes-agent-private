@@ -1,0 +1,478 @@
+F841 Local variable `ease` is assigned to but never used
+   --> hermes_cli/tui/anim_engines/_geometric.py:342:17
+    |
+340 |                 # Bezier easing at crossing points
+341 |                 cross_phase = (x % lam) / lam
+342 |                 ease = _easing(cross_phase, "cubic")
+    |                 ^^^^
+343 |                 braid_angle = (x / lam) * 2 * math.pi * twist + phase
+344 |                 y_center = h / 2 + math.sin(braid_angle) * h * 0.3
+    |
+help: Remove assignment to unused variable `ease`
+
+F811 Redefinition of unused `ThinkingWidget` from line 126
+    --> hermes_cli/tui/app.py:1367:53
+     |
+1365 |         """Mount a BashOutputBlock into OutputPanel before the ThinkingWidget sentinel."""
+1366 |         from hermes_cli.tui.widgets.bash_output_block import BashOutputBlock
+1367 |         from hermes_cli.tui.widgets.thinking import ThinkingWidget
+     |                                                     ^^^^^^^^^^^^^^ `ThinkingWidget` redefined here
+1368 |         block = self._svc_transcript.construct_shell("bash", BashOutputBlock, cmd)
+1369 |         output = self._output_panel
+     |
+    ::: hermes_cli/tui/app.py:126:5
+     |
+ 124 |     StreamingCodeBlock,
+ 125 |     TTEWidget,
+ 126 |     ThinkingWidget,
+     |     -------------- previous definition of `ThinkingWidget` here
+ 127 |     TitledRule,
+ 128 |     UserMessagePanel,
+     |
+help: Remove definition: `ThinkingWidget`
+
+F841 [*] Local variable `exc` is assigned to but never used
+   --> hermes_cli/tui/body_renderers/__init__.py:177:38
+    |
+175 |             try:
+176 |                 matched = cls.can_render(_STREAMING_EMPTY_CLS, _FakePayload())  # type: ignore[arg-type]
+177 |             except AttributeError as exc:
+    |                                      ^^^
+178 |                 # L-TB2-9: renderer probe needs more than `category` — surface as build error,
+179 |                 # do not silently demote to PlainBodyRenderer.
+    |
+help: Remove assignment to unused variable `exc`
+174 |                 category = cat
+175 |             try:
+176 |                 matched = cls.can_render(_STREAMING_EMPTY_CLS, _FakePayload())  # type: ignore[arg-type]
+    -             except AttributeError as exc:
+177 +             except AttributeError:
+178 |                 # L-TB2-9: renderer probe needs more than `category` — surface as build error,
+179 |                 # do not silently demote to PlainBodyRenderer.
+180 |                 _log.warning(
+
+F821 Undefined name `ResultKind`
+   --> hermes_cli/tui/body_renderers/__init__.py:214:26
+    |
+212 |     phase: "ToolCallState",
+213 |     density: "DensityTier",
+214 |     user_kind_override: "ResultKind | None" = None,
+    |                          ^^^^^^^^^^
+215 | ) -> type[BodyRenderer]:
+216 |     """Select best renderer for (cls_result, payload, phase, density).  # il-glyph-exempt: pre-DSR literal
+    |
+
+F821 Undefined name `ConsoleRenderable`
+   --> hermes_cli/tui/body_renderers/diff.py:390:54
+    |
+389 |     @classmethod
+390 |     def render_diff_line_static(cls, plain: str) -> "ConsoleRenderable | None":
+    |                                                      ^^^^^^^^^^^^^^^^^
+391 |         """M-TB2-10: Phase-C-tier diff-line render for static ToolBlock.
+    |
+
+F841 [*] Local variable `exc_te` is assigned to but never used
+   --> hermes_cli/tui/io_boundary.py:338:49
+    |
+336 |                     input=input_bytes, timeout=float(timeout)
+337 |                 )
+338 |             except subprocess.TimeoutExpired as exc_te:  # il-ex-1-route: on_timeout callback fires; route not swallow
+    |                                                 ^^^^^^
+339 |                 proc.kill()
+340 |                 proc.communicate()
+    |
+help: Remove assignment to unused variable `exc_te`
+335 |                 stdout_b, stderr_b = proc.communicate(
+336 |                     input=input_bytes, timeout=float(timeout)
+337 |                 )
+    -             except subprocess.TimeoutExpired as exc_te:  # il-ex-1-route: on_timeout callback fires; route not swallow
+338 +             except subprocess.TimeoutExpired:  # il-ex-1-route: on_timeout callback fires; route not swallow
+339 |                 proc.kill()
+340 |                 proc.communicate()
+341 |                 elapsed = float(timeout)
+
+F841 Local variable `prefix` is assigned to but never used
+   --> hermes_cli/tui/overlays/skill_picker.py:434:21
+    |
+432 |                     suffix = ""
+433 |                 else:
+434 |                     prefix = ""
+    |                     ^^^^^^
+435 |                     suffix = value[space_idx:]
+436 |                 new_value = f"${candidate.name} {suffix}".rstrip(" ") + " "
+    |
+help: Remove assignment to unused variable `prefix`
+
+F821 Undefined name `BrailleCanvas`
+   --> hermes_cli/tui/sdf_morph.py:283:29
+    |
+281 |         )
+282 |         self._started = False
+283 |         self._mask_canvas: "BrailleCanvas | None" = None
+    |                             ^^^^^^^^^^^^^
+284 |
+285 |     def _mask_to_canvas(self, mask: "np.ndarray", dot_w: int, dot_h: int) -> str:
+    |
+
+F821 Undefined name `HermesApp`
+  --> hermes_cli/tui/services/bash_service.py:32:30
+   |
+30 |     """Manages one-at-a-time shell command execution for bash-passthrough mode."""
+31 |
+32 |     def __init__(self, app: "HermesApp") -> None:  # type: ignore[name-defined]
+   |                              ^^^^^^^^^
+33 |         super().__init__(app)
+34 |         self._proc: subprocess.Popen | None = None
+   |
+
+F821 Undefined name `Any`
+   --> hermes_cli/tui/services/clipboard.py:181:30
+    |
+179 |     """ClipboardService that marshals callbacks back to a Textual app's event loop."""
+180 |
+181 |     def __init__(self, app: "Any") -> None:
+    |                              ^^^
+182 |         super().__init__()
+183 |         self._app = app
+    |
+
+F821 Undefined name `asyncio`
+   --> hermes_cli/tui/services/clipboard.py:202:31
+    |
+200 |     """
+201 |
+202 |     def __init__(self, loop: "asyncio.AbstractEventLoop") -> None:
+    |                               ^^^^^^^
+203 |         super().__init__()
+204 |         self._loop = loop
+    |
+
+F841 [*] Local variable `exc` is assigned to but never used
+   --> hermes_cli/tui/services/sessions.py:319:59
+    |
+317 |                         _dt_ms,
+318 |                     )
+319 |         except (RuntimeError, AttributeError, OSError) as exc:
+    |                                                           ^^^
+320 |             import traceback as _tb_mod
+321 |             _log.error("switch_to_session: failed to update active_session_id", exc_info=True)
+    |
+help: Remove assignment to unused variable `exc`
+316 |                         "switch_to_session: _rmw took %.1fms (event loop blocked)",
+317 |                         _dt_ms,
+318 |                     )
+    -         except (RuntimeError, AttributeError, OSError) as exc:
+319 +         except (RuntimeError, AttributeError, OSError):
+320 |             import traceback as _tb_mod
+321 |             _log.error("switch_to_session: failed to update active_session_id", exc_info=True)
+322 |             self.app._flash_hint(
+
+F821 Undefined name `Widget`
+   --> hermes_cli/tui/services/tools.py:923:11
+    |
+921 |         parent_id: "str | None" = None,
+922 |         is_error: bool = False,
+923 |     ) -> "Widget | None":
+    |           ^^^^^^
+924 |         """Mount a ToolBlock into OutputPanel before the live-output duo."""
+925 |         if not lines:
+    |
+
+F841 [*] Local variable `e` is assigned to but never used
+   --> hermes_cli/tui/services/tools.py:994:29
+    |
+992 |                 output.scroll_end_if_pinned(animate=False)
+993 |             return block
+994 |         except Exception as e:
+    |                             ^
+995 |             logger.warning("open_execute_code_block failed for idx=%d", idx, exc_info=True)
+996 |             return None
+    |
+help: Remove assignment to unused variable `e`
+991 |             if not output._user_scrolled_up:
+992 |                 output.scroll_end_if_pinned(animate=False)
+993 |             return block
+    -         except Exception as e:
+994 +         except Exception:
+995 |             logger.warning("open_execute_code_block failed for idx=%d", idx, exc_info=True)
+996 |             return None
+997 |
+
+F841 [*] Local variable `e` is assigned to but never used
+    --> hermes_cli/tui/services/tools.py:1018:29
+     |
+1016 |                 output.scroll_end_if_pinned(animate=False)
+1017 |             return block
+1018 |         except Exception as e:
+     |                             ^
+1019 |             logger.warning("open_write_file_block failed idx=%d", idx, exc_info=True)
+1020 |             return None
+     |
+help: Remove assignment to unused variable `e`
+1015 |             if not output._user_scrolled_up:
+1016 |                 output.scroll_end_if_pinned(animate=False)
+1017 |             return block
+     -         except Exception as e:
+1018 +         except Exception:
+1019 |             logger.warning("open_write_file_block failed idx=%d", idx, exc_info=True)
+1020 |             return None
+1021 |
+
+F841 [*] Local variable `exc` is assigned to but never used
+  --> hermes_cli/tui/streaming_microcopy.py:69:39
+   |
+67 |         rgb_dim = _rgb_cached(dim)
+68 |         rgb_accent = _rgb_cached(accent)
+69 |     except (ValueError, TypeError) as exc:
+   |                                       ^^^
+70 |         global _thinking_shimmer_warned
+71 |         if not _thinking_shimmer_warned:
+   |
+help: Remove assignment to unused variable `exc`
+66 |     try:
+67 |         rgb_dim = _rgb_cached(dim)
+68 |         rgb_accent = _rgb_cached(accent)
+   -     except (ValueError, TypeError) as exc:
+69 +     except (ValueError, TypeError):
+70 |         global _thinking_shimmer_warned
+71 |         if not _thinking_shimmer_warned:
+72 |             _log.warning(
+
+F821 Undefined name `Text`
+   --> hermes_cli/tui/sub_agent_panel.py:110:75
+    |
+108 |         self.refresh()
+109 |
+110 |     def _connector_text(self, kind: Literal["top", "branch", "last"]) -> "Text":
+    |                                                                           ^^^^
+111 |         """M-GUT-3: Build a styled connector glyph using SkinColors.subagent_connector.
+    |
+
+F841 Local variable `cur_digest` is assigned to but never used
+   --> hermes_cli/tui/theme_manager.py:871:13
+    |
+869 |         with self._source_lock:
+870 |             cur_mtime = self._source_mtime_ns
+871 |             cur_digest = self._source_digest
+    |             ^^^^^^^^^^
+872 |         if new_mtime > cur_mtime:
+873 |             new_digest = hashlib.sha256(path.read_bytes()).digest()
+    |
+help: Remove assignment to unused variable `cur_digest`
+
+F811 Redefinition of unused `THRESHOLD_NARROW` from line 28
+   --> hermes_cli/tui/tool_blocks/_shared.py:122:1
+    |
+120 | _VISIBLE_CAP = 200          # max lines shown in the RichLog
+121 | _OB_WARN_THRESHOLD = int(_VISIBLE_CAP * 0.8)  # E-2: warn at 80% of cap (160 lines)
+122 | THRESHOLD_NARROW = 60       # D2: OmissionBar collapses to 2 buttons below this width
+    | ^^^^^^^^^^^^^^^^ `THRESHOLD_NARROW` redefined here
+123 | _LINE_BYTE_CAP = 2000       # truncate single lines beyond this many chars
+124 | _PAGE_SIZE = 50             # lines per [+]/[-] step in OmissionBar
+    |
+   ::: hermes_cli/tui/tool_blocks/_shared.py:28:41
+    |
+ 27 | from hermes_cli.tui.constants import GLYPH_COLLAPSE_LEFT, GLYPH_EXPAND
+ 28 | from hermes_cli.tui.resize_utils import THRESHOLD_NARROW, crosses_threshold
+    |                                         ---------------- previous definition of `THRESHOLD_NARROW` here
+ 29 | from hermes_cli.tui.tooltip import TooltipMixin
+ 30 | from hermes_cli.tui.widgets import CopyableRichLog
+    |
+help: Remove definition: `THRESHOLD_NARROW`
+
+F841 Local variable `vs` is assigned to but never used
+   --> hermes_cli/tui/tool_blocks/_shared.py:659:17
+    |
+657 |                     pass
+658 |                 down_btn = self.query_one(".--ob-down", Button)
+659 |                 vs, ve, tot = self._visible_start, self._visible_end, self._total
+    |                 ^^
+660 |                 step_below = min(_PAGE_SIZE, tot - ve)
+661 |                 down_btn.label = f"[↓+{step_below}]" if step_below > 0 else "[↓+0]"
+    |
+help: Remove assignment to unused variable `vs`
+
+F841 Local variable `phase` is assigned to but never used
+   --> hermes_cli/tui/tool_panel/_completion.py:335:13
+    |
+333 |             from hermes_cli.tui.tool_panel.layout_resolver import LayoutDecision
+334 |             from hermes_cli.tui.services.tools import ToolCallState
+335 |             phase = view_state.state if view_state is not None else ToolCallState.COMPLETING
+    |             ^^^^^
+336 |             density = view_state.density if view_state is not None else DensityTier.DEFAULT
+337 |             has_footer = self._has_footer_content()
+    |
+help: Remove assignment to unused variable `phase`
+
+F841 Local variable `fell_back` is assigned to but never used
+   --> hermes_cli/tui/tool_panel/_completion.py:390:17
+    |
+388 |                 new_widget = build_renderer_widget(self, fallback)
+389 |                 self._body_pane._renderer = fallback  # only on success  # type: ignore[attr-defined]
+390 |                 fell_back = True
+    |                 ^^^^^^^^^
+391 |             except Exception:
+392 |                 _log.warning(
+    |
+help: Remove assignment to unused variable `fell_back`
+
+F841 Local variable `final_state` is assigned to but never used
+   --> hermes_cli/tui/tool_panel/_completion.py:642:9
+    |
+640 |         self._completed_at = time.monotonic()  # type: ignore[attr-defined]
+641 |
+642 |         final_state = "error" if summary.is_error else "ok"
+    |         ^^^^^^^^^^^
+643 |         if summary.is_error:
+644 |             self.add_class("tool-panel--error")  # type: ignore[attr-defined]
+    |
+help: Remove assignment to unused variable `final_state`
+
+F841 Local variable `did_collapse` is assigned to but never used
+   --> hermes_cli/tui/tool_panel/_completion.py:751:13
+    |
+749 |             before = self.collapsed  # type: ignore[attr-defined]
+750 |             self._apply_complete_auto_collapse()
+751 |             did_collapse = self.collapsed and not before  # type: ignore[attr-defined]
+    |             ^^^^^^^^^^^^
+752 |
+753 |         self._maybe_activate_mini(summary)
+    |
+help: Remove assignment to unused variable `did_collapse`
+
+F821 Undefined name `Any`
+   --> hermes_cli/tui/tool_result_parse.py:131:29
+    |
+131 | def _allowed_recovery(cat: "Any") -> "frozenset[str]":
+    |                             ^^^
+132 |     """ER-5: return the set of recovery action kinds allowed for the given ErrorCategory."""
+133 |     global _RECOVERY_BY_CATEGORY
+    |
+
+F841 Local variable `discarded` is assigned to but never used
+   --> hermes_cli/tui/transcript/copy.py:148:13
+    |
+146 |         try:
+147 |             discarded = await task
+148 |             discarded = None
+    |             ^^^^^^^^^
+149 |         except Exception:
+150 |             _log.exception("Canceled archive copy worker failed")
+    |
+help: Remove assignment to unused variable `discarded`
+
+F821 Undefined name `CapacityError`
+   --> hermes_cli/tui/transcript/replay.py:412:16
+    |
+410 |                 return
+411 |             await self.mount(Button('Retry',classes='history-retry-attempt'),before=self.children[0])
+412 |         except CapacityError:
+    |                ^^^^^^^^^^^^^
+413 |             _log.debug('Archived attempt retry capacity unavailable',exc_info=True)
+414 |             if self._runtime_retry_charge is not None:
+    |
+
+F821 Undefined name `Literal`
+   --> hermes_cli/tui/widgets/code_blocks.py:196:23
+    |
+194 |         self._lang = lang
+195 |         self._pygments_theme = pygments_theme
+196 |         self._state: "Literal['STREAMING', 'COMPLETE', 'FLUSHED']" = "STREAMING"
+    |                       ^^^^^^^
+197 |         self._code_lines: list[str] = []
+198 |         self._resolved_lang: str | None = None
+    |
+
+F821 Undefined name `STREAMING`
+   --> hermes_cli/tui/widgets/code_blocks.py:196:32
+    |
+194 |         self._lang = lang
+195 |         self._pygments_theme = pygments_theme
+196 |         self._state: "Literal['STREAMING', 'COMPLETE', 'FLUSHED']" = "STREAMING"
+    |                                ^^^^^^^^^
+197 |         self._code_lines: list[str] = []
+198 |         self._resolved_lang: str | None = None
+    |
+
+F821 Undefined name `COMPLETE`
+   --> hermes_cli/tui/widgets/code_blocks.py:196:45
+    |
+194 |         self._lang = lang
+195 |         self._pygments_theme = pygments_theme
+196 |         self._state: "Literal['STREAMING', 'COMPLETE', 'FLUSHED']" = "STREAMING"
+    |                                             ^^^^^^^^
+197 |         self._code_lines: list[str] = []
+198 |         self._resolved_lang: str | None = None
+    |
+
+F821 Undefined name `FLUSHED`
+   --> hermes_cli/tui/widgets/code_blocks.py:196:57
+    |
+194 |         self._lang = lang
+195 |         self._pygments_theme = pygments_theme
+196 |         self._state: "Literal['STREAMING', 'COMPLETE', 'FLUSHED']" = "STREAMING"
+    |                                                         ^^^^^^^
+197 |         self._code_lines: list[str] = []
+198 |         self._resolved_lang: str | None = None
+    |
+
+F821 Undefined name `Callable`
+  --> hermes_cli/tui/widgets/media.py:57:30
+   |
+55 |     def __init__(self, **kwargs: Any) -> None:
+56 |         super().__init__(**kwargs)
+57 |         self.on_seek:       "Callable[[float], None] | None" = None
+   |                              ^^^^^^^^
+58 |         self.on_play_pause: "Callable[[], None] | None" = None
+   |
+
+F821 Undefined name `Callable`
+  --> hermes_cli/tui/widgets/media.py:58:30
+   |
+56 |         super().__init__(**kwargs)
+57 |         self.on_seek:       "Callable[[float], None] | None" = None
+58 |         self.on_play_pause: "Callable[[], None] | None" = None
+   |                              ^^^^^^^^
+59 |
+60 |     def render(self) -> Text:
+   |
+
+F811 [*] Redefinition of unused `InlineProseLog` from line 1369
+    --> hermes_cli/tui/widgets/renderers.py:481:50
+     |
+ 479 |         if _log_id:
+ 480 |             log_kwargs["id"] = _log_id
+ 481 |         from hermes_cli.tui.widgets.prose import InlineProseLog
+     |                                                  ^^^^^^^^^^^^^^ `InlineProseLog` redefined here
+ 482 |         self._log = InlineProseLog(**log_kwargs)
+     |
+    ::: hermes_cli/tui/widgets/renderers.py:1369:42
+     |
+1367 | from hermes_cli.tui.widgets.code_blocks import CodeBlockFooter, StreamingCodeBlock  # noqa: F401, E402
+1368 | from hermes_cli.tui.widgets.inline_media import InlineImage, InlineThumbnail, InlineImageBar  # noqa: F401, E402
+1369 | from hermes_cli.tui.widgets.prose import InlineProseLog, MathBlockWidget  # noqa: F401, E402
+     |                                          -------------- previous definition of `InlineProseLog` here
+     |
+help: Remove definition: `InlineProseLog`
+478 |         log_kwargs: dict[str, Any] = {"markup": False, "highlight": False, "wrap": True}
+479 |         if _log_id:
+480 |             log_kwargs["id"] = _log_id
+    -         from hermes_cli.tui.widgets.prose import InlineProseLog
+481 |         self._log = InlineProseLog(**log_kwargs)
+482 |
+483 |     def compose(self) -> ComposeResult:
+
+F841 Local variable `n` is assigned to but never used
+    --> hermes_cli/tui/widgets/thinking.py:1058:13
+     |
+1056 |             if elapsed is None:
+1057 |                 elapsed = self.elapsed_s()
+1058 |             n = int(elapsed)
+     |             ^
+1059 |             if elapsed >= 120:
+1060 |                 prefix = "Working hard"
+     |
+help: Remove assignment to unused variable `n`
+
+Found 35 errors.
+[*] 7 fixable with the `--fix` option (10 hidden fixes can be enabled with the `--unsafe-fixes` option).

@@ -1,8 +1,8 @@
 # TUI — Archive-Only Display Spec (spec 6)
 
 **Status:** APPROVED
-**Implementation:** not started <!-- not started | partial | complete -->
-**Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
+**Implementation:** partial <!-- not started | partial | complete -->
+**Acceptance:** partial <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `aa4d718f9fd`
@@ -442,9 +442,10 @@ Tests of the deleted method, changed in the same commit:
 - **AOD-3-AC2.** Action: `git grep -nE "evict_old_turns|_EVICTION_THRESHOLD" -- hermes_cli/ cli.py tests/ skills/`.
   Result: matches only in `skills/tui-development/references/changelog.md`,
   `entrypoint-history.md`, and a dated `## Changelog` entry in
-  `skills/tui-development/SKILL.md`, which record history, and no match in
-  `tests/tui/test_tdb_ei_fixes.py`. Failure: any other
-  match. Verification: output in `specs/aod-verification/`.
+  `skills/tui-development/SKILL.md`, which record history, and the required
+  absence assertion in `test_archive_only_display.py` (user-approved scan
+  exception, 2026-10-19). No match in `tests/tui/test_tdb_ei_fixes.py`.
+  Failure: any other match. Verification: output in `specs/aod-verification/`.
 
 ### Tests (1)
 
@@ -496,12 +497,12 @@ Tests of the deleted method, changed in the same commit:
 | --- | --- | --- | --- | --- | --- | --- |
 | AOD-T0 | PTC, ATM | None | Implement and accept the two child specs in index order. | complete | Child spec evidence tables. | PTC accepted. ATM accepted: AC1..AC4 pass (662 tests, 192 classified rows, 2026-10-17). See `aod-verification/test-migration.md`. |
 | AOD-T1 | Baseline for AOD-2-AC3 | AOD-T0 | No production or test change; write `specs/aod-verification/feed-tests.txt` (AOD-2 completeness rule). | complete | Targeted set below, once; record failures by test ID. | 2026-10-17 at `56a7f7e57e8`: 79 files; 1756 passed, 140 failed, 7 errors, 16 skipped (`aod-t1-baseline.log/.xml`, `aod-t1-baseline-results.json`). A rerun of the 48 failing files: 133 of 147 fail again, 4 more fail (flaky or order-dependent). Baseline failure set = union, 151 IDs in `aod-t1-known-failures.json`. File lists: `aod-targeted.txt`; `feed-tests.txt` has 106 hits; `test_archive_only_display.py` does not exist yet. |
-| AOD-T2 | AOD-1-AC1, AOD-2-AC1, AOD-3-AC1 | AOD-T1 | Add `test_aod_2_...`, `test_aod_3_...`, `test_no_transcript_enabled_flag`; confirm each fails before its fix. | pending | Single-test runs; expected failures. | Not run. |
-| AOD-T3 | AOD-2-AC1..AC3 | AOD-T2 | AOD-2 steps 1-12 and its test table. | pending | `test_aod_2_...` and the rewritten table tests pass; AC2 grep empty; targeted set has no new failure against AOD-T1 (AOD-2-AC3). | Not run. |
-| AOD-T4 | AOD-3-AC1..AC2 | AOD-T3 | AOD-3 steps 1-4 and its test table. | pending | `test_aod_3_...` passes; AC2 grep as stated; targeted set has no new failure against the AOD-T3 run, apart from the tests the AOD-3 table deletes. | Not run. Stop on a new failure. |
-| AOD-T5 | AOD-1-AC1..AC4 | AOD-T4 | AOD-1 rules, line results, and "Test changes", in one commit. | pending | `test_no_transcript_enabled_flag` passes; step 6 run has no new failure against the AOD-T4 run. | Not run. Stop on a "Test changes" stop. |
+| AOD-T2 | AOD-1-AC1, AOD-2-AC1, AOD-3-AC1 | AOD-T1 | Add `test_aod_2_...`, `test_aod_3_...`, `test_no_transcript_enabled_flag`; confirm each fails before its fix. | complete | Single-test runs; expected failures. | Renewal: both removal regressions fail at `370b5d19463^`; historical `aod-t3t4.xml` records the failing flag gate. `renewal-20261019/pre-removal-regressions.log` retains the renewed failures. |
+| AOD-T3 | AOD-2-AC1..AC3 | AOD-T2 | AOD-2 steps 1-12 and its test table. | complete | `test_aod_2_...` and the rewritten table tests pass; AC2 grep empty; targeted set has no new failure against AOD-T1 (AOD-2-AC3). | `370b5d19463`; historical comparison and renewed focused/static results are in `renewal-20261019/SUMMARY.md`. Corrected-tree comparison remains AOD-T5-owned. |
+| AOD-T4 | AOD-3-AC1..AC2 | AOD-T3 | AOD-3 steps 1-4 and its test table. | complete | `test_aod_3_...` passes; AC2 grep as stated; targeted set has no new failure against the AOD-T3 run, apart from the tests the AOD-3 table deletes. | `370b5d19463`; historical comparison and renewed focused/static results are in `renewal-20261019/SUMMARY.md`. Corrected-tree comparison remains AOD-T5-owned. |
+| AOD-T5 | AOD-1-AC1..AC4 | AOD-T4 | AOD-1 rules, line results, and "Test changes", in one commit. | blocked | `test_no_transcript_enabled_flag` passes; step 6 run has no new failure against the AOD-T4 run. | User requests handover, 2026-10-19. Third AOD selection has no approval. Fifty stubbed nodes pass focused checks; see `renewal-20261019/SUMMARY.md`. |
 | AOD-T6 | AOD-4-AC1 | AOD-T5 | AOD-4 documents. | pending | AC1 grep. | Not run. |
-| AOD-T7 | Plan row P3 | AOD-T6 | No change. | pending | Real PTY: rerun PTC-1-AC5 and the ORD tmux procedure at the final revision. | Not run. |
+| AOD-T7 | Plan row P3 | AOD-T6 | No change. | pending | Real PTY: rerun PTC-1-AC5 and the ORD tmux procedure at the final revision. | Renewed PTC and ORD terminal checks pass; runtime hashes match. Reconcile against the accepted AOD-T5 tree before completion. |
 
 AOD-2 precedes AOD-1 because AOD-2 deletes `io.py:158` and the
 non-capture projection branch; AOD-1 then removes the remaining reads.
@@ -527,16 +528,16 @@ and `vulture hermes_cli/tui/ --min-confidence 80`; record new hits.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| AOD-1-AC1 | unverified | Not run | Not recorded | AOD-T5 | No evidence yet. | Run AOD-T5. |
-| AOD-1-AC2 | unverified | Not run | Not recorded | AOD-T4, AOD-T5 | No evidence yet. | Record the AOD-T4 reference run, then run AOD-T5. |
-| AOD-1-AC3 | unverified | Not run | Not recorded | AOD-T5 | No evidence yet. | Run AOD-T5. |
-| AOD-1-AC4 | unverified | Not run | Not recorded | AOD-T5 | No evidence yet. | Run AOD-T5. |
-| AOD-2-AC1 | unverified | Not run | Not recorded | AOD-T3 | No evidence yet. | Run AOD-T3. |
-| AOD-2-AC2 | unverified | Not run | Not recorded | AOD-T3 | No evidence yet. | Run AOD-T3. |
-| AOD-2-AC3 | unverified | Not run | Not recorded | AOD-T1, AOD-T3 | No evidence yet. | Run AOD-T1. |
-| AOD-3-AC1 | unverified | Not run | Not recorded | AOD-T4 | No evidence yet. | Run AOD-T4. |
-| AOD-3-AC2 | unverified | Not run | Not recorded | AOD-T4 | No evidence yet. | Run AOD-T4. |
-| AOD-4-AC1 | unverified | Not run | Not recorded | AOD-T6 | No evidence yet. | Run AOD-T6. |
+| AOD-1-AC1 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Three focused acceptance checks; flag invariant passes. | Full repository/TUI suites excluded; resume from the handover. |
+| AOD-1-AC2 | unverified | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Corrected-tree third targeted selection has no approval. | Full repository/TUI suites excluded; resume from the handover. |
+| AOD-1-AC3 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: `aod1-tests.txt` is empty. | Full repository/TUI suites excluded; resume from the handover. |
+| AOD-1-AC4 | partial | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Fifty per-node rows pass focused checks; source remains uncommitted. | Full repository/TUI suites excluded; resume from the handover. |
+| AOD-2-AC1 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Uncaptured-stream regression passes. | Full repository/TUI suites excluded; resume from the handover. |
+| AOD-2-AC2 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: `aod2-route.txt` is empty. | Full repository/TUI suites excluded; resume from the handover. |
+| AOD-2-AC3 | partial | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Historical reference comparison passes apart from the expected red invariant; corrected-tree comparison remains open. | Full repository/TUI suites excluded; resume from the handover. |
+| AOD-3-AC1 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Turn-end residency regression passes. | Full repository/TUI suites excluded; resume from the handover. |
+| AOD-3-AC2 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: `aod3-residency.txt` has only historical records and the user-approved absence assertion. | Full repository/TUI suites excluded; resume from the handover. |
+| AOD-4-AC1 | unverified | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: AOD-4 documents remain pending. | Full repository/TUI suites excluded; resume from the handover. |
 
 ## Rollout and recovery
 
@@ -569,3 +570,41 @@ class TestTurnEndResidency: ...     # AOD-3, 1 test
 # tests/tui/test_invariants.py: test_no_transcript_enabled_flag (AOD-1)
 # Total: 3 tests
 ```
+
+## Execution renewal and handover — 2026-10-19
+
+AOD remains APPROVED with partial implementation and acceptance. PTC and
+ATM are implemented and accepted. `370b5d19463` already contains AOD-2,
+AOD-3, and their regressions. Renewed pre-removal checks fail as expected;
+the pending source passes all three focused acceptance regressions. The
+historical T3/T4 comparison adds only the expected red flag invariant.
+
+The source base is `65ba1e23ba0`. Eighteen production and ten test files
+remain uncommitted. This session changes eight test files, adding 44
+permitted transcript-null stub lines for 50 parameterized nodes. All 50
+nodes pass focused checks. No production file changes during this session.
+
+AOD-T5 is blocked on approval for a third AOD targeted selection. The user
+instead requests: "handover for next agent unless there's a good reason
+not to". The completed 82-file discovery predates the last two stubs and
+is not corrected-tree acceptance. It records 1,867 passed, 113 failed,
+15 errors, and 16 opt-in benchmark skips. Eight integration setup timeouts
+pass in isolation. The spacing failure reproduces on HEAD and pending
+source. Corrected consumer files have 42 passes, five reference failures,
+and no added failure. No spacing or paging fix occurs.
+
+The user approves the AOD-3-AC2 absence-assertion exception and authorizes
+diagnosis and continuation after the spacing finding on 2026-10-19. Those
+decisions do not approve the third AOD selection. The earlier reference
+and pending discovery runs remain interrupted evidence.
+
+[`renewal-20261019/SUMMARY.md`](aod-verification/renewal-20261019/SUMMARY.md)
+owns exact commands, node comparisons, watchdog details, terminal results,
+and the resume procedure. `handover-source-manifest.json` records the
+pending source and test hashes. All runtime hashes match the renewed PTC
+and ORD checks. AOD-T7 still requires reconciliation against the accepted
+AOD-T5 tree. AOD-4 documents remain pending.
+
+The canonical handover, completion plan, TUI skill, and memory pointers
+record the handover. No third AOD selection, fourth THQ combined selection,
+AOD source commit, THQ-D2 renewal, THS implementation, or push occurs.

@@ -1,0 +1,43 @@
+▶ running pytest with 4 workers, hermetic env, in ~/.hermes/hermes-agent
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+.F....F.FF...................................                            [100%]
+=================================== FAILURES ===================================
+_ TestLiveOutputLifecycle.test_append_tool_output_transitions_started_to_streaming _
+tests/tui/test_tool_call_lifecycle_regression.py:139: in test_append_tool_output_transitions_started_to_streaming
+    mock_block.append_line.assert_called_once_with("output line")
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/unittest/mock.py:950: in assert_called_once_with
+    raise AssertionError(msg)
+E   AssertionError: Expected 'append_line' to be called once. Called 0 times.
+_ TestCompletionLifecycle.test_complete_tool_call_removes_active_view_and_records_turn_metadata _
+tests/tui/test_tool_call_lifecycle_regression.py:274: in test_complete_tool_call_removes_active_view_and_records_turn_metadata
+    svc.complete_tool_call(
+hermes_cli/tui/services/tools.py:2036: in complete_tool_call
+    paged = size > history.policy.specialized_payload_bytes or bool(captured.get('metadata', {}).get('paged_output'))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: '>' not supported between instances of 'int' and 'MagicMock'
+____ TestPanelArgumentWiring.test_generated_tool_start_sets_panel_tool_args ____
+tests/tui/test_tool_call_lifecycle_regression.py:337: in test_generated_tool_start_sets_panel_tool_args
+    svc.start_tool_call("tcl-gen-1", "web_search", {"query": "hello"})
+hermes_cli/tui/services/tools.py:1949: in start_tool_call
+    self._wire_args(view, args)
+hermes_cli/tui/services/tools.py:1516: in _wire_args
+    for part in canonical_json_slices(args, history.policy.source_chunk_bytes):
+hermes_cli/tui/transcript/policy.py:174: in canonical_json_slices
+    raise ValueError("JSON slices must hold a UTF-8 code point")
+E   ValueError: JSON slices must hold a UTF-8 code point
+________ TestPanelArgumentWiring.test_direct_start_sets_panel_tool_args ________
+tests/tui/test_tool_call_lifecycle_regression.py:358: in test_direct_start_sets_panel_tool_args
+    svc.start_tool_call("tcl-direct-1", "web_search", {"query": "world"})
+hermes_cli/tui/services/tools.py:1949: in start_tool_call
+    self._wire_args(view, args)
+hermes_cli/tui/services/tools.py:1516: in _wire_args
+    for part in canonical_json_slices(args, history.policy.source_chunk_bytes):
+hermes_cli/tui/transcript/policy.py:174: in canonical_json_slices
+    raise ValueError("JSON slices must hold a UTF-8 code point")
+E   ValueError: JSON slices must hold a UTF-8 code point
+=========================== short test summary info ============================
+FAILED tests/tui/test_tool_call_lifecycle_regression.py::TestLiveOutputLifecycle::test_append_tool_output_transitions_started_to_streaming
+FAILED tests/tui/test_tool_call_lifecycle_regression.py::TestCompletionLifecycle::test_complete_tool_call_removes_active_view_and_records_turn_metadata
+FAILED tests/tui/test_tool_call_lifecycle_regression.py::TestPanelArgumentWiring::test_generated_tool_start_sets_panel_tool_args
+FAILED tests/tui/test_tool_call_lifecycle_regression.py::TestPanelArgumentWiring::test_direct_start_sets_panel_tool_args
+4 failed, 41 passed in 0.95s

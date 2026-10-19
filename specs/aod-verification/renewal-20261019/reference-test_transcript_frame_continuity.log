@@ -1,0 +1,3 @@
+▶ running pytest with 4 workers, hermetic env, in /tmp/aod-head-_oilbypk
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+..............F...F...F...F........F.......F.FFF

@@ -1,0 +1,17 @@
+{"event": "start", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestRevertEngineSpinnerGuard::test_revert_engine_no_crash_when_spinner_none", "monotonic": 89344.619112724}
+{"event": "passed", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestRevertEngineSpinnerGuard::test_revert_engine_no_crash_when_spinner_none", "monotonic": 89344.627868709}
+{"event": "finish", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestRevertEngineSpinnerGuard::test_revert_engine_no_crash_when_spinner_none", "monotonic": 89344.62828842}
+{"event": "start", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestRevertEngineSpinnerGuard::test_revert_engine_calls_spinner_when_available", "monotonic": 89344.628540076}
+{"event": "passed", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestRevertEngineSpinnerGuard::test_revert_engine_calls_spinner_when_available", "monotonic": 89344.662526041}
+{"event": "finish", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestRevertEngineSpinnerGuard::test_revert_engine_calls_spinner_when_available", "monotonic": 89344.66296194}
+{"event": "start", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestRevertEngineSpinnerGuard::test_revert_engine_returns_early_on_unmounting", "monotonic": 89344.663233742}
+{"event": "passed", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestRevertEngineSpinnerGuard::test_revert_engine_returns_early_on_unmounting", "monotonic": 89344.665388243}
+{"event": "finish", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestRevertEngineSpinnerGuard::test_revert_engine_returns_early_on_unmounting", "monotonic": 89344.665732015}
+{"event": "start", "nodeid": "tests/tui/test_audit1_phase_legibility.py::TestPhaseConstants::test_phase_constants_values", "monotonic": 89344.665910528}
+{"event": "passed", "nodeid": "tests/tui/test_audit1_phase_legibility.py::TestPhaseConstants::test_phase_constants_values", "monotonic": 89344.667668661}
+{"event": "finish", "nodeid": "tests/tui/test_audit1_phase_legibility.py::TestPhaseConstants::test_phase_constants_values", "monotonic": 89344.668018354}
+{"event": "start", "nodeid": "tests/tui/test_audit1_phase_legibility.py::TestPhaseConstants::test_phase_idle_on_init", "monotonic": 89344.6681839}
+{"event": "passed", "nodeid": "tests/tui/test_audit1_phase_legibility.py::TestPhaseConstants::test_phase_idle_on_init", "monotonic": 89344.69781507}
+{"event": "finish", "nodeid": "tests/tui/test_audit1_phase_legibility.py::TestPhaseConstants::test_phase_idle_on_init", "monotonic": 89344.69822949}
+{"event": "start", "nodeid": "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_next_turn_gets_streaming_start_after_abort", "monotonic": 89344.698481279}
+{"event": "watchdog", "nodeid": "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_next_turn_gets_streaming_start_after_abort", "monotonic": 89389.700796207}

@@ -386,7 +386,7 @@ Memory index links use canonical absolute targets under `~/.hermes` when availab
 - [ADEL-1/2/3 IMPLEMENTED](/home/xush/.codex/memories/hermes-agent/project_adel_async_delegate_helper.md) — kanban+curator delegate funcs deduped to ~15+~10 LOC wrappers; silent fixes (level= kwarg, args[0] guard); 13 tests.
 - [Main merge plan](/home/xush/.codex/memories/hermes-agent/project_main_merge_plan.md) — MERGED 2026-05-16; snapshot tag pre-main-merge-2026-05-16.
 - [Post-audit convergence 2026-05-14](/home/xush/.codex/memories/hermes-agent/project_post_audit_convergence_2026_05_14.md) — restored 6 silent regressions from Spec 31 HYG4 + MOD-R3.
-- [Handover index](/home/xush/.codex/memories/hermes-agent/reference_handover_index.md) — "continue handover" = read ONE entry point `~/.hermes/hermes-agent/.handoff/HANDOVER.md` and resume; update it, don't add dated handover files
+- [Handover index](/home/xush/.codex/memories/hermes-agent/reference_handover_index.md) — current tracked workstream entry point, including the AOD verification handover
 - [_get_prose_width canonical](/home/xush/.codex/memories/hermes-agent/reference_get_prose_width.md) — ResponseFlowEngine._get_prose_width; cascades scrollable_content_region → size → app.size−6 → _LIST_WRAP_WIDTH; always positive
 - [Single-level CSS var resolution](/home/xush/.codex/memories/hermes-agent/reference_single_level_css_var.md) — COMPONENT_VAR_DEFAULTS values must be bare hex; $-refs silently fall back to #00d7ff
 - [TUI concept docs map](/home/xush/.codex/memories/hermes-agent/reference_concept_docs.md) — Multiple concept docs in `docs/`: `concept.md` (tool blocks, Active v3.10; freeze lifted 2026-05-11), `composer-concept.md` (input MODE×KIND×ASSIST), output pane / thinking / skin specs

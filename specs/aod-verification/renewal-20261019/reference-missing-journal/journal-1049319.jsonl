@@ -1,0 +1,15 @@
+{"event": "start", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestFlushSentinelRetry::test_flush_noop_when_event_loop_none", "monotonic": 88880.019513463}
+{"event": "passed", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestFlushSentinelRetry::test_flush_noop_when_event_loop_none", "monotonic": 88880.431416765}
+{"event": "finish", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestFlushSentinelRetry::test_flush_noop_when_event_loop_none", "monotonic": 88880.431766242}
+{"event": "start", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestFlushSentinelRetry::test_flush_sentinel_arrives_after_data_chunks", "monotonic": 88880.432051846}
+{"event": "passed", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestFlushSentinelRetry::test_flush_sentinel_arrives_after_data_chunks", "monotonic": 88880.433924933}
+{"event": "finish", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestFlushSentinelRetry::test_flush_sentinel_arrives_after_data_chunks", "monotonic": 88880.434386854}
+{"event": "start", "nodeid": "tests/tui/test_streaming_perf.py::test_history_render_results_keystroke_loop_under_50ms_median", "monotonic": 88880.434621367}
+{"event": "passed", "nodeid": "tests/tui/test_streaming_perf.py::test_history_render_results_keystroke_loop_under_50ms_median", "monotonic": 88881.927605174}
+{"event": "finish", "nodeid": "tests/tui/test_streaming_perf.py::test_history_render_results_keystroke_loop_under_50ms_median", "monotonic": 88881.92843248}
+{"event": "start", "nodeid": "tests/tui/test_streaming_perf.py::test_live_line_feed_line_commit_chunk_under_2ms", "monotonic": 88881.928786929}
+{"event": "passed", "nodeid": "tests/tui/test_streaming_perf.py::test_live_line_feed_line_commit_chunk_under_2ms", "monotonic": 88883.079033075}
+{"event": "finish", "nodeid": "tests/tui/test_streaming_perf.py::test_live_line_feed_line_commit_chunk_under_2ms", "monotonic": 88883.08012803}
+{"event": "start", "nodeid": "tests/tui/test_streaming_perf.py::test_scroll_handler_invocation_count_per_100_chunks", "monotonic": 88883.080448357}
+{"event": "passed", "nodeid": "tests/tui/test_streaming_perf.py::test_scroll_handler_invocation_count_per_100_chunks", "monotonic": 88887.429974603}
+{"event": "finish", "nodeid": "tests/tui/test_streaming_perf.py::test_scroll_handler_invocation_count_per_100_chunks", "monotonic": 88887.431112195}

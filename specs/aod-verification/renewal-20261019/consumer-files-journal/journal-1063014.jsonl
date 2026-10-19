@@ -1,0 +1,8 @@
+{"event": "start", "nodeid": "tests/tui/test_aud_c_core_services.py::TestSessionSwitchAbort::test_switch_flashes_error_on_rmw_failure", "monotonic": 89570.89725962}
+{"event": "passed", "nodeid": "tests/tui/test_aud_c_core_services.py::TestSessionSwitchAbort::test_switch_flashes_error_on_rmw_failure", "monotonic": 89571.353224653}
+{"event": "finish", "nodeid": "tests/tui/test_aud_c_core_services.py::TestSessionSwitchAbort::test_switch_flashes_error_on_rmw_failure", "monotonic": 89571.353601859}
+{"event": "start", "nodeid": "tests/tui/test_aud_c_core_services.py::TestSessionSwitchAbort::test_switch_proceeds_normally_on_success", "monotonic": 89571.354204674}
+{"event": "passed", "nodeid": "tests/tui/test_aud_c_core_services.py::TestSessionSwitchAbort::test_switch_proceeds_normally_on_success", "monotonic": 89571.357424476}
+{"event": "finish", "nodeid": "tests/tui/test_aud_c_core_services.py::TestSessionSwitchAbort::test_switch_proceeds_normally_on_success", "monotonic": 89571.35773536}
+{"event": "start", "nodeid": "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_next_turn_gets_streaming_start_after_abort", "monotonic": 89571.357830345}
+{"event": "watchdog", "nodeid": "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_next_turn_gets_streaming_start_after_abort", "monotonic": 89616.392171787}

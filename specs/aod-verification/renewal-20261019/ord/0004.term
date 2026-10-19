@@ -1,0 +1,48 @@
+│        ⢀⣠⣴⣾⣿⣿⣇⠸⣿⣿⠇⣸⣿⣿⣷⣦⣄⡀        Available Tools                                                                                                            │
+│   ⢀⣠⣴⣶⠿⠋⣩⡿⣿⡿⠻⣿⡇⢠⡄⢸⣿⠟⢿⣿⢿⣍⠙⠿⣶⣦⣄⡀   browser: browser_back, browser_click, …+8 more                                                                             │
+│    ⠉⠉⠁⠶⠟⠋ ⠉ ⢀⣈⣁⡈⢁⣈⣁⡀ ⠉ ⠙⠻⠶⠈⠉⠉    browser-cdp: browser_cdp, browser_dialog                                                                                   │
+│            ⣴⣿⡿⠛⢁⡈⠛⢿⣿⣦            clarify: clarify                                                                                                           │
+│            ⠿⣿⣦⣤⣈⠁⢠⣴⣿⠿            code_execution: execute_code                                                                                               │
+│             ⠈⠉⠻⢿⣿⣦⡉⠁             computer_use: computer_use                                                                                                 │
+│              ⠘⢷⣦⣈⠛⠃              cronjob: cronjob                                                                                                           │
+│             ⢠⣴⠦⠈⠙⠿⣦⡄             delegation: delegate_task                                                                                                  │
+│             ⠸⣿⣤⡈⠁⢤⣿⠇             discord: discord                                                                                                           │
+│               ⠉⠛⠷⠄               …+19 more toolsets                                                                                                         │▁
+│              ⢀⣀⠑⢶⣄⡀                                                                                                                                         │
+│              ⣿⠁⢰⡆⠈⡿              ──────────────────────────────                                                                                             │
+│              ⠈⠳⠈⣡⠞⠁              Available Skills                                                                                                           │
+│                ⠈                 autonomous-ai-agents: claude-code, codex, hermes-agent …+2 more                                                            │
+│                                  creative: architecture-diagram, ascii-art, ascii-video …+17 more                                                           │
+│                                  data-science: jupyter-live-kernel                                                                                          │
+│                                  devops: kanban-orchestrator, kanban-worker …+1 more                                                                        │
+│                                  email: himalaya                                                                                                            │
+│                                  gaming: minecraft-modpack-server, pokemon-player                                                                           │
+│                                  general: dogfood, skin-yaml-authoring, tui-development …+1 more                                                            │
+│                                  github: codebase-inspection, github-auth …+4 more                                                                          │
+│                                  mcp: native-mcp                                                                                                            │
+│                                  media: gif-search, heartmula, songsee, spotify …+1 more                                                                    │
+│                                  mlops: audiocraft-audio-generation, dspy …+7 more                                                                          │
+│                                  note-taking: obsidian                                                                                                      │
+│                                  productivity: airtable, google-workspace, linear, maps …+5 more                                                            │
+│                                  red-teaming: godmode                                                                                                       │
+│                                  research: arxiv, blogwatcher, deep-research, llm-wiki …+2 more                                                             │
+│                                  smart-home: openhue                                                                                                        │
+│                                  social-media: xurl                                                                                                         │
+│  fake-model · Nous Research      software-development: debugging-hermes-tui-commands …+10 more                                                              │
+│  ~/…/ord-3/20261019T120832Z        ↳ press ? for full skill index                                                                                           │
+│  Session: …261019_140833_332ed4  Profile: custom                                                                                                            │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+status
+
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+▏ ●
+
+▎
+ F1 help · ⌃F search · / cmd · ⌃J session
+⚕ Hermes ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ ❯ Type a message · @file · /cmd · $skill · !shell
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ fake-model · effort medium · 0 ctx

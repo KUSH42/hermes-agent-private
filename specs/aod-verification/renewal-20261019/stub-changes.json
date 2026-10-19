@@ -1,0 +1,352 @@
+[
+  {
+    "node": "tests/tui/test_aud2_st_streaming_tools.py::TestMSTSmallFixes::test_m_st_14_worker_call_uses_call_soon_threadsafe",
+    "reference": "passed",
+    "before": "AssertionError: Expected 'call_soon_threadsafe' to have been called once. Called 0 times.",
+    "stub": "app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_io_service.py::test_io_dropped_counter_thread_safe",
+    "reference": "passed",
+    "before": "AssertionError: assert 0 == 50\n +  where 0 = <MagicMock id='127989999166800'>._io_dropped_chunks_this_turn",
+    "stub": "app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_first_drop_increments_counter",
+    "reference": "passed",
+    "before": "AssertionError: 0 != 1",
+    "stub": "app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_first_drop_logs_warning",
+    "reference": "passed",
+    "before": "AssertionError: Expected 'warning' to have been called once. Called 0 times.",
+    "stub": "app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_perf_instrumentation_gaps.py::TestQueueDepthProbe::test_io_service_calls_probe_on_queue_full",
+    "reference": "passed",
+    "before": "AssertionError: Expected 'record_drop' to have been called once. Called 0 times.",
+    "stub": "mock_app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestPhaseCorrectnessRegressions::test_error_category_set_for_empty_stderr",
+    "reference": "passed",
+    "before": "TypeError: replace() should be called on dataclass instances",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestReadForwarding::test_started_read_keeps_content_available_for_inspection[normal]",
+    "reference": "passed",
+    "before": "TypeError: '>' not supported between instances of 'int' and 'MagicMock'",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": "_complete_started_read"
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestReadForwarding::test_started_read_keeps_content_available_for_inspection[verbose]",
+    "reference": "passed",
+    "before": "TypeError: '>' not supported between instances of 'int' and 'MagicMock'",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": "_complete_started_read"
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestReadForwarding::test_empty_read_does_not_expose_its_transport_envelope",
+    "reference": "passed",
+    "before": "TypeError: '>' not supported between instances of 'int' and 'MagicMock'",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": "_complete_started_read"
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestReadForwarding::test_invalid_read_envelope_preserves_existing_error_behavior[malformed]",
+    "reference": "passed",
+    "before": "TypeError: '>' not supported between instances of 'int' and 'MagicMock'",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": "_complete_started_read"
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestReadForwarding::test_invalid_read_envelope_preserves_existing_error_behavior[missing-content]",
+    "reference": "passed",
+    "before": "TypeError: '>' not supported between instances of 'int' and 'MagicMock'",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": "_complete_started_read"
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestReadForwarding::test_invalid_read_envelope_preserves_existing_error_behavior[non-string-content]",
+    "reference": "passed",
+    "before": "TypeError: '>' not supported between instances of 'int' and 'MagicMock'",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": "_complete_started_read"
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestReadForwarding::test_invalid_read_envelope_preserves_existing_error_behavior[error-result]",
+    "reference": "passed",
+    "before": "TypeError: '>' not supported between instances of 'int' and 'MagicMock'",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": "_complete_started_read"
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestAttemptIdentityService::test_old_attempt_cannot_write_or_finish_its_replacement",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestAttemptIdentityService::test_current_attempt_still_completes_after_stale_events",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestAttemptIdentityService::test_missing_attempt_identity_never_mutates_a_reused_call",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestAttemptIdentityService::test_first_use_id_accepts_missing_token",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestAttemptIdentityService::test_service_drops_start_matching_live_or_history_token",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestStateModel::test_start_adopts_generated_record",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestStateModel::test_start_without_generation_creates_record",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestStateModel::test_current_turn_tool_calls_reads_state_machine",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestStateModel::test_state_machine_sets_tool_exec_phase_on_start",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestStateModel::test_state_machine_reverts_phase_after_last_complete",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestStateModel::test_removed_state_deletes_active_indexes",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestCliAdapters::test_generated_execute_code_adopted_by_service",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestCliAdapters::test_generated_write_file_adopted_by_service",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestCliAdapters::test_regular_tool_adopted_by_service",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestArgsWiring::test_start_sets_block_tool_input",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestArgsWiring::test_start_calls_panel_set_tool_args",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestArgsWiring::test_real_web_search_completion_renders_secondary_args",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestArgsWiring::test_args_are_copied_not_shared",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestCompletionModes::test_tool_progress_off_still_marks_plan_done",
+    "reference": "passed",
+    "before": "TypeError: '>' not supported between instances of 'int' and 'MagicMock'",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestCompletionModes::test_preview_mode_does_not_change_state_machine_terminal_state",
+    "reference": "passed",
+    "before": "TypeError: '>' not supported between instances of 'int' and 'MagicMock'",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestWriteFallbacks::test_write_file_start_without_gen_creates_write_block",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestWriteFallbacks::test_create_file_start_without_gen_creates_write_block",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestWriteFallbacks::test_str_replace_editor_start_without_gen_creates_write_block",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestWriteFallbacks::test_write_fallback_sets_plan_tool_call_id",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestGenerationArgsDeltaBuffering::test_gen_args_delta_after_generation_applies_immediately",
+    "reference": "passed",
+    "before": "AssertionError: Expected 'feed_delta' to be called once. Called 0 times.",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestGenerationArgsDeltaBuffering::test_mounted_write_preview_uses_byte_count_without_retaining_snapshot",
+    "reference": "passed",
+    "before": "AssertionError: Expected 'feed_delta' to be called once. Called 0 times.",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestPanelArgWiring::test_generated_tool_wires_panel_args_from_block_backref",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestPanelArgWiring::test_generated_panel_receives_plan_tool_call_id_on_adopt",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestPanelArgWiring::test_direct_start_captures_block_panel_for_args",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestProductionCompletionRouting::test_complete_tool_call_removes_real_started_view",
+    "reference": "passed",
+    "before": "TypeError: '>' not supported between instances of 'int' and 'MagicMock'",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_state_machine.py::TestTDBF::test_preemption_flash_single_failure_swallowed",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestLiveOutputLifecycle::test_append_tool_output_transitions_started_to_streaming",
+    "reference": "passed",
+    "before": "AssertionError: Expected 'append_line' to be called once. Called 0 times.",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestCompletionLifecycle::test_complete_tool_call_removes_active_view_and_records_turn_metadata",
+    "reference": "passed",
+    "before": "TypeError: '>' not supported between instances of 'int' and 'MagicMock'",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestPanelArgumentWiring::test_generated_tool_start_sets_panel_tool_args",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_tool_call_lifecycle_regression.py::TestPanelArgumentWiring::test_direct_start_sets_panel_tool_args",
+    "reference": "passed",
+    "before": "ValueError: JSON slices must hold a UTF-8 code point",
+    "stub": "svc.app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_no_streaming_end_if_not_streaming",
+    "reference": "passed",
+    "before": "failed on setup with \"worker 'gw1' crashed while running 'tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_no_streaming_end_if_not_streaming'\"",
+    "stub": "app._svc_transcript = None",
+    "helper": null
+  },
+  {
+    "node": "tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_not_called_for_first_three_chunks",
+    "reference": "passed",
+    "before": "failed on setup with \"worker 'gw5' crashed while running 'tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_not_called_for_first_three_chunks'\"",
+    "stub": "app._svc_transcript = None",
+    "helper": null
+  }
+]
