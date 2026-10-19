@@ -175,6 +175,14 @@ reference them elsewhere.
 
 ### Testing workflow
 
+- Before a large local test run, check available CPU, RAM, and swap. Use low
+  CPU and I/O priority, one test worker, and serial file execution. Apply
+  CPU and memory limits that leave capacity for desktop use, and prevent
+  the test processes from adding swap pressure. Verify that the limits work
+  before starting. Record the limits with the results; do not claim desktop
+  responsiveness or shorter runtime from serial execution alone. Report a
+  resource-limit stop as failed or incomplete evidence. Keep test timeouts
+  and acceptance thresholds unchanged.
 - Never run `python -m pytest tests/tui/` as a full suite. It times out in this
   repo. Run only targeted TUI test files relevant to the changed modules.
 - Example TUI test targets: changes to `drawbraille_overlay.py` should use
