@@ -600,7 +600,7 @@ cause or a reviewed budget change; no silent threshold increase is allowed.
 | Skipped or failed performance check | Automatic default rollout remains blocked. |
 
 Parameterize the opt-in workload test by workload, mode, terminal size, and
-warm/cold preparation. Mark each case `slow` and set its timeout to 300 seconds.
+warm/cold preparation. Mark each case `slow` and set its timeout to 600 seconds.
 Run the two cycles within each case; do not give the entire matrix one timeout.
 Keep deterministic policy tests within the project's normal test timeout. Record
 the benchmark command and all skipped checks instead of retrying whole suites.

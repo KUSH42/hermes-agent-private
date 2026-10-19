@@ -127,7 +127,7 @@ of 100 movements, and painted-frame completion. Fixtures include 10,000 turns,
 outside allocation tracing. Record all retained allocation sites after each
 cycle; do not subtract unexplained growth.
 
-Set `HERMES_HISTORY_BENCHMARK=1` and `HERMES_TEST_TIMEOUT_SECONDS=300` for these
+Set `HERMES_HISTORY_BENCHMARK=1` and `HERMES_TEST_TIMEOUT_SECONDS=600` for these
 checks. The shared test fixture installs a separate timeout, so a pytest timeout
 marker alone does not extend the deadline. Use `-n 0` for local latency evidence.
 Keep machine, Python, Textual, revision, and dirty-tree state with the samples.
@@ -452,6 +452,11 @@ reconstruction. Preserve geometry measurement and source-anchor compensation;
 cache priority addresses that miss without weakening the frame contract.
 
 ## Changelog
+
+- 2026-10-19: The resource benchmark case budget is 600 seconds (user-approved).
+  Set the `@pytest.mark.timeout(600)` marker and `HERMES_TEST_TIMEOUT_SECONDS=600`
+  together. Cold 160×48 active-bash needs about 374 s for 200 seeks; the alarm
+  is a hang guard, and the `policy.py` latency target is acceptance.
 
 - 2026-10-19: Record bounded navigation cache priority and its eviction owner.
 

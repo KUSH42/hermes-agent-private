@@ -60,7 +60,7 @@ not authorization to replace a live database after later writes.
 Run targeted checks through `scripts/run_tests.sh`. The whole TUI directory is
 excluded by repository policy. Before a third combined run, obtain approval
 under WR-009. Benchmark invocations must set `HERMES_HISTORY_BENCHMARK=1`,
-`HERMES_TEST_TIMEOUT_SECONDS=300`, and `HERMES_TEST_WORKERS=1`. Use
+`HERMES_TEST_TIMEOUT_SECONDS=600`, and `HERMES_TEST_WORKERS=1`. Use
 `HERMES_HISTORY_BENCHMARK_RESULTS` to retain the matrix samples.
 
 Skill hygiene updates the canonical TUI skill and output-history reference;

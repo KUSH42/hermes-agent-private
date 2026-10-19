@@ -597,7 +597,7 @@ def _nearest_rank_p95(samples):
 
 
 @pytest.mark.slow
-@pytest.mark.timeout(300)
+@pytest.mark.timeout(600)
 @pytest.mark.skipif(os.environ.get("HERMES_HISTORY_BENCHMARK") != "1",
                     reason="Opt-in local latency and retained-allocation acceptance")
 @pytest.mark.parametrize("workload", ["mixed-session", "large-tool", "large-assistant", "active-bash"])
