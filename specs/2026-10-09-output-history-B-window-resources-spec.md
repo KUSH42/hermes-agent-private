@@ -581,7 +581,10 @@ The local targets are owned by `WARM_NAVIGATION_P95_MS` and
 `COLD_NAVIGATION_P95_MS` in `transcript/policy.py`. The user approved calibration
 from the full measured matrix on 2026-10-09. The first complete matrix measures
 maximum p95 values of 262.4 ms warm and 1,011.8 ms cold. The new targets add
-25 percent headroom and round upward to 50 ms. The original 50/250 ms proposals
+25 percent headroom and round upward to 50 ms. These targets are pre-alpha regression guards, not UX goals. When the
+transcript reaches a stable state, replace them with UX-derived targets (for
+example, 1,000 ms cold, the response-time limit for uninterrupted flow of
+thought); the user decided this on 2026-10-19. The original 50/250 ms proposals
 miss 26 of 32 cases. All 32 memory plateau checks pass. Final-code verification
 remains required.
 Record hardware, Python/Textual versions, mode, revision, and all measurements.

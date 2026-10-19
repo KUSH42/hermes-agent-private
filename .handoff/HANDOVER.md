@@ -8,8 +8,9 @@ are 40–60 ms faster. The user chose to measure first: alone in a fresh
 process, active-bash passes at 1,257.4/1,282.1 ms
 ([isolated run](../specs/transcript-query-scaling-verification/thq-d4-isolate-20261019/SUMMARY.md)).
 Process state from earlier cases explains most of the cycle-1 gap; the best
-isolated margin is 18 ms. The next decision is option 2 (performance work)
-or option 3 (one process per cold 160×48 case). The user rejects a bisect
+isolated margin is 18 ms. The user chooses option 2: keep the
+1,300 ms target and make cold paging faster. The next step is to profile one cold
+160×48 active-bash run. The user rejects a bisect
 against the 2026-10-09 calibration: that baseline code still failed cases
 that now work, so a slower number is not proof of a regression. The one
 approved combined run is not used yet.

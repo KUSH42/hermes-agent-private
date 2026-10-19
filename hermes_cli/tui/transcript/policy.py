@@ -8,6 +8,8 @@ from typing import Iterator
 
 FORMAT_VERSION = 1
 # Local acceptance targets calibrated from the output-history B workload matrix.
+# Pre-alpha regression guards, not UX goals: replace them with UX targets once the
+# transcript reaches a stable state (owner: output-history B spec, resource section).
 WARM_NAVIGATION_P95_MS = 350
 COLD_NAVIGATION_P95_MS = 1_300
 SOURCE_BYTE_MAP = "source_byte_map"
