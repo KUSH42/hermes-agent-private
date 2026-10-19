@@ -1,181 +1,192 @@
-# Native tools — Native theme bridge and diff colors
+# Native tools — Theme bridge and validated diff styles
 
 **Status:** DRAFT
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-18
+**Updated:** 2026-10-20
 **Branch base:** `dev`
-**Source revision:** `10be9bed33d47f9fbc0228e900ea43a94f1215ec`
-**Concept owners:** `docs/native-tools-concept.md`, NT-I3, NT-I4, NT-I11, Diff
-renderer decision; `docs/concept.md`, renderer purity and concurrency;
-`docs/renderers-concept.md`, lifecycle and FM-R-1;
+**Source revision:** `608a07cee4975ff68d45f81e125375defb4d0ac2`
+**Concept owners:** `docs/native-tools-concept.md`, NT-I2, NT-I3, NT-I4,
+NT-I6, NT-I11, and Diff renderer decision; `docs/concept.md`, renderer
+purity and concurrency; `docs/renderers-concept.md`, lifecycle;
 `docs/project_skin_palette_spec.md`, SYN-1 and SYN-2
-**Addresses:** NT-T; DIFF_STYLE; NT-F4, NT-F5; opaque palette and skin reload
+**Addresses:** NT-T; DIFF_STYLE shared style validation; opaque palette
 **Test file:** `tests/native_tools/test_styling.py` (proposed)
-**Estimated tests:** 7
+**Estimated tests:** 7 parameterized cases
 
 ## Summary
 
-Add optional syntax colors to the existing diff renderer without changing its
-widgets, text, or lifecycle.
+Derive native syntax colors from the active skin and validate native styles
+before a renderer receives them. Textual retains diff structure and interaction.
+The [delta integration spec](2026-10-20-delta-diff-integration-spec.md) owns
+backend invocation, worker publication, and renderer use.
 
 ## Scope and owners
 
-Own the native palette adapter, output sanitization, and DIFF_STYLE integration.
-Depend on registry and bench. Preserve PHASE × KIND × DENSITY and BodyRenderer
-ClassVars. Rich Syntax remains the code-highlighting owner; bat does not replace
-it.
+This spec owns a proposed `hermes_cli/native_tools/styling.py` module for theme
+export and a validated style result. It uses `SkinColors` and its syntax
+palette; it does not create another skin palette or change Rich Syntax.
 
-The [set index](2026-10-18-native-tools-index.md) owns cross-spec execution and
-coverage. The native-tools concept remains DRAFT. This spec proposes concrete
-changes; existing owners keep authority until the required approvals and
-explicit implementation instruction. Source locations describe the cited
-revision; unrelated dirty TUI files are not acceptance evidence.
+The [set index](2026-10-18-native-tools-index.md) owns execution tasks. The
+native-tools concept is APPROVED v0.6. This child remains DRAFT. Drafting
+permits neither a concept amendment nor implementation. The delta integration
+child replaces this draft's earlier renderer integration wording; NT-T-AC1
+through NT-T-AC3 retain their IDs with the bounded meanings below.
 
-## NT-T — Native theme bridge and diff colors
+No new concept is needed for this consumer. The existing palette owner needs
+an approved Base16 mapping amendment before theme implementation. The proposal
+and unresolved decisions remain here; no concept file changes in this task.
+
+## NT-T — Theme export and validated style data
 
 ### Problem
 
-`hermes_cli/tui/body_renderers/diff.py:355` owns DiffRenderer.
-`hermes_cli/tui/theme_manager.py:179` owns syntax-theme configuration and `:798`
-applies skins. `docs/project_skin_palette_spec.md:14` documents syntax palette
-work, but provides no Base16 exchange mapping. The concept's single 60-line
-observation does not prove line mapping for every diff shape.
+`hermes_cli/tui/body_renderers/_grammar.py:223` resolves the existing syntax
+palette. It provides token colors, but no approved Base16 exchange mapping.
+`hermes_cli/tui/theme_manager.py:798` refreshes consumers after a successful
+skin apply. `hermes_cli/tui/ansi.py:35` owns ANSI stripping, but stripping is
+not an allowlist for native output. The previous 60-line delta observation
+cannot prove text preservation across all supported inputs.
 
 ### Fix
 
-Keep structural diff parsing, word emphasis, line numbers, focus, collapse,
-summaries, and copy text in DiffRenderer. Request native styles outside renderer
-render/build calls that run on the event loop. Publish completed styles through
-the owning event-loop handoff only when block identity, request generation, and
-palette revision still match. Cancelled or stale results cannot repaint a reused
-block.
+Define the proposed shared adapter in `hermes_cli/native_tools/styling.py`.
+Its request receives an immutable snapshot of resolved skin colors and syntax
+colors. Capture the snapshot on the event loop; export files in a worker.
+The palette owner defines all Base16 roles. Until that amendment is approved,
+missing, incomplete, or invalid mappings select reference styling.
 
-The palette owner must approve a complete base00..base0F role mapping before
-implementation. The bridge reads that mapping; it never defines a competing
-palette. It writes only opaque #RRGGBB values. Use the same resolved palette for
-delta/bat-format theme input and fzf colors; do not hardcode theme names. A
-missing or invalid palette selects reference styling. A successful skin apply
-invalidates native theme/style caches; a failed skin apply preserves the
-previous valid palette.
+Export a bat-compatible syntax theme with only opaque `#RRGGBB` colors.
+The generated theme name identifies the resolved palette; it is not a bundled
+native theme name. Keep generated assets in a private temporary directory
+owned by the application. Remove that directory after its workers finish at
+shutdown. Do not modify user bat caches or Git configuration. Consumers share
+one resolved palette; fzf export remains a later consumer under its own spec.
 
-Accept delta styles only when stripped output has exactly the original text and
-one-to-one input-line mapping. The fixture set includes added/deleted files,
-rename-only diffs, empty diffs, no-newline markers, Unicode, long lines,
-malformed hunks, and binary markers. Otherwise retain reference styling for the
-whole diff. Sanitize native output before Rich parsing: allow SGR and supported
-OSC 8 links, strip other control sequences, and never write backend output
-directly to the terminal while Textual owns it. Keep OSC 52 in its own clipboard
-owner; it is not a native renderer escape. The bridge's generated files are
-derived cache artifacts, keyed by palette revision and backend identity. No new
-BodyRenderer dispatch field or axis is introduced.
+Define `DiffStyleInput` with `source_text` and `theme` fields. `source_text`
+is the output of the existing `strip_ansi(payload.output_raw or "")` call.
+`theme` is the immutable exported-theme descriptor, or `None` for reference
+styling. Define `DiffStyleResult.lines` as an immutable sequence of Rich `Text`
+objects, one per `source_text.splitlines()` entry. Returned objects are private
+copies: consumers cannot mutate a cached result. An empty input returns an
+empty sequence. This module owns both types; consumers import them.
+
+Define `validate_diff_styles(source_text, native_bytes)` as the single native
+style validation entry point. Decode UTF-8 strictly. Tokenize escapes through
+an allowlist in the existing ANSI utility module; add no competing stripping
+regex. Permit SGR color and attribute sequences. Consume supported OSC 8
+sequences without retaining their links for this color-only consumer. Reject
+other escapes, malformed sequences, invalid UTF-8, and unexpected control
+bytes. Tabs and line separators already present in the source remain data.
+Never send native bytes to a terminal writer.
+
+Decode accepted SGR to Rich text and require exact line-by-line text equality
+with the source. A difference in whitespace, tabs, Unicode, markers, line
+order, or line count rejects the whole native result. Permit only the presence
+or absence of one final line terminator to differ. Compare before slicing
+away diff prefixes. Do not use permissive escape stripping as the parity test.
+Raise the registry's `ExecutionError("parse_error")` on rejection, without
+input or output text in diagnostics. The registry owns logging and fallback.
+
+Register one idempotent skin consumer through
+`services/theme.py:register_skin_consumer`. A successful apply advances the
+style generation and makes old results ineligible. A failed apply preserves
+the last valid snapshot. The integration child owns repaint scheduling.
+Keep assets alive while an in-flight worker uses them; cancellation does not
+permit deletion before the executor finishes cleanup.
 
 ### Behavior table
 
-The following cases define this scope's proposed outcomes.
+The adapter accepts only styles that preserve the source presentation.
 
-| Input or condition | Expected result |
+| Condition | Expected result |
 | --- | --- |
-| Equal text and line mapping | Merge accepted native colors into existing diff presentation. |
-| Text changed, invalid escape, timeout, or bad line mapping | Use reference colors; log the backend failure. |
-| Palette missing | Use reference colors without changing the skin. |
-| Skin changes during work | Discard stale result; next request uses the new palette. |
+| Valid opaque palette and matching native text | Return validated Rich lines. |
+| Missing or invalid palette | Use reference styling; start no delta process. |
+| Invalid bytes, escapes, or text mismatch | Reject the whole native result with `parse_error`. |
+| Supported OSC 8 | Consume link controls; return colors without native links. |
+| Successful skin apply | Advance generation and retire old theme data after use. |
+| Failed skin apply | Retain the last valid snapshot and generation. |
 
 ### Acceptance criteria
 
-Each criterion remains unverified until implementation evidence exists.
+Every criterion requires implementation evidence in
+`specs/native-tools-verification/styling/`; none passes from drafting.
 
-- **NT-T-AC1:** Through DiffRenderer.build_widget with fixture diffs, compare
-  native-on and native-off output. Assert identical text, hunk widgets, copy
-  data, density behavior, and line mapping. Any structural change fails. Verify
-  diff regression tests and the required tool-rendering invariant tests; save
-  comparisons. Evidence: `specs/native-tools-verification/styling/`.
-- **NT-T-AC2:** Through the skin apply entry point, switch a valid palette while
-  a native worker is pending, then apply an invalid skin. Assert opaque
-  generated colors, stale-result rejection, and preservation of the last valid
-  skin. Verify theme-manager tests and save cache-generation traces. Evidence:
-  `specs/native-tools-verification/styling/`.
-- **NT-T-AC3:** Feed SGR, OSC8, cursor motion, and terminal-reset fixtures
-  through the real native style adapter. Assert allowed Rich styles and no raw
-  escape writes. Verify adapter tests and a real Textual PTY check with OS,
-  terminal type, size, resize, and focus restoration recorded. Evidence:
-  `specs/native-tools-verification/styling/`.
+- **NT-T-AC1:** Pass matching and mismatching fixture outputs through
+  `validate_diff_styles`. Assert exact source-line equality for accepted
+  results and whole-result rejection for changed lines. Fixtures cover added
+  and deleted files, rename-only and empty diffs, no-newline and binary
+  markers, malformed hunks, Unicode, tabs, CRLF, and long lines. Any accepted
+  text mutation fails. Verify parameterized adapter tests on Linux.
+- **NT-T-AC2:** Through the real skin apply entry point, apply valid palette A,
+  valid palette B, then an invalid skin while an A worker remains pending.
+  Assert opaque exports, a new generation for B, unchanged generation after
+  failure, and no deletion of A assets before worker cleanup. Verify adapter
+  and theme-manager tests; record generated theme metadata without diff data.
+- **NT-T-AC3:** Pass SGR, OSC 8, OSC 52, cursor motion, reset, malformed escape,
+  and invalid UTF-8 fixtures through `validate_diff_styles`. Assert the
+  allowlist outcomes above and zero terminal writes. Verify adapter tests;
+  the integration child's PTY criterion proves screen behavior.
 
 ### Tests (7)
 
-The proposed test file exercises public adapters and consumer entry points.
+Use parameterization for each fixture family.
 
-- `test_theme_bridge_emits_only_opaque_colors` — Native themes cannot
-  reinterpret alpha as terminal palette indices.
-- `test_delta_line_mapping_preserves_diff_widgets` — Syntax styling cannot
-  change hunks or copied plain text.
-- `test_native_control_sequences_are_sanitized` — Only approved styling and
-  hyperlink data enter Rich Text.
-- `test_skin_reload_invalidates_native_style_cache` — A new diff uses the
-  current palette.
-- `test_missing_palette_keeps_reference_diff_colors` — A skin without Base16
-  still renders correctly.
-- `test_diff_style_failure_declines_to_reference` — Malformed delta output
-  cannot break a tool block.
-- `test_native_styling_never_runs_on_event_loop` — Native color work cannot
-  block transcript input.
+- `test_theme_bridge_emits_only_opaque_colors` — Every exported color obeys
+  the palette contract, so native tools cannot reinterpret alpha.
+- `test_style_validation_preserves_source_lines` — Accepted styles preserve
+  every visible source character, so raw diffs remain reliable.
+- `test_native_control_sequences_are_sanitized` — Rejected controls cannot
+  enter terminal output or Rich links.
+- `test_skin_reload_invalidates_native_style_cache` — Only the current
+  successful palette generation supplies new native styles.
+- `test_missing_palette_keeps_reference_diff_colors` — Missing theme data
+  never disables a readable diff.
+- `test_diff_style_failure_declines_to_reference` — A parse failure rejects
+  the complete native result rather than applying partial colors.
+- `test_theme_assets_outlive_worker_cleanup` — In-flight workers retain
+  their theme files until executor cleanup completes.
 
 ## Implementation order
 
-The [central execution table](2026-10-18-native-tools-index.md#execution-plan)
-owns task state and dependencies. This child does not maintain another task
-list.
+Use NT-STYLING-1 and NT-STYLING-2 in the
+[central execution table](2026-10-18-native-tools-index.md#execution-plan).
+The delta child depends on these tasks. No second task list belongs here.
 
 ## Verification evidence
 
-No implementation or runtime check runs during drafting. The following commands
-are planned checks, not recorded passing results.
+Drafting records no runtime evidence. Source locations refer to the header
+revision and require renewal before implementation.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| NT-T-AC1 | unverified | Not run; source anchor `10be9bed33d4` only | Not recorded | `scripts/run_tests.sh tests/native_tools/test_styling.py` plus the criterion procedure | `specs/native-tools-verification/styling/`; no runtime evidence | All acceptance checks; resolve open decisions, review, then request implementation. |
-| NT-T-AC2 | unverified | Not run; source anchor `10be9bed33d4` only | Not recorded | `scripts/run_tests.sh tests/native_tools/test_styling.py` plus the criterion procedure | `specs/native-tools-verification/styling/`; no runtime evidence | All acceptance checks; resolve open decisions, review, then request implementation. |
-| NT-T-AC3 | unverified | Not run; source anchor `10be9bed33d4` only | Not recorded | `scripts/run_tests.sh tests/native_tools/test_styling.py` plus the criterion procedure | `specs/native-tools-verification/styling/`; no runtime evidence | All acceptance checks; resolve open decisions, review, then request implementation. |
-
-Before implementation, identify the relevant existing tests and record the
-required baseline. Run changed tests individually between discovery and
-verification. Use `scripts/run_tests.sh`; do not run the entire TUI directory.
-For renderer changes, include `tests/tui/test_invariants.py` and the targeted
-renderer tests required by AGENTS.md. A PTY criterion needs a real terminal; a
-headless Textual test does not prove terminal restoration or escape ordering.
-
-Run the existing targeted regression checks with the same source revision:
-
-```bash
-scripts/run_tests.sh tests/tui/test_render_diff_overhaul.py tests/tui/test_diff_affordance.py tests/tui/test_theme_manager.py tests/tui/test_skin_palette.py tests/tui/test_tool_body_renderer_regression.py tests/tui/test_renderer_registry_streaming.py tests/tui/test_invariants.py
-```
+| NT-T-AC1 | unverified | Not run | Not recorded | `scripts/run_tests.sh tests/native_tools/test_styling.py` | No implementation evidence | Approve mapping and review this draft. |
+| NT-T-AC2 | unverified | Not run | Not recorded | Adapter tests plus `tests/tui/test_theme_manager.py` and `tests/tui/test_skin_palette.py` | No implementation evidence | Run baseline and final targeted checks during authorized implementation. |
+| NT-T-AC3 | unverified | Not run | Not recorded | Parameterized adapter escape fixtures | No implementation evidence | Implement canonical allowlist after approval. |
 
 ## Rollout and recovery
 
-Default to reference styling until parity and PTY checks pass. Stop on changed
-text, broken hunk focus, or raw terminal escapes. Disable DIFF_STYLE and discard
-generated caches to recover. Generated themes contain no durable user data.
+Generated assets are temporary and contain no source diff. Retain reference
+styling until the integration gates pass. Select `diff_renderer` through `native_tools.diff_style`, or disable the
+registry, to return to reference presentation. No database migration applies.
 
 ## Open decisions
 
-Approve Base16 roles and ownership as a separate palette concept amendment.
-Confirm how native worker completion attaches to the existing diff build
-lifecycle without a new renderer ClassVar. This draft recommends the amendment
-and does not edit any concept.
-
-All candidate versions, release assets, runtime dependencies, and platform
-claims require fresh upstream evidence before adoption. This draft performs no
-package installation, downloads, benchmarks, or runtime adoption.
+The palette owner must approve a complete Base16 role mapping and the matching
+syntax scopes for the exported theme. The amendment must name one mapping
+owner and its tests. This blocks NT-STYLING-1; this draft does not invent
+missing colors or amend `docs/project_skin_palette_spec.md`.
 
 ## Change control
 
-Behavior changes return an approved spec to DRAFT and invalidate affected
-evidence. The concept owns shared contracts; this child owns only its change and
-acceptance criteria. Approval does not authorize implementation.
+Changes to required behavior return an approved spec to DRAFT and invalidate
+its affected evidence. Review and explicit implementation authorization remain
+separate gates. This revision supersedes earlier NT-T integration wording;
+no runtime evidence is invalidated because its criteria were unverified.
 
 ## Test file layout
 
-Keep the 7 proposed cases in `tests/native_tools/test_styling.py`. Consumer
-integration assertions belong in the relevant existing targeted test files. Do
-not add a new test framework. Final test count can change after a reviewed
-decision; update this estimate and retain the acceptance IDs.
+Keep the seven proposed test functions in `tests/native_tools/test_styling.py`.
+Extend the existing skin tests only for behavior owned by NT-T-AC2.

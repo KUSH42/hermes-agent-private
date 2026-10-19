@@ -26,6 +26,10 @@ Incremental update on 2026-10-19: the registry repair is IMPLEMENTED with
 partial overall acceptance. Its verification report records scoped results and
 broader regression limits. Other source claims retain their previous scope.
 
+Incremental update on 2026-10-20: add the DRAFT delta diff integration
+child. The existing native styling child remains DRAFT and owns shared theme
+export and validation. This addition changes no unrelated status claim.
+
 The status column copies the first `**Status:**` or `Status:` header found
 by a source search. Statuses are unverified source claims. A file without a
 matching header stays explicit. The catalog infers no approval, implementation,
@@ -53,6 +57,7 @@ This group is a partial catalog. Location alone proves no lifecycle state.
 | [2026-10-18-native-tools-search-spec.md](../specs/2026-10-18-native-tools-search-spec.md) | DRAFT |
 | [2026-10-18-native-tools-clipboard-spec.md](../specs/2026-10-18-native-tools-clipboard-spec.md) | DRAFT |
 | [2026-10-18-native-tools-styling-spec.md](../specs/2026-10-18-native-tools-styling-spec.md) | DRAFT |
+| [2026-10-20-delta-diff-integration-spec.md](../specs/2026-10-20-delta-diff-integration-spec.md) | DRAFT |
 | [2026-10-18-native-tools-interactive-spec.md](../specs/2026-10-18-native-tools-interactive-spec.md) | DRAFT |
 | [2026-10-18-native-tools-previews-spec.md](../specs/2026-10-18-native-tools-previews-spec.md) | DRAFT |
 | [2026-10-18-native-tools-export-spec.md](../specs/2026-10-18-native-tools-export-spec.md) | DRAFT |
