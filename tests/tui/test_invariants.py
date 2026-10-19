@@ -8835,3 +8835,21 @@ def test_regression_grp_3_no_live_tool_panel_moves() -> None:
         "        message_panel.move_child(new_panel, before=0)\n"
     )
     assert len(_grp3_panel_moves(pasted, "widgets/message_panel.py")) == 2
+
+
+def test_no_transcript_enabled_flag() -> None:
+    """A second display path must not return through a new transcript `enabled` read (AOD-1)."""
+    flag = re.compile(
+        r"\b(?:_svc_transcript|transcript|history|service|svc)\.enabled\b"
+        r"|_svc_transcript[\"']?,\s*None\)\s*,\s*[\"']enabled[\"']"
+    )
+    own = re.compile(r"\bself\.enabled\b")
+    hits: list[str] = []
+    for path in [*_TUI_ROOT.rglob("*.py"), _REPO_ROOT / "cli.py"]:
+        text = path.read_text(encoding="utf-8")
+        patterns = [flag, own] if path == _TUI_ROOT / "services" / "transcript.py" else [flag]
+        for pattern in patterns:
+            for match in pattern.finditer(text):
+                line = text.count("\n", 0, match.start()) + 1
+                hits.append(f"{path.relative_to(_REPO_ROOT)}:{line}")
+    assert hits == []
