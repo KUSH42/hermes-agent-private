@@ -1,0 +1,11 @@
+{
+  "status_and_task_rows": "passed",
+  "criterion_rows": 10,
+  "new_links": "passed",
+  "source_revision": "65e237df36c",
+  "memory_hygiene": "skipped: tracked owners contain durable facts; existing reference pointer and indexes remain current",
+  "dependencies": "unchanged",
+  "concepts": "unchanged",
+  "ptc_passed": true,
+  "ord_passed": true
+}

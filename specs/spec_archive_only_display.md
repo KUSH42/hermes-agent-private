@@ -1,8 +1,8 @@
 # TUI — Archive-Only Display Spec (spec 6)
 
-**Status:** APPROVED
-**Implementation:** partial <!-- not started | partial | complete -->
-**Acceptance:** failed <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
+**Status:** IMPLEMENTED
+**Implementation:** complete <!-- not started | partial | complete -->
+**Acceptance:** passed <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `aa4d718f9fd`
@@ -500,9 +500,9 @@ Tests of the deleted method, changed in the same commit:
 | AOD-T2 | AOD-1-AC1, AOD-2-AC1, AOD-3-AC1 | AOD-T1 | Add `test_aod_2_...`, `test_aod_3_...`, `test_no_transcript_enabled_flag`; confirm each fails before its fix. | complete | Single-test runs; expected failures. | Renewal: both removal regressions fail at `370b5d19463^`; historical `aod-t3t4.xml` records the failing flag gate. `renewal-20261019/pre-removal-regressions.log` retains the renewed failures. |
 | AOD-T3 | AOD-2-AC1..AC3 | AOD-T2 | AOD-2 steps 1-12 and its test table. | complete | `test_aod_2_...` and the rewritten table tests pass; AC2 grep empty; targeted set has no new failure against AOD-T1 (AOD-2-AC3). | `370b5d19463`; historical comparison and renewed focused/static results are in `renewal-20261019/SUMMARY.md`. Corrected-tree comparison remains AOD-T5-owned. |
 | AOD-T4 | AOD-3-AC1..AC2 | AOD-T3 | AOD-3 steps 1-4 and its test table. | complete | `test_aod_3_...` passes; AC2 grep as stated; targeted set has no new failure against the AOD-T3 run, apart from the tests the AOD-3 table deletes. | `370b5d19463`; historical comparison and renewed focused/static results are in `renewal-20261019/SUMMARY.md`. Corrected-tree comparison remains AOD-T5-owned. |
-| AOD-T5 | AOD-1-AC1..AC4 | AOD-T4 | AOD-1 rules, line results, and "Test changes", in one commit. | blocked | `test_no_transcript_enabled_flag` passes; step 6 run has no new failure against the AOD-T4 run. | The user approves the capacity repair and continuation on 2026-10-19. Commit `1b60bea25c1` contains the verified repair (34 passed, no skips). AOD-C2 reaches file 73, then stops on a new CLI profile-loading failure. Nine files remain unverified; see `aod-verification/capacity-20261019/SUMMARY.md`. |
-| AOD-T6 | AOD-4-AC1 | AOD-T5 | AOD-4 documents. | pending | AC1 grep. | Not run. |
-| AOD-T7 | Plan row P3 | AOD-T6 | No change. | pending | Real PTY: rerun PTC-1-AC5 and the ORD tmux procedure at the final revision. | Renewed PTC and ORD terminal checks pass; runtime hashes match. Reconcile against the accepted AOD-T5 tree before completion. |
+| AOD-T5 | AOD-1-AC1..AC4 | AOD-T4 | AOD-1 rules, line results, and "Test changes", in one commit. | complete | `test_no_transcript_enabled_flag` passes; step 6 run has no new failure against the AOD-T4 run. | `65e237df36c` commits AOD-1 source and permitted stubs; `9f7d6a0fc80` commits the invariant. All 82 files have results, no new failure or missing reference identity. See `aod-verification/profile-20261019/SUMMARY.md` for incremental scope and retained failures/skips. |
+| AOD-T6 | AOD-4-AC1 | AOD-T5 | AOD-4 documents. | complete | AC1 grep. | OHM owner pointer and skill route corrected; `profile-20261019/document-scan.txt` has only permitted history and OHM matches. |
+| AOD-T7 | Plan row P3 | AOD-T6 | No change. | complete | Real PTY: rerun PTC-1-AC5 and the ORD tmux procedure at the final revision. | `profile-20261019/ptc/live-result.json` passes; ORD has 67 header captures and zero violations. All 32 source/test hashes match the tested tree and source commit. |
 
 AOD-2 precedes AOD-1 because AOD-2 deletes `io.py:158` and the
 non-capture projection branch; AOD-1 then removes the remaining reads.
@@ -528,16 +528,16 @@ and `vulture hermes_cli/tui/ --min-confidence 80`; record new hits.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| AOD-1-AC1 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Three focused acceptance checks; flag invariant passes. | Full repository/TUI suites excluded; resume from the handover. |
-| AOD-1-AC2 | failed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Capacity repair `1b60bea25c1` passes 34 checks. Continuation reaches 73/82 files and stops on new `SystemExit: 1` from profile loading; see `aod-verification/capacity-20261019/SUMMARY.md`. Nine files remain unverified; earlier evidence predates the repairs. | Full repository/TUI suites excluded; resume from the handover. |
-| AOD-1-AC3 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: `aod1-tests.txt` is empty; the current scan in `capacity-20261019/static-checks.json` is also empty. | Full repository/TUI suites excluded; resume from the handover. |
-| AOD-1-AC4 | partial | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: All 50 mapped nodes also pass in the approved selection; `capacity-20261019/changed-tests-check.json` records the check. Pending test diffs contain only permitted stubs plus the named invariant/thinking edits. AOD source remains uncommitted. | Full repository/TUI suites excluded; resume from the handover. |
-| AOD-2-AC1 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Uncaptured-stream regression passes. | Full repository/TUI suites excluded; resume from the handover. |
-| AOD-2-AC2 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: `aod2-route.txt` is empty. | Full repository/TUI suites excluded; resume from the handover. |
-| AOD-2-AC3 | partial | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Historical reference comparison passes apart from the expected red invariant; corrected-tree comparison remains open. | Full repository/TUI suites excluded; resume from the handover. |
-| AOD-3-AC1 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Turn-end residency regression passes. | Full repository/TUI suites excluded; resume from the handover. |
-| AOD-3-AC2 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: `aod3-residency.txt` has only historical records and the user-approved absence assertion. | Full repository/TUI suites excluded; resume from the handover. |
-| AOD-4-AC1 | unverified | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: AOD-4 documents remain pending. | Full repository/TUI suites excluded; resume from the handover. |
+| AOD-1-AC1 | passed | `65e237df36c`; 32 tested source/test hashes match committed blobs | Linux; Python 3.11.13; repository venv | Retained renewal checks plus approved serial continuation, document scan, and terminal renewal | `profile-20261019/comparison.json`: `test_no_transcript_enabled_flag` passes. | See `profile-20261019/SUMMARY.md` for incremental scope, retained failures/skips, and unverified checks. |
+| AOD-1-AC2 | passed | `65e237df36c`; 32 tested source/test hashes match committed blobs | Linux; Python 3.11.13; repository venv | Retained renewal checks plus approved serial continuation, document scan, and terminal renewal | `profile-20261019/comparison.json`: all 82 files have results; no new failure or missing reference identity. | See `profile-20261019/SUMMARY.md` for incremental scope, retained failures/skips, and unverified checks. |
+| AOD-1-AC3 | passed | `65e237df36c`; 32 tested source/test hashes match committed blobs | Linux; Python 3.11.13; repository venv | Retained renewal checks plus approved serial continuation, document scan, and terminal renewal | `profile-20261019/static-checks.json`: transcript-enabled test scan is empty. | See `profile-20261019/SUMMARY.md` for incremental scope, retained failures/skips, and unverified checks. |
+| AOD-1-AC4 | passed | `65e237df36c`; 32 tested source/test hashes match committed blobs | Linux; Python 3.11.13; repository venv | Retained renewal checks plus approved serial continuation, document scan, and terminal renewal | `65e237df36c`; `profile-20261019/changed-tests-check.json`: 50 mapped nodes pass. `test-diff-check.json`: 44 permitted additions and the approved thinking-label deletion. | See `profile-20261019/SUMMARY.md` for incremental scope, retained failures/skips, and unverified checks. |
+| AOD-2-AC1 | passed | `65e237df36c`; 32 tested source/test hashes match committed blobs | Linux; Python 3.11.13; repository venv | Retained renewal checks plus approved serial continuation, document scan, and terminal renewal | `profile-20261019/comparison.json`: uncaptured-stream regression passes; retained renewal focused evidence agrees. | See `profile-20261019/SUMMARY.md` for incremental scope, retained failures/skips, and unverified checks. |
+| AOD-2-AC2 | passed | `65e237df36c`; 32 tested source/test hashes match committed blobs | Linux; Python 3.11.13; repository venv | Retained renewal checks plus approved serial continuation, document scan, and terminal renewal | `renewal-20261019/aod2-route.txt`: empty route scan. Runtime hashes match the accepted source. | See `profile-20261019/SUMMARY.md` for incremental scope, retained failures/skips, and unverified checks. |
+| AOD-2-AC3 | passed | `65e237df36c`; 32 tested source/test hashes match committed blobs | Linux; Python 3.11.13; repository venv | Retained renewal checks plus approved serial continuation, document scan, and terminal renewal | `renewal-20261019/historical-comparison.json` retains the T1 comparison; `profile-20261019/comparison.json` completes corrected-tree comparison without a new failure. | See `profile-20261019/SUMMARY.md` for incremental scope, retained failures/skips, and unverified checks. |
+| AOD-3-AC1 | passed | `65e237df36c`; 32 tested source/test hashes match committed blobs | Linux; Python 3.11.13; repository venv | Retained renewal checks plus approved serial continuation, document scan, and terminal renewal | `profile-20261019/comparison.json`: turn-end residency regression passes. | See `profile-20261019/SUMMARY.md` for incremental scope, retained failures/skips, and unverified checks. |
+| AOD-3-AC2 | passed | `65e237df36c`; 32 tested source/test hashes match committed blobs | Linux; Python 3.11.13; repository venv | Retained renewal checks plus approved serial continuation, document scan, and terminal renewal | `renewal-20261019/aod3-residency.txt` and `capacity-20261019/static-checks.json`: only permitted historical records and absence assertion. Runtime hashes match. | See `profile-20261019/SUMMARY.md` for incremental scope, retained failures/skips, and unverified checks. |
+| AOD-4-AC1 | passed | `65e237df36c`; 32 tested source/test hashes match committed blobs | Linux; Python 3.11.13; repository venv | Retained renewal checks plus approved serial continuation, document scan, and terminal renewal | `profile-20261019/document-scan.txt`: only permitted history and OHM follow-up matches. | See `profile-20261019/SUMMARY.md` for incremental scope, retained failures/skips, and unverified checks. |
 
 ## Rollout and recovery
 
@@ -744,7 +744,7 @@ The existing selection, test timeouts, and reference results stay in force.
 | Task ID | Owner | Depends on | Bounded change | State | Verification and expected result |
 | --- | --- | --- | --- | --- | --- |
 | AOD-C1 | AOD-T5 stopped capacity finding | None | Diagnose and repair parser capacity failure during shutdown. | complete | Preserve baseline failure; deterministic regression passes; admitted raw output survives; writer closes and releases owned reservations. |
-| AOD-C2 | AOD-1-AC2 | AOD-C1 | Resume files 36–82 serially under the existing resource limits. | blocked | Compare each result with AOD-T4; stop for other new failures under step 3. |
+| AOD-C2 | AOD-1-AC2 | AOD-C1 | Resume files 36–82 serially under the existing resource limits. | complete | Compare each result with AOD-T4; stop for other new failures under step 3. |
 
 Evidence: `aod-verification/capacity-20261019/`. Full repository and whole
 TUI-directory runs are excluded by project policy. Existing earlier
@@ -794,3 +794,35 @@ nodes passing. Five repair XML files receive an evidence-only correction:
 hostname redaction now uses `host`, because raw angle brackets made their
 XML attributes invalid. XML parsing passes; the recorded test results stay
 unchanged. See the capacity [summary](aod-verification/capacity-20261019/SUMMARY.md).
+
+### Approved watchdog loading correction — 2026-10-19
+
+The user approves loading the watchdog through `PYTEST_PLUGINS`, rerunning
+file 73, and continuing files 74–82. The correction changes only the
+verification invocation. The 30-second test timeout, 45-second watchdog,
+reference comparison, and resource limits remain. Original failure
+evidence stays in `capacity-20261019/`; corrected evidence goes to
+`profile-20261019/`. AOD-C2 is in progress. Success requires no new failure
+or missing reference identity. Another new failure stops under step 3.
+AOD-T6 and AOD-T7 follow only after this gate passes.
+
+Watchdog correction checkpoint: file 73 passes with environment plugin
+loading. Files 74–82 finish. `profile-20261019/comparison.json` records
+1,893 passes, 99 reference failures, four reference errors, and 17 skips.
+No new failure or missing reference identity remains. Four retained
+watchdog results belong to the earlier selection; this run adds none.
+All 32 recorded source/test hashes match. AOD-C2 is complete. This remains
+incremental evidence across repairs, not one fresh run of all 82 files.
+AOD-T6 updates the OHM pointer and removes the obsolete skill route.
+AOD-T7 terminal renewal is in progress.
+
+Completion checkpoint — 2026-10-19: AOD-T5, AOD-T6, and AOD-T7 are
+complete. The user-approved harness correction removes the file-73
+profile failure. All 50 mapped stub nodes pass; the source commit adds
+only the 44 permitted stub lines and deletes the approved thinking-label
+flag assignment. The invariant has its separate AOD-T2 commit. PTC and
+ORD terminal checks pass against identical committed runtime hashes.
+The [completion report](aod-verification/profile-20261019/SUMMARY.md) owns
+commands, counts, baseline failures, skips, and incremental evidence limits.
+No full suite or real-provider check runs. THQ-D2 stays paused and THS
+stays unstarted. Nothing is pushed.

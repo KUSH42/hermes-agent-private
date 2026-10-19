@@ -1,0 +1,14 @@
+{
+  "created_at": "2026-10-19T14:11:40.511525Z",
+  "terminal": "tmux-256color",
+  "size": "160x48",
+  "os": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+  "argument_bytes": 22880,
+  "stream_finished": true,
+  "capture_count": 86,
+  "argument_captures": 72,
+  "evidence": "~/.hermes/hermes-agent/specs/aod-verification/profile-20261019/ord",
+  "header_captures": 67,
+  "order_violations": [],
+  "placement_pass": true
+}

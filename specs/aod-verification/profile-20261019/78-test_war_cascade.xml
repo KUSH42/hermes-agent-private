@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="8" skipped="0" tests="11" time="0.934" timestamp="2026-10-19T14:06:11.797202+00:00" hostname="host"><testcase classname="tests.tui.test_war_cascade.TestWAR1NoDuplicateComplete" name="test_war1_signal_complete_fires_once" time="0.509"><failure message="AttributeError: Mock object has no attribute '_unmounting'">tests/tui/test_war_cascade.py:76: in test_war1_signal_complete_fires_once
+    _run_war(app, False)
+tests/tui/test_war_cascade.py:45: in _run_war
+    HermesApp.watch_agent_running(app, value)
+hermes_cli/tui/app.py:1694: in watch_agent_running
+    if self._unmounting:
+       ^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/unittest/mock.py:653: in __getattr__
+    raise AttributeError("Mock object has no attribute %r" % name)
+E   AttributeError: Mock object has no attribute '_unmounting'</failure></testcase><testcase classname="tests.tui.test_war_cascade.TestWAR2OutputPanelQueriedOnce" name="test_war2_output_panel_queried_once_on_start" time="0.003"><failure message="AttributeError: Mock object has no attribute '_unmounting'">tests/tui/test_war_cascade.py:110: in test_war2_output_panel_queried_once_on_start
+    _run_war(app, True)
+tests/tui/test_war_cascade.py:45: in _run_war
+    HermesApp.watch_agent_running(app, value)
+hermes_cli/tui/app.py:1694: in watch_agent_running
+    if self._unmounting:
+       ^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/unittest/mock.py:653: in __getattr__
+    raise AttributeError("Mock object has no attribute %r" % name)
+E   AttributeError: Mock object has no attribute '_unmounting'</failure></testcase><testcase classname="tests.tui.test_war_cascade.TestWAR2OutputPanelQueriedOnce" name="test_war2_output_panel_queried_once_on_stop" time="0.003"><failure message="AttributeError: Mock object has no attribute '_unmounting'">tests/tui/test_war_cascade.py:129: in test_war2_output_panel_queried_once_on_stop
+    _run_war(app, False)
+tests/tui/test_war_cascade.py:45: in _run_war
+    HermesApp.watch_agent_running(app, value)
+hermes_cli/tui/app.py:1694: in watch_agent_running
+    if self._unmounting:
+       ^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/unittest/mock.py:653: in __getattr__
+    raise AttributeError("Mock object has no attribute %r" % name)
+E   AttributeError: Mock object has no attribute '_unmounting'</failure></testcase><testcase classname="tests.tui.test_war_cascade.TestWAR2OutputPanelQueriedOnce" name="test_war2_new_message_called_when_output_available" time="0.003"><failure message="AttributeError: Mock object has no attribute '_unmounting'">tests/tui/test_war_cascade.py:150: in test_war2_new_message_called_when_output_available
+    _run_war(app, True)
+tests/tui/test_war_cascade.py:45: in _run_war
+    HermesApp.watch_agent_running(app, value)
+hermes_cli/tui/app.py:1694: in watch_agent_running
+    if self._unmounting:
+       ^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/unittest/mock.py:653: in __getattr__
+    raise AttributeError("Mock object has no attribute %r" % name)
+E   AttributeError: Mock object has no attribute '_unmounting'</failure></testcase><testcase classname="tests.tui.test_war_cascade.TestWAR3DeferredTurnEnd" name="test_war3_browse_anchors_deferred" time="0.003"><failure message="AttributeError: Mock object has no attribute '_unmounting'">tests/tui/test_war_cascade.py:163: in test_war3_browse_anchors_deferred
+    _run_war(app, False)
+tests/tui/test_war_cascade.py:45: in _run_war
+    HermesApp.watch_agent_running(app, value)
+hermes_cli/tui/app.py:1694: in watch_agent_running
+    if self._unmounting:
+       ^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/unittest/mock.py:653: in __getattr__
+    raise AttributeError("Mock object has no attribute %r" % name)
+E   AttributeError: Mock object has no attribute '_unmounting'</failure></testcase><testcase classname="tests.tui.test_war_cascade.TestWAR3DeferredTurnEnd" name="test_war3_turn_completed_deferred" time="0.003"><failure message="AttributeError: Mock object has no attribute '_unmounting'">tests/tui/test_war_cascade.py:184: in test_war3_turn_completed_deferred
+    _run_war(app, False)
+tests/tui/test_war_cascade.py:45: in _run_war
+    HermesApp.watch_agent_running(app, value)
+hermes_cli/tui/app.py:1694: in watch_agent_running
+    if self._unmounting:
+       ^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/unittest/mock.py:653: in __getattr__
+    raise AttributeError("Mock object has no attribute %r" % name)
+E   AttributeError: Mock object has no attribute '_unmounting'</failure></testcase><testcase classname="tests.tui.test_war_cascade.TestWAR4SyncWorkspaceNoDuplicate" name="test_war4_sync_workspace_not_direct_on_start" time="0.003"><failure message="AttributeError: Mock object has no attribute '_unmounting'">tests/tui/test_war_cascade.py:205: in test_war4_sync_workspace_not_direct_on_start
+    _run_war(app, True)
+tests/tui/test_war_cascade.py:45: in _run_war
+    HermesApp.watch_agent_running(app, value)
+hermes_cli/tui/app.py:1694: in watch_agent_running
+    if self._unmounting:
+       ^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/unittest/mock.py:653: in __getattr__
+    raise AttributeError("Mock object has no attribute %r" % name)
+E   AttributeError: Mock object has no attribute '_unmounting'</failure></testcase><testcase classname="tests.tui.test_war_cascade.TestWAR4SyncWorkspaceNoDuplicate" name="test_war4_sync_workspace_once_on_stop" time="0.003"><failure message="AttributeError: Mock object has no attribute '_unmounting'">tests/tui/test_war_cascade.py:213: in test_war4_sync_workspace_once_on_stop
+    _run_war(app, False)
+tests/tui/test_war_cascade.py:45: in _run_war
+    HermesApp.watch_agent_running(app, value)
+hermes_cli/tui/app.py:1694: in watch_agent_running
+    if self._unmounting:
+       ^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/unittest/mock.py:653: in __getattr__
+    raise AttributeError("Mock object has no attribute %r" % name)
+E   AttributeError: Mock object has no attribute '_unmounting'</failure></testcase><testcase classname="tests.tui.test_war_cascade.TestWAR5ThinkingSignalViaShowHide" name="test_war5_thinking_signal_via_show_hide" time="0.002" /><testcase classname="tests.tui.test_war_cascade.TestWAR5ThinkingSignalViaShowHide" name="test_war5_no_signal_on_hide" time="0.002" /><testcase classname="tests.tui.test_war_cascade.TestWAR5ThinkingSignalViaShowHide" name="test_war5_force_on_path_carries_signal" time="0.002" /></testsuite></testsuites>

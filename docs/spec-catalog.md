@@ -143,7 +143,7 @@ This group is a partial catalog. Location alone proves no lifecycle state.
 | [order-3-verification/SUMMARY.md](../specs/order-3-verification/SUMMARY.md) | No matching status header |
 | [stream-effects-verification/config.md](../specs/stream-effects-verification/config.md) | No matching status header |
 | [stream-effects-verification/pacing.md](../specs/stream-effects-verification/pacing.md) | No matching status header |
-| [spec_archive_only_display.md](../specs/spec_archive_only_display.md) | APPROVED |
+| [spec_archive_only_display.md](../specs/spec_archive_only_display.md) | IMPLEMENTED |
 | [spec_archive_code_controls.md](../specs/spec_archive_code_controls.md) | DRAFT |
 | [spec_archive_only_test_migration.md](../specs/spec_archive_only_test_migration.md) | IMPLEMENTED |
 | [spec_archive_pre_turn_capture.md](../specs/spec_archive_pre_turn_capture.md) | IMPLEMENTED |

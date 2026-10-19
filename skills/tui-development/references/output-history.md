@@ -225,8 +225,7 @@ Reserve detached payload and source workspace before acceptance. The admission
 worker transfers source slots under workspace and ledger locks. Optional previews
 use one slot per identity and adjacent delta joins. Omission reconstructs from final
 arguments; the UI must not keep a second pre-mount accumulator. `submit_pipe`
-retains local terminal backpressure. `LiveOutput` releases its reservation after
-consumer processing, including error paths.
+retains local terminal backpressure.
 
 `loop.call_soon_threadsafe` inherits the worker context. Enter `App._context()`
 before Textual mounts or timers; scheduling on the loop alone is insufficient.

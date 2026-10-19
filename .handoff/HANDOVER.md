@@ -1,12 +1,13 @@
 # Handover index
 
 Current task, 2026-10-19: [AOD capacity continuation](#aod-capacity-continuation--2026-10-19).
-AOD is APPROVED with partial implementation and failed acceptance. Earlier
-AOD edits remain uncommitted. The approved shutdown capacity repair passes
-34 checks. The continuation stops at file 73; nine files are unverified. THQ-D2 remains paused; THS is unstarted.
-Nothing is pushed.
+AOD is IMPLEMENTED with scoped acceptance passed. The user-approved harness
+correction completes all 82 file results with no new failure or missing
+reference identity. Existing 99 failures, four errors, and 17 skips remain.
+PTC and ORD terminal checks pass. THQ-D2 remains paused; THS is unstarted.
+Full suites and real-provider behavior remain unverified. Nothing is pushed.
 
-Updated: 2026-10-19 (capacity repair verified; continuation stops at file 73).
+Updated: 2026-10-19 (AOD source and scoped acceptance complete).
 Repo: `~/.hermes/hermes-agent`. Current branch: `dev`.
 Commit `16696116be3` owns the import and spacing repairs. Commit
 `1b60bea25c1` owns the capacity repair, regression, skill update, and evidence. Start with the section below.
@@ -55,19 +56,24 @@ regression fails before the repair and passes after it. The affected-file
 verification has 34 passes and no skips; see
 `specs/aod-verification/capacity-20261019/final.xml`.
 
-Files 36–73 finish under the same resource limits and timeouts. File 73
-has one new failure: `test_failed_resume_preserves_current_reading_state`.
-Importing the CLI exits because profile `aod_watchdog` does not exist. The
-likely cause is a collision with pytest's `-p aod_watchdog` flag. No new
-repair or isolated rerun follows the stop. Nine files remain unverified.
-Read the [capacity summary](../specs/aod-verification/capacity-20261019/SUMMARY.md).
+The user approves loading the watchdog through `PYTEST_PLUGINS`, rerunning
+file 73, and continuing files 74–82. File 73 now passes. All 82 file
+identities have results: 1,893 passed, 99 reference failures, four reference
+errors, and 17 skips. No new failure or missing reference identity remains.
+The four retained watchdog exits belong to the earlier selection; this
+continuation adds none. Evidence is incremental across approved repairs.
+Read the [completion report](../specs/aod-verification/profile-20261019/SUMMARY.md).
 
-AOD-T5 step 3 needs a new user decision before runtime work continues.
-Proposed action: load the watchdog with `PYTEST_PLUGINS=aod_watchdog`,
-remove its `-p` argument, rerun file 73, then resume files 74–82. The
-correction remains unverified. AOD-T6 and AOD-T7 remain open.
-Preserve pending AOD edits and unrelated SVG/evidence changes. THQ-D2 and
-THS do not run in this continuation. Nothing is pushed.
+AOD-T5, AOD-T6, and AOD-T7 are complete. `9f7d6a0fc80` commits the invariant;
+`65e237df36c` commits the remaining AOD source and permitted test changes.
+All 32 recorded hashes match the tested tree and committed blobs. The
+PTC 120×40 terminal procedure passes; ORD 160×48 has 67 header captures and
+zero order violations. The OHM pointer and skill route are corrected.
+
+Preserve unrelated SVG/evidence changes. THQ-D2 stays paused and THS stays
+unstarted. AOD completion does not close P1–P5 or authorize a THQ run.
+Full repository suites and real-provider behavior remain unverified.
+Nothing is pushed.
 
 The following sections preserve historical checkpoints and approval states.
 
@@ -562,8 +568,8 @@ owns its review log, pass count, and recommended profile.
 | `spec_tool_response_boundaries.md` (TRB) | Response-closed notification, CLI retirement | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_tool_response_close_failures.md` (TRF) | Close-delivery failure handling (split from TRB) | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_stream_partial_flush_integrity.md` (SFP) | Raw Textual assistant source and ordered flushes | A1; order 3 | Initial pass 1: 0/0/0; IMPLEMENTED; scoped acceptance passed | No |
-| `spec_file_tool_result_interpretation.md` (FRI) | Read summary size; `search_files` files/count/empty/truncated summary and body | A10; order 3a, complete; next is order 4 (AOD, APPROVED) | Pass 8: 0/0/0; IMPLEMENTED; loop complete after 8 passes; 96 FRI cases pass; acceptance passed after RFB-1 (re-run 2026-10-17); post-change full suite times out at 98%, full comparison unverified; D1-D4 resolved | No (18 tests, two owners) |
-| `spec_archive_only_display.md` (AOD) | Spec 6 index: delete `enabled`, live output route, `evict_old_turns` | P3; order 4 | APPROVED after 11 passes (2026-10-17); pass 11: 0/0/0; implementation partial; acceptance failed; capacity repair verified; selection stops at file 73 on a profile-loading failure; nine files unverified; see the capacity summary | Split into PTC and ATM at drafting |
+| `spec_file_tool_result_interpretation.md` (FRI) | Read summary size; `search_files` files/count/empty/truncated summary and body | A10; order 3a, complete; order 4 AOD is IMPLEMENTED | Pass 8: 0/0/0; IMPLEMENTED; loop complete after 8 passes; 96 FRI cases pass; acceptance passed after RFB-1 (re-run 2026-10-17); post-change full suite times out at 98%, full comparison unverified; D1-D4 resolved | No (18 tests, two owners) |
+| `spec_archive_only_display.md` (AOD) | Spec 6 index: delete `enabled`, live output route, `evict_old_turns` | P3; order 4 | IMPLEMENTED; scoped acceptance passed after approved harness correction; 82 files, no new failure; PTC/ORD terminal checks pass; see the profile completion summary | Split into PTC and ATM at drafting |
 | `spec_archive_pre_turn_capture.md` (PTC) | Archive pre-turn output as `status` entries; logged drop before capture | P3; order 4, first | IMPLEMENTED 2026-10-17; seven runtime criteria passed; 11 focused cases and live startup/order/resume pass; final broad regression comparison unverified at user request; `ptc-verification/results.json` owns evidence | No |
 | `spec_archive_only_test_migration.md` (ATM) | Move about 190 tests off the non-archive path | P3; order 4, second | APPROVED; IMPLEMENTED; acceptance passed 2026-10-17 (AC1..AC4: 662 tests pass, 192 classified rows). `make_live` uses a real store; `_non_archive.py` is deleted. See `specs/aod-verification/test-migration.md`. | No |
 | `spec_tool_panel_width_floor_resolver.md` (WFR) | Resolver floor decisions (split from WG-1) | A3; order 7 | Split after WG-1 pass 5; no own pass yet | No |
@@ -664,13 +670,14 @@ FU-2's reviewed amendment and FU-8's runtime liveness check pass. Review
 counts and stopped loops stay unchanged.
 
 Order 3 is implemented with [scoped acceptance passed](../specs/order-3-verification/SUMMARY.md).
-Order 4 remains APPROVED. PTC and ATM are IMPLEMENTED with acceptance
-passed. AOD-2 and AOD-3 are committed; AOD-1 source and test stubs remain
-uncommitted. Corrected-tree verification and AOD-4 documents remain open.
-The user approves the capacity repair and continuation on 2026-10-19.
-The capacity repair passes 34 checks; the selection stops at file 73 on a
-new profile-loading failure, with nine files unverified. Read
-[the current handover](#aod-capacity-continuation--2026-10-19) and its summary. The AOD review log retains its 11 passes;
+Order 4 is implemented with scoped acceptance passed. PTC, ATM, and AOD
+are IMPLEMENTED. AOD source is `65e237df36c`; the separate invariant commit
+is `9f7d6a0fc80`. All 82 files have results with no new failure or missing
+reference identity. The result retains 99 reference failures, four errors,
+and 17 skips. Terminal PTC startup/resume and ORD order checks pass against
+matching committed hashes. Evidence remains incremental across approved
+repairs. Read [the current handover](#aod-capacity-continuation--2026-10-19)
+and its completion report. The AOD review log retains its 11 passes;
 no new review loop starts. D1 remains closed.
 FU-1's missing/late/empty provider-ID limits still need the user decision.
 Full-suite and real-provider checks remain unverified.

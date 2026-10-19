@@ -70,6 +70,18 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-19: AOD-4 removes the obsolete `LiveOutput` reservation route
+  from the output-history reference. The archive owns admitted source;
+  `StreamIngress` retains local terminal backpressure.
+
+- 2026-10-19: Load evidence-only pytest plugins through `PYTEST_PLUGINS`
+  when tests import `hermes_cli.main`. Its import-time profile parser
+  consumes `-p <valid-profile-name>` from `sys.argv`; pytest's
+  `-p aod_watchdog` becomes a nonexistent profile and raises `SystemExit`.
+  Environment loading preserves the 45-second protocol watchdog and the
+  runner's 30-second test timeout. File 73 passes after this invocation
+  correction; preserve its original failed evidence separately.
+
 - 2026-10-19: `TranscriptService.finish_close` handles parser-drain
   `CapacityError` as interrupted projection, then finishes the writer within
   the existing deadline. Raw admitted source and recovery ranges remain.

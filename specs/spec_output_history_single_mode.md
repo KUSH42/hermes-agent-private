@@ -324,6 +324,8 @@ meaning after OHM-1.
 
 ## Follow-up (separate spec, not started)
 
+[Archive-only display](spec_archive_only_display.md) owns this follow-up.
+
 Delete the non-archive display path: the `enabled` checks (count with
 `grep -rnE "enabled is True|enabled is False|history\.enabled|transcript\.enabled|_svc_transcript\.enabled|service\.enabled" hermes_cli/ cli.py`,
 excluding `tests/`; record the output in that spec), the ingress
