@@ -250,7 +250,7 @@ async def test_regression_drop_echo_absolute_path_not_redropped(tmp_path, monkey
         original = app._svc_watchers.handle_file_drop
         monkeypatch.setattr(
             app._svc_watchers, "handle_file_drop",
-            lambda paths: (drops.append(paths), original(paths)),
+            lambda paths, remainder="": (drops.append(paths), original(paths, remainder)),
         )
         inp = app.query_one(HermesInput)
         inp.focus()

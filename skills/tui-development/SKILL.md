@@ -70,6 +70,20 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-19: Shared file-drop resolution uses `_path_exists` for candidate
+  probes. `Path.exists()` can raise `OSError` for long pasted commands or
+  comments after a valid path. Treat failed probes as text and keep testing
+  shorter prefixes. Multi-line parsing removes path quotes before returning
+  unresolved tokens; single-line parsing retains the original rejected text.
+  `HermesApp.on_hermes_input_files_dropped` must forward `remainder_text`
+  through both drop handlers to `_insert_plain_text`; testing the message
+  payload alone misses a broken relay. DD-PL-1 folder glob opt-in reads
+  `app.cli._cfg["display"]["drop_directory_as_glob"]`, matching current
+  service configuration access, rather than the historical `app.config`.
+  Drop-handler fixtures need `app.io.get_working_directory()` and the four
+  prompt-state fields. Use the real classifier for folder opt-in tests;
+  mocking `directory_glob` bypasses the configuration check.
+
 - 2026-10-19: Bare `HermesCLI.__new__` banner fixtures need
   `_prelaunch_artefacts_pending`, `_first_input_seen`, and disabled startup
   effects in `config` before calling `show_banner`. Give display tests explicit

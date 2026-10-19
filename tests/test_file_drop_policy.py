@@ -35,57 +35,30 @@ class TestDirectoryPolicy:
         result = classify_dropped_file(subdir, tmp_path, allow_directory=True)
         assert result.kind == "directory_glob"
 
-    def test_handle_drop_directory_glob_inserts_globbed_token(self, tmp_path: Path) -> None:
-        from unittest.mock import MagicMock, patch
-        from pathlib import Path
+    @pytest.mark.parametrize("allow_directory", [False, True])
+    def test_handle_drop_directory_glob_inserts_globbed_token(self, tmp_path: Path, allow_directory) -> None:
+        """Folder drops require opt-in before inserting a recursive glob."""
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+        from hermes_cli.tui.services.watchers import WatchersService
 
         subdir = tmp_path / "src"
         subdir.mkdir()
+        app = SimpleNamespace(
+            approval_state=None, clarify_state=None, sudo_state=None, secret_state=None,
+            cli=SimpleNamespace(_cfg={"display": {"drop_directory_as_glob": allow_directory}}),
+            io=SimpleNamespace(get_working_directory=lambda: tmp_path),
+            query_one=MagicMock(), _flash_hint=MagicMock(),
+        )
+        svc = WatchersService(app)
+        svc.insert_link_tokens = MagicMock()
+        svc.handle_file_drop_inner([subdir])
 
-        glob_result = MagicMock()
-        glob_result.kind = "directory_glob"
-
-        inserted: list[list[str]] = []
-
-        # Build a minimal fake WatchersService that captures insert_link_tokens calls
-        import sys
-        sys.path.insert(0, str(Path(__file__).parent.parent))
-
-        from hermes_cli.file_drop import classify_dropped_file as real_classify
-
-        tokens: list[str] = []
-
-        class FakeApp:
-            config = None
-
-            def get_working_directory(self) -> Path:
-                return tmp_path
-
-            def _flash_hint(self, *a, **kw) -> None:
-                pass
-
-            def query_one(self, *a, **kw):
-                raise Exception("no dom")
-
-        from hermes_cli.tui.services.watchers import WatchersService
-        svc = WatchersService.__new__(WatchersService)
-        svc.app = FakeApp()
-        svc._pending_drop_queue = []
-        svc._last_drop_undo_state = None
-        svc._modal_active = lambda: False
-
-        inserted_tokens: list[str] = []
-
-        def fake_insert(t: list[str]) -> None:
-            inserted_tokens.extend(t)
-
-        svc.insert_link_tokens = fake_insert
-        svc.append_attached_images = lambda *a: None
-
-        with patch("hermes_cli.tui.services.watchers.classify_dropped_file", return_value=glob_result):
-            svc.handle_file_drop_inner([subdir])
-
-        assert any("/**/*" in t for t in inserted_tokens), f"no glob token in {inserted_tokens}"
+        if allow_directory:
+            svc.insert_link_tokens.assert_called_once_with(["src/**/*"])
+        else:
+            svc.insert_link_tokens.assert_not_called()
+            assert "unsupported" in app._flash_hint.call_args.args[0]
 
 
 # ---------------------------------------------------------------------------

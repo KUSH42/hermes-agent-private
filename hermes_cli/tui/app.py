@@ -2747,4 +2747,4 @@ class HermesApp(App):
         self._svc_keys.dispatch_input_submitted(event)
 
     def on_hermes_input_files_dropped(self, event: Any) -> None:
-        self._svc_watchers.handle_file_drop(event.paths)
+        self._svc_watchers.handle_file_drop(event.paths, event.remainder_text)

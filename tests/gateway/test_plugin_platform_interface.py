@@ -14,7 +14,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-PROJECT_ROOT = Path(__file__).parent.parent.resolve()
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PLATFORMS_DIR = PROJECT_ROOT / "plugins" / "platforms"
 
 
@@ -31,6 +31,10 @@ def _discover_platform_plugins() -> list[str]:
 
 # Dynamically parametrise over discovered platforms
 _PLATFORM_NAMES = _discover_platform_plugins()
+
+
+def test_platform_discovery_reaches_bundled_plugins_to_prevent_empty_checks():
+    assert _PLATFORM_NAMES, f"No bundled platform plugins found at {PLATFORMS_DIR}"
 
 
 @pytest.fixture

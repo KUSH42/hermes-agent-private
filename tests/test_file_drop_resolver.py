@@ -24,6 +24,29 @@ def _make_existing(tmp_path: Path, name: str) -> Path:
 
 class TestResolveDroppedPaths:
 
+    @pytest.mark.parametrize("multi_line", [False, True])
+    @pytest.mark.parametrize("quoted", [False, True])
+    def test_invalid_path_preserves_text_for_command_dispatch(self, multi_line, quoted):
+        """A rejected filesystem name must leave the user's prompt available."""
+        from hermes_cli.file_drop import resolve_dropped_paths
+
+        text = "/" + "a" * 300
+        if quoted:
+            text = f'"{text}"'
+        result = resolve_dropped_paths(text, multi_line=multi_line)
+        assert result.paths == []
+        assert result.remainder_text == (text.strip('"') if multi_line else text)
+
+    def test_long_comment_keeps_attachment_and_prompt(self, tmp_path):
+        """A failed longest-prefix probe must retain a valid shorter path."""
+        from hermes_cli.file_drop import resolve_dropped_paths
+
+        path = _make_existing(tmp_path, "notes.py")
+        comment = "explain " * 80
+        result = resolve_dropped_paths(f"{path} {comment}", multi_line=False)
+        assert result.paths == [path]
+        assert result.remainder_text == comment.strip()
+
     def test_resolve_multi_line_yields_all_valid_paths(self, tmp_path):
         """Two valid paths on separate lines both appear in DropResolution.paths."""
         from hermes_cli.file_drop import resolve_dropped_paths
@@ -125,7 +148,7 @@ class TestPartialSuccess:
         assert resolution.remainder_text == text
 
     def test_paste_remainder_inserted_at_cursor_not_appended(self, tmp_path):
-        """_insert_plain_text calls inp.insert_text (not value concat) when available."""
+        """Keep paste remainder at the cursor so existing text stays in order."""
         from hermes_cli.tui.services.watchers import WatchersService
 
         mock_inp = MagicMock()
@@ -141,6 +164,40 @@ class TestPartialSuccess:
         svc._insert_plain_text("hello remainder")
 
         mock_inp.insert_text.assert_called_once_with("hello remainder")
+
+    def test_file_drop_event_keeps_remainder_at_input_cursor(self, tmp_path):
+        """Preserve mixed-paste prose across the app-to-service event relay."""
+        from types import SimpleNamespace
+        from hermes_cli.tui.app import HermesApp
+        from hermes_cli.tui.input.widget import HermesInput
+        from hermes_cli.tui.services.watchers import WatchersService
+
+        class Input:
+            value = "beforeafter"
+            cursor = len("before")
+
+            def insert_text(self, text):
+                self.value = self.value[:self.cursor] + text + self.value[self.cursor:]
+                self.cursor += len(text)
+
+        inp = Input()
+        app = SimpleNamespace(
+            approval_state=None, clarify_state=None, sudo_state=None, secret_state=None,
+            cli=SimpleNamespace(_cfg={}),
+            io=SimpleNamespace(get_working_directory=lambda: tmp_path),
+            query_one=lambda *args: inp, _flash_hint=MagicMock(),
+        )
+        svc = WatchersService(app)
+        svc.insert_link_tokens = MagicMock()
+        app._svc_watchers = svc
+        path = _make_existing(tmp_path, "notes.py")
+
+        HermesApp.on_hermes_input_files_dropped(
+            app, HermesInput.FilesDropped([path], " remainder "),
+        )
+
+        svc.insert_link_tokens.assert_called_once_with(["notes.py"])
+        assert inp.value == "before remainder after"
 
     def test_files_dropped_message_remainder_defaults_to_empty(self, tmp_path):
         """Existing callers of FilesDropped(paths) work without passing remainder_text."""

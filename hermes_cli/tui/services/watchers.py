@@ -443,6 +443,18 @@ class WatchersService(AppService):
     # Link token insertion
     # ------------------------------------------------------------------
 
+    def _insert_plain_text(self, text: str) -> None:
+        """Insert paste remainder at the input cursor without link formatting."""
+        try:
+            inp = self.app.query_one("#input-area")
+        except NoMatches:
+            _log.debug("Paste remainder has no mounted input", exc_info=True)
+            return
+        if hasattr(inp, "insert_text"):
+            inp.insert_text(text)
+        elif hasattr(inp, "value"):
+            inp.value = f"{getattr(inp, 'value', '')}{text}"
+
     def insert_link_tokens(self, tokens: list[str]) -> None:
         if not tokens:
             return
@@ -498,29 +510,36 @@ class WatchersService(AppService):
             return rel.replace(_os_mod.sep, "/")
         return path.as_posix()
 
-    def handle_file_drop(self, paths: list[Path]) -> None:
+    def handle_file_drop(self, paths: list[Path], remainder: str = "") -> None:
         """Route terminal drag-and-drop pasted paths into input bar."""
         try:
-            self.handle_file_drop_inner(paths)
+            self.handle_file_drop_inner(paths, remainder)
         except Exception:
             _log.exception("handle_file_drop_inner failed")
             self.app._flash_hint("file drop failed — see log for details", 2.0)
 
-    def handle_file_drop_inner(self, paths: list[Path]) -> None:
+    def handle_file_drop_inner(self, paths: list[Path], remainder: str = "") -> None:
         if any(getattr(self.app, attr) is not None for attr in ("approval_state", "clarify_state", "sudo_state", "secret_state")):
             self.app._flash_hint("file drop unavailable while prompt is open", 1.5)
             return
 
         cwd = self.app.io.get_working_directory()
+        cli = getattr(self.app, "cli", None)
+        cfg = getattr(cli, "_cfg", None) or {}
+        display = cfg.get("display", {}) if isinstance(cfg, dict) else {}
+        allow_directory = bool(display.get("drop_directory_as_glob", False))
         link_tokens: list[str] = []
         link_paths: list[Path] = []
         image_paths: list[Path] = []
         rejected: list[str] = []
 
         for path in paths:
-            dropped = classify_dropped_file(path, cwd)
+            dropped = classify_dropped_file(path, cwd, allow_directory=allow_directory)
             if dropped.kind == "image":
                 image_paths.append(path)
+            elif dropped.kind == "directory_glob":
+                link_tokens.append(format_link_token(path, cwd) + "/**/*")
+                link_paths.append(path)
             elif dropped.kind in ("linkable_text", "directory"):
                 link_tokens.append(format_link_token(path, cwd))
                 link_paths.append(path)
@@ -539,6 +558,9 @@ class WatchersService(AppService):
                 self.app.query_one("#input-area")._drop_echo_path = link_paths[0]
             except NoMatches:  # il-ex-1-exempt: input not mounted; nothing was inserted, safe to skip
                 pass
+
+        if remainder:
+            self._insert_plain_text(remainder)
 
         hint_parts: list[str] = []
         if link_tokens:

@@ -110,7 +110,7 @@ def test_openrouter_still_prepends_vendor():
 
 def _run_switch(raw_input: str, **extra):
     """Call switch_model with opencode-go as current provider, mocking the
-    live catalog so the test doesn't hit the network."""
+    resolution and validation catalogs so the test doesn't hit the network."""
     defaults = dict(
         current_provider="opencode-go",
         current_model="kimi-k2.6",
@@ -129,14 +129,15 @@ def _run_switch(raw_input: str, **extra):
     with patch(
         "hermes_cli.model_switch.list_provider_models",
         side_effect=fake_list_provider_models,
+    ), patch(
+        "hermes_cli.models.fetch_api_models",
+        return_value=list(_OPENCODE_GO_LIVE),
     ):
         return switch_model(raw_input=raw_input, **defaults)
 
 
 def test_deepseek_v4_flash_stays_on_opencode_go():
-    """Regression: ``/model deepseek-v4-flash`` while on opencode-go must
-    NOT switch to native deepseek just because deepseek's static catalog
-    also contains that name."""
+    """Keep an exact catalog model on its current provider to prevent misrouting."""
     result = _run_switch("deepseek-v4-flash")
     assert result.target_provider == "opencode-go", (
         f"Expected to stay on opencode-go, got {result.target_provider}. "

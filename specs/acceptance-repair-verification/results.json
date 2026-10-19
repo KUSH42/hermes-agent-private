@@ -1,0 +1,152 @@
+{
+  "backlog_skip_cases": 97,
+  "backlog_unique_failed_cases": 2653,
+  "base_revision": "8e09f8afb7a",
+  "branch": "dev",
+  "broad_console": {
+    "duration_seconds": 1355.94,
+    "errors": 28,
+    "exit_code": 1,
+    "failed": 2628,
+    "passed": 39362,
+    "rerun": 4,
+    "skipped": 97,
+    "xfailed": 1
+  },
+  "concurrent_changed_paths": [
+    "docs/native-tools-concept.md",
+    "docs/spec-template.md",
+    "specs/2026-10-18-native-tools-index.md",
+    "specs/2026-10-18-native-tools-search-spec.md",
+    "specs/stream-effects-verification/live_terminal/eafb_classify.py",
+    "specs/stream-effects-verification/live_terminal/live_terminal_matrix.py"
+  ],
+  "coverage": {
+    "collected": 42112,
+    "started": 42112,
+    "with_terminal_outcome": 42112,
+    "without_start": 0,
+    "without_terminal_outcome": 0
+  },
+  "end_revision_before_repair_commit": "7a20eae8266",
+  "exclusions": [
+    "tests/integration",
+    "tests/e2e",
+    "tests marked integration",
+    "tests/tui_gateway",
+    "tests/test_tui_gateway_server.py",
+    "tests/hermes_cli/test_tui_resume_flow.py"
+  ],
+  "journal_sha256": "d2d57b0c835c1bb315cce219edc697125f37b99bd1c16597f5c6cf3e9b77c205",
+  "previous_skip_cases": {
+    "passed_calls": 49,
+    "selected": 49
+  },
+  "recorded_at": "2026-10-19T00:34:57Z",
+  "repaired_gate": {
+    "failed": 0,
+    "passed": 312,
+    "skipped": 0
+  },
+  "requested_failure_variants": {
+    "tests/cli/test_cli_file_drop.py::TestNonFileInputs::test_long_slash_command_does_not_raise": {
+      "call": "passed",
+      "setup": "passed",
+      "teardown": "passed"
+    },
+    "tests/hermes_cli/test_opencode_go_flat_namespace.py::test_deepseek_v4_flash_stays_on_opencode_go": {
+      "call": "passed",
+      "setup": "passed",
+      "teardown": "passed"
+    },
+    "tests/plugins/web/test_web_search_provider_plugins.py::TestBundledPluginsRegister::test_all_bundled_plugins_register_for_web_search": {
+      "call": "passed",
+      "setup": "passed",
+      "teardown": "passed"
+    },
+    "tests/test_file_drop_policy.py::TestDirectoryPolicy::test_handle_drop_directory_glob_inserts_globbed_token[False]": {
+      "call": "passed",
+      "setup": "passed",
+      "teardown": "passed"
+    },
+    "tests/test_file_drop_policy.py::TestDirectoryPolicy::test_handle_drop_directory_glob_inserts_globbed_token[True]": {
+      "call": "passed",
+      "setup": "passed",
+      "teardown": "passed"
+    },
+    "tests/test_file_drop_resolver.py::TestPartialSuccess::test_paste_remainder_inserted_at_cursor_not_appended": {
+      "call": "passed",
+      "setup": "passed",
+      "teardown": "passed"
+    }
+  },
+  "stale_source_files": [],
+  "standalone_checks": [
+    {
+      "exit_code": 0,
+      "nodeid": "tests/cli/test_cli_file_drop.py::TestNonFileInputs::test_long_slash_command_does_not_raise",
+      "summary": "1 passed in 1.07s"
+    },
+    {
+      "exit_code": 0,
+      "nodeid": "tests/hermes_cli/test_opencode_go_flat_namespace.py::test_deepseek_v4_flash_stays_on_opencode_go",
+      "summary": "1 passed in 1.32s"
+    },
+    {
+      "exit_code": 0,
+      "nodeid": "tests/plugins/web/test_web_search_provider_plugins.py::TestBundledPluginsRegister::test_all_bundled_plugins_register_for_web_search",
+      "summary": "1 passed in 0.81s"
+    },
+    {
+      "exit_code": 0,
+      "nodeid": "tests/plugins/web/test_web_search_provider_plugins.py::TestBundledPluginsRegister::test_capability_flags_match_spec[xai-True-False-False]",
+      "summary": "1 passed in 0.84s"
+    },
+    {
+      "exit_code": 0,
+      "nodeid": "tests/gateway/test_plugin_platform_interface.py::test_platform_discovery_reaches_bundled_plugins_to_prevent_empty_checks",
+      "summary": "1 passed in 0.82s"
+    },
+    {
+      "exit_code": 0,
+      "nodeid": "tests/test_file_drop_resolver.py::TestResolveDroppedPaths::test_invalid_path_preserves_text_for_command_dispatch",
+      "summary": "4 passed in 0.90s"
+    },
+    {
+      "exit_code": 0,
+      "nodeid": "tests/test_file_drop_resolver.py::TestResolveDroppedPaths::test_long_comment_keeps_attachment_and_prompt",
+      "summary": "1 passed in 0.81s"
+    },
+    {
+      "exit_code": 0,
+      "nodeid": "tests/test_file_drop_policy.py::TestDirectoryPolicy::test_handle_drop_directory_glob_inserts_globbed_token",
+      "summary": "2 passed in 0.83s"
+    },
+    {
+      "exit_code": 0,
+      "nodeid": "tests/test_file_drop_resolver.py::TestPartialSuccess::test_paste_remainder_inserted_at_cursor_not_appended",
+      "summary": "1 passed in 0.80s"
+    },
+    {
+      "exit_code": 0,
+      "nodeid": "tests/test_file_drop_resolver.py::TestPartialSuccess::test_file_drop_event_keeps_remainder_at_input_cursor",
+      "summary": "1 passed in 0.91s"
+    },
+    {
+      "exit_code": 0,
+      "nodeid": "tests/hermes_cli/test_completion.py::TestGenerateZsh::test_valid_zsh_syntax",
+      "summary": "1 passed in 0.85s"
+    },
+    {
+      "exit_code": 0,
+      "nodeid": "tests/hermes_cli/test_completion.py::TestGenerateZsh::test_zsh_eval_style_source_registers_after_compinit",
+      "summary": "1 passed in 0.85s"
+    },
+    {
+      "exit_code": 0,
+      "nodeid": "tests/hermes_cli/test_completion.py::TestGenerateFish::test_valid_fish_syntax",
+      "summary": "1 passed in 0.83s"
+    }
+  ],
+  "worker_terminations": 12
+}

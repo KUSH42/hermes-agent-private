@@ -12,8 +12,11 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import unquote, urlparse
 import mimetypes
+import logging
 import os
 import shlex
+
+_log = logging.getLogger(__name__)
 
 
 IMAGE_EXTENSIONS = frozenset({
@@ -141,6 +144,15 @@ class DropResolution:
         return not self.paths
 
 
+def _path_exists(path: Path, *, file_only: bool = False) -> bool:
+    """Treat failed path lookups as text so pasted commands remain usable."""
+    try:
+        return path.exists() and (not file_only or path.is_file())
+    except OSError:
+        _log.debug("Dropped path lookup failed", exc_info=True)
+        return False
+
+
 def _resolve_single_line(text: str) -> DropResolution:
     """Greedy-prefix path extraction for single-line inputs.
 
@@ -161,7 +173,7 @@ def _resolve_single_line(text: str) -> DropResolution:
         if end > 0:
             candidate = raw[1:end]
             path = _path_from_text(candidate)
-            if path.exists():
+            if _path_exists(path):
                 remainder = raw[end + 1:].strip()
                 return DropResolution(paths=[path], remainder_text=remainder)
 
@@ -180,7 +192,7 @@ def _resolve_single_line(text: str) -> DropResolution:
 
     first_token = raw[:pos]
     path = _path_from_text(first_token)
-    if not path.exists() or not path.is_file():
+    if not _path_exists(path, file_only=True):
         # Token stopped at first space; try greedily finding the longest
         # existing prefix to handle unquoted paths with spaces (e.g. macOS
         # screenshot names). Check the full raw string first, then each
@@ -193,7 +205,7 @@ def _resolve_single_line(text: str) -> DropResolution:
         found_pos: int = pos
         for end_pos, token in candidates:
             candidate = _path_from_text(token)
-            if candidate.exists() and candidate.is_file():
+            if _path_exists(candidate, file_only=True):
                 found_path = candidate
                 found_pos = end_pos
                 break  # longest match wins
@@ -247,14 +259,14 @@ def resolve_dropped_paths(text: str, *, multi_line: bool = True) -> DropResoluti
         remainder_tokens: list[str] = []
         for token in tokens:
             path = _path_from_text(token)
-            if path.exists():
+            if _path_exists(path):
                 paths.append(path)
             else:
                 # Token doesn't exist as-is. If it came from a single-line
                 # payload with spaces but no quotes, try the full original line.
                 if len(raw_lines) == 1 and " " in raw_lines[0]:
                     full_path = _path_from_text(raw_lines[0])
-                    if full_path.exists():
+                    if _path_exists(full_path):
                         return DropResolution(paths=[full_path], remainder_text="")
                 remainder_tokens.append(token)
 
