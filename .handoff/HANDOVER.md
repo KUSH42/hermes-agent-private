@@ -1,7 +1,12 @@
 # Handover index
 
-Current task, 2026-10-19: THQ-D4 stays blocked; the next work is THQ-D5 and
-THQ-D6 in the [THQ spec](../specs/2026-10-18-transcript-query-scaling-spec.md).
+Current task, 2026-10-19: THQ-D4 stays blocked; the next work is THQ-D6 in
+the [THQ spec](../specs/2026-10-18-transcript-query-scaling-spec.md). THQ-D5
+(lexer cache) is complete: the focused cold active-bash run passes at
+1,237.7/1,257.2 ms, within run-to-run variance of the uncached run
+([THQ-D5 run](../specs/transcript-query-scaling-verification/thq-d5-20261019/SUMMARY.md)).
+THQ-D6 needs two user decisions first: the group interval and the accepted
+animation frame gap.
 The [matrix](../specs/transcript-query-scaling-verification/thq-d4-20261019/SUMMARY.md)
 passes 15 of 16 cases: cold 160×48 active-bash fails at p95 1,309.9 ms against
 1,300 ms. Alone in a fresh process it passes at 1,257.4/1,282.1 ms
@@ -34,7 +39,7 @@ passes SQL, preparation, and PTY checks, but two cold 160×48 resource cases
 fail THQ-AC3. THQ-D3 diagnoses the cause (see above). THS is unstarted.
 Full suites and real-provider behavior remain unverified. Nothing is pushed.
 
-Updated: 2026-10-19 (THQ-D4 profiled; THQ-D5 lexer cache and THQ-D6 group reveal pending; layout/paint rule proposed).
+Updated: 2026-10-19 (THQ-D4 profiled; THQ-D5 lexer cache complete; THQ-D6 group reveal pending; layout/paint rule proposed).
 Repo: `~/.hermes/hermes-agent`. Current branch: `dev`.
 Commit `16696116be3` owns the import and spacing repairs. Commit
 `1b60bea25c1` owns the capacity repair, regression, skill update, and evidence. Start with the section below.

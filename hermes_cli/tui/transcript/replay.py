@@ -8,6 +8,7 @@ from .resources import HISTORY_UNAVAILABLE_TEXT
 import asyncio
 from collections import deque, OrderedDict
 from contextlib import nullcontext
+from functools import lru_cache
 import logging
 from pathlib import Path
 from types import SimpleNamespace
@@ -29,6 +30,13 @@ from ..services.transcript import _ArchiveTraceFilter
 
 _log = logging.getLogger(__name__)
 _log.addFilter(_ArchiveTraceFilter())
+
+
+@lru_cache(maxsize=64)
+def history_lexer(language: str):
+    """Return Rich's lexer for ``language`` once; a lookup per row dominated cold paging (THQ-D5)."""
+    # Rich's lexer property owns the pygments options; None means an unknown name.
+    return Syntax("", language).lexer
 
 
 class StorageFailure(Horizontal):
@@ -174,7 +182,8 @@ class HistoricalSegment(Widget):
             body = Text(literal_web_text(text))
         elif language is not None:
             theme = self.app.get_css_variables().get("preview-syntax-theme", "monokai")
-            body = Syntax(text, language or "text", theme=theme, word_wrap=False, padding=0)
+            name = language or "text"
+            body = Syntax(text, history_lexer(name) or name, theme=theme, word_wrap=False, padding=0)
         else:
             if b"\x1b" in self._encoded:
                 from rich.ansi import AnsiDecoder

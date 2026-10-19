@@ -272,3 +272,22 @@ async def test_empty_terminal_replay_matches_the_completed_display(tmp_path, mon
             assert all(raw not in str(widget.render()) for widget in app.query(Static))
     finally:
         finish(db, service)
+
+
+def test_history_lexer_reuses_rich_lexer_without_changing_output():
+    """Cold paging looked up a pygments lexer per row (THQ-D5); the cache must not change highlighting."""
+    from rich.console import Console
+    from rich.syntax import Syntax
+    from hermes_cli.tui.transcript.replay import history_lexer
+
+    assert history_lexer("python") is history_lexer("python")
+    assert history_lexer("no-such-language") is None
+    code = "def f(x):\n    return x + 1  # note\n"
+
+    def render(lexer):
+        console = Console(width=60, color_system="truecolor", force_terminal=True)
+        with console.capture() as capture:
+            console.print(Syntax(code, lexer, theme="monokai", word_wrap=False, padding=0))
+        return capture.get()
+
+    assert render(history_lexer("python")) == render("python")

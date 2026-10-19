@@ -70,6 +70,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-19: `rich.syntax.Syntax` given a language name calls
+  `pygments.get_lexer_by_name` on every render; a per-row history view paid
+  29,083 lookups (14.8 s profiled) in one cold run. Pass a cached lexer
+  object instead: `transcript/replay.py` `history_lexer(name)` caches
+  `Syntax("", name).lexer`, so Rich keeps owning the lexer options. It
+  returns `None` for an unknown name; pass the name then (THQ-D5).
 - 2026-10-19: Textual layout costs found by profiling cold history paging
   (`specs/transcript-query-scaling-verification/thq-d4-profile-20261019/`).
   `App._begin_batch` is app-wide: while the count is above zero,
