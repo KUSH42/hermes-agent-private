@@ -1,0 +1,51 @@
+diff --git a/hermes_cli/tui/transcript/window.py b/hermes_cli/tui/transcript/window.py
+index 45123be6625..82421b8c4ac 100644
+--- a/hermes_cli/tui/transcript/window.py
++++ b/hermes_cli/tui/transcript/window.py
+@@ -911,9 +911,9 @@ class TranscriptWindowController:
+             self._restore_anchor_position(anchor, request_valid=request_valid, user_rows=user_rows)
+         if not paint or (request_valid is not None and not request_valid()):
+             return
++        # Wait for the paint of the new scroll position; a layout here repeats the full layout and repaint (THQ-D10).
+         painted = asyncio.Event()
+         self.panel.call_after_refresh(painted.set)
+-        self.panel.refresh(layout=True)
+         await painted.wait()
+ 
+     async def _dispose(self, view, reservations):
+diff --git a/tests/tui/test_transcript_window.py b/tests/tui/test_transcript_window.py
+index 829f4493dad..8ab1890eec9 100644
+--- a/tests/tui/test_transcript_window.py
++++ b/tests/tui/test_transcript_window.py
+@@ -256,6 +256,31 @@ async def test_regression_thq_d9_explicit_layout_serves_queued_layout_requests()
+         window.close()
+ 
+ 
++@pytest.mark.asyncio
++async def test_regression_thq_d10_pass_end_restore_lays_out_once_and_paints():
++    """THQ-D10: the pass-end restore ran two timer layouts and paints, about 200 ms of each cold movement."""
++    app = WindowApp()
++    async with app.run_test(size=(160, 48)) as pilot:
++        store = WindowStore(20)
++        window, _service = await setup_window(app, store)
++        await pilot.pause()
++        view = next(reversed(window.views.values()))
++        view.refresh(layout=True)
++        view._check_refresh()
++        layouts = _count_full_layouts(app.screen)
++        paints = []
++        original = app.screen._compositor_refresh
++        app.screen._compositor_refresh = lambda: (paints.append(1), original())
++        await window.restore_anchor(window.capture_anchor())
++        painted = len(paints)
++        await pilot.pause()
++        del app.screen._refresh_layout, app.screen._compositor_refresh
++        # The restore returns after the reader's rows are on screen.
++        assert painted >= 1
++        assert len(layouts) == 1
++        window.close()
++
++
+ @pytest.mark.asyncio
+ async def test_regression_thq_d9_hidden_group_views_do_not_force_a_layout():
+     """THQ-D9: layouts requested only by hidden views were half of the cold movement's timer layouts."""
