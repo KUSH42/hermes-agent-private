@@ -70,6 +70,7 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-19: Textual 8.2.8 layout gotchas (THQ-D9). `Screen._refresh_layout()` clears `_layout_widgets` but not `_layout_required`, and `Layout` messages queued before an explicit layout set the flag again, so the update timer repeats the full reflow; `TranscriptWindowController._settle_layout_requests` drops them with a `screen.call_later` callback (screen messages run in order). A `display=False` widget's layout request still forces a full screen reflow. A non-scroll `_refresh_layout` also paints the whole screen. `SpatialMap` (100×20 grid) appends a tall widget to every grid square it covers, and `StylesCache.set_dirty` adds every row number of a refreshed region to a set.
 - 2026-10-19: Textual paints only from the screen update timer
   (`Screen._on_timer_update`, `MAX_FPS` 60), and only when
   `app._batch_count` is 0 at that moment. Releasing the batch for one
