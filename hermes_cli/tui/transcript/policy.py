@@ -53,6 +53,8 @@ class TranscriptPolicy:
     specialized_payload_bytes: int = 262_144
     metadata_cache_entries: int = 512
     reconcile_slice_ms: int = 8
+    # THQ-D6, user decision 2026-10-19: first value; it may be tightened later.
+    reveal_group_ms: int = 100
 
     def __post_init__(self) -> None:
         if any(type(value) is not int or value <= 0 for value in vars(self).values()):

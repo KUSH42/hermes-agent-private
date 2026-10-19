@@ -116,6 +116,54 @@ async def test_regression_thq_d3_cold_pass_layouts_do_not_scale_with_mounted_vie
 
 
 @pytest.mark.asyncio
+async def test_regression_thq_d6_slices_release_batch_and_reveal_views_in_groups(monkeypatch):
+    """THQ-D6: a layout per slice end missed 1,300 ms, and a batch held across slices stops animation paints."""
+    from dataclasses import replace
+    import hermes_cli.tui.transcript.window as window_module
+    app = WindowApp()
+    async with app.run_test(size=(160, 48)) as pilot:
+        store = WindowStore(200)
+        window, service = await setup_window(app, store)
+        # Every slice check passes 2 ms, so every view ends a slice; no group interval passes.
+        window.policy = replace(store.policy, reconcile_slice_ms=1, reveal_group_ms=60_000)
+        # The kept view is the reading anchor; the slice end then compensates the reader's rows.
+        kept = next(reversed(window.views))
+        for entry_id in tuple(window.views):
+            if entry_id != kept:
+                await window._drop(entry_id)
+        await pilot.pause()
+        clock = iter(range(10**6))
+        # Replace the module's name only; asyncio reads the real time.monotonic.
+        monkeypatch.setattr(window_module, "time", SimpleNamespace(monotonic=lambda: next(clock) * 0.002))
+        screen, layouts, slices = app.screen, [], []
+        original_layout, original_end = screen._refresh_layout, window._end_paint_slice
+        def counted(*args, scroll=False, **kwargs):
+            if not scroll:
+                layouts.append(len(window.views))
+            return original_layout(*args, scroll=scroll, **kwargs)
+        async def ended(*args, **kwargs):
+            await original_end(*args, **kwargs)
+            slices.append((app._batch_count, sum(not view.display for view in window.views.values())))
+        screen._refresh_layout = counted
+        window._end_paint_slice = ended
+        try:
+            await window.reconcile()
+        finally:
+            del screen._refresh_layout
+            monkeypatch.undo()
+        mounted = len(window.views)
+        assert mounted >= 10
+        assert len(slices) >= mounted - 1, slices
+        assert all(count == 0 for count, _pending in slices), slices
+        # The pass end runs 7 fixed layouts (reveal, ranges, order, anchor); none depends on the slice count.
+        assert len(layouts) <= 8, (mounted, layouts)
+        # New views stay hidden across slice ends and appear together.
+        assert max(pending for _count, pending in slices) >= mounted - 2, slices
+        assert all(view.display for view in window.views.values())
+        window.close()
+
+
+@pytest.mark.asyncio
 async def test_shell_unload_releases_nested_history_before_later_mounts():
     """A detached live shell must not leave an archive view as a mount anchor."""
     from textual.containers import Vertical

@@ -637,6 +637,25 @@ async def test_history_workloads_meet_local_latency_targets(
 
     app, producer, workspace = ProductionCssWindowApp(), None, None
     samples, cycle_retained, accounting = [[], []], [], []
+    from hermes_cli.tui.animation import FRAME_POLICY
+    frame_period = 1 / FRAME_POLICY.hz
+    frame_gaps, measuring, ticker = [[], []], None, None
+
+    async def frame_ticker():
+        # THQ-D6: an animation paints on each FRAME_POLICY tick unless Textual's batch is held.
+        last, deadline = None, time.monotonic()
+        while True:
+            deadline += frame_period
+            await asyncio.sleep(max(0.0, deadline - time.monotonic()))
+            now = time.monotonic()
+            if now > deadline + frame_period:
+                deadline = now  # A blocked loop does not owe the missed ticks.
+            if measuring is None:
+                last = None
+            elif not app._batch_count:
+                if last is not None:
+                    frame_gaps[measuring].append((now - last) * 1000)
+                last = now
     first_snapshot_path = tmp_path / "cycle-one.tracemalloc"
     allocation_growth = []
     benchmark_error = None
@@ -661,15 +680,18 @@ async def test_history_workloads_meet_local_latency_targets(
             await _painted_history_frame(app)
             initial_anchor = dict(vars(window.anchor)) if window.anchor is not None else None
             bash_seq = 0
+            ticker = asyncio.create_task(frame_ticker())
             for movement in range(1, 201):
                 target = resolved[movement % 2]
                 if preparation == "cold":
                     await window.evict_caches()
+                measuring = (movement - 1) // 100
                 started = time.monotonic()
                 await window.scroll_to_locator(target)
                 assert window.last_navigation_event == ("scroll", None)
                 await _painted_history_frame(app)
                 elapsed = (time.monotonic() - started) * 1000
+                measuring = None
                 view = window.views.get(target["entry_id"])
                 assert view is not None and view.is_mounted
                 assert any(segment["segment_seq"] == target["segment"] for segment in view.segments)
@@ -738,6 +760,8 @@ async def test_history_workloads_meet_local_latency_targets(
         benchmark_error = type(error).__name__
         raise
     finally:
+        if ticker is not None:
+            ticker.cancel()
         if producer is not None:
             await asyncio.to_thread(producer.finish, time.monotonic() + 10)
         if workspace is not None:
@@ -758,6 +782,11 @@ async def test_history_workloads_meet_local_latency_targets(
                                            <= store.policy.resident_payload_bytes * 0.05 + 1024 * 1024),
                       initial_anchor=locals().get("initial_anchor"), samples_ms=samples,
                       p95_ms=[_nearest_rank_p95(cycle) if cycle else None for cycle in samples],
+                      frame_period_ms=frame_period * 1000,
+                      frame_gap_max_ms=[max(cycle) if cycle else None for cycle in frame_gaps],
+                      frame_gap_p99_ms=[sorted(cycle)[math.ceil(len(cycle) * 0.99) - 1] if cycle else None
+                                        for cycle in frame_gaps],
+                      dropped_frames=[sum(gap > frame_period * 1500 for gap in cycle) for cycle in frame_gaps],
                       cycle_retained_bytes=cycle_retained, allocation_growth_top20=allocation_growth, traced_current=traced_current,
                       traced_peak=traced_peak, accounting=accounting,
                       rss_peak_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024,

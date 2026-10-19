@@ -138,6 +138,10 @@ class TranscriptWindowController:
         # Widgets whose geometry compensation waits for the end of the paint slice.
         self._paint_slice = None
         self._paint_slice_hold = False
+        # Hidden views and their compensation that wait for the next group reveal (THQ-D6).
+        self._group_views = []
+        self._group_widgets, self._group_held = {}, False
+        self._group_started = 0.0
         self._live_request = False
         self.at_live_edge = True
         self._ready = False
@@ -758,21 +762,37 @@ class TranscriptWindowController:
         self.panel.app._begin_batch()
         self._paint_slice, self._paint_slice_hold = {}, False
 
-    async def _end_paint_slice(self, hold):
-        """Compensate the slice geometry once, then let the screen paint it."""
-        if self._paint_slice is None:
+    async def _end_paint_slice(self, hold, *, group=False):
+        """Compensate the slice geometry once, then let the screen paint it.
+
+        With ``group``, hidden views wait until ``reveal_group_ms`` passes; the batch still ends.
+        """
+        slice_open = self._paint_slice is not None
+        if not slice_open and not self._group_views:
             return
-        widgets, held = self._paint_slice, self._paint_slice_hold
+        widgets = {**self._group_widgets, **(self._paint_slice or {})}
+        held = self._group_held or self._paint_slice_hold
         self._paint_slice, self._paint_slice_hold = None, False
+        self._group_widgets, self._group_held = {}, False
         try:
-            if widgets:
+            if (group and self._group_views
+                    and (time.monotonic() - self._group_started) * 1000 < self.policy.reveal_group_ms):
+                # Hidden views move no visible row, so their compensation waits for the reveal.
+                self._group_widgets, self._group_held = widgets, held
+                return
+            views, self._group_views = self._group_views, []
+            if widgets or views:
                 # The compensation restores the reading anchor, so a held anchor needs no second layout.
-                with self._geometry_update(*widgets):
-                    pass
+                with self._geometry_update(*widgets, *views):
+                    for view in views:
+                        if view.is_attached:
+                            view.display = True
             elif held:
                 await hold()
         finally:
-            self.panel.app._end_batch()
+            if slice_open:
+                # Animations paint only while no batch is open, so every slice releases it.
+                self.panel.app._end_batch()
 
     def _contains_source_anchor(self, view, anchor):
         """Use the source-map owner to distinguish content from endpoint fallbacks."""
@@ -1353,7 +1373,7 @@ class TranscriptWindowController:
                     if body_charge is not None:
                         body_charge.release()
                 if (time.monotonic() - started) * 1000 >= self.policy.reconcile_slice_ms:
-                    await self._end_paint_slice(hold)
+                    await self._end_paint_slice(hold, group=True)
                     await asyncio.sleep(0)
                     self._begin_paint_slice()
                     started = time.monotonic()
@@ -1516,7 +1536,13 @@ class TranscriptWindowController:
             with self._geometry_update(view):
                 self.reservations[entry_id] = (charge, retained)
                 self.views[entry_id] = view
-                view.display = True
+                if self._paint_slice is None:
+                    view.display = True
+                else:
+                    if not self._group_views:
+                        self._group_started = time.monotonic()
+                    # The slice end reveals the group with one geometry pass (THQ-D6).
+                    self._group_views.append(view)
             return view
         except asyncio.CancelledError:
             raise
