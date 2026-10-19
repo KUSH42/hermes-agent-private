@@ -43,6 +43,15 @@ main checkout).
   Codex or other AI attribution, co-author trailers, or generated-by notices
   to commits.
 
+### Product direction
+
+`docs/product-vision.md` owns the product direction (user decision,
+2026-10-19). Read it before you propose features or scope. In short: the TUI
+and the local harness are the open, permissively licensed funnel, not the
+product. Do not add paid-only hooks, license checks, or feature gates to
+them. Multi-tenant orchestration, access control, and audit logs are the
+possible paid boundary; do not start them without a user decision.
+
 ### Scope: gateway support
 
 Gateway support is currently out of scope (user decision, 2026-10-11). This
