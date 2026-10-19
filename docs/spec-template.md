@@ -96,6 +96,12 @@ If a task is blocked, state the cause and next action. Before marking a task
 complete, link its result and disposition for any incomplete verification.
 A complete task does not imply passed acceptance.
 
+If a task runs in a git worktree, add a merge task as one of the last
+tasks. It merges the worktree commits into the spec's branch base, reruns the
+targeted tests there, and removes the worktree. If the worktree holds no
+commits, the task records that and removes the worktree. Evidence measured in
+the worktree names the worktree revision.
+
 ## Verification evidence
 
 Account for every acceptance criterion in this table. Keep expected behavior
