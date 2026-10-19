@@ -153,5 +153,8 @@
     "vulture.txt": "9f577befb6c6e165417095c393a8e3a9813062cc4b40c1426e556e42f68f7492"
   },
   "excluded": "ord/home and __pycache__; local temporary fixture contents; manifest excludes itself",
-  "retained_file_count": 151
+  "retained_file_count": 151,
+  "symlinks": {
+    "ptc/live_probe": "../../../ptc-verification/live_probe"
+  }
 }
