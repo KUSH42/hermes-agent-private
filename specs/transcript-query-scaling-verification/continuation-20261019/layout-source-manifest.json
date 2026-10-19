@@ -1,0 +1,16 @@
+{
+  "revision": "1dd09341fbe665a946272d95e7ed677a6b9d9823",
+  "purpose": "Layout caller and cache-priority diagnostic runs before production changes",
+  "sha256": {
+    "hermes_cli/tui/transcript/window.py": "db03574e374cdd5c87b3840985ee5590f2be3ebc6c06dc8d01b73678b2718fd5",
+    "hermes_cli/tui/transcript/policy.py": "7fc7ceb0721453f17327b8c095a4f2c86b88286bb150085a1ce96ff82005d301",
+    "tests/tui/test_transcript_resources.py": "354cc206f80037ea81e8bfdcc0978dbaec9ad86a87f1c59ae64f6653b5f1a56c",
+    "venv/lib/python3.11/site-packages/textual/screen.py": "b5ace323f3b7607d2e71934829ec1681ea019478c80d68de017cdd5865e1cce9",
+    "venv/lib/python3.11/site-packages/textual/widget.py": "962dbb32409191bca29a554c22d825ee2a71d49648ba5385e7971bc44b839b5a"
+  },
+  "scripts": [
+    "thq_layout_callers.py",
+    "thq_cache_priority_probe.py"
+  ],
+  "limits": "Tracked scripts retain the probes; source hashes cover the runtime controller, policy, workload, and measured Textual layout owners. Other imported modules are not renewed here."
+}

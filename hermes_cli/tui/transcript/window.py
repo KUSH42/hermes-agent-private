@@ -865,6 +865,12 @@ class TranscriptWindowController:
             if not region:
                 self.pending_retirements.remove(region)
 
+    def _pop_cached_view(self):
+        """Evict overscan before the least recently requested body."""
+        key = min(self.cached_views, key=lambda key: getattr(
+            self.cached_views[key], "_history_navigation_id", 0))
+        return key, self.cached_views.pop(key)
+
     async def _drop(self, entry_id, *, cache=False):
         if entry_id not in self.views:
             return True
@@ -889,7 +895,7 @@ class TranscriptWindowController:
             self.cached_views[key] = view
             self.cached_reservations[key] = reservations
             while len(self.cached_views) > self.policy.page_entries:
-                expired, cached = self.cached_views.popitem(last=False)
+                expired, cached = self._pop_cached_view()
                 await self._dispose(cached, self.cached_reservations.pop(expired))
         else:
             await self._dispose(view, reservations)
@@ -1592,7 +1598,7 @@ class TranscriptWindowController:
                     self.pending_retirements.append([(view, owned) for _key, view, owned in reversed(previous)])
                 committed = True
             while len(self.cached_views) > self.policy.page_entries:
-                key, expired = self.cached_views.popitem(last=False)
+                key, expired = self._pop_cached_view()
                 self.pending_retirements.append([(expired, self.cached_reservations.pop(key))])
             await self.retire_pending()
             return candidate
@@ -1894,6 +1900,8 @@ class TranscriptWindowController:
             self.panel.scroll_state = type(self.panel.scroll_state)("jumped")
             self._order_children(cached.parent)
             await self.restore_anchor(self.anchor, mounted_cache=True,request_valid=request_valid)
+            if request_valid():
+                cached._history_navigation_id = self._navigation_id
             return request_valid()
         charge = self.ledger.reserve("history-locator", self.policy.descriptor_metadata_bytes, metadata=1)
         try:
@@ -1918,7 +1926,10 @@ class TranscriptWindowController:
             charge.release()
         try:
             await self._replace_request(request_valid)
-            return request_valid() and entry_id in self.views
+            loaded = request_valid() and entry_id in self.views
+            if loaded:
+                self.views[entry_id]._history_navigation_id = self._navigation_id
+            return loaded
         finally:
             if self._navigation_guard is request_valid:
                 self._navigation_guard = None

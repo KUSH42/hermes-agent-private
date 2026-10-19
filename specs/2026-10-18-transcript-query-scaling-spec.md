@@ -228,7 +228,7 @@ The table owns execution for this scope. The current implementation is partial.
 | --- | --- | --- | --- | --- | --- | --- |
 | THQ-T1 | THQ-AC1, THQ-AC4, THQ-AC5 | Current TVV visual acceptance; historical gap retained by user approval | Add migration, generation preparation, and atomic delta maintenance | in-progress | Oracle, fault, and batch-work cases preserve data and bounds | Code and focused cases exist; renew final-tree preparation work and lock evidence |
 | THQ-T2 | THQ-AC1, THQ-AC2 | THQ-T1 | Replace current navigation SQL and batch mount keys | in-progress | Store cases and measured query steps meet AC1/AC2 | Indexed path and batched keys implemented; renew raw samples/plans after final edge fixes |
-| THQ-T3 | THQ-AC3, THQ-AC4 | THQ-T2 | Integrate readiness, retry, and extent consumption | blocked | Real navigation, resource matrix, and TVV frames pass | Active-bash warm latency fails; renew final-tree resources and parent TVV evidence |
+| THQ-T3 | THQ-AC3, THQ-AC4 | THQ-T2 | Integrate readiness, retry, and extent consumption | in-progress | Real navigation, resource matrix, and TVV frames pass | Focused active-bash warm latency and 50 frame tests pass after cache eviction fix; full resources and parent terminal acceptance remain open |
 
 ## Verification evidence
 
@@ -239,7 +239,7 @@ No runtime check runs during drafting. Future evidence lives in
 | --- | --- | --- |
 | THQ-AC1 | partial | Oracle and mounted size/lineage checks pass before final edge fixes; renew the final tree |
 | THQ-AC2 | partial | Earlier 100/1,000/10,000 fixed-work assertions pass; final joined lookup/page samples and plans remain unverified |
-| THQ-AC3 | failed | Warm active-bash p95 fails at 1,080.95/1,082.49 ms; final-tree matrix and parent frame/PTY checks remain unverified |
+| THQ-AC3 | partial | Cache fix passes the focused warm active-bash case at 131.96/133.53 ms and all 50 frame tests; full resource matrix and parent terminal acceptance remain unverified |
 | THQ-AC4 | partial | Commit fault, mounted retry/stale read, cancellation, backup/migration, and final edge cases pass individually; combined final renewal remains |
 | THQ-AC5 | partial | Earlier size matrices pass; renew final-tree raw SQL plans, work samples, and per-batch lock durations |
 
@@ -363,8 +363,8 @@ deployment belongs to this work.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| THQ-D1 | THQ-AC3 | THQ-T2 | Diagnose active-bash navigation latency without changing policy limits | in-progress | Reproduce the focused case and identify measured dominant work | Retained continuation evidence measures repeated layout work; a safe geometry reduction remains unresolved |
-| THQ-D2 | THQ-AC1–THQ-AC5 | THQ-D1 | Renew evidence on the resulting source tree | in-progress | Run the approved third combined selection once; renew SQL and resource evidence | 723 combined tests pass without skips; SQL samples renewed; latency and parent frame/PTY evidence remain open |
+| THQ-D1 | THQ-AC3 | THQ-T2 | Diagnose active-bash navigation latency without changing policy limits | complete | Reproduce the focused case and identify measured dominant work | Overscan evicts warm targets; bounded eviction priority passes the unpatched focused case and the regression, window, and frame checks |
+| THQ-D2 | THQ-AC1–THQ-AC5 | THQ-D1 | Renew evidence on the resulting source tree | in-progress | Run the approved third combined selection once; renew SQL and resource evidence | The earlier 723-test run predates the cache fix; focused latency and 50 frame tests now pass; full resource and parent terminal evidence remain open |
 
 The repository-wide default suite does not run: repository policy requires
 selected TUI owner tests and excludes the complete TUI directory. The earlier
@@ -381,3 +381,43 @@ retains commands, logs, raw samples, preparation results, and source hashes.
 The active-bash latency gate still fails. Controller timing localizes the long
 seeks to reconciliation; the CPU profile measures repeated layout work.
 A safe geometry reduction remains unresolved.
+
+### Layout caller continuation — 2026-10-19
+
+THQ-D1 continues with a test-process probe of layout callers and per-seek cache
+state. Success means identifying repeated full-layout work with retained raw
+measurements while preserving the geometry and source-anchor contracts.
+THQ-D2 depends on that result. No fourth combined run is authorized. THS stays
+unstarted. Production changes require focused baseline and frame evidence;
+diagnostic timing alone cannot pass THQ-AC3.
+
+The caller probe reproduces p95 1,061.86/1,063.29 ms. Slow seeks refill 34
+mounted views after the cache reaches 32. A test-process cache-priority probe
+preserves the two synthetic requested targets and passes at 132.50/134.85 ms,
+with unchanged layout behavior and passing resource assertions. These results
+identify overscan eviction as a cause; the diagnostic's requested-target set
+is not a production design.
+
+THQ-D1 now implements bounded eviction by each cached view's latest explicit
+navigation ID. Unrequested overscan leaves before requested targets; older
+requested targets leave before newer targets. Existing cache capacity,
+reservations, revision checks, geometry measurement, and anchor compensation
+remain the owners. Verify a regression for overscan eviction, the window tests,
+the affected frame checks, and the focused unpatched benchmark. Full resource
+and parent terminal acceptance remain separate open checks under THQ-D2.
+
+The production fix passes the unpatched focused case in 106.63 seconds at
+p95 131.96/133.53 ms against the existing 350 ms target. All 200 movements,
+resource assertions, and retained-allocation growth assertions pass. Python is
+3.11.13 and Textual is 8.2.8. Final window verification reports 27 passed in
+26.88 seconds; final frame verification reports 50 passed in 169.69 seconds.
+Both have zero skips. The new regression fails before the fix and passes
+individually afterward. The [continuation evidence](transcript-query-scaling-verification/continuation-20261019/SUMMARY.md#bounded-cache-fix-and-verification)
+retains final logs, raw samples, commands, and owner source hashes.
+
+THQ-D1 is complete. THQ-D2 and THQ acceptance remain partial. The runtime
+change makes the earlier 723-test combined run stale as final-tree acceptance;
+no fourth combined selection is authorized or run. The complete resource
+matrix, parent terminal acceptance, and TVR-AC3 remain unverified. THS stays
+unstarted. No live database migration, deployment, dependency change, concept
+amendment, or push occurs.

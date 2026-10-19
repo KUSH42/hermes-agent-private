@@ -323,6 +323,26 @@ async def test_warmed_fence_target_reuses_nearest_source_page_and_row_index(tmp_
 
 
 @pytest.mark.asyncio
+async def test_overscan_eviction_preserves_warmed_navigation_targets():
+    """Refill must not evict a requested body in favor of unrequested overscan."""
+    app = WindowApp()
+    async with app.run_test(size=(80, 24)):
+        window, service = await setup_window(app, WindowStore())
+        assert await window.seek("20", source_id="20")
+        warmed = window.views["20"]
+        assert await window.seek("900", source_id="900")
+        for _ in range(4):
+            await window.load_page("backward")
+            assert len(window.cached_views) <= window.policy.page_entries
+        assert warmed in window.cached_views.values()
+        before_reads = len(service.store.reads)
+        assert await window.seek("20", source_id="20")
+        assert window.views["20"] is warmed
+        assert not any(entry == "20" for entry, _limit in service.store.reads[before_reads:])
+        window.close()
+
+
+@pytest.mark.asyncio
 async def test_explicit_follow_resume_restores_latest_window_without_pinning_history():
     """Resume must restore live residency before the pane can enable follow."""
     app = WindowApp()

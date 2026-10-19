@@ -1,0 +1,12 @@
+▶ running pytest with 4 workers, hermetic env, in ~/.hermes/hermes-agent
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_history_workloads_meet_local_latency_targets[warm-terminal_size0-active-bash] _
+tests/tui/test_transcript_resources.py:767: in test_history_workloads_meet_local_latency_targets
+    assert all(_nearest_rank_p95(cycle) <= latency_limit for cycle in samples)
+E   assert False
+E    +  where False = all(<generator object test_history_workloads_meet_local_latency_targets.<locals>.<genexpr> at 0x7f79dac0ab20>)
+=========================== short test summary info ============================
+FAILED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[warm-terminal_size0-active-bash]
+1 failed in 127.44s (0:02:07)

@@ -70,6 +70,15 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-19: Archive overscan can evict explicitly requested warm bodies
+  under FIFO cache eviction. Caller timing separates this recurring seek
+  failure from total layout cost: preserving the two benchmark targets passes
+  the active-bash warm gate without removing geometry measurement. The
+  controller ranks cached bodies by their successful explicit navigation ID;
+  `_pop_cached_view` evicts unrequested overscan, then the oldest requested
+  body, at both capacity-eviction sites. Keep capacity and reservations bounded.
+  Test warm-target identity and absence of body rereads after page refills.
+
 - 2026-10-19: Large archive spacers add Textual spatial-map insertion and
   style-cache dirty-row costs even when their content is blank. Test-process
   probes can isolate these costs. Bucket tuning, alone or combined with

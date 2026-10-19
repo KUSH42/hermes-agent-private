@@ -443,7 +443,18 @@ local receipt and entry boundary; the first later journal event supplies the
 previous selected revision. Cleanup retains events needed by the active epoch.
 The THQ spec owns acceptance and rollout; these API notes do not claim either.
 
+Successful explicit seeks record `_history_navigation_id` on the requested
+body. `_pop_cached_view` ranks the bounded cache by that value: unrequested
+overscan leaves first, then the oldest requested body. Both cache-capacity
+eviction paths use this owner. Capacity-pressure release retains its separate
+distance-based policy. No requested-target registry grows with navigation.
+FIFO eviction let routine refills remove warm targets and force full seek
+reconstruction. Preserve geometry measurement and source-anchor compensation;
+cache priority addresses that miss without weakening the frame contract.
+
 ## Changelog
+
+- 2026-10-19: Record bounded navigation cache priority and its eviction owner.
 
 - 2026-10-18: Add selected-order query, preparation, geometry, and token APIs.
 
