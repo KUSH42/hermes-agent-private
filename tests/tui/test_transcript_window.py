@@ -86,6 +86,36 @@ async def setup_window(app, store):
 
 
 @pytest.mark.asyncio
+async def test_regression_thq_d3_cold_pass_layouts_do_not_scale_with_mounted_views():
+    """THQ-AC3: a cold pass at 160x48 mounts 19 views; a full layout per view misses 1,300 ms."""
+    from dataclasses import replace
+    app = WindowApp()
+    async with app.run_test(size=(160, 48)) as pilot:
+        store = WindowStore(200)
+        window, service = await setup_window(app, store)
+        # One slice holds the whole pass, so the count does not depend on machine speed.
+        window.policy = replace(store.policy, reconcile_slice_ms=60_000)
+        for entry_id in tuple(window.views):
+            await window._drop(entry_id)
+        await pilot.pause()
+        screen, layouts = app.screen, []
+        original = screen._refresh_layout
+        def counted(*args, scroll=False, **kwargs):
+            if not scroll:
+                layouts.append(len(window.views))
+            return original(*args, scroll=scroll, **kwargs)
+        screen._refresh_layout = counted
+        try:
+            await window.reconcile()
+        finally:
+            del screen._refresh_layout
+        mounted = len(window.views)
+        assert mounted >= 10
+        assert len(layouts) <= 4, (mounted, layouts)
+        window.close()
+
+
+@pytest.mark.asyncio
 async def test_shell_unload_releases_nested_history_before_later_mounts():
     """A detached live shell must not leave an archive view as a mount anchor."""
     from textual.containers import Vertical

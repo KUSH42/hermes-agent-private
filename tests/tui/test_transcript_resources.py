@@ -626,7 +626,16 @@ async def test_history_workloads_meet_local_latency_targets(
         assert segment is not None
         resolved.append(dict(entry_id=entry_id, source_id=source_id,
                              source_offset=offset, revision=descriptor["current_revision"], segment=segment))
-    app, producer, workspace = WindowApp(), None, None
+    class ProductionCssWindowApp(WindowApp):
+        def get_css_variables(self):
+            # A copy of the memo in HermesApp.get_css_variables (hermes_cli/tui/app.py), which owns it.
+            # A plain App regenerates the design for each code row, which production does not pay.
+            cached = getattr(self, "_benchmark_css_variables", None)
+            if cached is None or cached[0] != self.theme:
+                cached = self._benchmark_css_variables = (self.theme, super().get_css_variables())
+            return cached[1]
+
+    app, producer, workspace = ProductionCssWindowApp(), None, None
     samples, cycle_retained, accounting = [[], []], [], []
     first_snapshot_path = tmp_path / "cycle-one.tracemalloc"
     allocation_growth = []

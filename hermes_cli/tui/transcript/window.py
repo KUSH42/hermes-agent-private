@@ -135,6 +135,9 @@ class TranscriptWindowController:
         self.authored_scroll = False
         self._user_scroll_rows = 0
         self._reading_anchor = None
+        # Widgets whose geometry compensation waits for the end of the paint slice.
+        self._paint_slice = None
+        self._paint_slice_hold = False
         self._live_request = False
         self.at_live_edge = True
         self._ready = False
@@ -725,10 +728,14 @@ class TranscriptWindowController:
             try:
                 yield
             finally:
+                deferred = self._paint_slice is not None
+                if deferred:
+                    # The slice end compensates once for every widget of the slice.
+                    self._paint_slice.update(dict.fromkeys(widgets))
                 record = self._reading_anchor
                 if record is not None:
                     anchor, valid, user_rows = record
-                if (not self.closed and panel.is_attached and panel.history_window is self
+                if (not deferred and not self.closed and panel.is_attached and panel.history_window is self
                         and (record is None or valid())):
                     pinned = getattr(panel.scroll_state, "value", panel.scroll_state) == "pinned"
                     reading = (record is not None and anchor is not None
@@ -745,6 +752,27 @@ class TranscriptWindowController:
                         else:
                             self._restore_anchor_position(anchor, request_valid=valid, user_rows=user_rows)
                         panel.screen._refresh_layout(scroll=True)
+
+    def _begin_paint_slice(self):
+        """Hold paints and geometry compensation for one reconcile slice."""
+        self.panel.app._begin_batch()
+        self._paint_slice, self._paint_slice_hold = {}, False
+
+    async def _end_paint_slice(self, hold):
+        """Compensate the slice geometry once, then let the screen paint it."""
+        if self._paint_slice is None:
+            return
+        widgets, held = self._paint_slice, self._paint_slice_hold
+        self._paint_slice, self._paint_slice_hold = None, False
+        try:
+            if widgets:
+                # The compensation restores the reading anchor, so a held anchor needs no second layout.
+                with self._geometry_update(*widgets):
+                    pass
+            elif held:
+                await hold()
+        finally:
+            self.panel.app._end_batch()
 
     def _contains_source_anchor(self, view, anchor):
         """Use the source-map owner to distinguish content from endpoint fallbacks."""
@@ -1040,6 +1068,9 @@ class TranscriptWindowController:
             if changed is not None and changed.descriptor["entry_seq"] > held.descriptor["entry_seq"]:
                 # A change below the anchor does not move it.
                 return
+            if self._paint_slice is not None:
+                self._paint_slice_hold = True
+                return
             await self.restore_anchor(anchor, mounted_cache=True, request_valid=request_valid,
                                       user_rows=user_rows, paint=False)
         self._reading_anchor = (anchor, valid, user_rows)
@@ -1122,6 +1153,8 @@ class TranscriptWindowController:
             over_budget = set()
             self._failed = False
             from .replay import is_empty_prose
+            # One view costs more than a slice; per-view layouts and paints scale with the screen size.
+            self._begin_paint_slice()
             for descriptor in ordered:
                 entry_id, revision = descriptor["entry_id"], descriptor["current_revision"]
                 if not valid():
@@ -1320,8 +1353,11 @@ class TranscriptWindowController:
                     if body_charge is not None:
                         body_charge.release()
                 if (time.monotonic() - started) * 1000 >= self.policy.reconcile_slice_ms:
+                    await self._end_paint_slice(hold)
                     await asyncio.sleep(0)
+                    self._begin_paint_slice()
                     started = time.monotonic()
+            await self._end_paint_slice(hold)
             if any(entry_id in self.views for entry_id in keep):
                 for entry_id in tuple(self.views):
                     # A dropped reasoning root already removed the views it owns.
@@ -1400,15 +1436,19 @@ class TranscriptWindowController:
             if clear is not None and not self._failed and not self._capacity_hit and self.views:
                 clear()
         finally:
-            self._preparing_entries.clear()
-            if descriptors_charge is not None:
-                descriptors_charge.release()
-            keep = self.page_entry_ids
-            self.local_collapse = {key: value for key, value in self.local_collapse.items() if key in keep}
             try:
-                await self._clean_cold_turns()
+                # A return or failure inside the loop must not leave the screen batched.
+                await self._end_paint_slice(hold)
             finally:
-                self._reading_anchor = None
+                self._preparing_entries.clear()
+                if descriptors_charge is not None:
+                    descriptors_charge.release()
+                keep = self.page_entry_ids
+                self.local_collapse = {key: value for key, value in self.local_collapse.items() if key in keep}
+                try:
+                    await self._clean_cold_turns()
+                finally:
+                    self._reading_anchor = None
 
     async def release_optional_capacity(self):
         """Release one optional range while preserving visible and interaction pins."""

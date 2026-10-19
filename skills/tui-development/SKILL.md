@@ -70,6 +70,14 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-19: `TranscriptWindowController.reconcile` holds one Textual batch
+  per `reconcile_slice_ms` slice (`_begin_paint_slice`/`_end_paint_slice`).
+  While `_paint_slice` is set, `_geometry_update` records its widgets and the
+  per-view `hold` sets `_paint_slice_hold`; the slice end compensates once.
+  New code that needs fresh geometry inside the descriptor loop must not
+  expect a layout after each view. A layout probe must count timer layouts
+  too: `_on_timer_update` calls `_refresh_layout`. Evidence:
+  `specs/transcript-query-scaling-verification/paint-batch-20261019/SUMMARY.md`.
 - 2026-10-19: Textual 8.2.8: an explicit `screen._refresh_layout()` inside
   `app.batch_update()` queues `_compositor_refresh` through `call_later`,
   and it does not clear `screen._layout_required`. One explicit layout per
