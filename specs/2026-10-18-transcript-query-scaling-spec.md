@@ -275,6 +275,24 @@ compatibility and obtain approval for the reference amendment before rollout.
 Index build and mounted navigation costs remain unverified; acceptance gates
 decide them.
 
+Layout/paint separation rule (proposed 2026-10-19, not approved, must not be
+dropped). Owner on approval: `docs/motion-concept.md`, as a new clause, which
+needs explicit user approval before writing. It applies to the history window,
+terminal streaming (the user's planned per-character color reveal), and other
+motion surfaces:
+
+1. Run layout only on geometry events (new row, new widget, width change), in
+   groups: one layout per group reveal or committed line, never per character.
+2. Paint every frame without layout: refresh only the changed regions or rows,
+   never `refresh(layout=True)`; recolor only the trailing animated characters.
+3. Never read `Widget.region` or `Widget.size` on the frame path after a
+   layout; use positions recorded by the last layout.
+4. Never hold Textual's app-wide batch longer than one frame; no single work
+   unit may block the event loop longer than the accepted frame gap.
+
+Decision pending: draft the clause now or after the THQ-D6 prototype shows
+that the rule holds. The user asked to keep the proposal.
+
 ## Review loop
 
 The user requests a review loop on 2026-10-18. The initial allowance is ten
@@ -442,4 +460,6 @@ run on the final tree after THQ-D3. Policy limits stay unchanged.
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | THQ-D3 | THQ-AC3 | THQ-D2 | Diagnose cold 160×48 turn-fixture latency; fix only measured dominant work | complete | Focused cold 160×48 mixed-session and active-bash pass the 1,300 ms target unpatched; window and frame checks pass | Cause measured: two layouts and two full renders per mounted view ([diagnosis](transcript-query-scaling-verification/cold-diagnosis-20261019/SUMMARY.md)). The approved slice paint batch and benchmark CSS memo are implemented. Mixed-session passes (p95 1,244.4/1,244.1 ms). Active-bash samples pass (p95 1,257.2/1,267.5 ms), but the case hits the 300-second alarm ([paint batch](transcript-query-scaling-verification/paint-batch-20261019/SUMMARY.md)). With the user-approved 600-second case budget, both cases pass: mixed-session p95 1,240.5/1,228.7 ms, active-bash p95 1,254.0/1,261.2 ms ([budget](transcript-query-scaling-verification/budget-600-20261019/SUMMARY.md)) |
-| THQ-D4 | THQ-AC1–THQ-AC5 | THQ-D3 | Renew the resource matrix and run one combined functional selection on the final tree | blocked | 16 of 16 resource cases and the combined selection pass with zero skips | Matrix on `7030f9c3014`: 15 of 16 pass; cold 160×48 active-bash fails at p95 1,309.9/1,296.6 ms, and mixed-session passes at 1,293.2/1,293.7 ms ([matrix](transcript-query-scaling-verification/thq-d4-20261019/SUMMARY.md)). The focused run of the same cases is 40–60 ms faster. Alone in a fresh process, active-bash passes at 1,257.4/1,282.1 ms; process state from earlier cases explains most of the cycle-1 gap ([isolated run](transcript-query-scaling-verification/thq-d4-isolate-20261019/SUMMARY.md)). The combined selection did not run. The user chooses option 2 (keep the 1,300 ms target, make the code faster) and rejects a bisect against the 2026-10-09 calibration. Next: profile one cold 160×48 active-bash run |
+| THQ-D4 | THQ-AC1–THQ-AC5 | THQ-D3 | Renew the resource matrix and run one combined functional selection on the final tree | blocked | 16 of 16 resource cases and the combined selection pass with zero skips | Matrix on `7030f9c3014`: 15 of 16 pass; cold 160×48 active-bash fails at p95 1,309.9/1,296.6 ms, and mixed-session passes at 1,293.2/1,293.7 ms ([matrix](transcript-query-scaling-verification/thq-d4-20261019/SUMMARY.md)). The focused run of the same cases is 40–60 ms faster. Alone in a fresh process, active-bash passes at 1,257.4/1,282.1 ms; process state from earlier cases explains most of the cycle-1 gap ([isolated run](transcript-query-scaling-verification/thq-d4-isolate-20261019/SUMMARY.md)). The combined selection did not run. The user chooses option 2 (keep the 1,300 ms target, make the code faster) and rejects a bisect against the 2026-10-09 calibration. The profile shows about 27 slice-end layouts per cold movement ([profile](transcript-query-scaling-verification/thq-d4-profile-20261019/SUMMARY.md)). Next: THQ-D5, then THQ-D6, then renew this matrix |
+| THQ-D5 | THQ-AC3 | THQ-D4 profile | Reuse pygments lexer objects for history code bodies (`transcript/replay.py:177` passes a language name; 29,083 `get_lexer_by_name` calls, 14.8 s profiled) | pending | Cached lexers use Rich's options (`stripnl=False`, `ensurenl=True`, `tabsize`); replay and window owner files pass; rendered code output unchanged; focused cold 160×48 p95 falls | User agrees on 2026-10-19; no visible change |
+| THQ-D6 | THQ-AC3 | THQ-D5 | Group reveal: mount new views hidden, end the app batch at every slice, and reveal views in groups with one geometry pass per group instead of one per view | pending | New regression test runs several slices and bounds layouts per pass; focused cold 160×48 p95 has margin under 1,300 ms; largest animation frame gap during a cold load is measured and reported | User approves the group-reveal idea on 2026-10-19. Constraint: never hold Textual's app-wide batch longer than one slice, because it stops all animation paints. Open: group interval constant (owner `policy.py`) and the accepted animation frame gap (user to set, for example 33 or 16 ms) |

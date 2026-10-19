@@ -70,6 +70,19 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-19: Textual layout costs found by profiling cold history paging
+  (`specs/transcript-query-scaling-verification/thq-d4-profile-20261019/`).
+  `App._begin_batch` is app-wide: while the count is above zero,
+  `screen.py` skips every update, animations included. Reading
+  `Widget.region`/`size` on a widget outside the visible map after a reflow
+  rebuilds `Compositor.full_map` over all mounted widgets; `refresh()` with no
+  regions reads `size` through `_set_dirty`, so each refresh after a layout can
+  pay that rebuild. `Static.update()` defaults to `layout=True`. Rich
+  `Syntax(text, "name")` calls `pygments.get_lexer_by_name` on every
+  highlight; pass a lexer object built with Rich's options (`stripnl=False`,
+  `ensurenl=True`, `tabsize`) to avoid it without changing output. `cProfile` overhead on the
+  resource benchmark is about 25%.
+
 - 2026-10-19: `TranscriptWindowController.reconcile` holds one Textual batch
   per `reconcile_slice_ms` slice (`_begin_paint_slice`/`_end_paint_slice`).
   While `_paint_slice` is set, `_geometry_update` records its widgets and the

@@ -1,19 +1,23 @@
 # Handover index
 
-Current task, 2026-10-19: THQ-D4 is blocked on a user decision. The
-[matrix](../specs/transcript-query-scaling-verification/thq-d4-20261019/SUMMARY.md)
-passes 15 of 16 cases. Cold 160×48 active-bash fails at p95 1,309.9 ms against
-1,300 ms; mixed-session passes with 6–7 ms of margin. The same cases run alone
-are 40–60 ms faster. The user chose to measure first: alone in a fresh
-process, active-bash passes at 1,257.4/1,282.1 ms
+Current task, 2026-10-19: THQ-D4 stays blocked; the next work is THQ-D5 and
+THQ-D6 in the [THQ spec](../specs/2026-10-18-transcript-query-scaling-spec.md).
+The [matrix](../specs/transcript-query-scaling-verification/thq-d4-20261019/SUMMARY.md)
+passes 15 of 16 cases: cold 160×48 active-bash fails at p95 1,309.9 ms against
+1,300 ms. Alone in a fresh process it passes at 1,257.4/1,282.1 ms
 ([isolated run](../specs/transcript-query-scaling-verification/thq-d4-isolate-20261019/SUMMARY.md)).
-Process state from earlier cases explains most of the cycle-1 gap; the best
-isolated margin is 18 ms. The user chooses option 2: keep the
-1,300 ms target and make cold paging faster. The next step is to profile one cold
-160×48 active-bash run. The user rejects a bisect
-against the 2026-10-09 calibration: that baseline code still failed cases
-that now work, so a slower number is not proof of a regression. The one
-approved combined run is not used yet.
+The user keeps the 1,300 ms target as a pre-alpha regression guard (UX target
+later; see the comment in `transcript/policy.py`) and rejects a bisect against
+the 2026-10-09 calibration. The
+[profile](../specs/transcript-query-scaling-verification/thq-d4-profile-20261019/SUMMARY.md)
+shows about 27 slice-end layout passes per cold movement, each followed by a
+full compositor map rebuild. The user agrees to a lexer cache (THQ-D5) and
+approves the group-reveal idea (THQ-D6). THQ-D6 must not hold Textual's
+app-wide batch longer than one slice: the batch stops gradient and other
+animation paints. Open user decisions: the group interval and the accepted
+animation frame gap. Do not drop the proposed layout/paint separation rule
+in the THQ spec "Open decisions" section; it targets `docs/motion-concept.md`
+and needs explicit approval. The one approved combined run is not used yet.
 THQ-D3 is complete. The user
 approved a 600-second case budget for
 `test_history_workloads_meet_local_latency_targets` (marker and
@@ -30,7 +34,7 @@ passes SQL, preparation, and PTY checks, but two cold 160×48 resource cases
 fail THQ-AC3. THQ-D3 diagnoses the cause (see above). THS is unstarted.
 Full suites and real-provider behavior remain unverified. Nothing is pushed.
 
-Updated: 2026-10-19 (THQ-D4 isolated active-bash run passes; matrix 15 of 16; waits on a user decision).
+Updated: 2026-10-19 (THQ-D4 profiled; THQ-D5 lexer cache and THQ-D6 group reveal pending; layout/paint rule proposed).
 Repo: `~/.hermes/hermes-agent`. Current branch: `dev`.
 Commit `16696116be3` owns the import and spacing repairs. Commit
 `1b60bea25c1` owns the capacity repair, regression, skill update, and evidence. Start with the section below.
