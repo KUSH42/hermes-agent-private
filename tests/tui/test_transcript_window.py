@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 from types import SimpleNamespace
 import threading
+import time
 from unittest.mock import Mock
 
 import pytest
@@ -160,6 +161,67 @@ async def test_regression_thq_d6_slices_release_batch_and_reveal_views_in_groups
         # New views stay hidden across slice ends and appear together.
         assert max(pending for _count, pending in slices) >= mounted - 2, slices
         assert all(view.display for view in window.views.values())
+        window.close()
+
+
+@pytest.mark.asyncio
+async def test_regression_thq_d7_grouped_slice_end_paints_one_frame_per_period(monkeypatch):
+    """THQ-D7: Textual's update timer rarely fires between slices, so animations froze for 275 ms."""
+    from dataclasses import replace
+    import hermes_cli.tui.transcript.window as window_module
+    from hermes_cli.tui.animation import FRAME_POLICY
+    app = WindowApp()
+    async with app.run_test(size=(160, 48)):
+        store = WindowStore(20)
+        window, _service = await setup_window(app, store)
+        window.policy = replace(store.policy, reveal_group_ms=60_000)
+        # The setup pass already painted on the real clock; the fake clock starts after it.
+        base = time.monotonic() + 1000
+        now = [base]
+        monkeypatch.setattr(window_module, "time", SimpleNamespace(monotonic=lambda: now[0]))
+        paints = []
+        app.screen._on_timer_update = lambda: paints.append(now[0])
+        async def hold(view=None):
+            pass
+        period = 1 / FRAME_POLICY.hz
+        for offset in (0.0, period / 2, period * 1.01):
+            now[0] = base + offset
+            window._begin_paint_slice()
+            await window._end_paint_slice(hold, group=True)
+        del app.screen._on_timer_update
+        monkeypatch.undo()
+        assert app._batch_count == 0
+        assert paints == [base, base + period * 1.01]
+        window.close()
+
+
+@pytest.mark.asyncio
+async def test_regression_thq_d7_visible_slice_change_reveals_hidden_group_at_once():
+    """THQ-D7: a slice end paints now, so held compensation would show the reader's rows displaced."""
+    from dataclasses import replace
+    app = WindowApp()
+    async with app.run_test(size=(160, 48)) as pilot:
+        store = WindowStore(20)
+        window, _service = await setup_window(app, store)
+        window.policy = replace(store.policy, reveal_group_ms=60_000)
+        visible, hidden = list(window.views.values())[-2:]
+        hidden.display = False
+        await pilot.pause()
+        async def hold(view=None):
+            pass
+        window._begin_paint_slice()
+        window._group_views, window._group_started = [hidden], time.monotonic()
+        with window._geometry_update(hidden):
+            pass
+        await window._end_paint_slice(hold, group=True)
+        # Only hidden views changed: the group waits for the interval.
+        assert not hidden.display and window._group_views == [hidden]
+        window._begin_paint_slice()
+        with window._geometry_update(visible):
+            pass
+        await window._end_paint_slice(hold, group=True)
+        assert hidden.display and window._group_views == []
+        assert app._batch_count == 0
         window.close()
 
 

@@ -13,6 +13,7 @@ from textual.widgets import Button, Static
 from textual.strip import Strip
 
 from .anchor import LogicalAnchor, resolve_anchor, row_offsets, segment_position, source_offset_at
+from ..animation import FRAME_POLICY
 from .policy import encoded_size, PREVIEW_CONSUMED_RANGES
 from .resources import HISTORY_UNAVAILABLE_TEXT, ARCHIVE_PREPARING_TEXT, CapacityError, CAPACITY_TEXT
 from .store import (SegmentCursor, Page, TranscriptStore, display_order_key,
@@ -142,6 +143,7 @@ class TranscriptWindowController:
         self._group_views = []
         self._group_widgets, self._group_held = {}, False
         self._group_started = 0.0
+        self._frame_painted = 0.0
         self._live_request = False
         self.at_live_edge = True
         self._ready = False
@@ -775,9 +777,11 @@ class TranscriptWindowController:
         self._paint_slice, self._paint_slice_hold = None, False
         self._group_widgets, self._group_held = {}, False
         try:
-            if (group and self._group_views
+            hidden = {id(view) for view in self._group_views}
+            if (group and self._group_views and all(id(widget) in hidden for widget in widgets)
                     and (time.monotonic() - self._group_started) * 1000 < self.policy.reveal_group_ms):
                 # Hidden views move no visible row, so their compensation waits for the reveal.
+                # A visible change in the slice reveals the group now; a paint must not show it displaced.
                 self._group_widgets, self._group_held = widgets, held
                 return
             views, self._group_views = self._group_views, []
@@ -793,6 +797,13 @@ class TranscriptWindowController:
             if slice_open:
                 # Animations paint only while no batch is open, so every slice releases it.
                 self.panel.app._end_batch()
+            now = time.monotonic()
+            if group and now - self._frame_painted >= 1 / FRAME_POLICY.hz:
+                # Textual's update timer rarely fires in the short gap between slices. Paint the
+                # pending animation frame now, so the frame gap stays one FRAME_POLICY period.
+                self._frame_painted = now
+                screen = self.panel.screen
+                screen._on_timer_update()
 
     def _contains_source_anchor(self, view, anchor):
         """Use the source-map owner to distinguish content from endpoint fallbacks."""
