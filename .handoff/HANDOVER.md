@@ -6,7 +6,14 @@ are implemented and committed. Cold 160×48 mixed-session passes THQ-AC3.
 Active-bash meets the 1,300 ms target in every sample, but the case hits the
 300-second alarm. Start from the [paint batch summary](../specs/transcript-query-scaling-verification/paint-batch-20261019/SUMMARY.md)
 and the THQ-D3/THQ-D4 rows in the [THQ spec](../specs/2026-10-18-transcript-query-scaling-spec.md).
-The user approved one combined functional run after THQ-D3 (THQ-D4). Earlier context:
+The user approved one combined functional run after THQ-D3 (THQ-D4).
+Recommended decision, not yet approved: raise the case budget of
+`test_history_workloads_meet_local_latency_targets` from 300 to 600 seconds,
+in both the `@pytest.mark.timeout` marker and `HERMES_TEST_TIMEOUT_SECONDS`.
+Reason: the alarm is a hang guard, not acceptance; the policy-owned 1,300 ms
+target is acceptance. Mixed-session also needed about 283 of its 300 seconds.
+Fewer samples would weaken the p95, and fewer views per seek would change
+frames. After approval, rerun both cold 160×48 cases, then THQ-D4. Earlier context:
 [AOD capacity continuation](#aod-capacity-continuation--2026-10-19).
 AOD is IMPLEMENTED with scoped acceptance passed. The user-approved harness
 correction completes all 82 file results with no new failure or missing
@@ -17,7 +24,7 @@ passes SQL, preparation, and PTY checks, but two cold 160×48 resource cases
 fail THQ-AC3. THQ-D3 diagnoses the cause (see above). THS is unstarted.
 Full suites and real-provider behavior remain unverified. Nothing is pushed.
 
-Updated: 2026-10-19 (THQ-D3 paint batch committed; active-bash case budget waits on a user decision).
+Updated: 2026-10-19 (THQ-D3 paint batch committed; recommended 600-second case budget waits on user approval).
 Repo: `~/.hermes/hermes-agent`. Current branch: `dev`.
 Commit `16696116be3` owns the import and spacing repairs. Commit
 `1b60bea25c1` owns the capacity repair, regression, skill update, and evidence. Start with the section below.
