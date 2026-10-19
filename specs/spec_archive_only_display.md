@@ -500,7 +500,7 @@ Tests of the deleted method, changed in the same commit:
 | AOD-T2 | AOD-1-AC1, AOD-2-AC1, AOD-3-AC1 | AOD-T1 | Add `test_aod_2_...`, `test_aod_3_...`, `test_no_transcript_enabled_flag`; confirm each fails before its fix. | complete | Single-test runs; expected failures. | Renewal: both removal regressions fail at `370b5d19463^`; historical `aod-t3t4.xml` records the failing flag gate. `renewal-20261019/pre-removal-regressions.log` retains the renewed failures. |
 | AOD-T3 | AOD-2-AC1..AC3 | AOD-T2 | AOD-2 steps 1-12 and its test table. | complete | `test_aod_2_...` and the rewritten table tests pass; AC2 grep empty; targeted set has no new failure against AOD-T1 (AOD-2-AC3). | `370b5d19463`; historical comparison and renewed focused/static results are in `renewal-20261019/SUMMARY.md`. Corrected-tree comparison remains AOD-T5-owned. |
 | AOD-T4 | AOD-3-AC1..AC2 | AOD-T3 | AOD-3 steps 1-4 and its test table. | complete | `test_aod_3_...` passes; AC2 grep as stated; targeted set has no new failure against the AOD-T3 run, apart from the tests the AOD-3 table deletes. | `370b5d19463`; historical comparison and renewed focused/static results are in `renewal-20261019/SUMMARY.md`. Corrected-tree comparison remains AOD-T5-owned. |
-| AOD-T5 | AOD-1-AC1..AC4 | AOD-T4 | AOD-1 rules, line results, and "Test changes", in one commit. | blocked | `test_no_transcript_enabled_flag` passes; step 6 run has no new failure against the AOD-T4 run. | User requests handover, 2026-10-19. Third AOD selection has no approval. Fifty stubbed nodes pass focused checks; see `renewal-20261019/SUMMARY.md`. |
+| AOD-T5 | AOD-1-AC1..AC4 | AOD-T4 | AOD-1 rules, line results, and "Test changes", in one commit. | blocked | `test_no_transcript_enabled_flag` passes; step 6 run has no new failure against the AOD-T4 run. | User approves the third selection on 2026-10-19. It stops after 16/82 files: 361 passed, 17 reference failures, one fresh-file circular-import collection error. Step 3 requires a user decision. See `aod-verification/serial-20261019/SUMMARY.md`. |
 | AOD-T6 | AOD-4-AC1 | AOD-T5 | AOD-4 documents. | pending | AC1 grep. | Not run. |
 | AOD-T7 | Plan row P3 | AOD-T6 | No change. | pending | Real PTY: rerun PTC-1-AC5 and the ORD tmux procedure at the final revision. | Renewed PTC and ORD terminal checks pass; runtime hashes match. Reconcile against the accepted AOD-T5 tree before completion. |
 
@@ -529,7 +529,7 @@ and `vulture hermes_cli/tui/ --min-confidence 80`; record new hits.
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | AOD-1-AC1 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Three focused acceptance checks; flag invariant passes. | Full repository/TUI suites excluded; resume from the handover. |
-| AOD-1-AC2 | unverified | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Corrected-tree third targeted selection has no approval. | Full repository/TUI suites excluded; resume from the handover. |
+| AOD-1-AC2 | unverified | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Approved third selection stops after 16/82 files at a circular-import collection error; see `aod-verification/serial-20261019/SUMMARY.md`. | Full repository/TUI suites excluded; resume from the handover. |
 | AOD-1-AC3 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: `aod1-tests.txt` is empty. | Full repository/TUI suites excluded; resume from the handover. |
 | AOD-1-AC4 | partial | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Fifty per-node rows pass focused checks; source remains uncommitted. | Full repository/TUI suites excluded; resume from the handover. |
 | AOD-2-AC1 | passed | `65ba1e23ba0` plus pending source hashes | Linux; Python 3.11.13; repository venv | Renewal commands and procedures | `aod-verification/renewal-20261019/SUMMARY.md`: Uncaptured-stream regression passes. | Full repository/TUI suites excluded; resume from the handover. |
@@ -608,3 +608,16 @@ AOD-T5 tree. AOD-4 documents remain pending.
 The canonical handover, completion plan, TUI skill, and memory pointers
 record the handover. No third AOD selection, fourth THQ combined selection,
 AOD source commit, THQ-D2 renewal, THS implementation, or push occurs.
+
+## Third selection checkpoint — 2026-10-19
+
+The user approves the third selection with low priority and CPU/memory
+limits. It stops at a new circular-import collection error after 16 of 82
+file invocations: 361 passed, 17 reference failures, and one collection
+error. The remaining 66 files and 18 uncollected nodes remain unverified.
+All 28 source/test hashes match the handover. AOD-T5 step 3 requires the
+user to decide before further runtime work. No source commit occurs.
+[The third-selection summary](aod-verification/serial-20261019/SUMMARY.md)
+owns commands, limits, failure details, and the next decision. Earlier
+statements that the third run lacks approval are historical. AOD-T6 and
+AOD-T7 remain pending; THQ-D2 does not resume and THS stays unstarted.

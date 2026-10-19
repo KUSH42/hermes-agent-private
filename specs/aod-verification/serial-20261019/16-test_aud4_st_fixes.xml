@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="1" failures="0" skipped="0" tests="1" time="0.151" timestamp="2026-10-19T13:09:53.503983Z" hostname="local-test-host"><testcase classname="" name="tests.tui.test_aud4_st_fixes" time="0.000"><error message="collection failure">ImportError while importing test module '~/.hermes/hermes-agent/tests/tui/test_aud4_st_fixes.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/tui/test_aud4_st_fixes.py:15: in &lt;module&gt;
+    from hermes_cli.tui.widgets.prose import InlineProseLog
+hermes_cli/tui/widgets/prose.py:27: in &lt;module&gt;
+    from .renderers import CopyableRichLog, _WriteOp, _apply_span_style
+hermes_cli/tui/widgets/renderers.py:1369: in &lt;module&gt;
+    from hermes_cli.tui.widgets.prose import InlineProseLog, MathBlockWidget  # noqa: F401, E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ImportError: cannot import name 'InlineProseLog' from partially initialized module 'hermes_cli.tui.widgets.prose' (most likely due to a circular import) (~/.hermes/hermes-agent/hermes_cli/tui/widgets/prose.py)</error></testcase></testsuite></testsuites>

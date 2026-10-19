@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="10" skipped="0" tests="37" time="0.896" timestamp="2026-10-19T13:09:32.030109Z" hostname="local-test-host"><testcase classname="tests.tui.services.test_eh_a_services.TestCommandsService" name="test_has_rollback_checkpoint_logs_on_error" time="0.419" /><testcase classname="tests.tui.services.test_eh_a_services.TestCommandsService" name="test_handle_layout_command_logs_save_failure" time="0.003" /><testcase classname="tests.tui.services.test_eh_a_services.TestCommandsService" name="test_open_anim_config_logs_unexpected_error" time="0.046" /><testcase classname="tests.tui.services.test_eh_a_services.TestCommandsService" name="test_update_anim_hint_logs_unexpected" time="0.002" /><testcase classname="tests.tui.services.test_eh_a_services.TestCommandsService" name="test_handle_anim_on_logs_unexpected" time="0.002" /><testcase classname="tests.tui.services.test_eh_a_services.TestCommandsService" name="test_handle_anim_list_logs_panel_error" time="0.003" /><testcase classname="tests.tui.services.test_eh_a_services.TestCommandsService" name="test_handle_anim_sdf_logs_overlay_error" time="0.002" /><testcase classname="tests.tui.services.test_eh_a_services.TestCommandsService" name="test_handle_anim_speed_logs_overlay_error" time="0.002" /><testcase classname="tests.tui.services.test_eh_a_services.TestCommandsService" name="test_handle_anim_ambient_logs_overlay_error" time="0.002" /><testcase classname="tests.tui.services.test_eh_a_services.TestCommandsService" name="test_handle_anim_color_logs_overlay_error" time="0.003" /><testcase classname="tests.tui.services.test_eh_a_services.TestCommandsService" name="test_handle_anim_gradient_off_logs_overlay_error" time="0.002" /><testcase classname="tests.tui.services.test_eh_a_services.TestCommandsService" name="test_handle_anim_hue_logs_overlay_error" time="0.002" /><testcase classname="tests.tui.services.test_eh_a_services.TestCommandsService" name="test_handle_anim_size_logs_overlay_error" time="0.002" /><testcase classname="tests.tui.services.test_eh_a_services.TestCommandsService" name="test_handle_anim_engine_preview_logs_error" time="0.002" /><testcase classname="tests.tui.services.test_eh_a_services.TestCommandsService" name="test_try_auto_title_logs_worker_failure" time="0.002" /><testcase classname="tests.tui.services.test_eh_a_services.TestCommandsService" name="test_toggle_drawbraille_logs_unexpected" time="0.002" /><testcase classname="tests.tui.services.test_eh_a_services.TestKeysService" name="test_get_interrupt_overlay_logs_unexpected" time="0.026" /><testcase classname="tests.tui.services.test_eh_a_services.TestKeysService" name="test_dispatch_key_browse_enter_logs_unexpected" time="0.032"><failure message="AssertionError: Expected 'debug' to have been called.">tests/tui/services/test_eh_a_services.py:332: in test_dispatch_key_browse_enter_logs_unexpected
+    mock_log.debug.assert_called()
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/unittest/mock.py:908: in assert_called
+    raise AssertionError(msg)
+E   AssertionError: Expected 'debug' to have been called.</failure></testcase><testcase classname="tests.tui.services.test_eh_a_services.TestKeysService" name="test_dispatch_input_submitted_logs_postamble_failure" time="0.010" /><testcase classname="tests.tui.services.test_eh_a_services.TestKeysService" name="test_dispatch_input_submitted_logs_reset_failure" time="0.003" /><testcase classname="tests.tui.services.test_eh_a_services.TestBrowseService" name="test_mount_minimap_default_logs_error" time="0.002"><failure message="NameError: name 'asyncio' is not defined">tests/tui/services/test_eh_a_services.py:405: in test_mount_minimap_default_logs_error
+    asyncio.run(svc._mount_minimap_default_compat())
+    ^^^^^^^
+E   NameError: name 'asyncio' is not defined</failure></testcase><testcase classname="tests.tui.services.test_eh_a_services.TestBrowseService" name="test_toggle_minimap_mount_logs_error" time="0.002" /><testcase classname="tests.tui.services.test_eh_a_services.TestBrowseService" name="test_rebuild_browse_anchors_logs_media_import_error" time="0.001" /><testcase classname="tests.tui.services.test_eh_a_services.TestBrowseService" name="test_scroll_to_tool_logs_unexpected" time="0.002"><failure message="assert &lt;coroutine object BrowseService._archive_tool at 0x74d8204dafc0&gt; is False">tests/tui/services/test_eh_a_services.py:446: in test_scroll_to_tool_logs_unexpected
+    assert result is False
+E   assert &lt;coroutine object BrowseService._archive_tool at 0x74d8204dafc0&gt; is False</failure></testcase><testcase classname="tests.tui.services.test_eh_a_services.TestBrowseService" name="test_browse_service_module_has_log" time="0.001" /><testcase classname="tests.tui.services.test_eh_a_services.TestIOService" name="test_play_effects_async_logs_on_failure" time="0.002"><failure message="AttributeError: 'IOService' object has no attribute '_effects_closed'">tests/tui/services/test_eh_a_services.py:481: in test_play_effects_async_logs_on_failure
+    result, mock_log = asyncio.get_event_loop().run_until_complete(_run())
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/tui/services/test_eh_a_services.py:478: in _run
+    result = await svc.play_effects_async("wave", "hello")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/io.py:360: in play_effects_async
+    if self._effects_closed or app._suspend_busy or app._suspend_lock.locked():
+       ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'IOService' object has no attribute '_effects_closed'</failure></testcase><testcase classname="tests.tui.services.test_eh_a_services.TestIOService" name="test_get_working_directory_logs_on_bad_path" time="0.002"><failure message="ValueError: bad path">tests/tui/services/test_eh_a_services.py:493: in test_get_working_directory_logs_on_bad_path
+    result = svc.get_working_directory()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/io.py:520: in get_working_directory
+    return Path(candidate).expanduser().resolve()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/unittest/mock.py:1124: in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/unittest/mock.py:1128: in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/unittest/mock.py:1183: in _execute_mock_call
+    raise effect
+E   ValueError: bad path</failure></testcase><testcase classname="tests.tui.services.test_eh_a_services.TestLifecycleHooks" name="test_fire_logs_callback_exception_with_exc_info" time="0.002" /><testcase classname="tests.tui.services.test_eh_a_services.TestSessionsService" name="test_sessions_enabled_logs_on_config_error" time="0.002"><failure message="AttributeError: 'SessionsService' object has no attribute '_sessions_enabled_cached'">tests/tui/services/test_eh_a_services.py:544: in test_sessions_enabled_logs_on_config_error
+    result = svc._sessions_enabled
+             ^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/sessions.py:58: in _sessions_enabled
+    if self._sessions_enabled_cached is None:
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'SessionsService' object has no attribute '_sessions_enabled_cached'</failure></testcase><testcase classname="tests.tui.services.test_eh_a_services.TestSessionsService" name="test_open_merge_overlay_logs_diff_error" time="0.002" /><testcase classname="tests.tui.services.test_eh_a_services.TestSessionsService" name="test_run_merge_logs_subprocess_error" time="0.002" /><testcase classname="tests.tui.services.test_eh_a_services.TestSpinnerService" name="test_tick_spinner_logs_shimmer_failure" time="0.003"><failure message="AssertionError: Expected 'debug' to have been called.">tests/tui/services/test_eh_a_services.py:663: in test_tick_spinner_logs_shimmer_failure
+    mock_log.debug.assert_called()
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/unittest/mock.py:908: in assert_called
+    raise AssertionError(msg)
+E   AssertionError: Expected 'debug' to have been called.</failure></testcase><testcase classname="tests.tui.services.test_eh_a_services.TestSpinnerService" name="test_drawbraille_show_hide_logs_unexpected" time="0.002" /><testcase classname="tests.tui.services.test_eh_a_services.TestBashService" name="test_exec_sync_logs_unexpected_error" time="0.003" /><testcase classname="tests.tui.services.test_eh_a_services.TestContextMenuService" name="test_copy_code_block_logs_on_error" time="0.023"><failure message="TypeError: '&gt;' not supported between instances of 'int' and 'MagicMock'">tests/tui/services/test_eh_a_services.py:729: in test_copy_code_block_logs_on_error
+    svc.copy_code_block(block)
+hermes_cli/tui/services/context_menu.py:291: in copy_code_block
+    if archive_copy(self.app, block, code_only=True):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/transcript/copy.py:102: in archive_copy
+    if len(prefix.encode("utf-8")) &gt; service.policy.descriptor_metadata_bytes:
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: '&gt;' not supported between instances of 'int' and 'MagicMock'</failure></testcase><testcase classname="tests.tui.services.test_eh_a_services.TestContextMenuService" name="test_copy_all_output_logs_on_error" time="0.002"><failure message="TypeError: '&gt;' not supported between instances of 'int' and 'MagicMock'">tests/tui/services/test_eh_a_services.py:741: in test_copy_all_output_logs_on_error
+    svc.copy_all_output()
+hermes_cli/tui/services/context_menu.py:387: in copy_all_output
+    if archive_copy(self.app):
+       ^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/transcript/copy.py:102: in archive_copy
+    if len(prefix.encode("utf-8")) &gt; service.policy.descriptor_metadata_bytes:
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: '&gt;' not supported between instances of 'int' and 'MagicMock'</failure></testcase><testcase classname="tests.tui.services.test_eh_a_services.TestWatchersService" name="test_post_interrupt_focus_logs_with_exc_info" time="0.002"><failure message="AssertionError: Expected 'debug' to have been called.">tests/tui/services/test_eh_a_services.py:774: in test_post_interrupt_focus_logs_with_exc_info
+    mock_log.debug.assert_called()
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/unittest/mock.py:908: in assert_called
+    raise AssertionError(msg)
+E   AssertionError: Expected 'debug' to have been called.</failure></testcase></testsuite></testsuites>

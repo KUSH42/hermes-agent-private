@@ -1,0 +1,9 @@
+MemoryCurrent=100347904
+CPUQuotaPerSecUSec=2s
+MemoryHigh=4294967296
+MemoryMax=6442450944
+MemorySwapMax=0
+TasksMax=256
+Nice=15
+IOSchedulingClass=3
+ActiveState=active

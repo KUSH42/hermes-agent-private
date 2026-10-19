@@ -1,11 +1,11 @@
 # Handover index
 
-Current task, 2026-10-19: [AOD verification handover](#aod-verification-handover--2026-10-19).
+Current task, 2026-10-19: [AOD third-selection checkpoint](#aod-third-selection-checkpoint--2026-10-19).
 AOD is APPROVED with partial implementation and acceptance. Corrected source
-remains uncommitted. The third AOD targeted run has no approval. THQ-D2 has
-not resumed; THS remains unstarted. Do not push.
+remains uncommitted. The approved third run stops at a new collection error.
+THQ-D2 has not resumed; THS remains unstarted. Do not push.
 
-Updated: 2026-10-19 (AOD evidence renewal and user-requested handover).
+Updated: 2026-10-19 (approved third AOD selection stops at collection).
 Repo: `~/.hermes/hermes-agent`. Current branch: `dev`.
 The AOD source base is `65ba1e23ba0`; later handover commits contain no
 production or test changes. Start with the section below.
@@ -38,6 +38,27 @@ Local state: `feat/textual-migration` is pushed to `private` up to `6e09df89e5c`
 The local model-guidance follow-up uses commit subject
 `docs(repo): clarify handover model guidance`; find the commit in the outer
 workspace repository with `git log --grep="clarify handover model guidance"`.
+
+## AOD third-selection checkpoint — 2026-10-19
+
+The user approves the third selection after the low-priority and resource-limit
+proposal. The run uses serial fresh-file processes, a two-CPU quota, a 6 GB
+memory ceiling, zero swap, and low CPU and I/O priority. Effective limits are
+verified. Commit `2ddb5aed077` adds the requested project instruction.
+
+The run stops after 16 of 82 file invocations: 361 passed, 17 reference
+failures, and one new collection error. `test_aud4_st_fixes.py` imports
+`widgets.prose` first, exposing its circular import with `widgets.renderers`.
+Those three files match HEAD. A separate HEAD reproduction is unverified.
+The remaining 66 files and 18 uncollected nodes remain unverified. All 28
+pending source/test hashes match the prior handover.
+
+Read the [third-selection summary](../specs/aod-verification/serial-20261019/SUMMARY.md).
+AOD-T5 step 3 requires a user decision before continuing runtime work outside
+the permitted mock stubs. No test rerun or source commit follows this stop.
+AOD-T6 and AOD-T7 remain pending. THQ-D2 does not resume; TVR-AC3 stays
+unverified; THS stays unstarted. Nothing is pushed. The following section
+records the earlier handover and its historical approval state.
 
 ## AOD verification handover — 2026-10-19
 

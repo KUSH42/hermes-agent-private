@@ -70,6 +70,13 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-19: Fresh-process AOD verification exposes a collection-time circular
+  import when `test_aud4_st_fixes.py` imports `widgets.prose` before
+  `widgets.renderers`. The test and both modules match HEAD. Combined
+  collection passed this import boundary; isolated collection fails. Preserve
+  the collection error and missing nodes instead of claiming acceptance.
+  See `specs/aod-verification/serial-20261019/SUMMARY.md`.
+
 - 2026-10-19: AOD mock-harness verification finds that the repository's
   `tests/conftest.py::_timeout_handler` raises ordinary `TimeoutError`.
   `IOService.consume_output` catches `Exception`; a mock transcript can

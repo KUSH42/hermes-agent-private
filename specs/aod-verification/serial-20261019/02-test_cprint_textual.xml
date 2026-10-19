@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="6" time="2.049" timestamp="2026-10-19T13:07:07.660282Z" hostname="local-test-host"><testcase classname="tests.cli.test_cprint_textual" name="test_complete_lines_reach_textual_queue_without_losing_content[Complete answer \U0001f600 :tada:]" time="0.040" /><testcase classname="tests.cli.test_cprint_textual" name="test_complete_lines_reach_textual_queue_without_losing_content[MEDIA: /tmp/synthetic-chart.png]" time="0.002" /><testcase classname="tests.cli.test_cprint_textual" name="test_complete_lines_reach_textual_queue_without_losing_content[A reference [^1].\n[^1]: Synthetic footnote.]" time="0.002" /><testcase classname="tests.cli.test_cprint_textual" name="test_complete_lines_reach_textual_queue_without_losing_content[[CITE:1 Example \u2014 https://example.invalid/reference]\n]" time="0.002" /><testcase classname="tests.cli.test_cprint_textual" name="test_complete_lines_reach_textual_queue_without_losing_content[\x9b31mColored answer\x9b0m]" time="0.002" /><testcase classname="tests.cli.test_cprint_textual" name="test_complete_reply_body_remains_visible_in_mounted_textual_message" time="1.396"><failure message="hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped">tests/cli/test_cprint_textual.py:68: in test_complete_reply_body_remains_visible_in_mounted_textual_message
+    app.agent_running = False
+    ^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:374: in __set__
+    self._set(obj, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:355: in _set
+    self._check_watchers(obj, name, current_value)
+venv/lib/python3.11/site-packages/textual/reactive.py:396: in _check_watchers
+    invoke_watcher(obj, public_watch_function, old_value, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:114: in invoke_watcher
+    watch_result = cast(WatchCallbackNewValueType, watch_function)(value)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/app.py:1749: in watch_agent_running
+    self._svc_io._handle_turn_abort()
+hermes_cli/tui/services/io.py:326: in _handle_turn_abort
+    ingress.submit_required(ingress.event('flush'))
+hermes_cli/tui/services/stream_ingress.py:246: in submit_required
+    return result.require()
+           ^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/stream_ingress.py:82: in require
+    raise StreamDeliveryError(self.reason or 'Stream admission stopped')
+E   hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped</failure></testcase></testsuite></testsuites>
