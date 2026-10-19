@@ -610,7 +610,7 @@ class ToolRenderingService(AppService):
 
     def _capture_history(self, method: str, *args) -> None:
         service = getattr(self.app, "_svc_transcript", None)
-        if service is not None and service.enabled is True and service.ready:
+        if service is not None and service.ready:
             ingress = getattr(self.app, '_stream_ingress', None)
             if ingress is not None and ingress.applying and method == 'tool_complete':
                 view = self._tool_views_by_id.get(args[0])
@@ -636,7 +636,7 @@ class ToolRenderingService(AppService):
         self._note_agent_activity()
         self._capture_history("reasoning", "open", title)
         history = getattr(self.app, "_svc_transcript", None)
-        if history is not None and history.enabled is True:
+        if history is not None:
             return
         msg = self.current_message_panel()
         if msg is not None:
@@ -652,7 +652,7 @@ class ToolRenderingService(AppService):
         self._note_agent_activity()
         self._capture_history("reasoning", "append", delta)
         history = getattr(self.app, "_svc_transcript", None)
-        if history is not None and history.enabled is True:
+        if history is not None:
             return
         msg = self.current_message_panel()
         if msg is not None:
@@ -895,7 +895,7 @@ class ToolRenderingService(AppService):
             self._capture_history("nested_response", kwargs.get("subagent_id"), summary_text)
             from hermes_cli.tui.sub_agent_reasoning import SubAgentResponseRegion
             history = getattr(self.app, "_svc_transcript", None)
-            if history is None or history.enabled is not True:
+            if history is None:
                 panel._body.mount(SubAgentResponseRegion(summary_text))
 
         # SANR-5: finalise the panel. set_result_summary_v4 flips
@@ -983,7 +983,7 @@ class ToolRenderingService(AppService):
             msg = output.current_message or output.new_message()
             from ..transcript.live import reserve_shell
             history = getattr(self.app, "_svc_transcript", None)
-            lease = reserve_shell(history, "tool") if history is not None and history.enabled is True else None
+            lease = reserve_shell(history, "tool") if history is not None else None
             block = ExecuteCodeBlock(initial_label="python")
             panel = lease.construct(_ToolPanel, block, tool_name="execute_code") if lease else _ToolPanel(block, tool_name="execute_code")
             msg._mount_nonprose_block(panel)
@@ -1006,7 +1006,7 @@ class ToolRenderingService(AppService):
             msg = output.current_message or output.new_message()
             from ..transcript.live import reserve_shell
             history = getattr(self.app, "_svc_transcript", None)
-            lease = reserve_shell(history, "write") if history is not None and history.enabled is True else None
+            lease = reserve_shell(history, "write") if history is not None else None
             block = WriteFileBlock(path=path)
             panel = lease.construct(_ToolPanel, block, tool_name="write_file") if lease else _ToolPanel(block, tool_name="write_file")
             msg._mount_nonprose_block(panel)
@@ -1118,7 +1118,7 @@ class ToolRenderingService(AppService):
         if block is None:
             return
         history = getattr(self.app, "_svc_transcript", None)
-        if history is not None and history.enabled is True:
+        if history is not None:
             controller = getattr(self.app._output_panel, "history_window", None)
             if controller is not None:
                 controller.schedule()
@@ -1509,7 +1509,7 @@ class ToolRenderingService(AppService):
 
     def _wire_args(self, view: "ToolCallViewState", args: "dict[str, Any]") -> None:
         history = getattr(self.app, "_svc_transcript", None)
-        if history is not None and history.enabled is True:
+        if history is not None:
             from ..transcript.policy import canonical_json_slices
             from ..transcript.resources import utf8_size, CapacityError
             size = 0
@@ -1739,7 +1739,7 @@ class ToolRenderingService(AppService):
 
     def _feed_generation_delta(self, block, tool_name, delta, accumulated):
         history = getattr(self.app, "_svc_transcript", None)
-        if history is not None and history.enabled is True:
+        if history is not None:
             from ..transcript.resources import utf8_size, CapacityError
             if getattr(block, "_history_generation_paged", False):
                 return
@@ -1773,7 +1773,7 @@ class ToolRenderingService(AppService):
         view = self._tool_views_by_gen_index.get(gen_index)
         if view is None:
             history = getattr(self.app, "_svc_transcript", None)
-            if history is not None and history.enabled is True:
+            if history is not None:
                 return  # Preview loss is safe; tool_start captures complete arguments.
             # Missing generation views omit previews; final start reconstructs arguments.
             return
@@ -1792,7 +1792,7 @@ class ToolRenderingService(AppService):
             from hermes_cli.tui.tool_panel import ToolPanel as _ToolPanel
             from ..transcript.live import reserve_shell
             history = getattr(self.app, "_svc_transcript", None)
-            lease = reserve_shell(history, "write") if history is not None and history.enabled is True else None
+            lease = reserve_shell(history, "write") if history is not None else None
             block = WriteFileBlock(path=path)
             panel = lease.construct(_ToolPanel, block, tool_name=tool_name) if lease else _ToolPanel(block, tool_name=tool_name)
             panel._plan_tool_call_id = tool_call_id
@@ -2025,10 +2025,10 @@ class ToolRenderingService(AppService):
 
         history = getattr(self.app, "_svc_transcript", None)
         original_summary = summary
-        if history is not None and history.enabled is True:
+        if history is not None:
             from ..transcript.live import bounded_summary
             summary = bounded_summary(summary, history.policy)
-        if history is not None and history.enabled is True and block is not None:
+        if history is not None and block is not None:
             from ..transcript.resources import utf8_size, CapacityError
             size = utf8_size(raw_result)
             ingress = getattr(self.app, '_stream_ingress', None)
@@ -2066,7 +2066,7 @@ class ToolRenderingService(AppService):
         if is_error and summary is not None:
             raw_tail: str = getattr(summary, "stderr_tail", "") or ""
             if raw_tail:
-                if history is not None and history.enabled is True:
+                if history is not None:
                     raw_tail = raw_tail[-history.policy.source_chunk_bytes // 4:]
                 view.stderr_tail = tuple(raw_tail.splitlines())
                 view.payload = raw_tail
@@ -2349,7 +2349,7 @@ class ToolRenderingService(AppService):
             def _worker() -> None:
                 try:
                     history = getattr(app, "_svc_transcript", None)
-                    if history is not None and history.enabled is True and view.arguments_source_id is not None:
+                    if history is not None and view.arguments_source_id is not None:
                         from ..transcript.live import archived_arguments
                         with archived_arguments(history, view.arguments_source_id) as restored:
                             agent.retry_tool(name, restored, tool_call_id, attempt, task_id=task_id,

@@ -108,6 +108,7 @@ class TestStateModel:
     def test_start_adopts_generated_record(self):
         """start_tool_call() assigns tool_call_id, args, and transitions to STARTED."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         block = MagicMock()
         with patch.object(svc, "open_gen_block", return_value=block):
             svc.open_tool_generation(0, "web_search")
@@ -128,6 +129,7 @@ class TestStateModel:
     def test_start_without_generation_creates_record(self):
         """start_tool_call() with no GENERATED record creates a STARTED record directly."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         with patch.object(svc, "open_streaming_tool_block"):
             with patch.object(svc, "mark_plan_running"):
                 svc.start_tool_call("tid-2", "web_search", {"query": "world"})
@@ -140,6 +142,7 @@ class TestStateModel:
     def test_current_turn_tool_calls_reads_state_machine(self):
         """Overlay snapshot includes records created through the generation path."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         block = MagicMock()
         with patch.object(svc, "open_gen_block", return_value=block):
             svc.open_tool_generation(0, "web_search")
@@ -155,6 +158,7 @@ class TestStateModel:
         """start_tool_call() moves the app phase to TOOL_EXEC."""
         from hermes_cli.tui.agent_phase import Phase
         svc = _make_service()
+        svc.app._svc_transcript = None
         block = MagicMock()
         with patch.object(svc, "open_gen_block", return_value=block):
             svc.open_tool_generation(0, "web_search")
@@ -168,6 +172,7 @@ class TestStateModel:
         """Last terminal transition returns phase to REASONING when agent is running."""
         from hermes_cli.tui.agent_phase import Phase
         svc = _make_service()
+        svc.app._svc_transcript = None
         svc.app.agent_running = True
 
         block = MagicMock()
@@ -198,6 +203,7 @@ class TestStateModel:
     def test_removed_state_deletes_active_indexes(self):
         """cancel_tool_call() removes the record from active maps."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         block = MagicMock()
         with patch.object(svc, "open_gen_block", return_value=block):
             svc.open_tool_generation(0, "web_search")
@@ -293,6 +299,7 @@ class TestCliAdapters:
     def test_generated_execute_code_adopted_by_service(self):
         """execute_code gen block is adopted into the record and receives finalized code."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         exec_block = MagicMock()
         exec_block.finalize_code = MagicMock()
 
@@ -314,6 +321,7 @@ class TestCliAdapters:
     def test_generated_write_file_adopted_by_service(self):
         """write_file gen block is adopted and receives the final path."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         write_block = MagicMock()
         write_block.set_final_path = MagicMock()
 
@@ -329,6 +337,7 @@ class TestCliAdapters:
     def test_regular_tool_adopted_by_service(self):
         """A generic gen block is adopted and the view record is in STARTED state."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         gen_block = MagicMock()
 
         with patch.object(svc, "open_gen_block", return_value=gen_block):
@@ -353,6 +362,7 @@ class TestArgsWiring:
     def test_start_sets_block_tool_input(self):
         """Generated and fallback blocks receive a copy of args in _tool_input."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         block = MagicMock(spec=["_tool_input"])
         block._tool_input = None
 
@@ -369,6 +379,7 @@ class TestArgsWiring:
     def test_start_calls_panel_set_tool_args(self):
         """Panel args are stored for renderer classification."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         block = MagicMock()
         panel = MagicMock()
 
@@ -394,6 +405,7 @@ class TestArgsWiring:
     def test_real_web_search_completion_renders_secondary_args(self):
         """After start_tool_call, block._tool_input is populated without manual setup."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         block = MagicMock()
         block._tool_input = None
 
@@ -411,6 +423,7 @@ class TestArgsWiring:
     def test_args_are_copied_not_shared(self):
         """Mutating the original args after start_tool_call does not alter the stored view."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         block = MagicMock()
         block._tool_input = None
 
@@ -461,6 +474,7 @@ class TestCompletionModes:
         """Plan row must reach DONE after complete_tool_call regardless of streaming path."""
         from hermes_cli.tui.plan_types import PlanState
         svc = _make_service()
+        svc.app._svc_transcript = None
         self._setup_started_view(svc)
         svc.app.planned_calls = [_fake_plan_call("tc-mode", PlanState.RUNNING)]
 
@@ -502,6 +516,7 @@ class TestCompletionModes:
         """All modes produce the same DONE terminal for the same successful result."""
         for is_error in (False, True):
             svc = _make_service()
+            svc.app._svc_transcript = None
             self._setup_started_view(svc, tool_call_id="tc-terminal")
             expected = ToolCallState.ERROR if is_error else ToolCallState.DONE
 
@@ -540,6 +555,7 @@ class TestWriteFallbacks:
     def test_write_file_start_without_gen_creates_write_block(self):
         """write_file fallback block is created and mounted."""
         svc, output, msg = self._make_svc_with_output()
+        svc.app._svc_transcript = None
 
         write_block = MagicMock()
         mock_panel = MagicMock()
@@ -556,6 +572,7 @@ class TestWriteFallbacks:
     def test_create_file_start_without_gen_creates_write_block(self):
         """create_file fallback also creates a WriteFileBlock."""
         svc, output, msg = self._make_svc_with_output()
+        svc.app._svc_transcript = None
 
         with patch("hermes_cli.tui.write_file_block.WriteFileBlock", return_value=MagicMock()):
             with patch("hermes_cli.tui.tool_panel.ToolPanel", return_value=MagicMock()):
@@ -567,6 +584,7 @@ class TestWriteFallbacks:
     def test_str_replace_editor_start_without_gen_creates_write_block(self):
         """str_replace_editor fallback creates a WriteFileBlock."""
         svc, output, msg = self._make_svc_with_output()
+        svc.app._svc_transcript = None
 
         with patch("hermes_cli.tui.write_file_block.WriteFileBlock", return_value=MagicMock()):
             with patch("hermes_cli.tui.tool_panel.ToolPanel", return_value=MagicMock()):
@@ -578,6 +596,7 @@ class TestWriteFallbacks:
     def test_write_fallback_sets_plan_tool_call_id(self):
         """Browse and PlanPanel jump can locate the panel via _plan_tool_call_id."""
         svc, output, msg = self._make_svc_with_output()
+        svc.app._svc_transcript = None
 
         write_block = MagicMock()
         panel = MagicMock()
@@ -797,6 +816,7 @@ class TestGenerationArgsDeltaBuffering:
     def test_gen_args_delta_after_generation_applies_immediately(self):
         """Delta arriving after open_tool_generation applies immediately via feed_delta."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         block = MagicMock()
         block.feed_delta = MagicMock()
 
@@ -812,6 +832,7 @@ class TestGenerationArgsDeltaBuffering:
     def test_mounted_write_preview_uses_byte_count_without_retaining_snapshot(self):
         """Write progress must survive omission without storing accumulated arguments."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         block = MagicMock()
         block.feed_delta = MagicMock()
         block.update_progress = MagicMock()
@@ -855,6 +876,7 @@ class TestPanelArgWiring:
     def test_generated_tool_wires_panel_args_from_block_backref(self):
         """Generated block with _tool_panel receives set_tool_args on adopt."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         panel = MagicMock()
         panel.set_tool_args = MagicMock()
         block = MagicMock()
@@ -880,6 +902,7 @@ class TestPanelArgWiring:
     def test_generated_panel_receives_plan_tool_call_id_on_adopt(self):
         """Adopted generated panel gets _plan_tool_call_id assigned."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         panel = MagicMock()
         panel._plan_tool_call_id = None  # has the attribute
         block = MagicMock()
@@ -896,6 +919,7 @@ class TestPanelArgWiring:
     def test_direct_start_captures_block_panel_for_args(self):
         """Direct-start path stores view.panel from block._tool_panel."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         panel = MagicMock()
         panel.set_tool_args = MagicMock()
         block = MagicMock()
@@ -1014,6 +1038,7 @@ class TestProductionCompletionRouting:
     def test_complete_tool_call_removes_real_started_view(self):
         """Service start + completion removes _tool_views_by_id[tool_call_id]."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         block = MagicMock()
         block._stream_started_at = None  # avoid MagicMock arithmetic in duration calc
         svc.app._active_streaming_blocks["tid-r"] = block
@@ -1359,6 +1384,7 @@ class TestTDBF:
         from unittest.mock import patch, MagicMock
 
         svc = _make_service()
+        svc.app._svc_transcript = None
 
         feedback_mock = MagicMock()
         feedback_mock.flash.side_effect = Exception("boom")

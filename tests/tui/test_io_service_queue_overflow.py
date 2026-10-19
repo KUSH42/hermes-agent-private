@@ -30,6 +30,7 @@ class TestIOServiceQueueOverflow(unittest.TestCase):
         import hermes_cli.tui.services.io as io_mod
 
         app = _make_app_with_full_queue()
+        app._svc_transcript = None
         svc = IOService.__new__(IOService)
         svc.app = app
 
@@ -48,6 +49,7 @@ class TestIOServiceQueueOverflow(unittest.TestCase):
         import hermes_cli.tui.services.io as io_mod
 
         app = _make_app_with_full_queue()
+        app._svc_transcript = None
         svc = IOService.__new__(IOService)
         svc.app = app
 

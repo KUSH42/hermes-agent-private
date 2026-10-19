@@ -277,6 +277,7 @@ class TestQueueDepthProbe:
         """write_output QueueFull path calls _queue_probe.record_drop()."""
         from hermes_cli.tui.services import io as io_module
         mock_app = MagicMock()
+        mock_app._svc_transcript = None
         mock_app._event_loop = MagicMock()
         mock_app._event_loop.call_soon_threadsafe.side_effect = lambda fn, *a: fn(*a)
         mock_app._stream_ingress = None  # legacy queue path

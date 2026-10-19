@@ -83,8 +83,6 @@ class LiveShellLease:
 
 def reserve_shell(service, kind, *, images=0, payload_bytes=0):
     """Reserve the known compose contract before the shell factory runs."""
-    if not service.enabled:
-        return None
     slots = SHELL_SLOTS.get(kind)
     if slots is None:
         raise CapacityError(CAPACITY_TEXT)

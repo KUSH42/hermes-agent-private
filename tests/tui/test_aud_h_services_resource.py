@@ -492,6 +492,7 @@ class TestConsumeOutputBatching:
         from hermes_cli.tui.services import io as io_mod
 
         app = MagicMock()
+        app._svc_transcript = None
         app._unmounting = False
         app.is_mounted = True
         app._io_dropped_chunks_this_turn = 0

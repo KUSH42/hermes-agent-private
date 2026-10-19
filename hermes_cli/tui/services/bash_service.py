@@ -43,7 +43,7 @@ class BashService(AppService):
     def run(self, cmd: str) -> None:
         """Entry point called from the event loop (dispatch_input_submitted)."""
         history = getattr(self.app, "_svc_transcript", None)
-        if history is not None and history.enabled is True and not history.permit_input():
+        if history is not None and not history.permit_input():
             return
         block = self.app._mount_bash_block(cmd)
         self._running = True
@@ -106,7 +106,7 @@ class BashService(AppService):
         history = getattr(self.app, "_svc_transcript", None)
         history_entry = None
         history_source = None
-        if history is not None and history.enabled is True and history.ready:
+        if history is not None and history.ready:
             history.wait_ui()
             history_entry = history.reserve_entry("bash", metadata={"command": cmd, "phase": "STARTED"})
             history_source = history.reserve_source(history_entry, "bash")

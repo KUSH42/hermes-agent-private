@@ -108,7 +108,7 @@ class BashOutputBlock(Static):
             _log.debug("Headless bash output uses the local body", exc_info=True)
             app = None
         history = getattr(app, "_svc_transcript", None)
-        if history is not None and history.enabled is True:
+        if history is not None:
             controller = getattr(app._output_panel, "history_window", None)
             if controller is not None:
                 controller.schedule()
@@ -127,7 +127,7 @@ class BashOutputBlock(Static):
         under high-volume output (find /, large logs, etc.).
         """
         history = getattr(self.app, "_svc_transcript", None)
-        if history is not None and history.enabled is True:
+        if history is not None:
             controller = getattr(self.app._output_panel, "history_window", None)
             if controller is not None:
                 controller.schedule()

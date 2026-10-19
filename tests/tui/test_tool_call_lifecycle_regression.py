@@ -126,6 +126,7 @@ class TestLiveOutputLifecycle:
     def test_append_tool_output_transitions_started_to_streaming(self):
         """First output line transitions view from STARTED to STREAMING."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         view = _started_view("tid-2")
         svc._tool_views_by_id["tid-2"] = view
 
@@ -259,6 +260,7 @@ class TestCompletionLifecycle:
     def test_complete_tool_call_removes_active_view_and_records_turn_metadata(self):
         """complete_tool_call() removes active view from _tool_views_by_id via _terminalize_tool_view."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         view = _started_view("tid-done")
         view.state = ToolCallState.STREAMING
         svc._tool_views_by_id["tid-done"] = view
@@ -306,6 +308,7 @@ class TestPanelArgumentWiring:
     def test_generated_tool_start_sets_panel_tool_args(self):
         """Adopted generated block wires args into the panel via set_tool_args."""
         svc = _make_service()
+        svc.app._svc_transcript = None
 
         mock_panel = MagicMock()
         mock_panel.set_tool_args = MagicMock()
@@ -343,6 +346,7 @@ class TestPanelArgumentWiring:
     def test_direct_start_sets_panel_tool_args(self):
         """No-generation path wires args into the panel via _wire_args."""
         svc = _make_service()
+        svc.app._svc_transcript = None
 
         mock_panel = MagicMock()
         mock_panel.set_tool_args = MagicMock()
@@ -543,6 +547,7 @@ class TestPhaseCorrectnessRegressions:
         from unittest.mock import patch, MagicMock
 
         svc = _make_service()
+        svc.app._svc_transcript = None
         view = _started_view("tc-f5")
         view.state = ToolCallState.STARTED
         svc._tool_views_by_id["tc-f5"] = view
@@ -585,6 +590,7 @@ def _complete_started_read(result: str, mode: str):
     import cli as _cli_mod
 
     svc = _make_service()
+    svc.app._svc_transcript = None
     view = _started_view("tid-read", "read_file")
     view.state = ToolCallState.STREAMING
     svc._tool_views_by_id["tid-read"] = view
@@ -680,6 +686,7 @@ class TestAttemptIdentityService:
     def test_old_attempt_cannot_write_or_finish_its_replacement(self):
         """A replayed old output/completion must not corrupt a reused call ID (stale-event spec C6)."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         old, new = _new_token(), _new_token()
         _svc_start(svc, "tid-r", old)
         _svc_start(svc, "tid-r", new)
@@ -701,6 +708,7 @@ class TestAttemptIdentityService:
     def test_current_attempt_still_completes_after_stale_events(self):
         """Dropping stale events must not block the current attempt from finishing."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         old, new = _new_token(), _new_token()
         _svc_start(svc, "tid-c", old)
         _svc_start(svc, "tid-c", new)
@@ -719,6 +727,7 @@ class TestAttemptIdentityService:
     def test_missing_attempt_identity_never_mutates_a_reused_call(self):
         """A tokenless output/completion against a tokened view is dropped (legacy producers keep first-use only)."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         _svc_start(svc, "tid-m", _new_token())
         view = svc.live_by_id("tid-m")
         with patch.object(svc, "append_streaming_line") as app_line, \
@@ -732,6 +741,7 @@ class TestAttemptIdentityService:
     def test_first_use_id_accepts_missing_token(self):
         """Q3: producers outside the executor never send tokens; first use must still work."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         _svc_start(svc, "tid-f")
         view = svc.live_by_id("tid-f")
         assert view is not None and view.attempt is None
@@ -742,6 +752,7 @@ class TestAttemptIdentityService:
     def test_service_drops_start_matching_live_or_history_token(self):
         """A replayed old start must not preempt the replacement (C6 late-duplicate rule)."""
         svc = _make_service()
+        svc.app._svc_transcript = None
         old, new = _new_token(), _new_token()
         _svc_start(svc, "tid-d", old)
         _svc_start(svc, "tid-d", new)

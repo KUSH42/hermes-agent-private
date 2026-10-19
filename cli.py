@@ -7515,7 +7515,7 @@ class HermesCLI:
             padding=(0, 1),
             style=_history_text_c,
         )
-        if getattr(getattr(_hermes_app,'_svc_transcript',None),'enabled',False) is True:
+        if getattr(_hermes_app, '_svc_transcript', None) is not None:
             _hermes_app.call_from_thread(_hermes_app._svc_sessions.show_session_recap,panel)
             return
         self._console_print(panel)
@@ -7537,7 +7537,7 @@ class HermesCLI:
         """Wait on UI archive preflight from the session-owner worker."""
         app = _hermes_app
         service = getattr(app,'_svc_transcript',None) if app is not None else None
-        if service is None or (service.enabled is not True and getattr(app, '_stream_ingress', None) is None):
+        if service is None:
             return None
         if threading.current_thread() is threading.main_thread():
             raise RuntimeError('Session mutation must run outside the UI thread')
@@ -7565,7 +7565,7 @@ class HermesCLI:
         import asyncio
         self._session_db.ensure_session(session_id,source='cli',model=self.model)
         self.session_id = session_id
-        if transition['kind']=='branch' and app._svc_transcript.enabled:
+        if transition['kind']=='branch':
             self._session_db.transcript_record_branch(session_id,transition['parent_id'],transition['cutoff'])
         from hermes_cli.tui.transcript.session import SessionTransitionSuccess
         success = SessionTransitionSuccess(transition['kind'],session_id,transition['parent_id'],transition['token'])

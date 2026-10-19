@@ -97,7 +97,7 @@ async def install_copy_retry(app, service, generation, entries, code_only, turn_
 def archive_copy(app, widget=None, *, code_only=False, prefix="", as_html=False,raw=False,selection=False):
     """Route complete copies through the archive; return false for legacy mode."""
     service = getattr(app, "_svc_transcript", None)
-    if service is None or not service.enabled:
+    if service is None:
         return False
     if len(prefix.encode("utf-8")) > service.policy.descriptor_metadata_bytes:
         app._flash_hint(COPY_CAPACITY_TEXT, 2)

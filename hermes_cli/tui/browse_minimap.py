@@ -121,7 +121,7 @@ class BrowseMinimap(Widget):
         anchors = svc_browse.browse_anchors if svc_browse is not None else []
         cursor = svc_browse.browse_cursor if svc_browse is not None else 0
         service = getattr(app,'_svc_transcript',None)
-        if service is not None and service.enabled and svc_browse is not None:
+        if service is not None and svc_browse is not None:
             bucket = int(y/max(1,self.size.height)*service.policy.page_entries)
             aggregate = next((row for row in svc_browse.archive_minimap if row['bucket']==bucket),None)
             if aggregate is None:

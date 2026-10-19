@@ -640,7 +640,7 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
         history = getattr(self.app, "_svc_transcript", None)
         entries = getattr(self, "_history_entries", {})
         view = getattr(self, "_view_state", None)
-        if history is not None and history.enabled is True and entries and view is not None:
+        if history is not None and entries and view is not None:
             override = (getattr(view.user_kind_override, "value", view.user_kind_override),
                         bool(self._user_collapse_override))
             if override != getattr(self, "_history_recorded_override", None):

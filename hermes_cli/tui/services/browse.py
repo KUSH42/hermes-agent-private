@@ -197,7 +197,7 @@ class BrowseService(AppService):
         """Rebuild anchor list in DOM (document) order. Clamp cursor to valid range."""
         app = self.app
         transcript = getattr(app,'_svc_transcript',None)
-        if transcript is not None and transcript.enabled:
+        if transcript is not None:
             app.run_worker(self._archive_anchors(),group='history-browse-index',exclusive=True)
             return
         from hermes_cli.tui.tool_blocks import ToolHeader as _TH
@@ -292,7 +292,7 @@ class BrowseService(AppService):
     ) -> None:
         """Jump to next/previous anchor, optionally filtered by type."""
         transcript = getattr(self.app,'_svc_transcript',None)
-        if transcript is not None and transcript.enabled:
+        if transcript is not None:
             self.app.run_worker(self._archive_jump(direction,filter_type),group='history-browse',exclusive=True)
             return
         if not self._browse_anchors:
@@ -469,7 +469,7 @@ class BrowseService(AppService):
         Returns True if found, False if not mounted yet.
         """
         transcript = getattr(self.app,'_svc_transcript',None)
-        if transcript is not None and transcript.enabled:
+        if transcript is not None:
             return self._archive_tool(tool_call_id,locator)
         from hermes_cli.tui.tool_panel import ToolPanel
         from hermes_cli.tui.widgets import OutputPanel
@@ -505,7 +505,7 @@ class BrowseService(AppService):
         """Focus the next (direction=+1) or prev (direction=-1) ToolPanel."""
         app = self.app
         transcript = getattr(app,'_svc_transcript',None)
-        if transcript is not None and transcript.enabled:
+        if transcript is not None:
             app.run_worker(self._archive_jump(direction,BrowseAnchorType.TOOL_BLOCK,focus=True),
                            group='history-browse',exclusive=True)
             return

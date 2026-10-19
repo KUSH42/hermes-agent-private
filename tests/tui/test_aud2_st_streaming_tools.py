@@ -888,6 +888,7 @@ class TestMSTSmallFixes:
         """
         from hermes_cli.tui.services.io import IOService
         app = MagicMock()
+        app._svc_transcript = None
         app._event_loop = MagicMock()
         app._stream_ingress = None  # legacy queue path; ingress path bypasses call_soon_threadsafe
         app._output_queue = MagicMock()

@@ -34,6 +34,7 @@ def test_io_dropped_counter_thread_safe():
     from hermes_cli.tui.services.io import IOService
 
     app = _make_mock_app()
+    app._svc_transcript = None
 
     with patch("hermes_cli.tui.perf._queue_probe") as mock_probe:
         mock_probe.record_drop = MagicMock()

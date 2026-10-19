@@ -70,40 +70,12 @@ class SessionsService(AppService):
     def handle_session_resume(self, session_id: str, session_title: str, turn_count: int) -> None:
         """Clear OutputPanel and show resumed-session banner. Event-loop only."""
         from ..app import _SessionResumedBanner
-        from ..widgets.output_panel import OutputPanel
         app = self.app
-        if app._svc_transcript.enabled:
-            if not app._output_panel.query(_SessionResumedBanner):
-                app._output_panel.mount(_SessionResumedBanner(session_title or session_id[-8:],turn_count),
-                                         before=app._output_panel._live_anchor())
-            app.session_label = session_title or session_id[-8:]
-            app.hooks.fire('on_session_resume',session_id=session_id,turn_count=turn_count)
-            return
-        try:
-            panel = app.query_one(OutputPanel)
-        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
-            return
-        # Keep the permanent suffix (scroll badge, #live-line, #thinking): printed
-        # output (recap, status lines) and later turns need them.
-        from hermes_cli.tui.widgets import LiveLineWidget, OutputPanelScrollBadge, ThinkingWidget
-        keep = (OutputPanelScrollBadge, LiveLineWidget, ThinkingWidget)
-        for child in list(panel.children):
-            if not isinstance(child, keep):
-                child.remove()
-        banner = _SessionResumedBanner(session_title or session_id[-8:], turn_count)
-        panel.mount(banner, before=panel._live_anchor())
+        if not app._output_panel.query(_SessionResumedBanner):
+            app._output_panel.mount(_SessionResumedBanner(session_title or session_id[-8:],turn_count),
+                                     before=app._output_panel._live_anchor())
         app.session_label = session_title or session_id[-8:]
-        app._auto_title_done = False
-        # D3: reset browse anchor state so old indices do not point to removed widgets
-        app._svc_browse.reset_for_session_resume()
-        app._browse_total = 0
-        try:
-            from hermes_cli.tui.input.widget import HermesInput
-            app.query_one(HermesInput).focus()
-        except (NoMatches, ImportError):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
-            pass
-        # RX4: let services reset per-session state on resume
-        app.hooks.fire("on_session_resume", session_id=session_id, turn_count=turn_count)
+        app.hooks.fire('on_session_resume',session_id=session_id,turn_count=turn_count)
 
     def show_session_recap(self, text):
         """Mount generated recap as session chrome outside captured entries."""

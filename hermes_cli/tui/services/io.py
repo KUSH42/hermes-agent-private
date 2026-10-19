@@ -86,7 +86,7 @@ class IOService(AppService):
                 transcript = getattr(app, "_svc_transcript", None)
                 generation = transcript.generation if transcript is not None else None
                 session_id = getattr(app.cli, "session_id", None)
-                if transcript is not None and transcript.enabled is True and transcript.ready and transcript.capture_started:
+                if transcript is not None and transcript.ready and transcript.capture_started:
                     chunk = await transcript.next_display()
                 else:
                     chunk = await app._output_queue.get()
@@ -202,10 +202,10 @@ class IOService(AppService):
 
         ingress = getattr(app, '_stream_ingress', None)
         transcript = getattr(app, "_svc_transcript", None)
-        if ingress is not None and (not transcript.enabled or transcript.capture_started):
+        if ingress is not None and transcript.capture_started:
             ingress.submit_required(ingress.event('assistant', (text,)))
             return
-        if transcript is not None and transcript.enabled is True and transcript.ready and transcript.capture_started:
+        if transcript is not None and transcript.ready and transcript.capture_started:
             from .transcript import CaptureStopped
             try:
                 if threading.current_thread() is threading.main_thread():
@@ -217,7 +217,7 @@ class IOService(AppService):
                 _log.debug("Assistant history admission stopped", exc_info=True)
             return
 
-        if ingress is not None and transcript is not None and transcript.enabled is True:
+        if ingress is not None and transcript is not None:
             # No display path exists before archive capture; StorageFailure owns recovery.
             _log.warning("Output dropped before archive capture started: %d bytes",
                          len(text.encode("utf-8", errors="replace")))
@@ -268,7 +268,7 @@ class IOService(AppService):
             ingress.submit_required(ingress.event('flush'))
             return
         transcript = getattr(app, "_svc_transcript", None)
-        if transcript is not None and transcript.enabled is True and transcript.ready and transcript.capture_started:
+        if transcript is not None and transcript.ready and transcript.capture_started:
             if threading.current_thread() is threading.main_thread():
                 transcript.defer(transcript.flush_assistant)
             else:
@@ -326,7 +326,7 @@ class IOService(AppService):
             ingress.submit_required(ingress.event('flush'))
             return
         transcript = getattr(app, "_svc_transcript", None)
-        if transcript is not None and transcript.enabled is True and transcript.ready:
+        if transcript is not None and transcript.ready:
             if threading.current_thread() is threading.main_thread():
                 transcript.defer(transcript.flush_assistant)
             else:

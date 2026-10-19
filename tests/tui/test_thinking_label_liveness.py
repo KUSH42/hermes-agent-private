@@ -45,7 +45,6 @@ class TestTll1Activity:
     def test_tll_service_records_activity_on_reasoning_and_tools(self):
         """All admitted activity must reach the label, including archived reasoning."""
         svc = _make_service()
-        svc.app._svc_transcript.enabled = True
         svc.app._svc_transcript.policy = TranscriptPolicy()
         with patch("hermes_cli.tui.services.tools._time.monotonic") as clock:
             for number, action in enumerate((

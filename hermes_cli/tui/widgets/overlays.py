@@ -787,7 +787,7 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
             return
 
         service = getattr(self.app, "_svc_transcript", None)
-        if service is not None and service.enabled:
+        if service is not None:
             self._build_loaded_index(output_panel, service)
             return
 
@@ -854,7 +854,7 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
         if query:
             service = getattr(self.app, "_svc_transcript", None)
             query_reservation = None
-            if service is not None and service.enabled:
+            if service is not None:
                 from ..transcript.resources import CapacityError, CAPACITY_TEXT
                 try:
                     # Casefold can expand a code point into three Unicode points.

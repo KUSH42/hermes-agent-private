@@ -292,7 +292,7 @@ class StreamIngress:
         # needs argument and stream sources; completion can also introduce stderr.
         source_slots = {'start_tool_call': 2, 'complete_tool_call': 3,
                         'assistant': 1, 'open_reasoning': 1,
-                        'append_reasoning': 1, 'handle_subagent_event': 3}.get(event.kind, 0) if history.enabled and history.ready and history.capture_started else 0
+                        'append_reasoning': 1, 'handle_subagent_event': 3}.get(event.kind, 0) if history.ready and history.capture_started else 0
         source_key = (event.session_generation, event.capture_generation, event.turn_id,
                       'assistant' if event.kind == 'assistant' else
                       'reasoning' if event.kind in ('open_reasoning', 'append_reasoning') else
@@ -653,7 +653,7 @@ class StreamIngress:
                             history._active_source_slots + item.source_slots))
                         history._active_source_slots += item.source_slots
                         history._prepared_source_slots += item.source_slots
-                if history.enabled and history.ready and history.capture_started:
+                if history.ready and history.capture_started:
                     history._ui_admission.active = True
                     try:
                         item.order_sequence = event.sequence
@@ -729,10 +729,6 @@ class StreamIngress:
 
     def _record_gap(self):
         history = self.transcript
-        if not history.enabled:
-            self.gap_recorded = True  # Live-only failure is recorded by the visible latch.
-            self.retire_failed()
-            return
         if history.writer is None or history.writer.failed or history.writer.stopping:
             return
         try:
@@ -914,8 +910,7 @@ class StreamIngress:
                     if event.kind == 'open_tool_generation':
                         # GPR-3: the view stores its unique generation-event sequence.
                         kw = {**kw, 'generation_sequence': event.sequence}
-                    if (event.kind == 'start_tool_call' and not event.payload[1].get('parent_id')
-                            and self.transcript.enabled):
+                    if event.kind == 'start_tool_call' and not event.payload[1].get('parent_id'):
                         if item.discarded_generation is not None:
                             self.app._svc_tools._discard_selected_generation(item.discarded_generation)
                         kw = {**kw, 'selected_generation': item.selected_generation}
@@ -941,7 +936,7 @@ class StreamIngress:
                             # A later response can reuse the original name and slot.
                             self.omitted.discard(original)
                             self.sealed.discard(original)
-                    if event.kind == 'start_tool_call' and self.transcript.enabled:
+                    if event.kind == 'start_tool_call':
                         entry = event.payload[1].get('archive_entry_id')
                         view = self.app._svc_tools._tool_views_by_id.get(event.source_id)
                         if entry is not None and view is not None:

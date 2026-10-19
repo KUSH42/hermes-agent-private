@@ -215,7 +215,7 @@ class ContextMenuService(AppService):
             try:
                 from hermes_cli.tui.widgets import UserMessagePanel as _UMP
                 if isinstance(node, _UMP):
-                    if getattr(getattr(self.app, "_svc_transcript", None), "enabled", False):
+                    if getattr(self.app, "_svc_transcript", None) is not None:
                         return [MenuItem("⎘  Copy message", "", lambda w=node: archive_copy(self.app, w))]
                     msg_text = getattr(node, "_message", "")
                     if msg_text:
@@ -233,8 +233,7 @@ class ContextMenuService(AppService):
                         sel_text = selected
                         items.append(MenuItem("⎘  Copy selected", "", lambda t=sel_text: self.app._svc_theme.copy_text_with_hint(t)))
                     items.append(MenuItem("⎘  Copy full response", "", lambda p=panel: self.copy_panel(p)))
-                    if self.app._svc_transcript.enabled:
-                        items.append(MenuItem('Copy raw response','',lambda p=panel:archive_copy(self.app,p,raw=True)))
+                    items.append(MenuItem('Copy raw response','',lambda p=panel:archive_copy(self.app,p,raw=True)))
                     return items
             except ImportError:  # il-ex-1-exempt: safe to skip — ImportError loading MessagePanel during context walk; module absent in test harness, walker continues to fallback selection handler
                 pass

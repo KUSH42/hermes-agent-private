@@ -184,8 +184,6 @@ class TranscriptService(AppService):
         if not isinstance(config, dict):
             config = {}
         self.policy = TranscriptPolicy.from_config(config.get("display", {}).get("output_history", {}), logger=_log)
-        # Always True in production; OHM-4's test helper may set False. The follow-up spec removes it.
-        self.enabled = True
         self.ledger = ResidentLedger(self.policy)
         self._workspace = self.ledger.reserve("projection-workspace")
         self._workspace_lock = threading.RLock()
@@ -194,7 +192,7 @@ class TranscriptService(AppService):
         self.capacity_blocked = False
         self._capacity_event = None
         self._prepared_shells = {}
-        self.ready = not self.enabled
+        self.ready = False
         self.failed = False
         self.closed = False
         self.generation = 0
@@ -284,24 +282,11 @@ class TranscriptService(AppService):
 
     @property
     def input_gated(self) -> bool:
-        return self.enabled and (not self.ready or self.failed or self.capacity_blocked
-                                 or self._ui_pending > 0 or self.closed or self._transition is not None)
+        return (not self.ready or self.failed or self.capacity_blocked
+                or self._ui_pending > 0 or self.closed or self._transition is not None)
 
     async def prepare_session_transition(self, kind):
         """Drain admitted work without waiting for the producer turn to end."""
-        ingress = getattr(self.app, '_stream_ingress', None)
-        if not self.enabled:
-            if ingress is None:
-                return None
-            if self._transition is not None:
-                raise CaptureStopped('Session transition already pending')
-            token = str(uuid.uuid4())
-            self._transition = dict(token=token, kind=kind, parent_id=getattr(self.app.cli, 'session_id', None), cutoff=None)
-            self._transition['ingress_cutoff'] = ingress.gate(token)
-            deadline = time.monotonic() + self.policy.shutdown_drain_ms / 1000
-            if not await asyncio.to_thread(ingress.drain, deadline) or not await asyncio.to_thread(ingress.wait_projection, deadline):
-                raise CaptureStopped('Accepted live stream prefix cannot drain')
-            return dict(self._transition)
         if self._transition is not None:
             raise CaptureStopped("Session transition already pending")
         token = str(uuid.uuid4())
@@ -362,23 +347,6 @@ class TranscriptService(AppService):
             success = session_id
             session_id,kind,token,parent_id = success.resolved_session_id,success.transition_kind,success.operation_token,success.parent_id
         if token == self._completed_transition:
-            return
-        if not self.enabled:
-            ingress = getattr(self.app, '_stream_ingress', None)
-            if self._transition is None or self._transition['token'] != token:
-                return
-            if self._transition['parent_id'] == session_id:
-                self.abort_session_transition()
-                return
-            clock = getattr(self.app, "_anim_clock", None)
-            if clock is not None:
-                clock.invalidate_session()
-            self.generation += 1
-            self.capture_id = str(uuid.uuid4())
-            self._completed_transition = token
-            self._transition = None
-            if ingress is not None:
-                ingress.rebind(token)
             return
         if self._transition is None or self._transition['token'] != token:
             return  # A delayed success belongs to a retired transition, not the current session.
@@ -467,7 +435,7 @@ class TranscriptService(AppService):
         from ..transcript.navigation import RevealResult, RevealRetry
         from ..transcript.copy import _worker
         from ..transcript.resources import CapacityError
-        if not self.enabled or self.store is None:
+        if self.store is None:
             return RevealResult('unavailable','read_failure')
         self._reveal_request += 1
         request, generation, store = self._reveal_request,self.generation,self.store
@@ -540,8 +508,6 @@ class TranscriptService(AppService):
 
     async def return_to_live(self):
         """Load the archived tail directly while preserving keyboard focus."""
-        if not self.enabled:
-            return
         self._reveal_request += 1
         panel = self.app._output_panel
         controller = panel.history_window
@@ -551,8 +517,6 @@ class TranscriptService(AppService):
 
     def preflight(self) -> bool:
         """Run the CLI's session metadata owner on a worker, without a model call."""
-        if not self.enabled:
-            return True
         try:
             ingress = getattr(self.app, '_stream_ingress', None)
             if ingress is not None:
@@ -739,7 +703,7 @@ class TranscriptService(AppService):
 
     def defer(self, fn: Callable, *args) -> None:
         """Async UI producers await byte capacity while the event loop stays responsive."""
-        if self.closed or (not self.enabled and fn.__name__ != 'begin_turn'):
+        if self.closed:
             return
         ingress = getattr(self.app, '_stream_ingress', None)
         if ingress is not None and ingress.applying and fn.__name__ != 'update_overrides':
@@ -1076,26 +1040,22 @@ class TranscriptService(AppService):
         if ingress is not None:
             ingress.gate(token)
             deadline = time.monotonic() + self.policy.shutdown_drain_ms / 1000
-            if not ingress.drain(deadline) or (not self.enabled and not ingress.wait_projection(deadline)):
+            if not ingress.drain(deadline):
                 ingress.fail('storage')
                 raise CaptureStopped('Prior stream prefix cannot drain')
             if ingress.failure is not None:
                 ingress.recover_turn()
         try:
-            if self.enabled:
-                self.flush_assistant()
-                self.wait_display()
+            self.flush_assistant()
+            self.wait_display()
             with self._lock:
                 self.turn_id = str(uuid.uuid4())
                 self.order_gap = 0
-                self.capture_started = self.enabled
+                self.capture_started = True
                 self._assistant_source = None
                 self._tool_prior.clear()
                 if ingress is not None:
                     ingress.bind_turn()
-                if not self.enabled:
-                    self._post(self.clear_capacity)
-                    return None
                 entry = self.capture_surface("user", text, {"attachments": attachments or []})
                 if widget is not None:
                     self._post(self.bind_widget, widget, entry)
@@ -1106,7 +1066,7 @@ class TranscriptService(AppService):
 
     def write_assistant(self, text: str) -> None:
         """Called before IO's display queue; startup chrome bypasses capture."""
-        if not self.enabled or not self.ready:
+        if not self.ready:
             return
         self.wait_ui()
         if not self.capture_started:
@@ -1253,14 +1213,14 @@ class TranscriptService(AppService):
         self.defer(self.begin_turn, text, [{"reference": str(path)} for path in attachments or ()], widget)
 
     def capture_media(self, kind, reference):
-        if self.enabled and self.ready:
+        if self.ready:
             self.defer(self.capture_surface, "media", "", {"media_kind": kind, "reference": reference})
 
     def permit_input(self, text=None):
         if self.input_gated:
             self.app._flash_hint(CAPACITY_TEXT if self.capacity_blocked else "History storage pending; input paused")
             return False
-        if self.enabled and isinstance(text, str) and not text.lstrip().startswith("/"):
+        if isinstance(text, str) and not text.lstrip().startswith("/"):
             from ..transcript.live import reserve_shell
             kinds = ("bash",) if text.lstrip().startswith("!") else ("user", "message")
             try:
@@ -1334,10 +1294,9 @@ class TranscriptService(AppService):
             event.set()
 
     async def prepare_close(self):
-        if self.enabled:
-            if getattr(self.app.cli, "agent", None) is not None:
-                self.app.cli.agent.interrupt()
-            self.app._svc_bash.kill()
+        if getattr(self.app.cli, "agent", None) is not None:
+            self.app.cli.agent.interrupt()
+        self.app._svc_bash.kill()
         await self.finish_close()
 
     def activate_reader(self):
@@ -1622,7 +1581,7 @@ class TranscriptService(AppService):
             asyncio.run_coroutine_threadsafe(wait(), self.app._event_loop).result()
 
     def flush_assistant(self):
-        if not self.enabled or self._assistant_source is None:
+        if self._assistant_source is None:
             return
         with self._lock:
             source = self._assistant_source
@@ -1683,8 +1642,7 @@ class TranscriptService(AppService):
                 self._display_condition.wait(0.05)
 
     def wire_hooks(self, hooks):
-        if self.enabled:
-            hooks.register("on_turn_end_any", self._turn_ended, owner=self, priority=100)
+        hooks.register("on_turn_end_any", self._turn_ended, owner=self, priority=100)
 
     def _turn_ended(self, **context):
         ingress = getattr(self.app, '_stream_ingress', None)
@@ -1712,7 +1670,7 @@ class TranscriptService(AppService):
         if ingress is not None:
             await asyncio.to_thread(ingress.close, deadline)
         self.stop_admission()
-        if not self.enabled or self.writer is None or self.closed:
+        if self.writer is None or self.closed:
             return
         self.generation += 1
         from ..transcript.copy import clear_copy_retry

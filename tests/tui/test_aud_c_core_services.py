@@ -401,6 +401,7 @@ class TestTurnAbortSentinel:
 
         async def run():
             app, q = self._make_io_app()
+            app._svc_transcript = None
             svc = self._make_svc(app)
             items = [_TURN_ABORT_SENTINEL]
             app = await self._drain_and_cancel(svc, q, items)

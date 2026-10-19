@@ -422,7 +422,7 @@ class MessagePanel(Widget):
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount to chain (on_unmount below calls super)
     def on_mount(self) -> None:
         """Lazy engine init — panel.app is guaranteed available at mount time."""
-        if getattr(getattr(self.app, "_svc_transcript", None), "enabled", False):
+        if getattr(self.app, "_svc_transcript", None) is not None:
             self._raw_text = ""
         for block in self._thinking_blocks:
             if block.parent is None:
@@ -779,7 +779,7 @@ class MessagePanel(Widget):
 
         from hermes_cli.tui.transcript.live import reserve_shell
         history = getattr(self.app, "_svc_transcript", None)
-        lease = reserve_shell(history, "tool") if history is not None and history.enabled is True else None
+        lease = reserve_shell(history, "tool") if history is not None else None
         block = _STB(label=label, tool_name=tool_name, tool_call_id=tool_call_id)
 
         cat_enum = classify_tool(tool_name or "")

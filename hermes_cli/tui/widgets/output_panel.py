@@ -546,7 +546,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         try:
             mp.mount(banner)
             history = getattr(self.app, "_svc_transcript", None)
-            if history is not None and history.enabled is True and history.ready:
+            if history is not None and history.ready:
                 history.defer(history.capture_surface, "warning", banner._render_msg(), {"scope": "turn"})
         except Exception:
             _log.warning("mount_turn_warning_banner: mount failed (MessagePanel evicted?)", exc_info=True)
@@ -573,7 +573,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         except NoMatches:  # il-ex-1-exempt: live-line absent in test harnesses
             pass
         transcript = getattr(self.app, "_svc_transcript", None)
-        if transcript is not None and transcript.enabled is True:
+        if transcript is not None:
             panel = transcript.construct_shell("message", MessagePanel, user_text="", show_header=show_header)
         else:
             panel = MessagePanel(user_text=user_text, show_header=show_header)
@@ -605,7 +605,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
                 else:
                     self.mount(panel)
         transcript = getattr(self.app, "_svc_transcript", None)
-        if transcript is not None and transcript.enabled is True:
+        if transcript is not None:
             transcript.defer(transcript.track_message, panel)
         # Remove --entering after the first render so the CSS opacity transition
         # plays: opacity 0 → 1 (fade-in).
