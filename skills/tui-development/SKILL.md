@@ -70,6 +70,17 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-19: Textual paints only from the screen update timer
+  (`Screen._on_timer_update`, `MAX_FPS` 60), and only when
+  `app._batch_count` is 0 at that moment. Releasing the batch for one
+  `asyncio.sleep(0)` between work slices almost never lets a frame paint;
+  animations starve for the whole pass. History reconcile now keeps new
+  views hidden and reveals them in `reveal_group_ms` groups (THQ-D6). To
+  measure frame gaps in a test, refresh a small widget at
+  `FRAME_POLICY.hz` and wrap `screen._compositor_refresh` to record paint
+  times (`tests/tui/test_transcript_resources.py`). Patch a module's `time`
+  name with a `SimpleNamespace`, not `time.monotonic` itself: asyncio
+  reads the global clock.
 - 2026-10-19: `rich.syntax.Syntax` given a language name calls
   `pygments.get_lexer_by_name` on every render; a per-row history view paid
   29,083 lookups (14.8 s profiled) in one cold run. Pass a cached lexer

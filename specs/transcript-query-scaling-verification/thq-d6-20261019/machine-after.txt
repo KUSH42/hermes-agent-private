@@ -1,0 +1,4 @@
+2026-10-19T19:50:54Z
+ 21:50:54 up 1 day,  7:54,  1 user,  load average: 1.50, 1.51, 1.34
+Package id 0:  +50.0°C  (high = +80.0°C, crit = +100.0°C)
+Core 0:        +40.0°C  (high = +80.0°C, crit = +100.0°C)

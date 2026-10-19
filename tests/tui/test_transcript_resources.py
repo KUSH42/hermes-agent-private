@@ -642,20 +642,28 @@ async def test_history_workloads_meet_local_latency_targets(
     frame_gaps, measuring, ticker = [[], []], None, None
 
     async def frame_ticker():
-        # THQ-D6: an animation paints on each FRAME_POLICY tick unless Textual's batch is held.
-        last, deadline = None, time.monotonic()
+        # THQ-D6: a small animation asks for a frame on each FRAME_POLICY tick.
+        animated, deadline = app.query_one("#live"), time.monotonic()
         while True:
             deadline += frame_period
             await asyncio.sleep(max(0.0, deadline - time.monotonic()))
+            if time.monotonic() > deadline + frame_period:
+                deadline = time.monotonic()  # A blocked loop does not owe the missed ticks.
+            animated.refresh()
+
+    def record_paints(screen):
+        # The frame gap is the time between two compositor paints during one timed movement.
+        original, last = screen._compositor_refresh, [None]
+        def painted():
             now = time.monotonic()
-            if now > deadline + frame_period:
-                deadline = now  # A blocked loop does not owe the missed ticks.
             if measuring is None:
-                last = None
-            elif not app._batch_count:
-                if last is not None:
-                    frame_gaps[measuring].append((now - last) * 1000)
-                last = now
+                last[0] = None
+            else:
+                if last[0] is not None:
+                    frame_gaps[measuring].append((now - last[0]) * 1000)
+                last[0] = now
+            return original()
+        screen._compositor_refresh = painted
     first_snapshot_path = tmp_path / "cycle-one.tracemalloc"
     allocation_growth = []
     benchmark_error = None
@@ -680,6 +688,7 @@ async def test_history_workloads_meet_local_latency_targets(
             await _painted_history_frame(app)
             initial_anchor = dict(vars(window.anchor)) if window.anchor is not None else None
             bash_seq = 0
+            record_paints(app.screen)
             ticker = asyncio.create_task(frame_ticker())
             for movement in range(1, 201):
                 target = resolved[movement % 2]
