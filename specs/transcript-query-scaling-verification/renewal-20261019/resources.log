@@ -1,0 +1,1620 @@
+▶ running pytest with 4 workers, hermetic env, in ~/.hermes/hermes-agent
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+............F..F                                                         [100%]
+=================================== FAILURES ===================================
+_ test_history_workloads_meet_local_latency_targets[cold-terminal_size1-mixed-session] _
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:500: in wait_for
+    return fut.result()
+           ^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/locks.py:213: in wait
+    await fut
+E   asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+tests/tui/test_transcript_resources.py:662: in test_history_workloads_meet_local_latency_targets
+    await _painted_history_frame(app)
+tests/tui/test_transcript_resources.py:575: in _painted_history_frame
+    await asyncio.wait_for(painted.wait(), timeout=10)
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:502: in wait_for
+    raise exceptions.TimeoutError() from exc
+E   TimeoutError
+
+During handling of the above exception, another exception occurred:
+tests/tui/test_transcript_resources.py:636: in test_history_workloads_meet_local_latency_targets
+    async with app.run_test(size=terminal_size):
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/contextlib.py:231: in __aexit__
+    await self.gen.athrow(typ, value, traceback)
+venv/lib/python3.11/site-packages/textual/app.py:2218: in run_test
+    raise self._exception
+venv/lib/python3.11/site-packages/textual/message_pump.py:663: in _process_messages_loop
+    await self._dispatch_message(message)
+venv/lib/python3.11/site-packages/textual/message_pump.py:727: in _dispatch_message
+    await self.on_event(message)
+venv/lib/python3.11/site-packages/textual/message_pump.py:808: in on_event
+    await self._on_message(event)
+venv/lib/python3.11/site-packages/textual/message_pump.py:829: in _on_message
+    await invoke(method, message)
+venv/lib/python3.11/site-packages/textual/_callback.py:96: in invoke
+    return await _invoke(callback, *params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/_callback.py:58: in _invoke
+    result = await result
+             ^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/message_pump.py:900: in on_callback
+    await invoke(event.callback)
+venv/lib/python3.11/site-packages/textual/_callback.py:96: in invoke
+    return await _invoke(callback, *params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/_callback.py:56: in _invoke
+    result = callback(*params[:parameter_count])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/screen.py:1221: in _compositor_refresh
+    update = self._compositor.render_update(
+venv/lib/python3.11/site-packages/textual/_compositor.py:1116: in render_update
+    return self.render_full_update(simplify=simplify)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/_compositor.py:1152: in render_full_update
+    chops = self._render_chops(crop, lambda y: True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/_compositor.py:1225: in _render_chops
+    for region, clip, strips in renders:
+venv/lib/python3.11/site-packages/textual/_compositor.py:1071: in _get_renders
+    widget.render_lines(
+venv/lib/python3.11/site-packages/textual/widget.py:4285: in render_lines
+    strips = self._styles_cache.render_widget(self, crop)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/_styles_cache.py:116: in render_widget
+    strips = self.render(
+venv/lib/python3.11/site-packages/textual/_styles_cache.py:221: in render
+    strip = render_line(
+venv/lib/python3.11/site-packages/textual/_styles_cache.py:455: in render_line
+    line = render_content_line(y - gutter.top)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/transcript/replay.py:176: in render_line
+    theme = self.app.get_css_variables().get("preview-syntax-theme", "monokai")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/app.py:1430: in get_css_variables
+    variables = theme.to_color_system().generate()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/design.py:115: in generate
+    return self._generate()
+           ^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/design.py:360: in _generate
+    colors[key] = get(key, color.lighten(luminosity_delta).hex)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/design.py:102: in get_or_default
+    def get_or_default(self, name: str, default: str) -> str:
+tests/conftest.py:574: in _timeout_handler
+    raise TimeoutError(f"Test exceeded {_TEST_TIMEOUT_SECONDS} second timeout")
+E   TimeoutError: Test exceeded 300 second timeout
+----------------------------- Captured stderr call -----------------------------
+╭───────────────────── Traceback (most recent call last) ──────────────────────╮
+│ ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/wi │
+│ dget.py:4285 in render_lines                                                 │
+│                                                                              │
+│   4282 │   │   │   │   Strip.blank(crop.width, self.visual_style.rich_style) │
+│   4283 │   │   │   ] * crop.height                                           │
+│   4284 │   │   else:                                                         │
+│ ❱ 4285 │   │   │   strips = self._styles_cache.render_widget(self, crop)     │
+│   4286 │   │   return strips                                                 │
+│   4287 │                                                                     │
+│   4288 │   def get_style_at(self, x: int, y: int) -> Style:                  │
+│                                                                              │
+│ ╭─────────────────── locals ────────────────────╮                            │
+│ │ crop = Region(x=0, y=0, width=158, height=26) │                            │
+│ │ self = HistoricalSegment()                    │                            │
+│ ╰───────────────────────────────────────────────╯                            │
+│                                                                              │
+│ ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_s │
+│ tyles_cache.py:116 in render_widget                                          │
+│                                                                              │
+│   113 │   │   base_background, background = widget.background_colors         │
+│   114 │   │   styles = widget.styles                                         │
+│   115 │   │   app = widget.app                                               │
+│ ❱ 116 │   │   strips = self.render(                                          │
+│   117 │   │   │   styles,                                                    │
+│   118 │   │   │   widget.region.size,                                        │
+│   119 │   │   │   base_background,                                           │
+│                                                                              │
+│ ╭───────────────────────────────── locals ─────────────────────────────────╮ │
+│ │             app = WindowApp(                                             │ │
+│ │                   │   title='WindowApp',                                 │ │
+│ │                   │   classes={'-dark-mode'},                            │ │
+│ │                   │   pseudo_classes={'dark', 'focus'}                   │ │
+│ │                   )                                                      │ │
+│ │      background = Color(18, 18, 18)                                      │ │
+│ │ base_background = Color(18, 18, 18)                                      │ │
+│ │ border_subtitle = None                                                   │ │
+│ │    border_title = None                                                   │ │
+│ │            crop = Region(x=0, y=0, width=158, height=26)                 │ │
+│ │            self = <StylesCache width=158>                                │ │
+│ │          styles = RenderStyles(                                          │ │
+│ │                   │   HistoricalSegment(),                               │ │
+│ │                   │   background=Color(0, 0, 0, a=0),                    │ │
+│ │                   │   width=Scalar(                                      │ │
+│ │                   │   │   value=1.0,                                     │ │
+│ │                   │   │   unit=<Unit.FRACTION: 2>,                       │ │
+│ │                   │   │   percent_unit=<Unit.WIDTH: 4>                   │ │
+│ │                   │   ),                                                 │ │
+│ │                   │   height=Scalar(                                     │ │
+│ │                   │   │   value=1.0,                                     │ │
+│ │                   │   │   unit=<Unit.AUTO: 8>,                           │ │
+│ │                   │   │   percent_unit=<Unit.AUTO: 8>                    │ │
+│ │                   │   ),                                                 │ │
+│ │                   │   scrollbar_color=Color(0, 48, 84),                  │ │
+│ │                   │   scrollbar_color_hover=Color(0, 60, 106),           │ │
+│ │                   │   scrollbar_color_active=Color(1, 120, 212),         │ │
+│ │                   │   scrollbar_corner_color=Color(0, 0, 0),             │ │
+│ │                   │   scrollbar_background=Color(0, 0, 0),               │ │
+│ │                   │   scrollbar_background_hover=Color(0, 0, 0),         │ │
+│ │                   │   scrollbar_background_active=Color(0, 0, 0),        │ │
+│ │                   │   scrollbar_size_vertical=2,                         │ │
+│ │                   │   scrollbar_size_horizontal=1,                       │ │
+│ │                   │   link_color=Color(255, 255, 255, a=0.87),           │ │
+│ │                   │   auto_link_color=True,                              │ │
+│ │                   │   link_background=Color(0, 0, 0, a=0),               │ │
+│ │                   │   link_style=Style(underline=True),                  │ │
+│ │                   │   link_color_hover=Color(255, 255, 255, a=0.87),     │ │
+│ │                   │   auto_link_color_hover=True,                        │ │
+│ │                   │   link_background_hover=Color(1, 120, 212),          │ │
+│ │                   │   link_style_hover=Style(                            │ │
+│ │                   │   │   bold=True,                                     │ │
+│ │                   │   │   underline=False                                │ │
+│ │                   │   )                                                  │ │
+│ │                   )                                                      │ │
+│ │          widget = HistoricalSegment()                                    │ │
+│ ╰──────────────────────────────────────────────────────────────────────────╯ │
+│                                                                              │
+│ ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_s │
+│ tyles_cache.py:221 in render                                                 │
+│                                                                              │
+│   218 │   │                                                                  │
+│   219 │   │   for y in crop.line_range:                                      │
+│   220 │   │   │   if is_dirty(y) or y not in self._cache:                    │
+│ ❱ 221 │   │   │   │   strip = render_line(                                   │
+│   222 │   │   │   │   │   styles,                                            │
+│   223 │   │   │   │   │   y,                                                 │
+│   224 │   │   │   │   │   size,                                              │
+│                                                                              │
+│ ╭───────────────────────────────── locals ─────────────────────────────────╮ │
+│ │             _height = 26                                                 │ │
+│ │           add_strip = <built-in method append of list object at          │ │
+│ │                       0x731654288e40>                                    │ │
+│ │          ansi_theme = <rich.terminal_theme.TerminalTheme object at       │ │
+│ │                       0x731656ea9950>                                    │ │
+│ │          background = Color(18, 18, 18)                                  │ │
+│ │     base_background = Color(18, 18, 18)                                  │ │
+│ │     border_subtitle = None                                               │ │
+│ │        border_title = None                                               │ │
+│ │        content_size = Size(width=158, height=26)                         │ │
+│ │                crop = Region(x=0, y=0, width=158, height=26)             │ │
+│ │              filter = <textual.filter.ANSIToTruecolor object at          │ │
+│ │                       0x73165426a310>                                    │ │
+│ │             filters = [                                                  │ │
+│ │                       │   <textual.filter.ANSIToTruecolor object at      │ │
+│ │                       0x73165426a310>                                    │ │
+│ │                       ]                                                  │ │
+│ │            is_dirty = <built-in method __contains__ of set object at     │ │
+│ │                       0x73165467bca0>                                    │ │
+│ │         native_ansi = False                                              │ │
+│ │             opacity = 1.0                                                │ │
+│ │             padding = Spacing(top=0, right=0, bottom=0, left=0)          │ │
+│ │ render_content_line = <bound method HistoricalSegment.render_line of     │ │
+│ │                       HistoricalSegment()>                               │ │
+│ │         render_line = <bound method StylesCache.render_line of           │ │
+│ │                       <StylesCache width=158>>                           │ │
+│ │                self = <StylesCache width=158>                            │ │
+│ │                size = Size(width=158, height=26)                         │ │
+│ │               strip = Strip(                                             │ │
+│ │                       │   [                                              │ │
+│ │                       │   │   Segment(                                   │ │
+│ │                       │   │   │   'c-assistant synthetic-assistant       │ │
+│ │                       synthetic-assistant synthetic-assistant            │ │
+│ │                       syntheti'+78,                                      │ │
+│ │                       │   │   │   Style(                                 │ │
+│ │                       │   │   │   │   color=Color(                       │ │
+│ │                       │   │   │   │   │   '#f8f8f2',                     │ │
+│ │                       │   │   │   │   │   ColorType.TRUECOLOR,           │ │
+│ │                       │   │   │   │   │   triplet=ColorTriplet(          │ │
+│ │                       │   │   │   │   │   │   red=248,                   │ │
+│ │                       │   │   │   │   │   │   green=248,                 │ │
+│ │                       │   │   │   │   │   │   blue=242                   │ │
+│ │                       │   │   │   │   │   )                              │ │
+│ │                       │   │   │   │   ),                                 │ │
+│ │                       │   │   │   │   bgcolor=Color(                     │ │
+│ │                       │   │   │   │   │   '#272822',                     │ │
+│ │                       │   │   │   │   │   ColorType.TRUECOLOR,           │ │
+│ │                       │   │   │   │   │   triplet=ColorTriplet(          │ │
+│ │                       │   │   │   │   │   │   red=39,                    │ │
+│ │                       │   │   │   │   │   │   green=40,                  │ │
+│ │                       │   │   │   │   │   │   blue=34                    │ │
+│ │                       │   │   │   │   │   )                              │ │
+│ │                       │   │   │   │   ),                                 │ │
+│ │                       │   │   │   │   bold=False,                        │ │
+│ │                       │   │   │   │   italic=False,                      │ │
+│ │                       │   │   │   │   underline=False                    │ │
+│ │                       │   │   │   )                                      │ │
+│ │                       │   │   )                                          │ │
+│ │                       │   ],                                             │ │
+│ │                       │   158                                            │ │
+│ │                       )                                                  │ │
+│ │              strips = [                                                  │ │
+│ │                       │   Strip(                                         │ │
+│ │                       │   │   [                                          │ │
+│ │                       │   │   │   Segment(                               │ │
+│ │                       │   │   │   │   'synthetic-assistant               │ │
+│ │                       synthetic-assistant synthetic-assistant            │ │
+│ │                       synthetic-assistant '+78,                          │ │
+│ │                       │   │   │   │   Style(                             │ │
+│ │                       │   │   │   │   │   color=Color(                   │ │
+│ │                       │   │   │   │   │   │   '#f8f8f2',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=248,               │ │
+│ │                       │   │   │   │   │   │   │   green=248,             │ │
+│ │                       │   │   │   │   │   │   │   blue=242               │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bgcolor=Color(                 │ │
+│ │                       │   │   │   │   │   │   '#272822',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=39,                │ │
+│ │                       │   │   │   │   │   │   │   green=40,              │ │
+│ │                       │   │   │   │   │   │   │   blue=34                │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bold=False,                    │ │
+│ │                       │   │   │   │   │   italic=False,                  │ │
+│ │                       │   │   │   │   │   underline=False                │ │
+│ │                       │   │   │   │   )                                  │ │
+│ │                       │   │   │   )                                      │ │
+│ │                       │   │   ],                                         │ │
+│ │                       │   │   158                                        │ │
+│ │                       │   ),                                             │ │
+│ │                       │   Strip(                                         │ │
+│ │                       │   │   [                                          │ │
+│ │                       │   │   │   Segment(                               │ │
+│ │                       │   │   │   │   't synthetic-assistant             │ │
+│ │                       synthetic-assistant synthetic-assistant            │ │
+│ │                       synthetic-assistan'+78,                            │ │
+│ │                       │   │   │   │   Style(                             │ │
+│ │                       │   │   │   │   │   color=Color(                   │ │
+│ │                       │   │   │   │   │   │   '#f8f8f2',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=248,               │ │
+│ │                       │   │   │   │   │   │   │   green=248,             │ │
+│ │                       │   │   │   │   │   │   │   blue=242               │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bgcolor=Color(                 │ │
+│ │                       │   │   │   │   │   │   '#272822',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=39,                │ │
+│ │                       │   │   │   │   │   │   │   green=40,              │ │
+│ │                       │   │   │   │   │   │   │   blue=34                │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bold=False,                    │ │
+│ │                       │   │   │   │   │   italic=False,                  │ │
+│ │                       │   │   │   │   │   underline=False                │ │
+│ │                       │   │   │   │   )                                  │ │
+│ │                       │   │   │   )                                      │ │
+│ │                       │   │   ],                                         │ │
+│ │                       │   │   158                                        │ │
+│ │                       │   ),                                             │ │
+│ │                       │   Strip(                                         │ │
+│ │                       │   │   [                                          │ │
+│ │                       │   │   │   Segment(                               │ │
+│ │                       │   │   │   │   'ant synthetic-assistant           │ │
+│ │                       synthetic-assistant synthetic-assistant            │ │
+│ │                       synthetic-assist'+78,                              │ │
+│ │                       │   │   │   │   Style(                             │ │
+│ │                       │   │   │   │   │   color=Color(                   │ │
+│ │                       │   │   │   │   │   │   '#f8f8f2',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=248,               │ │
+│ │                       │   │   │   │   │   │   │   green=248,             │ │
+│ │                       │   │   │   │   │   │   │   blue=242               │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bgcolor=Color(                 │ │
+│ │                       │   │   │   │   │   │   '#272822',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=39,                │ │
+│ │                       │   │   │   │   │   │   │   green=40,              │ │
+│ │                       │   │   │   │   │   │   │   blue=34                │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bold=False,                    │ │
+│ │                       │   │   │   │   │   italic=False,                  │ │
+│ │                       │   │   │   │   │   underline=False                │ │
+│ │                       │   │   │   │   )                                  │ │
+│ │                       │   │   │   )                                      │ │
+│ │                       │   │   ],                                         │ │
+│ │                       │   │   158                                        │ │
+│ │                       │   ),                                             │ │
+│ │                       │   Strip(                                         │ │
+│ │                       │   │   [                                          │ │
+│ │                       │   │   │   Segment(                               │ │
+│ │                       │   │   │   │   'stant synthetic-assistant         │ │
+│ │                       synthetic-assistant synthetic-assistant            │ │
+│ │                       synthetic-assi'+78,                                │ │
+│ │                       │   │   │   │   Style(                             │ │
+│ │                       │   │   │   │   │   color=Color(                   │ │
+│ │                       │   │   │   │   │   │   '#f8f8f2',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=248,               │ │
+│ │                       │   │   │   │   │   │   │   green=248,             │ │
+│ │                       │   │   │   │   │   │   │   blue=242               │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bgcolor=Color(                 │ │
+│ │                       │   │   │   │   │   │   '#272822',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=39,                │ │
+│ │                       │   │   │   │   │   │   │   green=40,              │ │
+│ │                       │   │   │   │   │   │   │   blue=34                │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bold=False,                    │ │
+│ │                       │   │   │   │   │   italic=False,                  │ │
+│ │                       │   │   │   │   │   underline=False                │ │
+│ │                       │   │   │   │   )                                  │ │
+│ │                       │   │   │   )                                      │ │
+│ │                       │   │   ],                                         │ │
+│ │                       │   │   158                                        │ │
+│ │                       │   ),                                             │ │
+│ │                       │   Strip(                                         │ │
+│ │                       │   │   [                                          │ │
+│ │                       │   │   │   Segment(                               │ │
+│ │                       │   │   │   │   'sistant synthetic-assistant       │ │
+│ │                       synthetic-assistant synthetic-assistant            │ │
+│ │                       synthetic-as'+78,                                  │ │
+│ │                       │   │   │   │   Style(                             │ │
+│ │                       │   │   │   │   │   color=Color(                   │ │
+│ │                       │   │   │   │   │   │   '#f8f8f2',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=248,               │ │
+│ │                       │   │   │   │   │   │   │   green=248,             │ │
+│ │                       │   │   │   │   │   │   │   blue=242               │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bgcolor=Color(                 │ │
+│ │                       │   │   │   │   │   │   '#272822',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=39,                │ │
+│ │                       │   │   │   │   │   │   │   green=40,              │ │
+│ │                       │   │   │   │   │   │   │   blue=34                │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bold=False,                    │ │
+│ │                       │   │   │   │   │   italic=False,                  │ │
+│ │                       │   │   │   │   │   underline=False                │ │
+│ │                       │   │   │   │   )                                  │ │
+│ │                       │   │   │   )                                      │ │
+│ │                       │   │   ],                                         │ │
+│ │                       │   │   158                                        │ │
+│ │                       │   ),                                             │ │
+│ │                       │   Strip(                                         │ │
+│ │                       │   │   [                                          │ │
+│ │                       │   │   │   Segment(                               │ │
+│ │                       │   │   │   │   'assistant synthetic-assistant     │ │
+│ │                       synthetic-assistant synthetic-assistant            │ │
+│ │                       synthetic-'+78,                                    │ │
+│ │                       │   │   │   │   Style(                             │ │
+│ │                       │   │   │   │   │   color=Color(                   │ │
+│ │                       │   │   │   │   │   │   '#f8f8f2',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=248,               │ │
+│ │                       │   │   │   │   │   │   │   green=248,             │ │
+│ │                       │   │   │   │   │   │   │   blue=242               │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bgcolor=Color(                 │ │
+│ │                       │   │   │   │   │   │   '#272822',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=39,                │ │
+│ │                       │   │   │   │   │   │   │   green=40,              │ │
+│ │                       │   │   │   │   │   │   │   blue=34                │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bold=False,                    │ │
+│ │                       │   │   │   │   │   italic=False,                  │ │
+│ │                       │   │   │   │   │   underline=False                │ │
+│ │                       │   │   │   │   )                                  │ │
+│ │                       │   │   │   )                                      │ │
+│ │                       │   │   ],                                         │ │
+│ │                       │   │   158                                        │ │
+│ │                       │   ),                                             │ │
+│ │                       │   Strip(                                         │ │
+│ │                       │   │   [                                          │ │
+│ │                       │   │   │   Segment(                               │ │
+│ │                       │   │   │   │   'c-assistant synthetic-assistant   │ │
+│ │                       synthetic-assistant synthetic-assistant            │ │
+│ │                       syntheti'+78,                                      │ │
+│ │                       │   │   │   │   Style(                             │ │
+│ │                       │   │   │   │   │   color=Color(                   │ │
+│ │                       │   │   │   │   │   │   '#f8f8f2',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=248,               │ │
+│ │                       │   │   │   │   │   │   │   green=248,             │ │
+│ │                       │   │   │   │   │   │   │   blue=242               │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bgcolor=Color(                 │ │
+│ │                       │   │   │   │   │   │   '#272822',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=39,                │ │
+│ │                       │   │   │   │   │   │   │   green=40,              │ │
+│ │                       │   │   │   │   │   │   │   blue=34                │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bold=False,                    │ │
+│ │                       │   │   │   │   │   italic=False,                  │ │
+│ │                       │   │   │   │   │   underline=False                │ │
+│ │                       │   │   │   │   )                                  │ │
+│ │                       │   │   │   )                                      │ │
+│ │                       │   │   ],                                         │ │
+│ │                       │   │   158                                        │ │
+│ │                       │   )                                              │ │
+│ │                       ]                                                  │ │
+│ │              styles = RenderStyles(                                      │ │
+│ │                       │   HistoricalSegment(),                           │ │
+│ │                       │   background=Color(0, 0, 0, a=0),                │ │
+│ │                       │   width=Scalar(                                  │ │
+│ │                       │   │   value=1.0,                                 │ │
+│ │                       │   │   unit=<Unit.FRACTION: 2>,                   │ │
+│ │                       │   │   percent_unit=<Unit.WIDTH: 4>               │ │
+│ │                       │   ),                                             │ │
+│ │                       │   height=Scalar(                                 │ │
+│ │                       │   │   value=1.0,                                 │ │
+│ │                       │   │   unit=<Unit.AUTO: 8>,                       │ │
+│ │                       │   │   percent_unit=<Unit.AUTO: 8>                │ │
+│ │                       │   ),                                             │ │
+│ │                       │   scrollbar_color=Color(0, 48, 84),              │ │
+│ │                       │   scrollbar_color_hover=Color(0, 60, 106),       │ │
+│ │                       │   scrollbar_color_active=Color(1, 120, 212),     │ │
+│ │                       │   scrollbar_corner_color=Color(0, 0, 0),         │ │
+│ │                       │   scrollbar_background=Color(0, 0, 0),           │ │
+│ │                       │   scrollbar_background_hover=Color(0, 0, 0),     │ │
+│ │                       │   scrollbar_background_active=Color(0, 0, 0),    │ │
+│ │                       │   scrollbar_size_vertical=2,                     │ │
+│ │                       │   scrollbar_size_horizontal=1,                   │ │
+│ │                       │   link_color=Color(255, 255, 255, a=0.87),       │ │
+│ │                       │   auto_link_color=True,                          │ │
+│ │                       │   link_background=Color(0, 0, 0, a=0),           │ │
+│ │                       │   link_style=Style(underline=True),              │ │
+│ │                       │   link_color_hover=Color(                        │ │
+│ │                       │   │   255,                                       │ │
+│ │                       │   │   255,                                       │ │
+│ │                       │   │   255,                                       │ │
+│ │                       │   │   a=0.87                                     │ │
+│ │                       │   ),                                             │ │
+│ │                       │   auto_link_color_hover=True,                    │ │
+│ │                       │   link_background_hover=Color(1, 120, 212),      │ │
+│ │                       │   link_style_hover=Style(                        │ │
+│ │                       │   │   bold=True,                                 │ │
+│ │                       │   │   underline=False                            │ │
+│ │                       │   )                                              │ │
+│ │                       )                                                  │ │
+│ │               width = 158                                                │ │
+│ │                   y = 7                                                  │ │
+│ ╰──────────────────────────────────────────────────────────────────────────╯ │
+│                                                                              │
+│ ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_s │
+│ tyles_cache.py:455 in render_line                                            │
+│                                                                              │
+│   452 │   │   │   # Content with border and padding (C)                      │
+│   453 │   │   │   content_y = y - gutter.top                                 │
+│   454 │   │   │   if content_y < content_height:                             │
+│ ❱ 455 │   │   │   │   line = render_content_line(y - gutter.top)             │
+│   456 │   │   │   │   line = line.adjust_cell_length(content_width, inner.ri │
+│   457 │   │   │   else:                                                      │
+│   458 │   │   │   │   line = Strip.blank(content_width, inner.rich_style)    │
+│                                                                              │
+│ ╭───────────────────────────────── locals ─────────────────────────────────╮ │
+│ │           ansi_theme = <rich.terminal_theme.TerminalTheme object at      │ │
+│ │                        0x731656ea9950>                                   │ │
+│ │           background = Color(18, 18, 18)                                 │ │
+│ │      base_background = Color(18, 18, 18)                                 │ │
+│ │        border_bottom = ''                                                │ │
+│ │  border_bottom_color = Color(0, 255, 0)                                  │ │
+│ │          border_left = ''                                                │ │
+│ │    border_left_color = Color(0, 255, 0)                                  │ │
+│ │         border_right = ''                                                │ │
+│ │   border_right_color = Color(0, 255, 0)                                  │ │
+│ │      border_subtitle = None                                              │ │
+│ │         border_title = None                                              │ │
+│ │           border_top = ''                                                │ │
+│ │     border_top_color = Color(0, 255, 0)                                  │ │
+│ │   cache_simple_strip = False                                             │ │
+│ │       content_height = 26                                                │ │
+│ │         content_size = Size(width=158, height=26)                        │ │
+│ │        content_width = 158                                               │ │
+│ │            content_y = 7                                                 │ │
+│ │           from_color = <bound method Style.from_color of <class          │ │
+│ │                        'rich.style.Style'>>                              │ │
+│ │               gutter = Spacing(top=0, right=0, bottom=0, left=0)         │ │
+│ │               height = 26                                                │ │
+│ │                inner = Style(background=Color(18, 18, 18))               │ │
+│ │          native_ansi = False                                             │ │
+│ │              opacity = 1.0                                               │ │
+│ │                outer = Style(background=Color(18, 18, 18))               │ │
+│ │       outline_bottom = ''                                                │ │
+│ │ outline_bottom_color = Color(0, 255, 0)                                  │ │
+│ │         outline_left = ''                                                │ │
+│ │   outline_left_color = Color(0, 255, 0)                                  │ │
+│ │        outline_right = ''                                                │ │
+│ │  outline_right_color = Color(0, 255, 0)                                  │ │
+│ │          outline_top = ''                                                │ │
+│ │    outline_top_color = Color(0, 255, 0)                                  │ │
+│ │           pad_bottom = 0                                                 │ │
+│ │             pad_left = 0                                                 │ │
+│ │            pad_right = 0                                                 │ │
+│ │              pad_top = 0                                                 │ │
+│ │              padding = Spacing(top=0, right=0, bottom=0, left=0)         │ │
+│ │  render_content_line = <bound method HistoricalSegment.render_line of    │ │
+│ │                        HistoricalSegment()>                              │ │
+│ │                 self = <StylesCache width=158>                           │ │
+│ │                 size = Size(width=158, height=26)                        │ │
+│ │               styles = RenderStyles(                                     │ │
+│ │                        │   HistoricalSegment(),                          │ │
+│ │                        │   background=Color(0, 0, 0, a=0),               │ │
+│ │                        │   width=Scalar(                                 │ │
+│ │                        │   │   value=1.0,                                │ │
+│ │                        │   │   unit=<Unit.FRACTION: 2>,                  │ │
+│ │                        │   │   percent_unit=<Unit.WIDTH: 4>              │ │
+│ │                        │   ),                                            │ │
+│ │                        │   height=Scalar(                                │ │
+│ │                        │   │   value=1.0,                                │ │
+│ │                        │   │   unit=<Unit.AUTO: 8>,                      │ │
+│ │                        │   │   percent_unit=<Unit.AUTO: 8>               │ │
+│ │                        │   ),                                            │ │
+│ │                        │   scrollbar_color=Color(0, 48, 84),             │ │
+│ │                        │   scrollbar_color_hover=Color(0, 60, 106),      │ │
+│ │                        │   scrollbar_color_active=Color(1, 120, 212),    │ │
+│ │                        │   scrollbar_corner_color=Color(0, 0, 0),        │ │
+│ │                        │   scrollbar_background=Color(0, 0, 0),          │ │
+│ │                        │   scrollbar_background_hover=Color(0, 0, 0),    │ │
+│ │                        │   scrollbar_background_active=Color(0, 0, 0),   │ │
+│ │                        │   scrollbar_size_vertical=2,                    │ │
+│ │                        │   scrollbar_size_horizontal=1,                  │ │
+│ │                        │   link_color=Color(255, 255, 255, a=0.87),      │ │
+│ │                        │   auto_link_color=True,                         │ │
+│ │                        │   link_background=Color(0, 0, 0, a=0),          │ │
+│ │                        │   link_style=Style(underline=True),             │ │
+│ │                        │   link_color_hover=Color(                       │ │
+│ │                        │   │   255,                                      │ │
+│ │                        │   │   255,                                      │ │
+│ │                        │   │   255,                                      │ │
+│ │                        │   │   a=0.87                                    │ │
+│ │                        │   ),                                            │ │
+│ │                        │   auto_link_color_hover=True,                   │ │
+│ │                        │   link_background_hover=Color(1, 120, 212),     │ │
+│ │                        │   link_style_hover=Style(                       │ │
+│ │                        │   │   bold=True,                                │ │
+│ │                        │   │   underline=False                           │ │
+│ │                        │   )                                             │ │
+│ │                        )                                                 │ │
+│ │                width = 158                                               │ │
+│ │                    y = 7                                                 │ │
+│ ╰──────────────────────────────────────────────────────────────────────────╯ │
+│                                                                              │
+│ ~/.hermes/hermes-agent/hermes_cli/tui/transcript/replay.py:176 in   │
+│ render_line                                                                  │
+│                                                                              │
+│   173 │   │   │   from ..web_result_model import literal_web_text            │
+│   174 │   │   │   body = Text(literal_web_text(text))                        │
+│   175 │   │   elif language is not None:                                     │
+│ ❱ 176 │   │   │   theme = self.app.get_css_variables().get("preview-syntax-t │
+│   177 │   │   │   body = Syntax(text, language or "text", theme=theme, word_ │
+│   178 │   │   else:                                                          │
+│   179 │   │   │   if b"\x1b" in self._encoded:                               │
+│                                                                              │
+│ ╭───────────────────────────────── locals ─────────────────────────────────╮ │
+│ │      end = 1264                                                          │ │
+│ │      key = (                                                             │ │
+│ │            │   158,                                                      │ │
+│ │            │   'textual-dark',                                           │ │
+│ │            │   Style(                                                    │ │
+│ │            │   │   color=Color(                                          │ │
+│ │            │   │   │   '#e0e0e0',                                        │ │
+│ │            │   │   │   ColorType.TRUECOLOR,                              │ │
+│ │            │   │   │   triplet=ColorTriplet(                             │ │
+│ │            │   │   │   │   red=224,                                      │ │
+│ │            │   │   │   │   green=224,                                    │ │
+│ │            │   │   │   │   blue=224                                      │ │
+│ │            │   │   │   )                                                 │ │
+│ │            │   │   ),                                                    │ │
+│ │            │   │   bgcolor=Color(                                        │ │
+│ │            │   │   │   '#121212',                                        │ │
+│ │            │   │   │   ColorType.TRUECOLOR,                              │ │
+│ │            │   │   │   triplet=ColorTriplet(red=18, green=18, blue=18)   │ │
+│ │            │   │   )                                                     │ │
+│ │            │   ),                                                        │ │
+│ │            │   7                                                         │ │
+│ │            )                                                             │ │
+│ │ language = 'text'                                                        │ │
+│ │  offsets = (0, 158, 316, 474, 632, 790, 948, 1106, 1264, 1422, ... +16)  │ │
+│ │     self = HistoricalSegment()                                           │ │
+│ │    start = 1106                                                          │ │
+│ │     text = 'tic-assistant synthetic-assistant synthetic-assistant        │ │
+│ │            synthetic-assistant synthe'+78                                │ │
+│ │ web_tool = False                                                         │ │
+│ │    width = 158                                                           │ │
+│ │        y = 7                                                             │ │
+│ ╰──────────────────────────────────────────────────────────────────────────╯ │
+│                                                                              │
+│ ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/ap │
+│ p.py:1430 in get_css_variables                                               │
+│                                                                              │
+│   1427 │   │   theme = self.current_theme                                    │
+│   1428 │   │   # Build the Textual color system from the theme.              │
+│   1429 │   │   # This will contain $secondary, $primary, $background, etc.   │
+│ ❱ 1430 │   │   variables = theme.to_color_system().generate()                │
+│   1431 │   │   # Apply the additional variables from the theme               │
+│   1432 │   │   variables = {**variables, **(theme.variables)}                │
+│   1433 │   │   theme_variables = self.get_theme_variable_defaults()          │
+│                                                                              │
+│ ╭─────────────────── locals ───────────────────╮                             │
+│ │  self = WindowApp(                           │                             │
+│ │         │   title='WindowApp',               │                             │
+│ │         │   classes={'-dark-mode'},          │                             │
+│ │         │   pseudo_classes={                 │                             │
+│ │         │   │   'dark',                      │                             │
+│ │         │   │   'focus'                      │                             │
+│ │         │   }                                │                             │
+│ │         )                                    │                             │
+│ │ theme = Theme(                               │                             │
+│ │         │   name='textual-dark',             │                             │
+│ │         │   primary='#0178D4',               │                             │
+│ │         │   secondary='#004578',             │                             │
+│ │         │   warning='#ffa62b',               │                             │
+│ │         │   error='#ba3c5b',                 │                             │
+│ │         │   success='#4EBF71',               │                             │
+│ │         │   accent='#ffa62b',                │                             │
+│ │         │   foreground='#e0e0e0',            │                             │
+│ │         │   background=None,                 │                             │
+│ │         │   surface=None,                    │                             │
+│ │         │   panel=None,                      │                             │
+│ │         │   boost=None,                      │                             │
+│ │         │   dark=True,                       │                             │
+│ │         │   luminosity_spread=0.15,          │                             │
+│ │         │   text_alpha=0.95,                 │                             │
+│ │         │   variables={},                    │                             │
+│ │         │   ansi=False                       │                             │
+│ │         )                                    │                             │
+│ ╰──────────────────────────────────────────────╯                             │
+│                                                                              │
+│ ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/de │
+│ sign.py:115 in generate                                                      │
+│                                                                              │
+│   112 │   │   if self.ansi:                                                  │
+│   113 │   │   │   return self._generate_ansi()                               │
+│   114 │   │   else:                                                          │
+│ ❱ 115 │   │   │   return self._generate()                                    │
+│   116 │                                                                      │
+│   117 │   def _generate_ansi(self) -> dict[str, str]:                        │
+│   118 │   │   """Generate a ANSI colors.                                     │
+│                                                                              │
+│ ╭────────────────── locals ───────────────────╮                              │
+│ │ self = ColorSystem(                         │                              │
+│ │        │   secondary=Color(0, 69, 120),     │                              │
+│ │        │   warning=Color(255, 166, 43),     │                              │
+│ │        │   error=Color(186, 60, 91),        │                              │
+│ │        │   success=Color(78, 191, 113),     │                              │
+│ │        │   accent=Color(255, 166, 43),      │                              │
+│ │        │   foreground=Color(                │                              │
+│ │        │   │   224,                         │                              │
+│ │        │   │   224,                         │                              │
+│ │        │   │   224                          │                              │
+│ │        │   ),                               │                              │
+│ │        │   dark=True,                       │                              │
+│ │        │   variables={}                     │                              │
+│ │        )                                    │                              │
+│ ╰─────────────────────────────────────────────╯                              │
+│                                                                              │
+│ ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/de │
+│ sign.py:360 in _generate                                                     │
+│                                                                              │
+│   357 │   │   │   │   │   else:                                              │
+│   358 │   │   │   │   │   │   colors[key] = self.variables[key]              │
+│   359 │   │   │   │   else:                                                  │
+│ ❱ 360 │   │   │   │   │   colors[key] = get(key, color.lighten(luminosity_de │
+│   361 │   │                                                                  │
+│   362 │   │   if foreground.ansi is None:                                    │
+│   363 │   │   │   colors["text"] = get("text", "auto 87%")                   │
+│                                                                              │
+│ ╭───────────────────────────────── locals ─────────────────────────────────╮ │
+│ │            accent = Color(255, 166, 43)                                  │ │
+│ │        background = Color(18, 18, 18)                                    │ │
+│ │             boost = Color(255, 255, 255, a=0.04)                         │ │
+│ │             color = Color(255, 166, 43)                                  │ │
+│ │            colors = {                                                    │ │
+│ │                     │   'text-primary': '#57A5E2',                       │ │
+│ │                     │   'text-secondary': '#5684A5',                     │ │
+│ │                     │   'text-warning': '#FFC473',                       │ │
+│ │                     │   'text-error': '#D17E92',                         │ │
+│ │                     │   'text-success': '#8AD4A1',                       │ │
+│ │                     │   'text-accent': '#FFC473',                        │ │
+│ │                     │   'primary-darken-3': '#004295',                   │ │
+│ │                     │   'primary-darken-2': '#0053AA',                   │ │
+│ │                     │   'primary-darken-1': '#0065BE',                   │ │
+│ │                     │   'primary': '#0178D4',                            │ │
+│ │                     │   ... +84                                          │ │
+│ │                     }                                                    │ │
+│ │            COLORS = [                                                    │ │
+│ │                     │   ('primary', Color(1, 120, 212)),                 │ │
+│ │                     │   ('secondary', Color(0, 69, 120)),                │ │
+│ │                     │   ('primary-background', Color(1, 120, 212)),      │ │
+│ │                     │   ('secondary-background', Color(0, 69, 120)),     │ │
+│ │                     │   ('background', Color(18, 18, 18)),               │ │
+│ │                     │   ('foreground', Color(224, 224, 224)),            │ │
+│ │                     │   ('panel', Color(36, 47, 56)),                    │ │
+│ │                     │   ('boost', Color(255, 255, 255, a=0.04)),         │ │
+│ │                     │   ('surface', Color(30, 30, 30)),                  │ │
+│ │                     │   ('warning', Color(255, 166, 43)),                │ │
+│ │                     │   ... +3                                           │ │
+│ │                     ]                                                    │ │
+│ │     contrast_text = Color(255, 255, 255)                                 │ │
+│ │              dark = True                                                 │ │
+│ │   dark_background = Color(15, 25, 33)                                    │ │
+│ │       DARK_SHADES = {'secondary-background', 'primary-background'}       │ │
+│ │             error = Color(186, 60, 91)                                   │ │
+│ │        foreground = Color(224, 224, 224)                                 │ │
+│ │               get = <bound method ColorSystem.get_or_default of          │ │
+│ │                     ColorSystem(1=120, secondary=Color(0, 69, 120),      │ │
+│ │                     warning=Color(255, 166, 43), error=Color(186, 60,    │ │
+│ │                     91), success=Color(78, 191, 113), accent=Color(255,  │ │
+│ │                     166, 43), foreground=Color(224, 224, 224),           │ │
+│ │                     dark=True, variables={})>                            │ │
+│ │     is_dark_shade = False                                                │ │
+│ │               key = 'accent-lighten-1'                                   │ │
+│ │  luminosity_delta = 0.075                                                │ │
+│ │ luminosity_spread = 0.15                                                 │ │
+│ │              name = 'accent'                                             │ │
+│ │             panel = Color(36, 47, 56)                                    │ │
+│ │           primary = Color(1, 120, 212)                                   │ │
+│ │         secondary = Color(0, 69, 120)                                    │ │
+│ │              self = ColorSystem(                                         │ │
+│ │                     │   secondary=Color(0, 69, 120),                     │ │
+│ │                     │   warning=Color(255, 166, 43),                     │ │
+│ │                     │   error=Color(186, 60, 91),                        │ │
+│ │                     │   success=Color(78, 191, 113),                     │ │
+│ │                     │   accent=Color(255, 166, 43),                      │ │
+│ │                     │   foreground=Color(224, 224, 224),                 │ │
+│ │                     │   dark=True,                                       │ │
+│ │                     │   variables={}                                     │ │
+│ │                     )                                                    │ │
+│ │       shade_color = Color(105, 111, 116)                                 │ │
+│ │        shade_name = '-lighten-1'                                         │ │
+│ │            spread = 0.15                                                 │ │
+│ │           success = Color(78, 191, 113)                                  │ │
+│ │           surface = Color(30, 30, 30)                                    │ │
+│ │           warning = Color(255, 166, 43)                                  │ │
+│ ╰──────────────────────────────────────────────────────────────────────────╯ │
+│                                                                              │
+│ ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/de │
+│ sign.py:102 in get_or_default                                                │
+│                                                                              │
+│    99 │   │   │   │   else:                                                  │
+│   100 │   │   │   │   │   yield color                                        │
+│   101 │                                                                      │
+│ ❱ 102 │   def get_or_default(self, name: str, default: str) -> str:          │
+│   103 │   │   """Get the value of a color variable, or the default value if  │
+│   104 │   │   return self.variables.get(name, default)                       │
+│   105                                                                        │
+│                                                                              │
+│ ╭──────────────────── locals ────────────────────╮                           │
+│ │ default = '#FFBA41'                            │                           │
+│ │    name = 'accent-lighten-1'                   │                           │
+│ │    self = ColorSystem(                         │                           │
+│ │           │   secondary=Color(0, 69, 120),     │                           │
+│ │           │   warning=Color(255, 166, 43),     │                           │
+│ │           │   error=Color(186, 60, 91),        │                           │
+│ │           │   success=Color(78, 191, 113),     │                           │
+│ │           │   accent=Color(255, 166, 43),      │                           │
+│ │           │   foreground=Color(                │                           │
+│ │           │   │   224,                         │                           │
+│ │           │   │   224,                         │                           │
+│ │           │   │   224                          │                           │
+│ │           │   ),                               │                           │
+│ │           │   dark=True,                       │                           │
+│ │           │   variables={}                     │                           │
+│ │           )                                    │                           │
+│ ╰────────────────────────────────────────────────╯                           │
+│                                                                              │
+│ ~/.hermes/hermes-agent/tests/conftest.py:574 in _timeout_handler    │
+│                                                                              │
+│   571 _TEST_TIMEOUT_SECONDS = int(os.environ.get("HERMES_TEST_TIMEOUT_SECOND │
+│   572                                                                        │
+│   573 def _timeout_handler(signum, frame):                                   │
+│ ❱ 574 │   raise TimeoutError(f"Test exceeded {_TEST_TIMEOUT_SECONDS} second  │
+│   575                                                                        │
+│   576 @pytest.fixture(autouse=True)                                          │
+│   577 def _ensure_current_event_loop(request):                               │
+│                                                                              │
+│ ╭───────────────────────────────── locals ─────────────────────────────────╮ │
+│ │  frame = <frame at 0x7316551d7280, file                                  │ │
+│ │          '~/.hermes/hermes-agent/venv/lib/python3.11/site-pack… │ │
+│ │          line 102, code get_or_default>                                  │ │
+│ │ signum = 14                                                              │ │
+│ ╰──────────────────────────────────────────────────────────────────────────╯ │
+╰──────────────────────────────────────────────────────────────────────────────╯
+TimeoutError: Test exceeded 300 second timeout
+------------------------------ Captured log call -------------------------------
+ERROR    hermes_cli.tui.transcript.window:window.py:638 History window reconciliation failed
+Traceback (most recent call last):
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 627, in _run
+    await self.reconcile()
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 1331, in reconcile
+    await hold()
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 1043, in hold
+    await self.restore_anchor(anchor, mounted_cache=True, request_valid=request_valid,
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 813, in restore_anchor
+    self.panel.screen._refresh_layout()
+    ^^^^^^^^^^^^^^^^^
+  File "~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/dom.py", line 806, in screen
+    raise NoScreen("node has no screen")
+RuntimeError: NoScreen
+_ test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash] _
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:500: in wait_for
+    return fut.result()
+           ^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/locks.py:213: in wait
+    await fut
+E   asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+tests/tui/test_transcript_resources.py:662: in test_history_workloads_meet_local_latency_targets
+    await _painted_history_frame(app)
+tests/tui/test_transcript_resources.py:575: in _painted_history_frame
+    await asyncio.wait_for(painted.wait(), timeout=10)
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:502: in wait_for
+    raise exceptions.TimeoutError() from exc
+E   TimeoutError
+
+During handling of the above exception, another exception occurred:
+tests/tui/test_transcript_resources.py:636: in test_history_workloads_meet_local_latency_targets
+    async with app.run_test(size=terminal_size):
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/contextlib.py:231: in __aexit__
+    await self.gen.athrow(typ, value, traceback)
+venv/lib/python3.11/site-packages/textual/app.py:2218: in run_test
+    raise self._exception
+venv/lib/python3.11/site-packages/textual/message_pump.py:663: in _process_messages_loop
+    await self._dispatch_message(message)
+venv/lib/python3.11/site-packages/textual/message_pump.py:727: in _dispatch_message
+    await self.on_event(message)
+venv/lib/python3.11/site-packages/textual/message_pump.py:808: in on_event
+    await self._on_message(event)
+venv/lib/python3.11/site-packages/textual/message_pump.py:829: in _on_message
+    await invoke(method, message)
+venv/lib/python3.11/site-packages/textual/_callback.py:96: in invoke
+    return await _invoke(callback, *params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/_callback.py:58: in _invoke
+    result = await result
+             ^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/message_pump.py:900: in on_callback
+    await invoke(event.callback)
+venv/lib/python3.11/site-packages/textual/_callback.py:96: in invoke
+    return await _invoke(callback, *params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/_callback.py:56: in _invoke
+    result = callback(*params[:parameter_count])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/screen.py:1221: in _compositor_refresh
+    update = self._compositor.render_update(
+venv/lib/python3.11/site-packages/textual/_compositor.py:1116: in render_update
+    return self.render_full_update(simplify=simplify)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/_compositor.py:1152: in render_full_update
+    chops = self._render_chops(crop, lambda y: True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/_compositor.py:1225: in _render_chops
+    for region, clip, strips in renders:
+venv/lib/python3.11/site-packages/textual/_compositor.py:1071: in _get_renders
+    widget.render_lines(
+venv/lib/python3.11/site-packages/textual/widget.py:4285: in render_lines
+    strips = self._styles_cache.render_widget(self, crop)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/_styles_cache.py:116: in render_widget
+    strips = self.render(
+venv/lib/python3.11/site-packages/textual/_styles_cache.py:221: in render
+    strip = render_line(
+venv/lib/python3.11/site-packages/textual/_styles_cache.py:455: in render_line
+    line = render_content_line(y - gutter.top)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/transcript/replay.py:176: in render_line
+    theme = self.app.get_css_variables().get("preview-syntax-theme", "monokai")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/app.py:1430: in get_css_variables
+    variables = theme.to_color_system().generate()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/design.py:115: in generate
+    return self._generate()
+           ^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/design.py:360: in _generate
+    colors[key] = get(key, color.lighten(luminosity_delta).hex)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/color.py:355: in hex
+    else f"#{r:02X}{g:02X}{b:02X}{int(a*255):02X}"
+                                  ^^^^^^^^^^
+tests/conftest.py:574: in _timeout_handler
+    raise TimeoutError(f"Test exceeded {_TEST_TIMEOUT_SECONDS} second timeout")
+E   TimeoutError: Test exceeded 300 second timeout
+----------------------------- Captured stderr call -----------------------------
+╭───────────────────── Traceback (most recent call last) ──────────────────────╮
+│ ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/wi │
+│ dget.py:4285 in render_lines                                                 │
+│                                                                              │
+│   4282 │   │   │   │   Strip.blank(crop.width, self.visual_style.rich_style) │
+│   4283 │   │   │   ] * crop.height                                           │
+│   4284 │   │   else:                                                         │
+│ ❱ 4285 │   │   │   strips = self._styles_cache.render_widget(self, crop)     │
+│   4286 │   │   return strips                                                 │
+│   4287 │                                                                     │
+│   4288 │   def get_style_at(self, x: int, y: int) -> Style:                  │
+│                                                                              │
+│ ╭─────────────────── locals ───────────────────╮                             │
+│ │ crop = Region(x=0, y=0, width=158, height=7) │                             │
+│ │ self = HistoricalSegment()                   │                             │
+│ ╰──────────────────────────────────────────────╯                             │
+│                                                                              │
+│ ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_s │
+│ tyles_cache.py:116 in render_widget                                          │
+│                                                                              │
+│   113 │   │   base_background, background = widget.background_colors         │
+│   114 │   │   styles = widget.styles                                         │
+│   115 │   │   app = widget.app                                               │
+│ ❱ 116 │   │   strips = self.render(                                          │
+│   117 │   │   │   styles,                                                    │
+│   118 │   │   │   widget.region.size,                                        │
+│   119 │   │   │   base_background,                                           │
+│                                                                              │
+│ ╭───────────────────────────────── locals ─────────────────────────────────╮ │
+│ │             app = WindowApp(                                             │ │
+│ │                   │   title='WindowApp',                                 │ │
+│ │                   │   classes={'-dark-mode'},                            │ │
+│ │                   │   pseudo_classes={'dark', 'focus'}                   │ │
+│ │                   )                                                      │ │
+│ │      background = Color(18, 18, 18)                                      │ │
+│ │ base_background = Color(18, 18, 18)                                      │ │
+│ │ border_subtitle = None                                                   │ │
+│ │    border_title = None                                                   │ │
+│ │            crop = Region(x=0, y=0, width=158, height=7)                  │ │
+│ │            self = <StylesCache width=158>                                │ │
+│ │          styles = RenderStyles(                                          │ │
+│ │                   │   HistoricalSegment(),                               │ │
+│ │                   │   background=Color(0, 0, 0, a=0),                    │ │
+│ │                   │   width=Scalar(                                      │ │
+│ │                   │   │   value=1.0,                                     │ │
+│ │                   │   │   unit=<Unit.FRACTION: 2>,                       │ │
+│ │                   │   │   percent_unit=<Unit.WIDTH: 4>                   │ │
+│ │                   │   ),                                                 │ │
+│ │                   │   height=Scalar(                                     │ │
+│ │                   │   │   value=1.0,                                     │ │
+│ │                   │   │   unit=<Unit.AUTO: 8>,                           │ │
+│ │                   │   │   percent_unit=<Unit.AUTO: 8>                    │ │
+│ │                   │   ),                                                 │ │
+│ │                   │   scrollbar_color=Color(0, 48, 84),                  │ │
+│ │                   │   scrollbar_color_hover=Color(0, 60, 106),           │ │
+│ │                   │   scrollbar_color_active=Color(1, 120, 212),         │ │
+│ │                   │   scrollbar_corner_color=Color(0, 0, 0),             │ │
+│ │                   │   scrollbar_background=Color(0, 0, 0),               │ │
+│ │                   │   scrollbar_background_hover=Color(0, 0, 0),         │ │
+│ │                   │   scrollbar_background_active=Color(0, 0, 0),        │ │
+│ │                   │   scrollbar_size_vertical=2,                         │ │
+│ │                   │   scrollbar_size_horizontal=1,                       │ │
+│ │                   │   link_color=Color(255, 255, 255, a=0.87),           │ │
+│ │                   │   auto_link_color=True,                              │ │
+│ │                   │   link_background=Color(0, 0, 0, a=0),               │ │
+│ │                   │   link_style=Style(underline=True),                  │ │
+│ │                   │   link_color_hover=Color(255, 255, 255, a=0.87),     │ │
+│ │                   │   auto_link_color_hover=True,                        │ │
+│ │                   │   link_background_hover=Color(1, 120, 212),          │ │
+│ │                   │   link_style_hover=Style(                            │ │
+│ │                   │   │   bold=True,                                     │ │
+│ │                   │   │   underline=False                                │ │
+│ │                   │   )                                                  │ │
+│ │                   )                                                      │ │
+│ │          widget = HistoricalSegment()                                    │ │
+│ ╰──────────────────────────────────────────────────────────────────────────╯ │
+│                                                                              │
+│ ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_s │
+│ tyles_cache.py:221 in render                                                 │
+│                                                                              │
+│   218 │   │                                                                  │
+│   219 │   │   for y in crop.line_range:                                      │
+│   220 │   │   │   if is_dirty(y) or y not in self._cache:                    │
+│ ❱ 221 │   │   │   │   strip = render_line(                                   │
+│   222 │   │   │   │   │   styles,                                            │
+│   223 │   │   │   │   │   y,                                                 │
+│   224 │   │   │   │   │   size,                                              │
+│                                                                              │
+│ ╭───────────────────────────────── locals ─────────────────────────────────╮ │
+│ │             _height = 7                                                  │ │
+│ │           add_strip = <built-in method append of list object at          │ │
+│ │                       0x73164e188c00>                                    │ │
+│ │          ansi_theme = <rich.terminal_theme.TerminalTheme object at       │ │
+│ │                       0x731656ea9950>                                    │ │
+│ │          background = Color(18, 18, 18)                                  │ │
+│ │     base_background = Color(18, 18, 18)                                  │ │
+│ │     border_subtitle = None                                               │ │
+│ │        border_title = None                                               │ │
+│ │        content_size = Size(width=158, height=7)                          │ │
+│ │                crop = Region(x=0, y=0, width=158, height=7)              │ │
+│ │              filter = <textual.filter.ANSIToTruecolor object at          │ │
+│ │                       0x73164f1fa810>                                    │ │
+│ │             filters = [                                                  │ │
+│ │                       │   <textual.filter.ANSIToTruecolor object at      │ │
+│ │                       0x73164f1fa810>                                    │ │
+│ │                       ]                                                  │ │
+│ │            is_dirty = <built-in method __contains__ of set object at     │ │
+│ │                       0x73164f156960>                                    │ │
+│ │         native_ansi = False                                              │ │
+│ │             opacity = 1.0                                                │ │
+│ │             padding = Spacing(top=0, right=0, bottom=0, left=0)          │ │
+│ │ render_content_line = <bound method HistoricalSegment.render_line of     │ │
+│ │                       HistoricalSegment()>                               │ │
+│ │         render_line = <bound method StylesCache.render_line of           │ │
+│ │                       <StylesCache width=158>>                           │ │
+│ │                self = <StylesCache width=158>                            │ │
+│ │                size = Size(width=158, height=7)                          │ │
+│ │               strip = Strip(                                             │ │
+│ │                       │   [                                              │ │
+│ │                       │   │   Segment(                                   │ │
+│ │                       │   │   │   'ing synthetic-reasoning               │ │
+│ │                       synthetic-reasoning synthetic-reasoning            │ │
+│ │                       synthetic-reason'+78,                              │ │
+│ │                       │   │   │   Style(                                 │ │
+│ │                       │   │   │   │   color=Color(                       │ │
+│ │                       │   │   │   │   │   '#f8f8f2',                     │ │
+│ │                       │   │   │   │   │   ColorType.TRUECOLOR,           │ │
+│ │                       │   │   │   │   │   triplet=ColorTriplet(          │ │
+│ │                       │   │   │   │   │   │   red=248,                   │ │
+│ │                       │   │   │   │   │   │   green=248,                 │ │
+│ │                       │   │   │   │   │   │   blue=242                   │ │
+│ │                       │   │   │   │   │   )                              │ │
+│ │                       │   │   │   │   ),                                 │ │
+│ │                       │   │   │   │   bgcolor=Color(                     │ │
+│ │                       │   │   │   │   │   '#272822',                     │ │
+│ │                       │   │   │   │   │   ColorType.TRUECOLOR,           │ │
+│ │                       │   │   │   │   │   triplet=ColorTriplet(          │ │
+│ │                       │   │   │   │   │   │   red=39,                    │ │
+│ │                       │   │   │   │   │   │   green=40,                  │ │
+│ │                       │   │   │   │   │   │   blue=34                    │ │
+│ │                       │   │   │   │   │   )                              │ │
+│ │                       │   │   │   │   ),                                 │ │
+│ │                       │   │   │   │   bold=False,                        │ │
+│ │                       │   │   │   │   italic=False,                      │ │
+│ │                       │   │   │   │   underline=False                    │ │
+│ │                       │   │   │   )                                      │ │
+│ │                       │   │   )                                          │ │
+│ │                       │   ],                                             │ │
+│ │                       │   158                                            │ │
+│ │                       )                                                  │ │
+│ │              strips = [                                                  │ │
+│ │                       │   Strip(                                         │ │
+│ │                       │   │   [                                          │ │
+│ │                       │   │   │   Segment(                               │ │
+│ │                       │   │   │   │   'synthetic-reasoning               │ │
+│ │                       synthetic-reasoning synthetic-reasoning            │ │
+│ │                       synthetic-reasoning '+78,                          │ │
+│ │                       │   │   │   │   Style(                             │ │
+│ │                       │   │   │   │   │   color=Color(                   │ │
+│ │                       │   │   │   │   │   │   '#f8f8f2',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=248,               │ │
+│ │                       │   │   │   │   │   │   │   green=248,             │ │
+│ │                       │   │   │   │   │   │   │   blue=242               │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bgcolor=Color(                 │ │
+│ │                       │   │   │   │   │   │   '#272822',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=39,                │ │
+│ │                       │   │   │   │   │   │   │   green=40,              │ │
+│ │                       │   │   │   │   │   │   │   blue=34                │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bold=False,                    │ │
+│ │                       │   │   │   │   │   italic=False,                  │ │
+│ │                       │   │   │   │   │   underline=False                │ │
+│ │                       │   │   │   │   )                                  │ │
+│ │                       │   │   │   )                                      │ │
+│ │                       │   │   ],                                         │ │
+│ │                       │   │   158                                        │ │
+│ │                       │   ),                                             │ │
+│ │                       │   Strip(                                         │ │
+│ │                       │   │   [                                          │ │
+│ │                       │   │   │   Segment(                               │ │
+│ │                       │   │   │   │   'g synthetic-reasoning             │ │
+│ │                       synthetic-reasoning synthetic-reasoning            │ │
+│ │                       synthetic-reasonin'+78,                            │ │
+│ │                       │   │   │   │   Style(                             │ │
+│ │                       │   │   │   │   │   color=Color(                   │ │
+│ │                       │   │   │   │   │   │   '#f8f8f2',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=248,               │ │
+│ │                       │   │   │   │   │   │   │   green=248,             │ │
+│ │                       │   │   │   │   │   │   │   blue=242               │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bgcolor=Color(                 │ │
+│ │                       │   │   │   │   │   │   '#272822',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=39,                │ │
+│ │                       │   │   │   │   │   │   │   green=40,              │ │
+│ │                       │   │   │   │   │   │   │   blue=34                │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bold=False,                    │ │
+│ │                       │   │   │   │   │   italic=False,                  │ │
+│ │                       │   │   │   │   │   underline=False                │ │
+│ │                       │   │   │   │   )                                  │ │
+│ │                       │   │   │   )                                      │ │
+│ │                       │   │   ],                                         │ │
+│ │                       │   │   158                                        │ │
+│ │                       │   ),                                             │ │
+│ │                       │   Strip(                                         │ │
+│ │                       │   │   [                                          │ │
+│ │                       │   │   │   Segment(                               │ │
+│ │                       │   │   │   │   'ing synthetic-reasoning           │ │
+│ │                       synthetic-reasoning synthetic-reasoning            │ │
+│ │                       synthetic-reason'+78,                              │ │
+│ │                       │   │   │   │   Style(                             │ │
+│ │                       │   │   │   │   │   color=Color(                   │ │
+│ │                       │   │   │   │   │   │   '#f8f8f2',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=248,               │ │
+│ │                       │   │   │   │   │   │   │   green=248,             │ │
+│ │                       │   │   │   │   │   │   │   blue=242               │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bgcolor=Color(                 │ │
+│ │                       │   │   │   │   │   │   '#272822',                 │ │
+│ │                       │   │   │   │   │   │   ColorType.TRUECOLOR,       │ │
+│ │                       │   │   │   │   │   │   triplet=ColorTriplet(      │ │
+│ │                       │   │   │   │   │   │   │   red=39,                │ │
+│ │                       │   │   │   │   │   │   │   green=40,              │ │
+│ │                       │   │   │   │   │   │   │   blue=34                │ │
+│ │                       │   │   │   │   │   │   )                          │ │
+│ │                       │   │   │   │   │   ),                             │ │
+│ │                       │   │   │   │   │   bold=False,                    │ │
+│ │                       │   │   │   │   │   italic=False,                  │ │
+│ │                       │   │   │   │   │   underline=False                │ │
+│ │                       │   │   │   │   )                                  │ │
+│ │                       │   │   │   )                                      │ │
+│ │                       │   │   ],                                         │ │
+│ │                       │   │   158                                        │ │
+│ │                       │   )                                              │ │
+│ │                       ]                                                  │ │
+│ │              styles = RenderStyles(                                      │ │
+│ │                       │   HistoricalSegment(),                           │ │
+│ │                       │   background=Color(0, 0, 0, a=0),                │ │
+│ │                       │   width=Scalar(                                  │ │
+│ │                       │   │   value=1.0,                                 │ │
+│ │                       │   │   unit=<Unit.FRACTION: 2>,                   │ │
+│ │                       │   │   percent_unit=<Unit.WIDTH: 4>               │ │
+│ │                       │   ),                                             │ │
+│ │                       │   height=Scalar(                                 │ │
+│ │                       │   │   value=1.0,                                 │ │
+│ │                       │   │   unit=<Unit.AUTO: 8>,                       │ │
+│ │                       │   │   percent_unit=<Unit.AUTO: 8>                │ │
+│ │                       │   ),                                             │ │
+│ │                       │   scrollbar_color=Color(0, 48, 84),              │ │
+│ │                       │   scrollbar_color_hover=Color(0, 60, 106),       │ │
+│ │                       │   scrollbar_color_active=Color(1, 120, 212),     │ │
+│ │                       │   scrollbar_corner_color=Color(0, 0, 0),         │ │
+│ │                       │   scrollbar_background=Color(0, 0, 0),           │ │
+│ │                       │   scrollbar_background_hover=Color(0, 0, 0),     │ │
+│ │                       │   scrollbar_background_active=Color(0, 0, 0),    │ │
+│ │                       │   scrollbar_size_vertical=2,                     │ │
+│ │                       │   scrollbar_size_horizontal=1,                   │ │
+│ │                       │   link_color=Color(255, 255, 255, a=0.87),       │ │
+│ │                       │   auto_link_color=True,                          │ │
+│ │                       │   link_background=Color(0, 0, 0, a=0),           │ │
+│ │                       │   link_style=Style(underline=True),              │ │
+│ │                       │   link_color_hover=Color(                        │ │
+│ │                       │   │   255,                                       │ │
+│ │                       │   │   255,                                       │ │
+│ │                       │   │   255,                                       │ │
+│ │                       │   │   a=0.87                                     │ │
+│ │                       │   ),                                             │ │
+│ │                       │   auto_link_color_hover=True,                    │ │
+│ │                       │   link_background_hover=Color(1, 120, 212),      │ │
+│ │                       │   link_style_hover=Style(                        │ │
+│ │                       │   │   bold=True,                                 │ │
+│ │                       │   │   underline=False                            │ │
+│ │                       │   )                                              │ │
+│ │                       )                                                  │ │
+│ │               width = 158                                                │ │
+│ │                   y = 3                                                  │ │
+│ ╰──────────────────────────────────────────────────────────────────────────╯ │
+│                                                                              │
+│ ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_s │
+│ tyles_cache.py:455 in render_line                                            │
+│                                                                              │
+│   452 │   │   │   # Content with border and padding (C)                      │
+│   453 │   │   │   content_y = y - gutter.top                                 │
+│   454 │   │   │   if content_y < content_height:                             │
+│ ❱ 455 │   │   │   │   line = render_content_line(y - gutter.top)             │
+│   456 │   │   │   │   line = line.adjust_cell_length(content_width, inner.ri │
+│   457 │   │   │   else:                                                      │
+│   458 │   │   │   │   line = Strip.blank(content_width, inner.rich_style)    │
+│                                                                              │
+│ ╭───────────────────────────────── locals ─────────────────────────────────╮ │
+│ │           ansi_theme = <rich.terminal_theme.TerminalTheme object at      │ │
+│ │                        0x731656ea9950>                                   │ │
+│ │           background = Color(18, 18, 18)                                 │ │
+│ │      base_background = Color(18, 18, 18)                                 │ │
+│ │        border_bottom = ''                                                │ │
+│ │  border_bottom_color = Color(0, 255, 0)                                  │ │
+│ │          border_left = ''                                                │ │
+│ │    border_left_color = Color(0, 255, 0)                                  │ │
+│ │         border_right = ''                                                │ │
+│ │   border_right_color = Color(0, 255, 0)                                  │ │
+│ │      border_subtitle = None                                              │ │
+│ │         border_title = None                                              │ │
+│ │           border_top = ''                                                │ │
+│ │     border_top_color = Color(0, 255, 0)                                  │ │
+│ │   cache_simple_strip = False                                             │ │
+│ │       content_height = 7                                                 │ │
+│ │         content_size = Size(width=158, height=7)                         │ │
+│ │        content_width = 158                                               │ │
+│ │            content_y = 3                                                 │ │
+│ │           from_color = <bound method Style.from_color of <class          │ │
+│ │                        'rich.style.Style'>>                              │ │
+│ │               gutter = Spacing(top=0, right=0, bottom=0, left=0)         │ │
+│ │               height = 7                                                 │ │
+│ │                inner = Style(background=Color(18, 18, 18))               │ │
+│ │          native_ansi = False                                             │ │
+│ │              opacity = 1.0                                               │ │
+│ │                outer = Style(background=Color(18, 18, 18))               │ │
+│ │       outline_bottom = ''                                                │ │
+│ │ outline_bottom_color = Color(0, 255, 0)                                  │ │
+│ │         outline_left = ''                                                │ │
+│ │   outline_left_color = Color(0, 255, 0)                                  │ │
+│ │        outline_right = ''                                                │ │
+│ │  outline_right_color = Color(0, 255, 0)                                  │ │
+│ │          outline_top = ''                                                │ │
+│ │    outline_top_color = Color(0, 255, 0)                                  │ │
+│ │           pad_bottom = 0                                                 │ │
+│ │             pad_left = 0                                                 │ │
+│ │            pad_right = 0                                                 │ │
+│ │              pad_top = 0                                                 │ │
+│ │              padding = Spacing(top=0, right=0, bottom=0, left=0)         │ │
+│ │  render_content_line = <bound method HistoricalSegment.render_line of    │ │
+│ │                        HistoricalSegment()>                              │ │
+│ │                 self = <StylesCache width=158>                           │ │
+│ │                 size = Size(width=158, height=7)                         │ │
+│ │               styles = RenderStyles(                                     │ │
+│ │                        │   HistoricalSegment(),                          │ │
+│ │                        │   background=Color(0, 0, 0, a=0),               │ │
+│ │                        │   width=Scalar(                                 │ │
+│ │                        │   │   value=1.0,                                │ │
+│ │                        │   │   unit=<Unit.FRACTION: 2>,                  │ │
+│ │                        │   │   percent_unit=<Unit.WIDTH: 4>              │ │
+│ │                        │   ),                                            │ │
+│ │                        │   height=Scalar(                                │ │
+│ │                        │   │   value=1.0,                                │ │
+│ │                        │   │   unit=<Unit.AUTO: 8>,                      │ │
+│ │                        │   │   percent_unit=<Unit.AUTO: 8>               │ │
+│ │                        │   ),                                            │ │
+│ │                        │   scrollbar_color=Color(0, 48, 84),             │ │
+│ │                        │   scrollbar_color_hover=Color(0, 60, 106),      │ │
+│ │                        │   scrollbar_color_active=Color(1, 120, 212),    │ │
+│ │                        │   scrollbar_corner_color=Color(0, 0, 0),        │ │
+│ │                        │   scrollbar_background=Color(0, 0, 0),          │ │
+│ │                        │   scrollbar_background_hover=Color(0, 0, 0),    │ │
+│ │                        │   scrollbar_background_active=Color(0, 0, 0),   │ │
+│ │                        │   scrollbar_size_vertical=2,                    │ │
+│ │                        │   scrollbar_size_horizontal=1,                  │ │
+│ │                        │   link_color=Color(255, 255, 255, a=0.87),      │ │
+│ │                        │   auto_link_color=True,                         │ │
+│ │                        │   link_background=Color(0, 0, 0, a=0),          │ │
+│ │                        │   link_style=Style(underline=True),             │ │
+│ │                        │   link_color_hover=Color(                       │ │
+│ │                        │   │   255,                                      │ │
+│ │                        │   │   255,                                      │ │
+│ │                        │   │   255,                                      │ │
+│ │                        │   │   a=0.87                                    │ │
+│ │                        │   ),                                            │ │
+│ │                        │   auto_link_color_hover=True,                   │ │
+│ │                        │   link_background_hover=Color(1, 120, 212),     │ │
+│ │                        │   link_style_hover=Style(                       │ │
+│ │                        │   │   bold=True,                                │ │
+│ │                        │   │   underline=False                           │ │
+│ │                        │   )                                             │ │
+│ │                        )                                                 │ │
+│ │                width = 158                                               │ │
+│ │                    y = 3                                                 │ │
+│ ╰──────────────────────────────────────────────────────────────────────────╯ │
+│                                                                              │
+│ ~/.hermes/hermes-agent/hermes_cli/tui/transcript/replay.py:176 in   │
+│ render_line                                                                  │
+│                                                                              │
+│   173 │   │   │   from ..web_result_model import literal_web_text            │
+│   174 │   │   │   body = Text(literal_web_text(text))                        │
+│   175 │   │   elif language is not None:                                     │
+│ ❱ 176 │   │   │   theme = self.app.get_css_variables().get("preview-syntax-t │
+│   177 │   │   │   body = Syntax(text, language or "text", theme=theme, word_ │
+│   178 │   │   else:                                                          │
+│   179 │   │   │   if b"\x1b" in self._encoded:                               │
+│                                                                              │
+│ ╭───────────────────────────────── locals ─────────────────────────────────╮ │
+│ │      end = 632                                                           │ │
+│ │      key = (                                                             │ │
+│ │            │   158,                                                      │ │
+│ │            │   'textual-dark',                                           │ │
+│ │            │   Style(                                                    │ │
+│ │            │   │   color=Color(                                          │ │
+│ │            │   │   │   '#e0e0e0',                                        │ │
+│ │            │   │   │   ColorType.TRUECOLOR,                              │ │
+│ │            │   │   │   triplet=ColorTriplet(                             │ │
+│ │            │   │   │   │   red=224,                                      │ │
+│ │            │   │   │   │   green=224,                                    │ │
+│ │            │   │   │   │   blue=224                                      │ │
+│ │            │   │   │   )                                                 │ │
+│ │            │   │   ),                                                    │ │
+│ │            │   │   bgcolor=Color(                                        │ │
+│ │            │   │   │   '#121212',                                        │ │
+│ │            │   │   │   ColorType.TRUECOLOR,                              │ │
+│ │            │   │   │   triplet=ColorTriplet(red=18, green=18, blue=18)   │ │
+│ │            │   │   )                                                     │ │
+│ │            │   ),                                                        │ │
+│ │            │   3                                                         │ │
+│ │            )                                                             │ │
+│ │ language = 'text'                                                        │ │
+│ │  offsets = (0, 158, 316, 474, 632, 790, 948)                             │ │
+│ │     self = HistoricalSegment()                                           │ │
+│ │    start = 474                                                           │ │
+│ │     text = 'oning synthetic-reasoning synthetic-reasoning                │ │
+│ │            synthetic-reasoning synthetic-reas'+78                        │ │
+│ │ web_tool = False                                                         │ │
+│ │    width = 158                                                           │ │
+│ │        y = 3                                                             │ │
+│ ╰──────────────────────────────────────────────────────────────────────────╯ │
+│                                                                              │
+│ ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/ap │
+│ p.py:1430 in get_css_variables                                               │
+│                                                                              │
+│   1427 │   │   theme = self.current_theme                                    │
+│   1428 │   │   # Build the Textual color system from the theme.              │
+│   1429 │   │   # This will contain $secondary, $primary, $background, etc.   │
+│ ❱ 1430 │   │   variables = theme.to_color_system().generate()                │
+│   1431 │   │   # Apply the additional variables from the theme               │
+│   1432 │   │   variables = {**variables, **(theme.variables)}                │
+│   1433 │   │   theme_variables = self.get_theme_variable_defaults()          │
+│                                                                              │
+│ ╭─────────────────── locals ───────────────────╮                             │
+│ │  self = WindowApp(                           │                             │
+│ │         │   title='WindowApp',               │                             │
+│ │         │   classes={'-dark-mode'},          │                             │
+│ │         │   pseudo_classes={                 │                             │
+│ │         │   │   'dark',                      │                             │
+│ │         │   │   'focus'                      │                             │
+│ │         │   }                                │                             │
+│ │         )                                    │                             │
+│ │ theme = Theme(                               │                             │
+│ │         │   name='textual-dark',             │                             │
+│ │         │   primary='#0178D4',               │                             │
+│ │         │   secondary='#004578',             │                             │
+│ │         │   warning='#ffa62b',               │                             │
+│ │         │   error='#ba3c5b',                 │                             │
+│ │         │   success='#4EBF71',               │                             │
+│ │         │   accent='#ffa62b',                │                             │
+│ │         │   foreground='#e0e0e0',            │                             │
+│ │         │   background=None,                 │                             │
+│ │         │   surface=None,                    │                             │
+│ │         │   panel=None,                      │                             │
+│ │         │   boost=None,                      │                             │
+│ │         │   dark=True,                       │                             │
+│ │         │   luminosity_spread=0.15,          │                             │
+│ │         │   text_alpha=0.95,                 │                             │
+│ │         │   variables={},                    │                             │
+│ │         │   ansi=False                       │                             │
+│ │         )                                    │                             │
+│ ╰──────────────────────────────────────────────╯                             │
+│                                                                              │
+│ ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/de │
+│ sign.py:115 in generate                                                      │
+│                                                                              │
+│   112 │   │   if self.ansi:                                                  │
+│   113 │   │   │   return self._generate_ansi()                               │
+│   114 │   │   else:                                                          │
+│ ❱ 115 │   │   │   return self._generate()                                    │
+│   116 │                                                                      │
+│   117 │   def _generate_ansi(self) -> dict[str, str]:                        │
+│   118 │   │   """Generate a ANSI colors.                                     │
+│                                                                              │
+│ ╭────────────────── locals ───────────────────╮                              │
+│ │ self = ColorSystem(                         │                              │
+│ │        │   secondary=Color(0, 69, 120),     │                              │
+│ │        │   warning=Color(255, 166, 43),     │                              │
+│ │        │   error=Color(186, 60, 91),        │                              │
+│ │        │   success=Color(78, 191, 113),     │                              │
+│ │        │   accent=Color(255, 166, 43),      │                              │
+│ │        │   foreground=Color(                │                              │
+│ │        │   │   224,                         │                              │
+│ │        │   │   224,                         │                              │
+│ │        │   │   224                          │                              │
+│ │        │   ),                               │                              │
+│ │        │   dark=True,                       │                              │
+│ │        │   variables={}                     │                              │
+│ │        )                                    │                              │
+│ ╰─────────────────────────────────────────────╯                              │
+│                                                                              │
+│ ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/de │
+│ sign.py:360 in _generate                                                     │
+│                                                                              │
+│   357 │   │   │   │   │   else:                                              │
+│   358 │   │   │   │   │   │   colors[key] = self.variables[key]              │
+│   359 │   │   │   │   else:                                                  │
+│ ❱ 360 │   │   │   │   │   colors[key] = get(key, color.lighten(luminosity_de │
+│   361 │   │                                                                  │
+│   362 │   │   if foreground.ansi is None:                                    │
+│   363 │   │   │   colors["text"] = get("text", "auto 87%")                   │
+│                                                                              │
+│ ╭───────────────────────────────── locals ─────────────────────────────────╮ │
+│ │            accent = Color(255, 166, 43)                                  │ │
+│ │        background = Color(18, 18, 18)                                    │ │
+│ │             boost = Color(255, 255, 255, a=0.04)                         │ │
+│ │             color = Color(255, 255, 255, a=0.04)                         │ │
+│ │            colors = {                                                    │ │
+│ │                     │   'text-primary': '#57A5E2',                       │ │
+│ │                     │   'text-secondary': '#5684A5',                     │ │
+│ │                     │   'text-warning': '#FFC473',                       │ │
+│ │                     │   'text-error': '#D17E92',                         │ │
+│ │                     │   'text-success': '#8AD4A1',                       │ │
+│ │                     │   'text-accent': '#FFC473',                        │ │
+│ │                     │   'primary-darken-3': '#004295',                   │ │
+│ │                     │   'primary-darken-2': '#0053AA',                   │ │
+│ │                     │   'primary-darken-1': '#0065BE',                   │ │
+│ │                     │   'primary': '#0178D4',                            │ │
+│ │                     │   ... +50                                          │ │
+│ │                     }                                                    │ │
+│ │            COLORS = [                                                    │ │
+│ │                     │   ('primary', Color(1, 120, 212)),                 │ │
+│ │                     │   ('secondary', Color(0, 69, 120)),                │ │
+│ │                     │   ('primary-background', Color(1, 120, 212)),      │ │
+│ │                     │   ('secondary-background', Color(0, 69, 120)),     │ │
+│ │                     │   ('background', Color(18, 18, 18)),               │ │
+│ │                     │   ('foreground', Color(224, 224, 224)),            │ │
+│ │                     │   ('panel', Color(36, 47, 56)),                    │ │
+│ │                     │   ('boost', Color(255, 255, 255, a=0.04)),         │ │
+│ │                     │   ('surface', Color(30, 30, 30)),                  │ │
+│ │                     │   ('warning', Color(255, 166, 43)),                │ │
+│ │                     │   ... +3                                           │ │
+│ │                     ]                                                    │ │
+│ │     contrast_text = Color(255, 255, 255)                                 │ │
+│ │              dark = True                                                 │ │
+│ │   dark_background = Color(15, 25, 33)                                    │ │
+│ │       DARK_SHADES = {'secondary-background', 'primary-background'}       │ │
+│ │             error = Color(186, 60, 91)                                   │ │
+│ │        foreground = Color(224, 224, 224)                                 │ │
+│ │               get = <bound method ColorSystem.get_or_default of          │ │
+│ │                     ColorSystem(1=120, secondary=Color(0, 69, 120),      │ │
+│ │                     warning=Color(255, 166, 43), error=Color(186, 60,    │ │
+│ │                     91), success=Color(78, 191, 113), accent=Color(255,  │ │
+│ │                     166, 43), foreground=Color(224, 224, 224),           │ │
+│ │                     dark=True, variables={})>                            │ │
+│ │     is_dark_shade = False                                                │ │
+│ │               key = 'boost-lighten-2'                                    │ │
+│ │  luminosity_delta = 0.15                                                 │ │
+│ │ luminosity_spread = 0.15                                                 │ │
+│ │              name = 'boost'                                              │ │
+│ │             panel = Color(36, 47, 56)                                    │ │
+│ │           primary = Color(1, 120, 212)                                   │ │
+│ │         secondary = Color(0, 69, 120)                                    │ │
+│ │              self = ColorSystem(                                         │ │
+│ │                     │   secondary=Color(0, 69, 120),                     │ │
+│ │                     │   warning=Color(255, 166, 43),                     │ │
+│ │                     │   error=Color(186, 60, 91),                        │ │
+│ │                     │   success=Color(78, 191, 113),                     │ │
+│ │                     │   accent=Color(255, 166, 43),                      │ │
+│ │                     │   foreground=Color(224, 224, 224),                 │ │
+│ │                     │   dark=True,                                       │ │
+│ │                     │   variables={}                                     │ │
+│ │                     )                                                    │ │
+│ │       shade_color = Color(105, 111, 116)                                 │ │
+│ │        shade_name = '-lighten-2'                                         │ │
+│ │            spread = 0.15                                                 │ │
+│ │           success = Color(78, 191, 113)                                  │ │
+│ │           surface = Color(30, 30, 30)                                    │ │
+│ │           warning = Color(255, 166, 43)                                  │ │
+│ ╰──────────────────────────────────────────────────────────────────────────╯ │
+│                                                                              │
+│ ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/co │
+│ lor.py:355 in hex                                                            │
+│                                                                              │
+│   352 │   │   return (                                                       │
+│   353 │   │   │   f"#{r:02X}{g:02X}{b:02X}"                                  │
+│   354 │   │   │   if a == 1                                                  │
+│ ❱ 355 │   │   │   else f"#{r:02X}{g:02X}{b:02X}{int(a*255):02X}"             │
+│   356 │   │   )                                                              │
+│   357 │                                                                      │
+│   358 │   @property                                                          │
+│                                                                              │
+│ ╭────────────── locals ───────────────╮                                      │
+│ │    _ = False                        │                                      │
+│ │    a = 0.04                         │                                      │
+│ │ ansi = None                         │                                      │
+│ │    b = 255                          │                                      │
+│ │    g = 255                          │                                      │
+│ │    r = 255                          │                                      │
+│ │ self = Color(255, 255, 255, a=0.04) │                                      │
+│ ╰─────────────────────────────────────╯                                      │
+│                                                                              │
+│ ~/.hermes/hermes-agent/tests/conftest.py:574 in _timeout_handler    │
+│                                                                              │
+│   571 _TEST_TIMEOUT_SECONDS = int(os.environ.get("HERMES_TEST_TIMEOUT_SECOND │
+│   572                                                                        │
+│   573 def _timeout_handler(signum, frame):                                   │
+│ ❱ 574 │   raise TimeoutError(f"Test exceeded {_TEST_TIMEOUT_SECONDS} second  │
+│   575                                                                        │
+│   576 @pytest.fixture(autouse=True)                                          │
+│   577 def _ensure_current_event_loop(request):                               │
+│                                                                              │
+│ ╭───────────────────────────────── locals ─────────────────────────────────╮ │
+│ │  frame = <frame at 0x73165501de40, file                                  │ │
+│ │          '~/.hermes/hermes-agent/venv/lib/python3.11/site-pack… │ │
+│ │          line 355, code hex>                                             │ │
+│ │ signum = 14                                                              │ │
+│ ╰──────────────────────────────────────────────────────────────────────────╯ │
+╰──────────────────────────────────────────────────────────────────────────────╯
+TimeoutError: Test exceeded 300 second timeout
+------------------------------ Captured log call -------------------------------
+ERROR    hermes_cli.tui.transcript.window:window.py:638 History window reconciliation failed
+Traceback (most recent call last):
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 627, in _run
+    await self.reconcile()
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 1331, in reconcile
+    await hold()
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 1043, in hold
+    await self.restore_anchor(anchor, mounted_cache=True, request_valid=request_valid,
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 813, in restore_anchor
+    self.panel.screen._refresh_layout()
+    ^^^^^^^^^^^^^^^^^
+  File "~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/dom.py", line 806, in screen
+    raise NoScreen("node has no screen")
+RuntimeError: NoScreen
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[warm-terminal_size0-mixed-session]
+PASSED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[warm-terminal_size0-large-tool]
+PASSED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[warm-terminal_size0-large-assistant]
+PASSED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[warm-terminal_size0-active-bash]
+PASSED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[warm-terminal_size1-mixed-session]
+PASSED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[warm-terminal_size1-large-tool]
+PASSED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[warm-terminal_size1-large-assistant]
+PASSED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[warm-terminal_size1-active-bash]
+PASSED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size0-mixed-session]
+PASSED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size0-large-tool]
+PASSED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size0-large-assistant]
+PASSED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size0-active-bash]
+PASSED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-large-tool]
+PASSED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-large-assistant]
+FAILED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-mixed-session]
+FAILED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash]
+2 failed, 14 passed in 1625.18s (0:27:05)
+exit=1

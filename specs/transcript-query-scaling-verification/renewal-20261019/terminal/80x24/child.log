@@ -1,0 +1,33 @@
+ERROR:hermes_cli.tui.transcript.window:Canceled history read failed
+Traceback (most recent call last):
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 652, in _read
+    result = await asyncio.shield(worker)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 661, in _read
+    await asyncio.shield(worker)
+  File "~/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/threads.py", line 25, in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/concurrent/futures/thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 1055, in navigation
+    return store.navigation_page(session_id, page_cursor, page_direction,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/store.py", line 89, in navigation_page
+    resolved = self.mount_order_keys(records, byte_limit, token=token)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/.hermes/hermes-agent/hermes_cli/tui/transcript/store.py", line 74, in mount_order_keys
+    return Page(**self.db.transcript_mount_batch(
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/.hermes/hermes-agent/agent/transcript_index.py", line 388, in transcript_mount_batch
+    state = self._order_validate(self._conn,session,token)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/.hermes/hermes-agent/agent/transcript_index.py", line 323, in _order_validate
+    raise StaleArchiveRead('Archive generation changed')
+agent.transcript_index.StaleArchiveRead: Archive generation changed

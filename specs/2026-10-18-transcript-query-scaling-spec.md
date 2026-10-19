@@ -237,11 +237,11 @@ No runtime check runs during drafting. Future evidence lives in
 
 | Criterion | Result | Evidence and renewal |
 | --- | --- | --- |
-| THQ-AC1 | partial | Oracle and mounted size/lineage checks pass before final edge fixes; renew the final tree |
-| THQ-AC2 | partial | Earlier 100/1,000/10,000 fixed-work assertions pass; final joined lookup/page samples and plans remain unverified |
-| THQ-AC3 | partial | Cache fix passes the focused warm active-bash case at 131.96/133.53 ms and all 50 frame tests; full resource matrix and parent terminal acceptance remain unverified |
-| THQ-AC4 | partial | Commit fault, mounted retry/stale read, cancellation, backup/migration, and final edge cases pass individually; combined final renewal remains |
-| THQ-AC5 | partial | Earlier size matrices pass; renew final-tree raw SQL plans, work samples, and per-batch lock durations |
+| THQ-AC1 | partial | Query-scaling file passes 31 tests on `7424c908725` ([renewal](transcript-query-scaling-verification/renewal-20261019/SUMMARY.md)); combined selection not renewed |
+| THQ-AC2 | passed | Medians 543/89/45 steps at all sizes; traced page, lookup, and extent plans use index searches only ([renewal](transcript-query-scaling-verification/renewal-20261019/SUMMARY.md)) |
+| THQ-AC3 | failed | Matrix: 14 pass; cold 160×48 mixed-session and active-bash exceed 1,300 ms and the alarm. Four parent PTY settings pass ([renewal](transcript-query-scaling-verification/renewal-20261019/SUMMARY.md)) |
+| THQ-AC4 | partial | Fault, retry, stale-read, cancellation, and migration cases pass in the query-scaling file on `7424c908725`; combined selection not renewed |
+| THQ-AC5 | passed | Batch medians stay flat across sizes; batches hold at most 8 records; lock durations and traced plans retained ([renewal](transcript-query-scaling-verification/renewal-20261019/SUMMARY.md)) |
 
 Run a scoped baseline and final selection through `scripts/run_tests.sh`:
 `tests/tui/test_transcript_store.py`, `test_transcript_sessions.py`,
@@ -364,7 +364,7 @@ deployment belongs to this work.
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | THQ-D1 | THQ-AC3 | THQ-T2 | Diagnose active-bash navigation latency without changing policy limits | complete | Reproduce the focused case and identify measured dominant work | Overscan evicts warm targets; bounded eviction priority passes the unpatched focused case and the regression, window, and frame checks |
-| THQ-D2 | THQ-AC1–THQ-AC5 | THQ-D1 | Renew evidence on the resulting source tree | in-progress | Run the approved third combined selection once; renew SQL and resource evidence | The earlier 723-test run predates the cache fix; focused latency and 50 frame tests now pass; full resource and parent terminal evidence remain open |
+| THQ-D2 | THQ-AC1–THQ-AC5 | THQ-D1 | Renew evidence on the resulting source tree | blocked | Renew SQL, resource, and parent terminal evidence | SQL, preparation, query-scaling file, and PTY pass; two cold 160×48 resource cases fail ([renewal](transcript-query-scaling-verification/renewal-20261019/SUMMARY.md)). Next: diagnose cold latency |
 
 The repository-wide default suite does not run: repository policy requires
 selected TUI owner tests and excludes the complete TUI directory. The earlier
@@ -421,3 +421,15 @@ no fourth combined selection is authorized or run. The complete resource
 matrix, parent terminal acceptance, and TVR-AC3 remain unverified. THS stays
 unstarted. No live database migration, deployment, dependency change, concept
 amendment, or push occurs.
+
+### THQ-D2 renewal — 2026-10-19
+
+The [renewal evidence](transcript-query-scaling-verification/renewal-20261019/SUMMARY.md)
+runs on `7424c908725` with a clean runtime tree. SQL steps, traced query
+plans, preparation batches, and lock samples pass THQ-AC2 and THQ-AC5. The
+query-scaling file passes 31 tests. All four parent PTY settings pass. The
+resource matrix passes 14 of 16 cases. Cold 160×48 mixed-session and
+active-bash reach p95 1,448–1,461 ms against the 1,300 ms policy target and
+hit the 300-second alarm. THQ-D2 is blocked on that THQ-AC3 failure. No
+runtime change, limit change, or fourth combined selection follows. THS stays
+unstarted.

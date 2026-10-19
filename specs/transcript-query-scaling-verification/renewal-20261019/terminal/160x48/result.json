@@ -1,0 +1,20 @@
+{
+  "exact_source": true,
+  "anchored_frames_passed": true,
+  "follow": "pinned",
+  "scroll": 74,
+  "maximum": 74,
+  "size": [
+    160,
+    48
+  ],
+  "paints": 422,
+  "events": 2606,
+  "anchored_resize_passed": true,
+  "pinned_resize_passed": true,
+  "initial_size": [
+    160,
+    48
+  ],
+  "effects": false
+}

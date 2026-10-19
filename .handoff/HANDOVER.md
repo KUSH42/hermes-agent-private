@@ -4,7 +4,10 @@ Current task, 2026-10-19: [AOD capacity continuation](#aod-capacity-continuation
 AOD is IMPLEMENTED with scoped acceptance passed. The user-approved harness
 correction completes all 82 file results with no new failure or missing
 reference identity. Existing 99 failures, four errors, and 17 skips remain.
-PTC and ORD terminal checks pass. THQ-D2 remains paused; THS is unstarted.
+PTC and ORD terminal checks pass. THQ-D2 is blocked: the
+[renewal](../specs/transcript-query-scaling-verification/renewal-20261019/SUMMARY.md)
+passes SQL, preparation, and PTY checks, but two cold 160×48 resource cases
+fail THQ-AC3. Next: diagnose that cold latency. THS is unstarted.
 Full suites and real-provider behavior remain unverified. Nothing is pushed.
 
 Updated: 2026-10-19 (AOD source and scoped acceptance complete).
@@ -128,12 +131,11 @@ bounds non-yielding mock consumers. The renewal summary explains its use.
 Finish AOD-T5, AOD-4 documents, and AOD-T7 before committing AOD source.
 Preserve both modified report SVGs and all unrelated untracked evidence.
 
-After AOD is verified and committed, resume THQ-D2: renew the complete
-resource matrix, SQL plans and measurements, preparation lock evidence,
-and parent terminal acceptance. The 723-test combined result predates
+The THQ-D2 renewal ran on 2026-10-19; its summary, linked above, owns the
+results. The 723-test combined result predates
 `65ba1e23ba0`. No fourth THQ combined run is authorized. TVR-AC3 stays
 unverified under the recorded exception. THQ acceptance remains partial;
-THS stays unstarted. No THQ verification runs in this AOD session.
+THS stays unstarted.
 
 ## Transcript history remediation — 2026-10-18
 

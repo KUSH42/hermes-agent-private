@@ -1,0 +1,2492 @@
+{
+  "utc": "2026-10-19T15:13:51.482234Z",
+  "python": "3.11.13",
+  "textual": "8.2.8",
+  "platform": "Linux 6.8.0-147-generic",
+  "data": {
+    "100": {
+      "page": [
+        {
+          "sql": "SELECT * FROM ui_order_state WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_state USING INDEX sqlite_autoindex_ui_order_state_1 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT COALESCE(MAX(commit_seq),0) FROM ui_receipts WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              54,
+              "SEARCH ui_receipts USING COVERING INDEX sqlite_autoindex_ui_receipts_2 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT o.descriptor,c.state AS capture_state FROM ui_order_entries o JOIN ui_captures c ON c.session_id=o.source_session AND c.capture_id=json_extract(o.descriptor,'$.capture_id') WHERE viewing_session='synthetic-session' AND generation=2 AND view_sequence>32 ORDER BY view_sequence ASC LIMIT 33",
+          "plan": [
+            [
+              7,
+              0,
+              50,
+              "SEARCH o USING INDEX sqlite_autoindex_ui_order_entries_1 (viewing_session=? AND generation=? AND view_sequence>?)"
+            ],
+            [
+              14,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        }
+      ],
+      "page_backward": [
+        {
+          "sql": "SELECT * FROM ui_order_state WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_state USING INDEX sqlite_autoindex_ui_order_state_1 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT COALESCE(MAX(commit_seq),0) FROM ui_receipts WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              54,
+              "SEARCH ui_receipts USING COVERING INDEX sqlite_autoindex_ui_receipts_2 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT o.descriptor,c.state AS capture_state FROM ui_order_entries o JOIN ui_captures c ON c.session_id=o.source_session AND c.capture_id=json_extract(o.descriptor,'$.capture_id') WHERE viewing_session='synthetic-session' AND generation=2 AND view_sequence<50 ORDER BY view_sequence DESC LIMIT 33",
+          "plan": [
+            [
+              7,
+              0,
+              50,
+              "SEARCH o USING INDEX sqlite_autoindex_ui_order_entries_1 (viewing_session=? AND generation=? AND view_sequence<?)"
+            ],
+            [
+              14,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        }
+      ],
+      "lookup": [
+        {
+          "sql": "SELECT 1 FROM sessions WHERE id='synthetic-session'",
+          "plan": [
+            [
+              2,
+              0,
+              39,
+              "SEARCH sessions USING COVERING INDEX sqlite_autoindex_sessions_1 (id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_order_state WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_state USING INDEX sqlite_autoindex_ui_order_state_1 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT COALESCE(MAX(commit_seq),0) FROM ui_receipts WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              54,
+              "SEARCH ui_receipts USING COVERING INDEX sqlite_autoindex_ui_receipts_2 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT o.descriptor,c.state AS capture_state FROM ui_order_entries o JOIN ui_captures c ON c.session_id=o.source_session AND c.capture_id=json_extract(o.descriptor,'$.capture_id') WHERE viewing_session='synthetic-session' AND generation=2 AND entry_id='50' AND source_session='synthetic-session' LIMIT 2",
+          "plan": [
+            [
+              6,
+              0,
+              47,
+              "SEARCH o USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ],
+            [
+              14,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        }
+      ],
+      "extent": [
+        {
+          "sql": "SELECT * FROM ui_order_state WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_state USING INDEX sqlite_autoindex_ui_order_state_1 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT COALESCE(MAX(commit_seq),0) FROM ui_receipts WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              54,
+              "SEARCH ui_receipts USING COVERING INDEX sqlite_autoindex_ui_receipts_2 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        }
+      ],
+      "preparation_batch": [
+        {
+          "sql": "SELECT * FROM ui_order_state WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_state USING INDEX sqlite_autoindex_ui_order_state_1 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_order_lineage WHERE viewing_session='synthetic-session' AND generation=2 AND depth=0",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_lineage USING INDEX sqlite_autoindex_ui_order_lineage_1 (viewing_session=? AND generation=? AND depth=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>7 AND entry_seq<=100 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='7' AND commit_seq>100 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='7' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='7'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='7'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>8 AND entry_seq<=100 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='8' AND commit_seq>100 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='8' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='8'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='8'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>9 AND entry_seq<=100 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='9' AND commit_seq>100 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='9' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='9'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='9'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>10 AND entry_seq<=100 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='10' AND commit_seq>100 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='10' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='10'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='10'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>11 AND entry_seq<=100 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='11' AND commit_seq>100 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='11' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='11'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='11'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>12 AND entry_seq<=100 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='12' AND commit_seq>100 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='12' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='12'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='12'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>13 AND entry_seq<=100 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='13' AND commit_seq>100 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='13' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='13'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='13'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>14 AND entry_seq<=100 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='14' AND commit_seq>100 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='14' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='14'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='14'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        }
+      ]
+    },
+    "1000": {
+      "page": [
+        {
+          "sql": "SELECT * FROM ui_order_state WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_state USING INDEX sqlite_autoindex_ui_order_state_1 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT COALESCE(MAX(commit_seq),0) FROM ui_receipts WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              54,
+              "SEARCH ui_receipts USING COVERING INDEX sqlite_autoindex_ui_receipts_2 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT o.descriptor,c.state AS capture_state FROM ui_order_entries o JOIN ui_captures c ON c.session_id=o.source_session AND c.capture_id=json_extract(o.descriptor,'$.capture_id') WHERE viewing_session='synthetic-session' AND generation=2 AND view_sequence>32 ORDER BY view_sequence ASC LIMIT 33",
+          "plan": [
+            [
+              7,
+              0,
+              50,
+              "SEARCH o USING INDEX sqlite_autoindex_ui_order_entries_1 (viewing_session=? AND generation=? AND view_sequence>?)"
+            ],
+            [
+              14,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        }
+      ],
+      "page_backward": [
+        {
+          "sql": "SELECT * FROM ui_order_state WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_state USING INDEX sqlite_autoindex_ui_order_state_1 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT COALESCE(MAX(commit_seq),0) FROM ui_receipts WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              54,
+              "SEARCH ui_receipts USING COVERING INDEX sqlite_autoindex_ui_receipts_2 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT o.descriptor,c.state AS capture_state FROM ui_order_entries o JOIN ui_captures c ON c.session_id=o.source_session AND c.capture_id=json_extract(o.descriptor,'$.capture_id') WHERE viewing_session='synthetic-session' AND generation=2 AND view_sequence<500 ORDER BY view_sequence DESC LIMIT 33",
+          "plan": [
+            [
+              7,
+              0,
+              50,
+              "SEARCH o USING INDEX sqlite_autoindex_ui_order_entries_1 (viewing_session=? AND generation=? AND view_sequence<?)"
+            ],
+            [
+              14,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        }
+      ],
+      "lookup": [
+        {
+          "sql": "SELECT 1 FROM sessions WHERE id='synthetic-session'",
+          "plan": [
+            [
+              2,
+              0,
+              39,
+              "SEARCH sessions USING COVERING INDEX sqlite_autoindex_sessions_1 (id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_order_state WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_state USING INDEX sqlite_autoindex_ui_order_state_1 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT COALESCE(MAX(commit_seq),0) FROM ui_receipts WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              54,
+              "SEARCH ui_receipts USING COVERING INDEX sqlite_autoindex_ui_receipts_2 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT o.descriptor,c.state AS capture_state FROM ui_order_entries o JOIN ui_captures c ON c.session_id=o.source_session AND c.capture_id=json_extract(o.descriptor,'$.capture_id') WHERE viewing_session='synthetic-session' AND generation=2 AND entry_id='500' AND source_session='synthetic-session' LIMIT 2",
+          "plan": [
+            [
+              6,
+              0,
+              47,
+              "SEARCH o USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ],
+            [
+              14,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        }
+      ],
+      "extent": [
+        {
+          "sql": "SELECT * FROM ui_order_state WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_state USING INDEX sqlite_autoindex_ui_order_state_1 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT COALESCE(MAX(commit_seq),0) FROM ui_receipts WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              54,
+              "SEARCH ui_receipts USING COVERING INDEX sqlite_autoindex_ui_receipts_2 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        }
+      ],
+      "preparation_batch": [
+        {
+          "sql": "SELECT * FROM ui_order_state WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_state USING INDEX sqlite_autoindex_ui_order_state_1 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_order_lineage WHERE viewing_session='synthetic-session' AND generation=2 AND depth=0",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_lineage USING INDEX sqlite_autoindex_ui_order_lineage_1 (viewing_session=? AND generation=? AND depth=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>7 AND entry_seq<=1000 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='7' AND commit_seq>1000 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='7' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='7'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='7'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>8 AND entry_seq<=1000 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='8' AND commit_seq>1000 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='8' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='8'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='8'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>9 AND entry_seq<=1000 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='9' AND commit_seq>1000 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='9' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='9'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='9'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>10 AND entry_seq<=1000 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='10' AND commit_seq>1000 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='10' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='10'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='10'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>11 AND entry_seq<=1000 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='11' AND commit_seq>1000 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='11' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='11'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='11'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>12 AND entry_seq<=1000 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='12' AND commit_seq>1000 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='12' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='12'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='12'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>13 AND entry_seq<=1000 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='13' AND commit_seq>1000 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='13' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='13'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='13'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>14 AND entry_seq<=1000 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='14' AND commit_seq>1000 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='14' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='14'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='14'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        }
+      ]
+    },
+    "10000": {
+      "page": [
+        {
+          "sql": "SELECT * FROM ui_order_state WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_state USING INDEX sqlite_autoindex_ui_order_state_1 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT COALESCE(MAX(commit_seq),0) FROM ui_receipts WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              54,
+              "SEARCH ui_receipts USING COVERING INDEX sqlite_autoindex_ui_receipts_2 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT o.descriptor,c.state AS capture_state FROM ui_order_entries o JOIN ui_captures c ON c.session_id=o.source_session AND c.capture_id=json_extract(o.descriptor,'$.capture_id') WHERE viewing_session='synthetic-session' AND generation=2 AND view_sequence>32 ORDER BY view_sequence ASC LIMIT 33",
+          "plan": [
+            [
+              7,
+              0,
+              50,
+              "SEARCH o USING INDEX sqlite_autoindex_ui_order_entries_1 (viewing_session=? AND generation=? AND view_sequence>?)"
+            ],
+            [
+              14,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        }
+      ],
+      "page_backward": [
+        {
+          "sql": "SELECT * FROM ui_order_state WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_state USING INDEX sqlite_autoindex_ui_order_state_1 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT COALESCE(MAX(commit_seq),0) FROM ui_receipts WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              54,
+              "SEARCH ui_receipts USING COVERING INDEX sqlite_autoindex_ui_receipts_2 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT o.descriptor,c.state AS capture_state FROM ui_order_entries o JOIN ui_captures c ON c.session_id=o.source_session AND c.capture_id=json_extract(o.descriptor,'$.capture_id') WHERE viewing_session='synthetic-session' AND generation=2 AND view_sequence<5000 ORDER BY view_sequence DESC LIMIT 33",
+          "plan": [
+            [
+              7,
+              0,
+              50,
+              "SEARCH o USING INDEX sqlite_autoindex_ui_order_entries_1 (viewing_session=? AND generation=? AND view_sequence<?)"
+            ],
+            [
+              14,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        }
+      ],
+      "lookup": [
+        {
+          "sql": "SELECT 1 FROM sessions WHERE id='synthetic-session'",
+          "plan": [
+            [
+              2,
+              0,
+              39,
+              "SEARCH sessions USING COVERING INDEX sqlite_autoindex_sessions_1 (id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_order_state WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_state USING INDEX sqlite_autoindex_ui_order_state_1 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT COALESCE(MAX(commit_seq),0) FROM ui_receipts WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              54,
+              "SEARCH ui_receipts USING COVERING INDEX sqlite_autoindex_ui_receipts_2 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT o.descriptor,c.state AS capture_state FROM ui_order_entries o JOIN ui_captures c ON c.session_id=o.source_session AND c.capture_id=json_extract(o.descriptor,'$.capture_id') WHERE viewing_session='synthetic-session' AND generation=2 AND entry_id='5000' AND source_session='synthetic-session' LIMIT 2",
+          "plan": [
+            [
+              6,
+              0,
+              47,
+              "SEARCH o USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ],
+            [
+              14,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        }
+      ],
+      "extent": [
+        {
+          "sql": "SELECT * FROM ui_order_state WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_state USING INDEX sqlite_autoindex_ui_order_state_1 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT COALESCE(MAX(commit_seq),0) FROM ui_receipts WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              54,
+              "SEARCH ui_receipts USING COVERING INDEX sqlite_autoindex_ui_receipts_2 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        }
+      ],
+      "preparation_batch": [
+        {
+          "sql": "SELECT * FROM ui_order_state WHERE session_id='synthetic-session'",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_state USING INDEX sqlite_autoindex_ui_order_state_1 (session_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_order_lineage WHERE viewing_session='synthetic-session' AND generation=2 AND depth=0",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_order_lineage USING INDEX sqlite_autoindex_ui_order_lineage_1 (viewing_session=? AND generation=? AND depth=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>7 AND entry_seq<=10000 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='7' AND commit_seq>10000 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='7' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='7'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='7'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>8 AND entry_seq<=10000 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='8' AND commit_seq>10000 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='8' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='8'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='8'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>9 AND entry_seq<=10000 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='9' AND commit_seq>10000 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='9' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='9'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='9'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>10 AND entry_seq<=10000 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='10' AND commit_seq>10000 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='10' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='10'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='10'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>11 AND entry_seq<=10000 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='11' AND commit_seq>10000 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='11' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='11'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='11'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>12 AND entry_seq<=10000 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='12' AND commit_seq>10000 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='12' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='12'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='12'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>13 AND entry_seq<=10000 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='13' AND commit_seq>10000 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='13' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='13'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='13'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT * FROM ui_entries WHERE session_id='synthetic-session' AND entry_seq>14 AND entry_seq<=10000 ORDER BY entry_seq LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              49,
+              "SEARCH ui_entries USING INDEX sqlite_autoindex_ui_entries_2 (session_id=? AND entry_seq>? AND entry_seq<?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT previous_revision FROM ui_order_events WHERE session_id='synthetic-session' AND entry_id='14' AND commit_seq>10000 ORDER BY commit_seq,ordinal LIMIT 1",
+          "plan": [
+            [
+              5,
+              0,
+              50,
+              "SEARCH ui_order_events USING INDEX idx_ui_order_event_entry (session_id=? AND entry_id=? AND commit_seq>?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT segment_count,logical_rows FROM ui_revision_geometry WHERE session_id='synthetic-session' AND entry_id='14' AND revision=1",
+          "plan": [
+            [
+              3,
+              0,
+              39,
+              "SEARCH ui_revision_geometry USING INDEX sqlite_autoindex_ui_revision_geometry_1 (session_id=? AND entry_id=? AND revision=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id AND r.revision=1 WHERE e.session_id='synthetic-session' AND e.entry_id='14'",
+          "plan": [
+            [
+              7,
+              0,
+              47,
+              "SEARCH e USING INDEX sqlite_autoindex_ui_entries_1 (session_id=? AND entry_id=?)"
+            ],
+            [
+              13,
+              0,
+              47,
+              "SEARCH c USING INDEX sqlite_autoindex_ui_captures_1 (session_id=? AND capture_id=?)"
+            ],
+            [
+              20,
+              0,
+              47,
+              "SEARCH r USING INDEX sqlite_autoindex_ui_revisions_1 (session_id=? AND entry_id=? AND revision=?) LEFT-JOIN"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        },
+        {
+          "sql": "SELECT view_sequence,logical_rows FROM ui_order_entries WHERE viewing_session='synthetic-session' AND generation=2 AND source_session='synthetic-session' AND entry_id='14'",
+          "plan": [
+            [
+              3,
+              0,
+              47,
+              "SEARCH ui_order_entries USING INDEX sqlite_autoindex_ui_order_entries_2 (viewing_session=? AND generation=? AND source_session=? AND entry_id=?)"
+            ]
+          ],
+          "temp_btree": false,
+          "table_scan": []
+        }
+      ]
+    }
+  }
+}
