@@ -4,7 +4,13 @@ Current task, 2026-10-19: THQ-D4 is blocked on a user decision. The
 [matrix](../specs/transcript-query-scaling-verification/thq-d4-20261019/SUMMARY.md)
 passes 15 of 16 cases. Cold 160×48 active-bash fails at p95 1,309.9 ms against
 1,300 ms; mixed-session passes with 6–7 ms of margin. The same cases run alone
-are 40–60 ms faster. The one approved combined run is not used yet.
+are 40–60 ms faster. The user chose to measure first: alone in a fresh
+process, active-bash passes at 1,257.4/1,282.1 ms
+([isolated run](../specs/transcript-query-scaling-verification/thq-d4-isolate-20261019/SUMMARY.md)).
+Process state from earlier cases explains most of the cycle-1 gap; the best
+isolated margin is 18 ms. The next decision is option 2 (performance work)
+or option 3 (one process per cold 160×48 case). The one approved combined
+run is not used yet.
 THQ-D3 is complete. The user
 approved a 600-second case budget for
 `test_history_workloads_meet_local_latency_targets` (marker and
@@ -21,7 +27,7 @@ passes SQL, preparation, and PTY checks, but two cold 160×48 resource cases
 fail THQ-AC3. THQ-D3 diagnoses the cause (see above). THS is unstarted.
 Full suites and real-provider behavior remain unverified. Nothing is pushed.
 
-Updated: 2026-10-19 (THQ-D4 matrix 15 of 16; cold 160×48 active-bash latency fails; waits on a user decision).
+Updated: 2026-10-19 (THQ-D4 isolated active-bash run passes; matrix 15 of 16; waits on a user decision).
 Repo: `~/.hermes/hermes-agent`. Current branch: `dev`.
 Commit `16696116be3` owns the import and spacing repairs. Commit
 `1b60bea25c1` owns the capacity repair, regression, skill update, and evidence. Start with the section below.
