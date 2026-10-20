@@ -9,8 +9,9 @@ measurement ran. Review loop: 2 passes done of 10.
 | 1 | 3 | 6 | 1 | 10 | 0 |
 | 2 | 3 | 7 | 3 | 13 | 0 |
 
-Pass 3 (medium effort) started on 2026-10-20 and was stopped by the
-handover; its findings are not applied. The user asks for the next passes at
+Pass 3 (medium effort) started on 2026-10-20. The session stopped it
+without a user request before it returned; it has no findings, and it does
+not count as a pass. The user asks for the next passes at
 high effort (`spec-reviewer-opus-high`). Pass 2 found more issues than
 pass 1; if pass 3 finds at least 10, scope later passes to the last fix
 diff plus shared contracts (review-loop rule).
