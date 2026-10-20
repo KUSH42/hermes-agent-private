@@ -70,6 +70,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-20: Resume binding awaits the history reader before reading archive
+  extent off the UI thread. An eager extent read can raise `ArchivePreparing`
+  before reader activation and leave both output and input blocked. Rebuild a
+  seeded archive index to test this state; appends keep a new index ready.
+  See [output history](references/output-history.md#query-scaling).
+
 - 2026-10-20: Delay-flow frame checks report the first bad frame and the bad
   frame count. The report includes painted rows, eligible source ranges,
   follow state, scroll geometry, and event sequence. Preserve the original

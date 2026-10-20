@@ -1,5 +1,25 @@
 # Handover index
 
+Current task, 2026-10-20: the reported blank resumed transcript and
+`History storage pending; input paused` share one cause. An eager archive
+extent read raises `ArchivePreparing` before the reader can prepare the
+index, leaving the panel cleared and the transition gated. The repair waits
+for the reader, then reads extent in a worker inside the binding error
+handler. The [repair plan](../specs/2026-10-20-resume-storage-repair-plan.md)
+is complete; the [verification report](../specs/resume-storage-repair-verification/SUMMARY.md)
+records 61 baseline passes, four focused passes, and 65 final passes, with
+zero skips in those checks. Mounted regressions cover empty and 129-entry
+archives at both terminal sizes, visible history, one queued message, user
+echo, assistant output, and archive ownership. Restart Textual to load the
+repair and resume the saved session. Stored data needs no migration.
+Live-provider dispatch and the full repository suite remain unverified.
+The prior timer-paint continuation below remains unchanged and incomplete;
+its pending terminal and five-file checks do not run during this repair.
+Existing runtime, test, runner, skill, SVG, and raw-evidence changes remain
+untouched. The canonical TUI skill records the resume preparation rule;
+new memories are skipped because source, plan, report, and history own it.
+The earlier handover below describes the separate timer work.
+
 Current task, 2026-10-20 (handover requested): the bounded timer-to-paint
 [follow-up plan](../specs/2026-10-20-transcript-timer-paint-plan.md) owns this
 continuation. `_HermesScreen._update_timer` disables skipped deadlines on

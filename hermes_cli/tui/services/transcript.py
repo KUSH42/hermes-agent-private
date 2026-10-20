@@ -406,7 +406,6 @@ class TranscriptService(AppService):
         self._transition = dict(token=token,kind=kind,parent_id=parent_id)
         panel.history_window = panel._history_window = None
         self.store = TranscriptStore(old_writer.store.db,session_id,self.policy)
-        had_archive = bool(self.store.history_extent()['entries'])
         try:
             await asyncio.to_thread(self.store.open_capture,self.capture_id)
             self.writer = ArchiveWriter(self.store,self.capture_id,self._writer_failed,self._writer_committed)
@@ -414,6 +413,7 @@ class TranscriptService(AppService):
             panel.scroll_state = type(panel.scroll_state)('pinned')
             self.activate_reader()
             await panel.history_window.task
+            had_archive = bool((await asyncio.to_thread(self.store.history_extent))['entries'])
             from textual.widgets import Static
             boundary = ('Model context inherited; output capture starts here' if kind == 'branch'
                         else 'Earlier output is unavailable; capture starts here' if kind == 'resume' and not had_archive else '')

@@ -151,6 +151,80 @@ async def test_full_long_session_path_preserves_content_and_anchor(
     db.close()
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("count", [0, POLICY.page_entries * 4 + 1])
+@pytest.mark.parametrize("size", [(80, 24), (160, 48)])
+async def test_unprepared_resume_renders_history_and_admits_the_next_turn(
+    tmp_path, monkeypatch, count, size,
+):
+    """Preparation must not leave saved output blank or the next message paused."""
+    from queue import Queue
+    import threading
+    from types import SimpleNamespace
+    from tests.tui._archive_stream import source, stream, turn_prose
+
+    db, store = make_store(tmp_path)
+    db.ensure_session("synthetic-resumed", source="cli")
+    resumed = TranscriptStore(db, "synthetic-resumed")
+    resumed.open_capture("synthetic-resumed-capture")
+    for index in range(count):
+        resumed.append_batch(
+            "synthetic-resumed-capture", index + 1,
+            batch(f"saved-{index}", f"saved-{index}", f"s{index}", f"p{index}"),
+        )
+    resumed.close_capture("synthetic-resumed-capture", "complete")
+    if count:
+        assert resumed.prepare(rebuild=True)["status"] not in ("ready", "unavailable")
+    preparation_threads = []
+    prepare = TranscriptStore.prepare
+
+    def tracked_prepare(target, *args, **kwargs):
+        if target.session_id == resumed.session_id:
+            preparation_threads.append(threading.get_ident())
+        return prepare(target, *args, **kwargs)
+
+    monkeypatch.setattr(TranscriptStore, "prepare", tracked_prepare)
+    app = make_app(db, store.session_id)
+    try:
+        async with app.run_test(size=size) as pilot:
+            await ready(app)
+            service = app._svc_transcript
+            transition = await service.prepare_session_transition("resume")
+            app.cli.session_id = resumed.session_id
+            await service.complete_session_transition(
+                resumed.session_id, "resume", transition["token"], store.session_id,
+            )
+            await pilot.pause()
+            if count:
+                assert len(preparation_threads) > 1
+                assert threading.get_ident() not in preparation_threads
+                view = app._output_panel.history_window.views[f"saved-{count - 1}"]
+                assert source(view) == f"saved-{count - 1}"
+                assert view.region.overlaps(app._output_panel.content_region)
+            else:
+                assert "Earlier output is unavailable; capture starts here" in "\n".join(
+                    str(node.render()) for node in app._output_panel.children
+                )
+            assert service.ready and not service.input_gated and not service.failed
+
+            app.cli._pending_input = Queue()
+            app.cli._postamble_pending = False
+            app._svc_keys.dispatch_input_submitted(SimpleNamespace(value="Synthetic question"))
+            assert app.cli._pending_input.get_nowait() == "Synthetic question"
+            assert app.cli._pending_input.empty()
+            ctx = await stream(app, pilot, ["Synthetic resumed answer\n"])
+            users = [view for view in ctx.window.views.values()
+                     if view.descriptor["kind"] == "user"]
+            assert len(users) == 1 and source(users[0]) == "Synthetic question"
+            assert turn_prose(ctx) == "Synthetic resumed answer"
+            assert service.store.session_id == resumed.session_id
+            assert service.store.history_extent()["entries"] > count
+            assert store.history_extent()["entries"] == 0
+            await service.prepare_close()
+    finally:
+        db.close()
+
+
 def test_archive_open_failure_cannot_silently_drop_history(tmp_path):
     """An unavailable archive gates input; no mode switch remains as a recovery."""
     from hermes_cli.tui.services.transcript import TranscriptService

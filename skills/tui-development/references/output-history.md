@@ -436,6 +436,14 @@ existing cancellation-safe `_worker`. Each batch releases the database lock.
 A cancelled read retains its resident reservation until its thread returns.
 Preparation state must not appear as an empty successful page.
 
+`TranscriptService.complete_session_transition` waits for the new reader's
+initial task before reading archive extent off the UI thread. Reading extent
+before reader activation can raise `ArchivePreparing` outside the binding
+error handler and leave input gated. A new archive's appends maintain its
+index; call `prepare(rebuild=True)` on a seeded archive to exercise bounded
+resume preparation. Intermediate batch statuses name phases such as
+`entries`; only `ready` and `unavailable` are terminal preparation statuses.
+
 Revision geometry triggers account for inherited mappings, replacements, and
 truncation without another full-revision geometry scan. A rebuild freezes a
 local receipt and entry boundary; the first later journal event supplies the
