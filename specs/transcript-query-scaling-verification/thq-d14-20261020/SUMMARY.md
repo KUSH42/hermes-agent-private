@@ -1,8 +1,11 @@
 # THQ-D14 pass-end layout — handover, 2026-10-20
 
 State: the THQ-D14 row (`specs/2026-10-18-transcript-query-scaling-spec.md`)
-has the fixes of review passes 1 to 6. No code change is applied. No
-measurement ran. Review loop: 6 passes done of 10.
+has the fixes of review passes 1 to 7. The row owns the plan, the
+verification, and the reasons; this file does not repeat them. No code
+change is applied. No measurement ran. Review loop: 7 passes done of 10.
+The user stopped the session after pass 7 and asked for this handover; pass
+8 did not start.
 
 | Pass | HIGH | MEDIUM | LOW | Fixed | Rejected |
 | --- | --- | --- | --- | --- | --- |
@@ -12,81 +15,56 @@ measurement ran. Review loop: 6 passes done of 10.
 | 4 | 0 | 4 | 4 | 8 | 0 |
 | 5 | 0 | 3 | 4 | 7 | 0 |
 | 6 | 0 | 3 | 2 | 5 | 0 |
+| 7 | 0 | 2 | 2 | 4 | 0 |
 
-Passes 3 and later run at high effort (`spec-reviewer-opus-high`, user
-request). Pass 3 found 12 issues, at least as many as pass 1 (10). So later
-passes review only the last fix diff plus shared contracts. The loop stops
-when a pass finds no HIGH or MEDIUM issue; LOW issues are then fixed
-without another pass.
+Loop rules in force:
 
-Decisions in passes 1 to 6:
-
-- Gap criterion: the accepted value (33 ms, M-9 rule 4, owner THQ-D6)
-  until the user decides the THQ-D12 proposal of 50 ms. The THQ-D12 row
-  states that the floor reason does not hold after THQ-D13 (inference).
-  Assumption, not confirmed by the user: that open decision does not block
-  THQ-D14.
-- `segment_target = None` and `_ranged` stay before the `set_header`
-  yields (part (1)), because other tasks read them during those yields.
-  Part (2) reads the follow generation first, then computes `paged`,
-  because a capacity release can drop a view during the part (1) yields.
-- A gap failure after the tests pass: keep the code, set the row to
-  `blocked`, report to the user, keep D-11 open.
-- `restore_anchor(..., follow=None)`: the pass end passes the new local
-  `follow_generation` only when `valid()` returns true. The local
-  `generation` keeps the service generation that `valid` reads.
-- Probe gate: the sum of all full and scroll layouts of one pass end
-  estimates the merged layout (inference). The probe does not record
-  one sum per `reconcile` call yet; the row requires that change first.
-- Test: the reflow count fails on the old code; the reader-row and pinned
-  scroll checks are guards that pass on both revisions.
-- Test window: from the first `top.set_range` call of the pass end to the
-  `restore_anchor` paint callback, on both revisions.
-- Pinned follow: only the pass-end `restore_anchor` call gets the follow
-  generation and calls `_follow_pinned` after the full layout and before
-  `_restore_anchor_position` (`authored_scroll` blocks the follow inside it).
-- `_clean_cold_turns`: one explicit call in part (1); the `finally` call
-  stays and runs on success too.
+- Passes 3 and later run at high effort (`spec-reviewer-opus-high`, user
+  request), one fresh reviewer per pass.
+- Pass 3 found 12 issues, at least as many as pass 1 (10). So each later
+  pass reviews only the spec diff of the last fix commit plus the shared
+  contracts: `docs/motion-concept.md` M-9 rule 4 and D-11, the THQ-D6,
+  THQ-D11, and THQ-D12 rows, THQ-AC3, and `AGENTS.md` "Specs".
+- The loop stops when a pass finds no HIGH or MEDIUM issue; LOW issues are
+  then fixed without another pass. At most 3 passes remain (8, 9, 10).
 
 ## Next actions, in order
 
-1. Continue the review loop on the THQ-D14 row from pass 7, with a fresh
-   `spec-reviewer-opus-high` per pass, scoped as above.
-   Check against `docs/motion-concept.md` M-9 and D-11 and the pass end in
-   `hermes_cli/tui/transcript/window.py` (about lines 1430–1500).
-2. THQ-D13 is committed (`939b4b0b026`). Do not edit `window.py` or
-   `tests/tui/test_transcript_window.py` while any benchmark runs: each run
-   is a fresh process that imports both files.
-3. Time each pass-end layout on the unchanged code with
-   `probes/layout_units.py` (pytest plugin; `LAYOUT_UNITS_OUT=<file>`,
-   `PYTHONPATH=probes`, `-p layout_units`, focused case
-   `[cold-terminal_size1-active-bash-timing]`; command in
-   `../thq-d4-20261019/SUMMARY.md` "Command", with that case suffix on
-   the test ID).
-4. Apply the reviewed change, add the regression test, run the targeted
-   tests and invariants, then the focused benchmark.
+1. Run pass 8 on the spec diff of commit "docs(specs): apply THQ-D14
+   review pass 7" (`git log --oneline -1 --grep "review pass 7"`). Pass 8
+   checks the probe sum rule, the per-condition failure rule, and the
+   `paged` move against `window.py` and `probes/layout_units.py`.
+2. Ask the user to confirm or reject the assumption in the row: the open
+   THQ-D12 gap decision does not block THQ-D14.
+3. Change `probes/layout_units.py` to record pass-end sums as the row
+   states, then run the probe step of the row on the unchanged code and
+   report the timings to the user. If the largest sum exceeds the accepted
+   frame gap, stop and report.
+4. Update the drafts to the row (see below), apply the change, add the
+   regression tests, run the row's test command, then the three focused
+   `timing` runs.
+5. Do not edit `window.py` or `tests/tui/test_transcript_window.py` while a
+   benchmark runs: each run is a fresh process that imports both files.
 
 ## Drafts in this directory (not reviewed, not run)
 
-- `pass-end-draft.patch`: applies to `22c37d8f74d` `window.py`
-  (`git apply --check` passes). It moves the cold-turn header loop before
-  the first geometry write, removes `await hold()` after the drops and both
-  pass-end `_geometry_update` blocks, refreshes and checks the five changed
-  widgets, and calls `restore_anchor(..., follow=generation)`.
-- `follow` exists because `_geometry_update` follows a pinned panel at once
-  (`_follow_pinned`), but `restore_anchor` follows only after two refreshes
-  (`scroll_end_if_pinned`). Without it, a pinned panel could paint once off
-  the live edge. The row does not state this yet; the review must decide.
-- `test-draft.py`: `test_regression_thq_d14_pass_end_lays_out_once_and_keeps_reader_row`
-  for `tests/tui/test_transcript_window.py`. It counts full layouts after
-  the last slice end (expects 1) and checks that the reader's row is
-  unchanged after the top spacer grows. Unverified: whether the extent
-  patch grows the top spacer, and the layout count on the old code.
+The drafts predate passes 3 to 7 and differ from the row. Update them to
+the row before use.
 
-## Open points for the review
-
-- `hold()` after the drops: each `_drop` and `_clean_cold_turns` already
-  compensates in its own `_geometry_update`; the draft removes `hold()` on
-  that reason (inference, not tested).
-- A header `mount()` can paint during its own yield before the block
-  compensates it. This gap exists in the current code too.
+- `pass-end-draft.patch` applies to `22c37d8f74d` `window.py`
+  (`git apply --check` passes on 2026-10-20). Known differences from the
+  row:
+  - It stores the follow generation in the local `generation`, which
+    `valid` reads. The row requires a new local `follow_generation`.
+  - It reads the generation after the tail-release loop and `paged`. The
+    row reads it first.
+  - It sets `_ranged` after the `set_header` yields. The row sets it
+    before them.
+  - It has no explicit `_clean_cold_turns()` call in part (1).
+- `test-draft.py` holds one test,
+  `test_regression_thq_d14_pass_end_lays_out_once_and_keeps_reader_row`.
+  The row requires two fixtures (captured reading anchor, pinned live
+  edge), the reflow count for each, and two guards. Unverified: whether the
+  fixture grows the top spacer.
+- `probes/layout_units.py` keeps aggregates per call site only. It has no
+  pass-end sums yet.
