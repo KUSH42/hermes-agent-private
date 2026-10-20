@@ -1,0 +1,1111 @@
+{
+ "movements": 200,
+ "paints": 5233,
+ "gaps_over_limit": 1808,
+ "max_gap_ms": 212.18902402324602,
+ "sampler": true,
+ "units": [
+  {
+   "label": "task:TranscriptWindowController._run",
+   "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+   "suspended": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+   "gaps": 866,
+   "blocked_ms": 22207.259037153563,
+   "max_ms": 80.81582101294771,
+   "stacks": [
+    [
+     "textual:_spatial_map.py:insert | tui/transcript/window.py:_run | tui/transcript/window.py:_end_paint_slice",
+     2843.8809289073106
+    ],
+    [
+     "rich | tui/transcript/window.py:_run | tui/transcript/replay.py:<listcomp>",
+     1947.987090999959
+    ],
+    [
+     "textual:_spatial_map.py:insert | tui/transcript/window.py:_run | tui/animation.py:_on_gc",
+     1333.7815778213553
+    ],
+    [
+     "textual:compositor | tui/transcript/window.py:_run | tui/transcript/window.py:_end_paint_slice",
+     1266.100733919302
+    ],
+    [
+     "textual:_spatial_map.py:insert | tui/transcript/window.py:_run | tui/transcript/window.py:_geometry_update",
+     1229.6352928096894
+    ],
+    [
+     "textual:strip.py:__init__ | tui/transcript/window.py:_run | tui/transcript/window.py:_end_paint_slice",
+     988.7754137744196
+    ],
+    [
+     "textual:cache.py:__init__ | tui/transcript/window.py:_run | tui/transcript/window.py:_end_paint_slice",
+     971.2306402507238
+    ],
+    [
+     "rich | tui/transcript/window.py:_run | tui/transcript/replay.py:render_line",
+     932.0940719626378
+    ],
+    [
+     "textual:strip.py:__init__ | tui/transcript/window.py:_run | tui/animation.py:_on_gc",
+     810.5050059966743
+    ],
+    [
+     "rich | tui/transcript/window.py:_run | tui/transcript/window.py:_end_paint_slice",
+     614.7638838738203
+    ]
+   ]
+  },
+  {
+   "label": "task:TranscriptWindowController._run",
+   "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+   "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor",
+   "gaps": 174,
+   "blocked_ms": 18502.381179016083,
+   "max_ms": 177.56116899545304,
+   "stacks": [
+    [
+     "textual:styles_cache | tui/transcript/window.py:_run | tui/transcript/window.py:set_range",
+     4210.923821286997
+    ],
+    [
+     "textual:styles_cache | tui/transcript/window.py:_run | tui/transcript/window.py:_geometry_update",
+     3028.5021699965
+    ],
+    [
+     "textual:styles_cache | tui/transcript/window.py:_run | tui/transcript/window.py:restore_anchor",
+     1633.9848518546205
+    ],
+    [
+     "textual:_spatial_map.py:insert | tui/transcript/window.py:_run | tui/transcript/window.py:_geometry_update",
+     1617.5115191144869
+    ],
+    [
+     "textual:_spatial_map.py:insert | tui/transcript/window.py:_run | tui/transcript/window.py:restore_anchor",
+     1411.8037431908306
+    ],
+    [
+     "textual:_spatial_map.py:insert | tui/transcript/window.py:_run | tui/animation.py:_on_gc",
+     1186.976841010619
+    ],
+    [
+     "textual:compositor | tui/transcript/window.py:_run | tui/transcript/window.py:_geometry_update",
+     491.1208638804965
+    ],
+    [
+     "textual:layout | tui/transcript/window.py:_run | tui/transcript/window.py:restore_anchor",
+     344.06200094963424
+    ],
+    [
+     "textual:compositor | tui/transcript/window.py:_run | tui/transcript/window.py:restore_anchor",
+     271.5904519718606
+    ],
+    [
+     "textual:layout | tui/transcript/window.py:_run | tui/transcript/window.py:_geometry_update",
+     211.53491400764324
+    ]
+   ]
+  },
+  {
+   "label": "task:TranscriptWindowController._run",
+   "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+   "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor",
+   "gaps": 89,
+   "blocked_ms": 11870.105749141658,
+   "max_ms": 175.69909497979097,
+   "stacks": [
+    [
+     "textual:styles_cache | tui/transcript/window.py:_run | tui/transcript/window.py:_geometry_update",
+     2095.434773917077
+    ],
+    [
+     "textual:styles_cache | tui/transcript/window.py:_run | tui/transcript/window.py:set_range",
+     1776.694771979237
+    ],
+    [
+     "textual:_spatial_map.py:insert | tui/transcript/window.py:_run | tui/transcript/window.py:_geometry_update",
+     1388.7652888079174
+    ],
+    [
+     "textual:_spatial_map.py:insert | tui/transcript/window.py:_run | tui/animation.py:_on_gc",
+     1220.6121661292855
+    ],
+    [
+     "textual:_spatial_map.py:insert | tui/transcript/window.py:_run | tui/transcript/window.py:restore_anchor",
+     818.6409839545377
+    ],
+    [
+     "textual:compositor | tui/transcript/window.py:_run | tui/transcript/window.py:_geometry_update",
+     449.39203694229946
+    ],
+    [
+     "textual:layout | tui/transcript/window.py:_run | tui/transcript/window.py:_geometry_update",
+     237.1984478959348
+    ],
+    [
+     "textual:css | tui/transcript/window.py:_run | tui/transcript/window.py:_geometry_update",
+     228.61525617190637
+    ],
+    [
+     "textual:layout | tui/transcript/window.py:_run | tui/transcript/window.py:restore_anchor",
+     220.57267901254818
+    ],
+    [
+     "textual:cache.py:clear | tui/transcript/window.py:_run | tui/transcript/window.py:_serve_pending_layouts",
+     208.1124541000463
+    ]
+   ]
+  },
+  {
+   "label": "task:test_history_workloads_meet_local_latency_targets.<locals>.frame_ticker",
+   "resumed": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:649:sleep",
+   "suspended": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:649:sleep",
+   "gaps": 366,
+   "blocked_ms": 4151.75785421161,
+   "max_ms": 20.448098017368466,
+   "stacks": [
+    [
+     "textual:_spatial_map.py:insert | None | None",
+     2167.170918022748
+    ],
+    [
+     "textual:layout | None | None",
+     372.2626310191117
+    ],
+    [
+     "textual:compositor | None | None",
+     223.70801397482865
+    ],
+    [
+     "textual:widget.py:_get_box_model | None | None",
+     203.10884100035764
+    ],
+    [
+     "textual:geometry.py:__sub__ | None | None",
+     180.62293602270074
+    ],
+    [
+     "textual:css | None | None",
+     109.06849399907514
+    ],
+    [
+     "textual:cache.py:set | None | None",
+     66.84711592970416
+    ],
+    [
+     "textual:_spatial_map.py:insert | tui/animation.py:_on_gc | tui/animation.py:_on_gc",
+     63.38455301010981
+    ],
+    [
+     "textual:_resolve.py:<listcomp> | None | None",
+     51.48135402123444
+    ],
+    [
+     "textual:geometry.py:__add__ | None | None",
+     47.823908971622586
+    ]
+   ]
+  },
+  {
+   "label": "task:TranscriptWindowController._run",
+   "resumed": "hermes_cli/tui/transcript/window.py:360:_mount_ordered",
+   "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor",
+   "gaps": 24,
+   "blocked_ms": 1436.827244964661,
+   "max_ms": 94.80059999623336,
+   "stacks": [
+    [
+     "textual:styles_cache | tui/transcript/window.py:_run | tui/transcript/window.py:set_range",
+     761.3789440656547
+    ],
+    [
+     "textual:styles_cache | tui/transcript/window.py:_run | tui/transcript/window.py:restore_anchor",
+     549.809304997325
+    ],
+    [
+     "textual:_spatial_map.py:insert | tui/transcript/window.py:_run | tui/transcript/window.py:restore_anchor",
+     135.37920787348412
+    ],
+    [
+     "textual:_spatial_map.py:insert | tui/transcript/window.py:_run | tui/animation.py:_on_gc",
+     33.01556801307015
+    ],
+    [
+     "textual:compositor | tui/transcript/window.py:_run | tui/transcript/window.py:restore_anchor",
+     22.807800967711955
+    ],
+    [
+     "textual:reactive.py:_set | tui/transcript/window.py:_run | tui/transcript/window.py:restore_anchor",
+     11.280581005848944
+    ],
+    [
+     "textual:css | tui/transcript/window.py:_run | tui/transcript/window.py:restore_anchor",
+     5.659038986777887
+    ],
+    [
+     "textual:message_pump.py:_parent | tui/transcript/window.py:_run | tui/transcript/window.py:restore_anchor",
+     5.639010021695867
+    ],
+    [
+     "textual:message_pump.py:_prevent_message_types_stack | tui/transcript/window.py:_run | tui/transcript/window.py:restore_anchor",
+     5.634979024762288
+    ],
+    [
+     "other | tui/transcript/window.py:_run | tui/transcript/window.py:<dictcomp>",
+     5.631908978102729
+    ]
+   ]
+  },
+  {
+   "label": "task:test_history_workloads_meet_local_latency_targets.<locals>.frame_ticker",
+   "resumed": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:649:sleep",
+   "suspended": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:634:__sleep0",
+   "gaps": 33,
+   "blocked_ms": 1245.1396469259635,
+   "max_ms": 58.789278991753235,
+   "stacks": [
+    [
+     "textual:_spatial_map.py:insert | tui/animation.py:_on_gc | tui/animation.py:_on_gc",
+     669.463392929174
+    ],
+    [
+     "textual:_spatial_map.py:insert | None | None",
+     191.4000000397209
+    ],
+    [
+     "textual:_resolve.py:<listcomp> | None | None",
+     68.50060398573987
+    ],
+    [
+     "textual:compositor | None | None",
+     41.268089989898726
+    ],
+    [
+     "textual:layout | None | None",
+     30.941190983867273
+    ],
+    [
+     "textual:geometry.py:__add__ | None | None",
+     24.727865995373577
+    ],
+    [
+     "textual:widget.py:_get_box_model | None | None",
+     17.07929201074876
+    ],
+    [
+     "textual:_spatial_map.py:_region_to_grid_coordinates | None | None",
+     15.692301007220522
+    ],
+    [
+     "textual:geometry.py:totals | None | None",
+     7.37880400265567
+    ],
+    [
+     "textual:geometry.py:size | None | None",
+     5.6740040017757565
+    ]
+   ]
+  },
+  {
+   "label": "task:TranscriptWindowController._run",
+   "resumed": "hermes_cli/tui/transcript/window.py:358:_mount_ordered",
+   "suspended": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+   "gaps": 65,
+   "blocked_ms": 1218.4113320545293,
+   "max_ms": 54.31393798789941,
+   "stacks": [
+    [
+     "textual:_spatial_map.py:insert | tui/transcript/window.py:_run | tui/transcript/window.py:_end_paint_slice",
+     651.5673660323955
+    ],
+    [
+     "textual:_spatial_map.py:insert | tui/transcript/window.py:_run | tui/animation.py:_on_gc",
+     266.99012707103975
+    ],
+    [
+     "textual:cache.py:__init__ | tui/transcript/window.py:_run | tui/animation.py:_on_gc",
+     111.92638304783031
+    ],
+    [
+     "textual:strip.py:__init__ | tui/transcript/window.py:_run | tui/transcript/window.py:_end_paint_slice",
+     79.27477598423138
+    ],
+    [
+     "textual:css | tui/transcript/window.py:_run | tui/transcript/window.py:_end_paint_slice",
+     62.35187393031083
+    ],
+    [
+     "textual:styles_cache | tui/transcript/window.py:_run | tui/transcript/window.py:_end_paint_slice",
+     45.37891101790592
+    ],
+    [
+     "textual:compositor | tui/transcript/window.py:_run | tui/transcript/window.py:_end_paint_slice",
+     45.2687369834166
+    ],
+    [
+     "textual:cache.py:__init__ | tui/transcript/window.py:_run | tui/transcript/window.py:_end_paint_slice",
+     45.17968001891859
+    ],
+    [
+     "textual:strip.py:apply_filter | tui/transcript/window.py:_run | tui/transcript/window.py:_end_paint_slice",
+     17.12823598063551
+    ],
+    [
+     "textual:app.py:get_theme | tui/transcript/window.py:_run | tui/transcript/window.py:_end_paint_slice",
+     16.988709016004577
+    ]
+   ]
+  },
+  {
+   "label": "task:Timer._run_timer",
+   "resumed": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:649:sleep",
+   "suspended": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:649:sleep",
+   "gaps": 43,
+   "blocked_ms": 986.0431710549165,
+   "max_ms": 49.25922901020385,
+   "stacks": [
+    [
+     "textual:_spatial_map.py:insert | tui/animation.py:_on_gc | tui/animation.py:_on_gc",
+     224.6560209314339
+    ],
+    [
+     "textual:strip.py:__init__ | tui/animation.py:_on_gc | tui/animation.py:_on_gc",
+     160.32393104978837
+    ],
+    [
+     "textual:strip.py:__init__ | None | None",
+     96.64280997822061
+    ],
+    [
+     "textual:compositor | None | None",
+     82.5106799020432
+    ],
+    [
+     "textual:cache.py:__init__ | None | None",
+     65.37237693555653
+    ],
+    [
+     "textual:styles_cache | None | None",
+     60.14426102046855
+    ],
+    [
+     "textual:cache.py:__init__ | tui/animation.py:_on_gc | tui/animation.py:_on_gc",
+     46.64186399895698
+    ],
+    [
+     "rich | None | None",
+     38.004079076927155
+    ],
+    [
+     "textual:strip.py:apply_filter | None | None",
+     33.82906303158961
+    ],
+    [
+     "textual:css | None | None",
+     32.86091799964197
+    ]
+   ]
+  },
+  {
+   "label": "task:MessagePump._process_messages",
+   "resumed": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/locks.py:213:wait",
+   "suspended": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/locks.py:213:wait",
+   "gaps": 18,
+   "blocked_ms": 834.9078049941454,
+   "max_ms": 57.942081009969115,
+   "stacks": [
+    [
+     "textual:strip.py:__init__ | tui/animation.py:_on_gc | tui/animation.py:_on_gc",
+     244.21842404990457
+    ],
+    [
+     "textual:styles_cache | tui/animation.py:_on_gc | tui/animation.py:_on_gc",
+     174.31446598493494
+    ],
+    [
+     "textual:cache.py:__init__ | tui/animation.py:_on_gc | tui/animation.py:_on_gc",
+     105.70205896510743
+    ],
+    [
+     "rich | None | None",
+     37.75973999290727
+    ],
+    [
+     "textual:cache.py:__init__ | None | None",
+     33.94384199054912
+    ],
+    [
+     "rich | tui/animation.py:_on_gc | tui/animation.py:_on_gc",
+     29.3642720207572
+    ],
+    [
+     "rich | tui/transcript/window.py:render_line | tui/animation.py:_on_gc",
+     28.235978999873623
+    ],
+    [
+     "textual:strip.py:__init__ | None | None",
+     26.68107399949804
+    ],
+    [
+     "textual:css | None | None",
+     22.682504990370944
+    ],
+    [
+     "textual:styles_cache | None | None",
+     22.598918993026018
+    ]
+   ]
+  },
+  {
+   "label": "task:MessagePump._process_messages",
+   "resumed": "textual/widget.py:149:__call__",
+   "suspended": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/locks.py:213:wait",
+   "gaps": 82,
+   "blocked_ms": 693.0062559258658,
+   "max_ms": 44.59401301573962,
+   "stacks": [
+    [
+     "textual:_spatial_map.py:insert | None | None",
+     992.9825321014505
+    ],
+    [
+     "textual:_spatial_map.py:insert | tui/animation.py:_on_gc | tui/animation.py:_on_gc",
+     117.75848400429823
+    ],
+    [
+     "textual:widget.py:_clear_arrangement_cache | None | None",
+     5.671044025802985
+    ],
+    [
+     "textual:message_pump.py:_get_dispatch_methods | None | None",
+     5.651356972521171
+    ]
+   ]
+  },
+  {
+   "label": "task:Timer._run_timer",
+   "resumed": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/locks.py:213:wait",
+   "suspended": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:649:sleep",
+   "gaps": 42,
+   "blocked_ms": 236.52814808883704,
+   "max_ms": 5.810868984553963,
+   "stacks": [
+    [
+     "textual:compositor | None | None",
+     143.70462598162703
+    ],
+    [
+     "textual:color.py:multiply_alpha | None | None",
+     40.31517097610049
+    ],
+    [
+     "textual:geometry.py:line_range | None | None",
+     28.091938991565257
+    ],
+    [
+     "textual:css | None | None",
+     25.896316044963896
+    ],
+    [
+     "textual:styles_cache | None | None",
+     19.381949969101697
+    ],
+    [
+     "textual:strip.py:<listcomp> | None | None",
+     18.96282599773258
+    ],
+    [
+     "textual:message_pump.py:_parent | None | None",
+     18.42903802753426
+    ],
+    [
+     "textual:strip.py:divide | None | None",
+     18.103872978826985
+    ],
+    [
+     "textual:widget.py:get_line_filters | None | None",
+     10.700260987505317
+    ],
+    [
+     "textual:strip.py:apply_filter | None | None",
+     10.459700017236173
+    ]
+   ]
+  },
+  {
+   "label": "task:MessagePump._process_messages",
+   "resumed": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/threads.py:25:to_thread",
+   "suspended": "textual/widget.py:4741:mount_composed_widgets",
+   "gaps": 3,
+   "blocked_ms": 109.03154598781839,
+   "max_ms": 38.0029589869082,
+   "stacks": [
+    [
+     "textual:message_pump.py:app | tui/animation.py:_on_gc | tui/animation.py:_on_gc",
+     37.53576599410735
+    ],
+    [
+     "textual:css | tui/animation.py:_on_gc | tui/animation.py:_on_gc",
+     35.549555002944544
+    ],
+    [
+     "textual:binding.py:make_bindings | tui/transcript/replay.py:compose | tui/animation.py:_on_gc",
+     33.60046201851219
+    ]
+   ]
+  },
+  {
+   "label": "task:MessagePump._process_messages",
+   "resumed": null,
+   "suspended": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:634:__sleep0",
+   "gaps": 2,
+   "blocked_ms": 62.55632999818772,
+   "max_ms": 32.069463981315494,
+   "stacks": [
+    [
+     "textual:message_pump.py:_get_dispatch_methods | tui/animation.py:_on_gc | tui/animation.py:_on_gc",
+     34.45779997855425
+    ],
+    [
+     "textual:message_pump.py:_context | tui/animation.py:_on_gc | tui/animation.py:_on_gc",
+     32.80390799045563
+    ]
+   ]
+  },
+  {
+   "label": "task:MessagePump._process_messages",
+   "resumed": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/locks.py:213:wait",
+   "suspended": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:634:__sleep0",
+   "gaps": 1,
+   "blocked_ms": 31.262445991160348,
+   "max_ms": 31.262445991160348,
+   "stacks": [
+    [
+     "textual:message_pump.py:_get_dispatch_methods | tui/animation.py:_on_gc | tui/animation.py:_on_gc",
+     33.71116000926122
+    ]
+   ]
+  }
+ ],
+ "largest": [
+  {
+   "gap_ms": 212.18902402324602,
+   "busy_ms": 210.7842720579356,
+   "idle_ms": 1.4047519653104246,
+   "idle_batch_open_ms": 0.9823589352890849,
+   "handles": 46,
+   "longest": {
+    "ms": 149.61620199028403,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 203.44455799204297,
+   "busy_ms": 201.8920069676824,
+   "idle_ms": 1.5525510243605822,
+   "idle_batch_open_ms": 1.1322000646032393,
+   "handles": 46,
+   "longest": {
+    "ms": 173.418602993479,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 203.08116398518905,
+   "busy_ms": 201.79296299465932,
+   "idle_ms": 1.288200990529731,
+   "idle_batch_open_ms": 0.8572100196033716,
+   "handles": 42,
+   "longest": {
+    "ms": 175.69909497979097,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 202.8906079940498,
+   "busy_ms": 201.46372308954597,
+   "idle_ms": 1.4268849045038223,
+   "idle_batch_open_ms": 0.9400219714734703,
+   "handles": 45,
+   "longest": {
+    "ms": 146.26736802165397,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 202.57853300427087,
+   "busy_ms": 201.3158171903342,
+   "idle_ms": 1.2627158139366657,
+   "idle_batch_open_ms": 0.8449169399682432,
+   "handles": 42,
+   "longest": {
+    "ms": 175.41028201230802,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 202.3329259827733,
+   "busy_ms": 201.01164298830554,
+   "idle_ms": 1.321282994467765,
+   "idle_batch_open_ms": 0.8531520143151283,
+   "handles": 42,
+   "longest": {
+    "ms": 173.49624598864466,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 199.54908598447219,
+   "busy_ms": 199.37554997159168,
+   "idle_ms": 0.17353601288050413,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 146.86268899822608,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 199.28076400537975,
+   "busy_ms": 196.86279591405764,
+   "idle_ms": 2.417968091322109,
+   "idle_batch_open_ms": 2.002768072998151,
+   "handles": 80,
+   "longest": {
+    "ms": 171.52507900027558,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 196.52912198216654,
+   "busy_ms": 195.38952797302045,
+   "idle_ms": 1.1395940091460943,
+   "idle_batch_open_ms": 0.7305930193979293,
+   "handles": 42,
+   "longest": {
+    "ms": 170.9197259915527,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 196.2360609904863,
+   "busy_ms": 196.05708599556237,
+   "idle_ms": 0.17897499492391944,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 142.8786320029758,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 196.1251120083034,
+   "busy_ms": 195.95489703351632,
+   "idle_ms": 0.17021497478708625,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 177.56116899545304,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 195.953294984065,
+   "busy_ms": 195.7764480030164,
+   "idle_ms": 0.17684698104858398,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 146.55934800975956,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 195.46675597666763,
+   "busy_ms": 195.29608098673634,
+   "idle_ms": 0.17067498993128538,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 176.78865397465415,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 194.9234769854229,
+   "busy_ms": 194.75744097144343,
+   "idle_ms": 0.16603601397946477,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 176.83769698487595,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 194.59383498178795,
+   "busy_ms": 194.42215099115856,
+   "idle_ms": 0.17168399062938988,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 176.02288100169972,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 194.18825299362652,
+   "busy_ms": 194.01932397158816,
+   "idle_ms": 0.16892902203835547,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 175.24893101654015,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 194.17930700001307,
+   "busy_ms": 192.5953458121512,
+   "idle_ms": 1.5839611878618598,
+   "idle_batch_open_ms": 1.1566852044779807,
+   "handles": 50,
+   "longest": {
+    "ms": 125.28968800324947,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 194.0400080056861,
+   "busy_ms": 193.85973698808812,
+   "idle_ms": 0.18027101759798825,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 141.21950999833643,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 193.13278998015448,
+   "busy_ms": 192.96798697905615,
+   "idle_ms": 0.1648030010983348,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 174.7026989760343,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 192.1898209839128,
+   "busy_ms": 192.0215169666335,
+   "idle_ms": 0.1683040172792971,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 173.36959700332955,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 190.67927901051007,
+   "busy_ms": 190.48808797379024,
+   "idle_ms": 0.19119103671982884,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 140.35137099563144,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 190.07833901559934,
+   "busy_ms": 189.91391296731308,
+   "idle_ms": 0.16442604828625917,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 171.95413299486972,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 189.7488220129162,
+   "busy_ms": 189.5715860009659,
+   "idle_ms": 0.17723601195029914,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 170.53175400360487,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 189.44793299306184,
+   "busy_ms": 189.27172900293954,
+   "idle_ms": 0.17620399012230337,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 134.43812599871308,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 189.39055100781843,
+   "busy_ms": 189.22001103055663,
+   "idle_ms": 0.1705399772617966,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 170.950494997669,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 188.20467600016855,
+   "busy_ms": 188.0348239792511,
+   "idle_ms": 0.16985202091746032,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 170.21475499495864,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 187.4110130011104,
+   "busy_ms": 187.24481502431445,
+   "idle_ms": 0.1661979767959565,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 168.61028701532632,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 187.0072539895773,
+   "busy_ms": 185.76947087422013,
+   "idle_ms": 1.2377831153571606,
+   "idle_batch_open_ms": 0.8712090784683824,
+   "handles": 44,
+   "longest": {
+    "ms": 133.0802290176507,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 186.54573798994534,
+   "busy_ms": 186.37881596805528,
+   "idle_ms": 0.1669220218900591,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 168.2954529824201,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 184.83019602717832,
+   "busy_ms": 183.6992889875546,
+   "idle_ms": 1.1309070396237075,
+   "idle_batch_open_ms": 0.8687450317665935,
+   "handles": 40,
+   "longest": {
+    "ms": 167.52983699552715,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 184.5778630231507,
+   "busy_ms": 183.3713890518993,
+   "idle_ms": 1.2064739712513983,
+   "idle_batch_open_ms": 0.9367519523948431,
+   "handles": 42,
+   "longest": {
+    "ms": 167.1271460072603,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 184.2008329986129,
+   "busy_ms": 184.0383629896678,
+   "idle_ms": 0.16247000894509256,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 166.42315898207016,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 183.68560800445266,
+   "busy_ms": 182.52104305429384,
+   "idle_ms": 1.1645649501588196,
+   "idle_batch_open_ms": 0.8958259713836014,
+   "handles": 40,
+   "longest": {
+    "ms": 165.91916099423543,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 183.6282080039382,
+   "busy_ms": 183.46236701472662,
+   "idle_ms": 0.1658409892115742,
+   "idle_batch_open_ms": 0.0,
+   "handles": 5,
+   "longest": {
+    "ms": 164.5584929792676,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 182.67649301560596,
+   "busy_ms": 181.53605406405404,
+   "idle_ms": 1.1404389515519142,
+   "idle_batch_open_ms": 0.8702310151420534,
+   "handles": 42,
+   "longest": {
+    "ms": 165.66444901400246,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 181.46840800181963,
+   "busy_ms": 180.19462400116026,
+   "idle_ms": 1.2737840006593615,
+   "idle_batch_open_ms": 0.9147140372078866,
+   "handles": 44,
+   "longest": {
+    "ms": 157.4711599969305,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 181.2358119932469,
+   "busy_ms": 178.86711700703017,
+   "idle_ms": 2.368694986216724,
+   "idle_batch_open_ms": 1.914552936796099,
+   "handles": 80,
+   "longest": {
+    "ms": 145.04126898827963,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 180.5758650007192,
+   "busy_ms": 179.423863068223,
+   "idle_ms": 1.152001932496205,
+   "idle_batch_open_ms": 0.8876019564922899,
+   "handles": 40,
+   "longest": {
+    "ms": 163.06153498589993,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 180.57198502356187,
+   "busy_ms": 179.32458815630525,
+   "idle_ms": 1.2473968672566116,
+   "idle_batch_open_ms": 0.9782628912944347,
+   "handles": 42,
+   "longest": {
+    "ms": 162.78939199401066,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 180.22303300676867,
+   "busy_ms": 179.1332759312354,
+   "idle_ms": 1.0897570755332708,
+   "idle_batch_open_ms": 0.7227390306070447,
+   "handles": 40,
+   "longest": {
+    "ms": 155.94996299478225,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  }
+ ]
+}

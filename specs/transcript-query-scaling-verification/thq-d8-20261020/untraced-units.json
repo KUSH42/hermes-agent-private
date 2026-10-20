@@ -1,0 +1,666 @@
+{
+ "movements": 200,
+ "paints": 3735,
+ "gaps_over_limit": 332,
+ "max_gap_ms": 94.44078200613149,
+ "sampler": false,
+ "units": [
+  {
+   "label": "task:TranscriptWindowController._run",
+   "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+   "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor",
+   "gaps": 139,
+   "blocked_ms": 4199.763786018593,
+   "max_ms": 68.53420799598098,
+   "stacks": []
+  },
+  {
+   "label": "task:TranscriptWindowController._run",
+   "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+   "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor",
+   "gaps": 41,
+   "blocked_ms": 1315.7137330563273,
+   "max_ms": 56.60235200775787,
+   "stacks": []
+  },
+  {
+   "label": "task:MessagePump._process_messages",
+   "resumed": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/locks.py:213:wait",
+   "suspended": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/locks.py:213:wait",
+   "gaps": 19,
+   "blocked_ms": 699.723594909301,
+   "max_ms": 40.16982699977234,
+   "stacks": []
+  },
+  {
+   "label": "task:TranscriptWindowController._run",
+   "resumed": "hermes_cli/tui/transcript/window.py:358:_mount_ordered",
+   "suspended": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+   "gaps": 26,
+   "blocked_ms": 503.1644850387238,
+   "max_ms": 41.41184198670089,
+   "stacks": []
+  },
+  {
+   "label": "task:MessagePump._process_messages",
+   "resumed": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/threads.py:25:to_thread",
+   "suspended": "textual/widget.py:4741:mount_composed_widgets",
+   "gaps": 30,
+   "blocked_ms": 332.21376084838994,
+   "max_ms": 35.706952010514215,
+   "stacks": []
+  },
+  {
+   "label": "task:TranscriptWindowController._run",
+   "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+   "suspended": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+   "gaps": 17,
+   "blocked_ms": 288.8684540230315,
+   "max_ms": 37.03568800119683,
+   "stacks": []
+  },
+  {
+   "label": "task:TranscriptWindowController._run",
+   "resumed": "hermes_cli/tui/transcript/window.py:360:_mount_ordered",
+   "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor",
+   "gaps": 8,
+   "blocked_ms": 261.7994050087873,
+   "max_ms": 36.26626598997973,
+   "stacks": []
+  },
+  {
+   "label": "task:Timer._run_timer",
+   "resumed": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:649:sleep",
+   "suspended": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:649:sleep",
+   "gaps": 6,
+   "blocked_ms": 170.7066569942981,
+   "max_ms": 38.35572398384102,
+   "stacks": []
+  },
+  {
+   "label": "task:test_history_workloads_meet_local_latency_targets.<locals>.frame_ticker",
+   "resumed": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:649:sleep",
+   "suspended": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:649:sleep",
+   "gaps": 15,
+   "blocked_ms": 134.38560595386662,
+   "max_ms": 31.248732993844897,
+   "stacks": []
+  },
+  {
+   "label": "task:MessagePump._process_messages",
+   "resumed": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/locks.py:213:wait",
+   "suspended": "textual/widget.py:149:__call__",
+   "gaps": 4,
+   "blocked_ms": 113.88680801610462,
+   "max_ms": 33.23658401495777,
+   "stacks": []
+  },
+  {
+   "label": "task:MessagePump._process_messages",
+   "resumed": "textual/widget.py:149:__call__",
+   "suspended": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/locks.py:213:wait",
+   "gaps": 1,
+   "blocked_ms": 33.44423099770211,
+   "max_ms": 33.44423099770211,
+   "stacks": []
+  },
+  {
+   "label": "task:test_history_workloads_meet_local_latency_targets.<locals>.frame_ticker",
+   "resumed": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:649:sleep",
+   "suspended": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:634:__sleep0",
+   "gaps": 1,
+   "blocked_ms": 31.860862975008786,
+   "max_ms": 31.860862975008786,
+   "stacks": []
+  },
+  {
+   "label": "task:MessagePump._process_messages",
+   "resumed": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/locks.py:213:wait",
+   "suspended": "textual/widget.py:4741:mount_composed_widgets",
+   "gaps": 1,
+   "blocked_ms": 26.240106002660468,
+   "max_ms": 26.240106002660468,
+   "stacks": []
+  },
+  {
+   "label": "task:Timer._run_timer",
+   "resumed": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/locks.py:213:wait",
+   "suspended": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:649:sleep",
+   "gaps": 22,
+   "blocked_ms": 19.88544306368567,
+   "max_ms": 0.9502360189799219,
+   "stacks": []
+  },
+  {
+   "label": "task:TranscriptWindowController._run",
+   "resumed": "hermes_cli/tui/transcript/window.py:662:_read",
+   "suspended": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+   "gaps": 2,
+   "blocked_ms": 6.114608986536041,
+   "max_ms": 3.088083991315216,
+   "stacks": []
+  }
+ ],
+ "largest": [
+  {
+   "gap_ms": 94.44078200613149,
+   "busy_ms": 88.82081462070346,
+   "idle_ms": 5.619967385428026,
+   "idle_batch_open_ms": 5.170585442101583,
+   "handles": 270,
+   "longest": {
+    "ms": 60.68409400177188,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 91.38028899906203,
+   "busy_ms": 85.32383610145189,
+   "idle_ms": 6.056452897610143,
+   "idle_batch_open_ms": 5.74959086952731,
+   "handles": 554,
+   "longest": {
+    "ms": 54.62235401500948,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 90.96125702490099,
+   "busy_ms": 85.41933205560781,
+   "idle_ms": 5.541924969293177,
+   "idle_batch_open_ms": 5.036726943217218,
+   "handles": 200,
+   "longest": {
+    "ms": 57.89826001273468,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 88.98337502614595,
+   "busy_ms": 84.88764893263578,
+   "idle_ms": 4.095726093510166,
+   "idle_batch_open_ms": 3.8238521083258092,
+   "handles": 482,
+   "longest": {
+    "ms": 62.686188000952825,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 88.5897240077611,
+   "busy_ms": 83.0116547003854,
+   "idle_ms": 5.578069307375699,
+   "idle_batch_open_ms": 5.218422273173928,
+   "handles": 517,
+   "longest": {
+    "ms": 53.833095997106284,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 84.59787297761068,
+   "busy_ms": 79.66191912419163,
+   "idle_ms": 4.935953853419051,
+   "idle_batch_open_ms": 4.715995833976194,
+   "handles": 464,
+   "longest": {
+    "ms": 54.47853801888414,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 83.52878701407462,
+   "busy_ms": 82.05803809687495,
+   "idle_ms": 1.4707489171996713,
+   "idle_batch_open_ms": 1.1809199349954724,
+   "handles": 53,
+   "longest": {
+    "ms": 68.53420799598098,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 82.81018500565551,
+   "busy_ms": 81.0713859682437,
+   "idle_ms": 1.738799037411809,
+   "idle_batch_open_ms": 1.523867016658187,
+   "handles": 87,
+   "longest": {
+    "ms": 67.66172297648154,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 81.86890298384242,
+   "busy_ms": 77.69627947709523,
+   "idle_ms": 4.172623506747186,
+   "idle_batch_open_ms": 3.9017534581944346,
+   "handles": 515,
+   "longest": {
+    "ms": 53.21085298783146,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 81.10117597971112,
+   "busy_ms": 77.22866607946344,
+   "idle_ms": 3.872509900247678,
+   "idle_batch_open_ms": 3.5031108127441257,
+   "handles": 270,
+   "longest": {
+    "ms": 54.13331699674018,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 79.94739001151174,
+   "busy_ms": 75.42445085709915,
+   "idle_ms": 4.522939154412597,
+   "idle_batch_open_ms": 4.2136711126659065,
+   "handles": 410,
+   "longest": {
+    "ms": 50.00087298685685,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 79.44945499184541,
+   "busy_ms": 76.45083084935322,
+   "idle_ms": 2.99862414249219,
+   "idle_batch_open_ms": 2.666656131623313,
+   "handles": 194,
+   "longest": {
+    "ms": 59.54991400358267,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 75.96883201040328,
+   "busy_ms": 71.13791865413077,
+   "idle_ms": 4.830913356272504,
+   "idle_batch_open_ms": 4.598268365953118,
+   "handles": 499,
+   "longest": {
+    "ms": 47.0156769733876,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 75.95214000320993,
+   "busy_ms": 73.48544476553798,
+   "idle_ms": 2.4666952376719564,
+   "idle_batch_open_ms": 2.2181672393344343,
+   "handles": 198,
+   "longest": {
+    "ms": 57.27517299237661,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 73.77479100250639,
+   "busy_ms": 69.91773232584819,
+   "idle_ms": 3.8570586766581982,
+   "idle_batch_open_ms": 3.601796750444919,
+   "handles": 549,
+   "longest": {
+    "ms": 48.78624001867138,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 73.63775701378472,
+   "busy_ms": 70.21039488608949,
+   "idle_ms": 3.4273621276952326,
+   "idle_batch_open_ms": 3.1841411255300045,
+   "handles": 480,
+   "longest": {
+    "ms": 52.56794800516218,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 72.39823299460113,
+   "busy_ms": 69.37947424012236,
+   "idle_ms": 3.0187587544787675,
+   "idle_batch_open_ms": 2.7513457753229886,
+   "handles": 194,
+   "longest": {
+    "ms": 50.31348697957583,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 72.39807798760012,
+   "busy_ms": 68.8288708915934,
+   "idle_ms": 3.5692070960067213,
+   "idle_batch_open_ms": 3.3985510235652328,
+   "handles": 283,
+   "longest": {
+    "ms": 51.51261898572557,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 72.20042700646445,
+   "busy_ms": 68.15463278326206,
+   "idle_ms": 4.0457942232023925,
+   "idle_batch_open_ms": 3.7969671247992665,
+   "handles": 515,
+   "longest": {
+    "ms": 49.12477298057638,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 71.95260102162138,
+   "busy_ms": 66.06102327350527,
+   "idle_ms": 5.891577748116106,
+   "idle_batch_open_ms": 5.573733767960221,
+   "handles": 552,
+   "longest": {
+    "ms": 38.781579001806676,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 71.60429898067378,
+   "busy_ms": 68.43198207207024,
+   "idle_ms": 3.172316908603534,
+   "idle_batch_open_ms": 3.0357279465533793,
+   "handles": 458,
+   "longest": {
+    "ms": 52.12462501367554,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 71.32243001251481,
+   "busy_ms": 68.17544737714343,
+   "idle_ms": 3.146982635371387,
+   "idle_batch_open_ms": 2.9068865987937897,
+   "handles": 482,
+   "longest": {
+    "ms": 50.68051698617637,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 71.01227197563276,
+   "busy_ms": 67.96442277845927,
+   "idle_ms": 3.047849197173491,
+   "idle_batch_open_ms": 2.9062571411486715,
+   "handles": 464,
+   "longest": {
+    "ms": 50.72437899070792,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 70.66707999911159,
+   "busy_ms": 67.16991600114852,
+   "idle_ms": 3.497163997963071,
+   "idle_batch_open_ms": 3.2469529542140663,
+   "handles": 515,
+   "longest": {
+    "ms": 48.07572299614549,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 70.57563599664718,
+   "busy_ms": 67.23755985149182,
+   "idle_ms": 3.3380761451553553,
+   "idle_batch_open_ms": 3.0926271283533424,
+   "handles": 480,
+   "longest": {
+    "ms": 49.01152499951422,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 70.37952699465677,
+   "busy_ms": 67.20612870412879,
+   "idle_ms": 3.1733982905279845,
+   "idle_batch_open_ms": 2.93257218436338,
+   "handles": 511,
+   "longest": {
+    "ms": 48.35617798380554,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 70.29611099278554,
+   "busy_ms": 67.04547585104592,
+   "idle_ms": 3.2506351417396218,
+   "idle_batch_open_ms": 2.9973291675560176,
+   "handles": 513,
+   "longest": {
+    "ms": 48.416759993415326,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 70.18681499175727,
+   "busy_ms": 66.90673835691996,
+   "idle_ms": 3.2800766348373145,
+   "idle_batch_open_ms": 3.144862625049427,
+   "handles": 458,
+   "longest": {
+    "ms": 50.81422100192867,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 69.74736298434436,
+   "busy_ms": 66.31270603975281,
+   "idle_ms": 3.434656944591552,
+   "idle_batch_open_ms": 3.187300870195031,
+   "handles": 482,
+   "longest": {
+    "ms": 48.69506901013665,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 69.61136500467546,
+   "busy_ms": 66.32691546110436,
+   "idle_ms": 3.2844495435710996,
+   "idle_batch_open_ms": 3.0252366268541664,
+   "handles": 480,
+   "longest": {
+    "ms": 47.31995801557787,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 69.42332099424675,
+   "busy_ms": 66.305089101661,
+   "idle_ms": 3.1182318925857544,
+   "idle_batch_open_ms": 2.8779878630302846,
+   "handles": 482,
+   "longest": {
+    "ms": 48.36319602327421,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 69.41717499285005,
+   "busy_ms": 66.23568164650351,
+   "idle_ms": 3.1814933463465422,
+   "idle_batch_open_ms": 2.9345522925723344,
+   "handles": 513,
+   "longest": {
+    "ms": 47.57555600372143,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 69.40307299373671,
+   "busy_ms": 66.55062007484958,
+   "idle_ms": 2.8524529188871384,
+   "idle_batch_open_ms": 2.7163679769728333,
+   "handles": 464,
+   "longest": {
+    "ms": 49.862687999848276,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 69.29653900442645,
+   "busy_ms": 66.20174396084622,
+   "idle_ms": 3.094795043580234,
+   "idle_batch_open_ms": 2.9413719894364476,
+   "handles": 464,
+   "longest": {
+    "ms": 48.807599989231676,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 69.28908798727207,
+   "busy_ms": 65.34057707176544,
+   "idle_ms": 3.948510915506631,
+   "idle_batch_open_ms": 3.5249969514552504,
+   "handles": 118,
+   "longest": {
+    "ms": 34.03722200891934,
+    "label": "task:MessagePump._process_messages",
+    "resumed": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/threads.py:25:to_thread",
+    "suspended": "textual/widget.py:4741:mount_composed_widgets"
+   }
+  },
+  {
+   "gap_ms": 69.28535900078714,
+   "busy_ms": 66.29277905449271,
+   "idle_ms": 2.992579946294427,
+   "idle_batch_open_ms": 2.855649887351319,
+   "handles": 464,
+   "longest": {
+    "ms": 49.47798597277142,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 68.92041701939888,
+   "busy_ms": 65.76811612467282,
+   "idle_ms": 3.152300894726068,
+   "idle_batch_open_ms": 2.9078498482704163,
+   "handles": 482,
+   "longest": {
+    "ms": 47.682036994956434,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 68.59670000267215,
+   "busy_ms": 65.57440472533926,
+   "idle_ms": 3.022295277332887,
+   "idle_batch_open_ms": 2.8887332300655544,
+   "handles": 460,
+   "longest": {
+    "ms": 49.008600995875895,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 68.32292801118456,
+   "busy_ms": 65.04698208300397,
+   "idle_ms": 3.2759459281805903,
+   "idle_batch_open_ms": 3.144082904327661,
+   "handles": 464,
+   "longest": {
+    "ms": 47.50993999186903,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:1427:reconcile",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  },
+  {
+   "gap_ms": 67.87311501102522,
+   "busy_ms": 64.61208834662102,
+   "idle_ms": 3.2610266644041985,
+   "idle_batch_open_ms": 3.0137337162159383,
+   "handles": 482,
+   "longest": {
+    "ms": 46.28780597704463,
+    "label": "task:TranscriptWindowController._run",
+    "resumed": "hermes_cli/tui/transcript/window.py:351:_mount_ordered",
+    "suspended": "hermes_cli/tui/transcript/window.py:924:restore_anchor"
+   }
+  }
+ ]
+}

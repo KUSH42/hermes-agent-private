@@ -1,0 +1,54 @@
+{
+ "summary": {
+  "top": {
+   "min": 306,
+   "max": 30686
+  },
+  "bottom": {
+   "min": 187,
+   "max": 30567
+  },
+  "panel_children": {
+   "min": 24,
+   "max": 24
+  },
+  "mounted": {
+   "min": 61,
+   "max": 61
+  },
+  "virtual_height": {
+   "min": 31133,
+   "max": 31133
+  }
+ },
+ "first": [
+  {
+   "top": 30686,
+   "bottom": 187,
+   "panel_children": 24,
+   "mounted": 61,
+   "virtual_height": 31133
+  },
+  {
+   "top": 306,
+   "bottom": 30567,
+   "panel_children": 24,
+   "mounted": 61,
+   "virtual_height": 31133
+  },
+  {
+   "top": 30686,
+   "bottom": 187,
+   "panel_children": 24,
+   "mounted": 61,
+   "virtual_height": 31133
+  },
+  {
+   "top": 306,
+   "bottom": 30567,
+   "panel_children": 24,
+   "mounted": 61,
+   "virtual_height": 31133
+  }
+ ]
+}
