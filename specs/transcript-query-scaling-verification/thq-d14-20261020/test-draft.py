@@ -1,43 +1,97 @@
+"""THQ-D14 regression draft; copy into the owning window test file after baseline."""
+import asyncio
+from types import MethodType
+
+import pytest
+
+from tests.tui.test_transcript_window import WindowApp, WindowPanel, WindowStore, setup_window
 
 
 @pytest.mark.asyncio
-async def test_regression_thq_d14_pass_end_lays_out_once_and_keeps_reader_row():
-    """THQ-D14: the pass end ran 4 full layouts without a yield; the largest frame gap missed 33 ms.
+@pytest.mark.parametrize("intent", ["reading", "pinned"])
+async def test_regression_thq_d14_pass_end_reflows_once_and_preserves_viewport(monkeypatch, intent):
+    """THQ-D14: merge pass-end layouts without moving the reader or painting a stale live edge."""
+    from hermes_cli.tui.widgets.output_panel import OutputPanel
 
-    One layout must still restore the reader's row after the range spacer above it grows.
-    """
-    from dataclasses import replace
     app = WindowApp()
     async with app.run_test(size=(160, 48)) as pilot:
         store = WindowStore(200)
         window, _service = await setup_window(app, store)
-        # One slice holds the whole pass, so the count does not depend on machine speed.
-        window.policy = replace(store.policy, reconcile_slice_ms=60_000)
         panel = app.query_one(WindowPanel)
-        panel.scroll_to(y=panel.max_scroll_y // 2, animate=False, immediate=True)
+        # Use the production follow methods; the small window fixture has no scroll-state watchers.
+        for name in ("_at_live_edge", "_follow_pinned", "scroll_end_if_pinned"):
+            monkeypatch.setattr(panel, name, MethodType(getattr(OutputPanel, name), panel), raising=False)
+        monkeypatch.setattr(panel, "_follow_generation", 1, raising=False)
+        monkeypatch.setattr(panel, "_startup_hold", False, raising=False)
+        monkeypatch.setattr(panel, "_user_scroll_token", None, raising=False)
+        if intent == "reading":
+            # Keep this descriptor page fixed while capturing an ordinary reading anchor.
+            window.cursor, window.direction = store.count + 1, "backward"
+            reader = list(window.views.values())[len(window.views) // 2]
+            panel.scroll_to(y=reader.virtual_region.y, animate=False, immediate=True)
+        else:
+            panel.scroll_state = "pinned"
+            panel.scroll_end(animate=False, immediate=True)
         await pilot.pause()
-        anchor = window.capture_anchor()
-        reader = window.views[anchor.entry_id]
-        row = reader.region.y
-        # More rows per unloaded entry: the top spacer grows above the reader.
+        assert not window._requested_anchor
+        if intent == "reading":
+            anchor = window.capture_anchor()
+            assert anchor is not None and anchor.entry_id in window.views
+            reader = window.views[anchor.entry_id]
+            row = reader.region.y
+        else:
+            assert window.at_live_edge and panel.scroll_y == panel.max_scroll_y
+        top_before, maximum_before = window.top.aggregate_height, panel.max_scroll_y
+        assert top_before > 0
         extent = store.history_extent
         store.history_extent = lambda: {**extent(), "logical_rows": extent()["logical_rows"] * 3}
-        screen, layouts, ended = app.screen, [], []
-        original_layout, original_end = screen._refresh_layout, window._end_paint_slice
-        def counted(*args, scroll=False, **kwargs):
-            if not scroll and ended:
-                layouts.append(1)
-            return original_layout(*args, scroll=scroll, **kwargs)
-        async def end(*args, **kwargs):
-            await original_end(*args, **kwargs)
-            ended.append(1)
-        screen._refresh_layout = counted
-        window._end_paint_slice = end
+        phase, counts, paints = [False], dict(full=0, visible=0), []
+        original_range = window.top.set_range
+        compositor = app.screen._compositor
+        original_full, original_visible = compositor.reflow, compositor.reflow_visible
+        original_callback = panel.call_after_refresh
+
+        def set_range(*args, **kwargs):
+            phase[0] = True
+            return original_range(*args, **kwargs)
+
+        def full(*args, **kwargs):
+            if phase[0]:
+                counts["full"] += 1
+            return original_full(*args, **kwargs)
+
+        def visible(*args, **kwargs):
+            if phase[0]:
+                counts["visible"] += 1
+            return original_visible(*args, **kwargs)
+
+        def after_refresh(callback, *args, **kwargs):
+            # restore_anchor waits on Event.set; observe that paint before waking the pass.
+            if phase[0] and isinstance(getattr(callback, "__self__", None), asyncio.Event):
+                def painted():
+                    paints.append(dict(counts=counts.copy(), top=window.top.aggregate_height,
+                                       maximum=panel.max_scroll_y, scroll=panel.scroll_y,
+                                       row=reader.region.y if intent == "reading" else None))
+                    phase[0] = False
+                    callback(*args, **kwargs)
+                return original_callback(painted)
+            return original_callback(callback, *args, **kwargs)
+
         try:
-            await window.reconcile()
+            with monkeypatch.context() as observe:
+                observe.setattr(window.top, "set_range", set_range)
+                observe.setattr(compositor, "reflow", full)
+                observe.setattr(compositor, "reflow_visible", visible)
+                observe.setattr(panel, "call_after_refresh", after_refresh)
+                await window.reconcile()
+            assert len(paints) == 1, paints
+            paint = paints[0]
+            assert paint["top"] > top_before
+            if intent == "reading":
+                assert paint["row"] == row, paint
+            else:
+                assert paint["maximum"] > maximum_before
+                assert paint["scroll"] == paint["maximum"], paint
+            assert paint["counts"] == dict(full=1, visible=1), paint
         finally:
-            del screen._refresh_layout
-        assert window.top.size.height > 0
-        assert len(layouts) == 1, layouts
-        assert reader.region.y == row
-        window.close()
+            window.close()

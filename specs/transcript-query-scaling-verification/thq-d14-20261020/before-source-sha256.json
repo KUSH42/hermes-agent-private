@@ -1,0 +1,5 @@
+{
+  "hermes_cli/tui/transcript/window.py": "fb3bebc8beb3dd0115470ed0660fd19c68fe6905888660cf259698b7e1377350",
+  "tests/tui/test_transcript_window.py": "b9e88856a8e2177c379b099eddd25d98cb13ef5c61930fa64d06a563089ca700",
+  "specs/transcript-query-scaling-verification/thq-d14-20261020/probes/layout_units.py": "18f6fb87a7dd21644e537089b3284a3652856f324f6e430a1a5467f84ac59f42"
+}

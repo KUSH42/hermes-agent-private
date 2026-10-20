@@ -70,6 +70,14 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-20: THQ-D14 combines the final transcript range, order, focus,
+  and anchor changes in one layout. `restore_anchor(follow=...)` owns the
+  immediate pinned follow. Its measured layout can request another layout
+  through `virtual_size`; serve descendant requests and the panel's own
+  request before the existing settle callback. `walk_children` excludes
+  the root. See `references/output-history.md` for the regression method
+  and `specs/transcript-query-scaling-verification/thq-d14-20261020/SUMMARY.md`
+  for evidence. This entry describes the implementation, not acceptance.
 - 2026-10-20: A thread that samples the event-loop thread with
   `sys._current_frames()` gets the GIL at once while the loop waits in
   `select`, but only at the 5 ms switch interval while Python code runs.

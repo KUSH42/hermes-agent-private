@@ -451,8 +451,29 @@ FIFO eviction let routine refills remove warm targets and force full seek
 reconstruction. Preserve geometry measurement and source-anchor compensation;
 cache priority addresses that miss without weakening the frame contract.
 
+THQ-D14: `TranscriptWindowController.restore_anchor(follow=...)` owns the
+pass-end pinned follow. Keep the service generation separate from that
+follow generation; the reconciliation validity closure reads the former.
+Finish yielding disposal and cold-header work before the final range,
+order, focus, and restore block. An explicit layout updates `virtual_size`
+and can request layout again. In the pinned restore, serve descendant
+requests and call the panel's `_check_refresh()` before following;
+`_serve_pending_layouts(panel)` walks descendants and excludes the panel.
+The existing settle callback then drops requests the layout already served.
+
+Use `test_regression_thq_d14_pass_end_reflows_once_and_preserves_viewport`
+for the regression pattern: count `Compositor.reflow` and `reflow_visible`
+from the first final `top.set_range` through the restore's `Event.set`
+paint callback. Check spacer growth and the reading or live-edge guard
+before asserting the counts. The pinned case binds production follow
+methods to the small `WindowPanel` fixture. A mutation that removes only
+immediate follow must fail the pinned guard while keeping the deferred
+follow. The THQ-D14 evidence directory retains that diagnostic plugin.
+
 ## Changelog
 
+- 2026-10-20: Record pass-end layout ownership, pinned resize-request
+  cleanup, and paint-callback regression checks (THQ-D14).
 - 2026-10-19: The resource benchmark case budget is 600 seconds (user-approved).
   Set the `@pytest.mark.timeout(600)` marker and `HERMES_TEST_TIMEOUT_SECONDS=600`
   together. Cold 160×48 active-bash needs about 374 s for 200 seeks; the alarm

@@ -1,31 +1,36 @@
+diff --git a/hermes_cli/tui/transcript/window.py b/hermes_cli/tui/transcript/window.py
+index ab7e18f600a..fb928e707a8 100644
 --- a/hermes_cli/tui/transcript/window.py
 +++ b/hermes_cli/tui/transcript/window.py
-@@ -907,12 +907,15 @@
+@@ -907,12 +907,18 @@ class TranscriptWindowController:
          finally:
              self.authored_scroll = previous_authored_scroll
  
 -    async def restore_anchor(self, anchor, *, request_valid=None, user_rows=None, paint=True):
 +    async def restore_anchor(self, anchor, *, request_valid=None, user_rows=None, paint=True, follow=None):
-+        """With ``follow``, a pinned panel follows its live edge before the paint (that follow generation)."""
++        """Follow the supplied pinned generation before restoring the reading anchor."""
          if self.closed:
              return
          with self.panel.app.batch_update():
              self._serve_pending_layouts(self.panel)
              self.panel.screen._refresh_layout()
 +            if follow is not None:
++                # The layout updates spacer virtual sizes, which request layout again.
++                self._serve_pending_layouts(self.panel)
++                self.panel._check_refresh()
 +                self.panel._follow_pinned(follow, animate=False)
              self._restore_anchor_position(anchor, request_valid=request_valid, user_rows=user_rows)
              self.panel.screen._refresh_layout(scroll=True)
              self._settle_layout_requests(self.panel.screen)
-@@ -1434,36 +1437,8 @@
+@@ -1434,36 +1440,9 @@ class TranscriptWindowController:
                      if entry_id in self.views and entry_id not in keep and not self._shell_bound(self.views[entry_id]):
                          await self._drop(entry_id, cache=True)
              self.segment_target = None
 -            await hold()
 -            for view in self.views.values():
 -                self._release_painted_tail_for_view(view)
--            # A shell-bound user body can stay outside the retained rows. The ranges describe those rows.
--            self._ranged = {entry_id for entry_id in self.views if entry_id in keep and entry_id not in over_budget}
+             # A shell-bound user body can stay outside the retained rows. The ranges describe those rows.
+             self._ranged = {entry_id for entry_id in self.views if entry_id in keep and entry_id not in over_budget}
 -            paged = [view for entry_id, view in self.views.items() if entry_id in self._ranged] or list(self.views.values())
 -            with self._geometry_update(self.top, self.bottom, self.earlier, self.later):
 -                if paged:
@@ -51,22 +56,20 @@
 -                    # A disabled page control has nothing to load; hide it instead of showing a dead button.
 -                    self.earlier.display = not self.earlier.disabled
 -                    self.later.display = not self.later.disabled
-+            # Every yield runs before the first geometry write below. A paint during a yield must not
-+            # show a write that the single layout has not compensated yet (THQ-D14).
++            await self._clean_cold_turns()
              for turn, shell in tuple(self.cold_turns.items()):
                  value = next((item["metadata"]["response_header"] for item in descriptors
                                if item.get("turn_id") == turn and "response_header" in item["metadata"]), None)
-@@ -1471,13 +1446,42 @@
+@@ -1471,13 +1450,41 @@ class TranscriptWindowController:
                      await shell.set_header(value)
                  except Exception:
                      _log.exception("Cold turn header update failed")
++            # Finish all yielding cleanup before changing the final geometry (THQ-D14).
++            pinned = getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned"
++            follow_generation = self.panel._follow_generation if pinned and not self._requested_anchor else None
++            paged = [view for entry_id, view in self.views.items() if entry_id in self._ranged] or list(self.views.values())
 +            for view in self.views.values():
 +                self._release_painted_tail_for_view(view)
-+            # A shell-bound user body can stay outside the retained rows. The ranges describe those rows.
-+            self._ranged = {entry_id for entry_id in self.views if entry_id in keep and entry_id not in over_budget}
-+            paged = [view for entry_id, view in self.views.items() if entry_id in self._ranged] or list(self.views.values())
-+            pinned = getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned"
-+            generation = self.panel._follow_generation if pinned and not self._requested_anchor else None
 +            if paged:
 +                first, last = paged[0], paged[-1]
 +                first_seq = self._extent["first_seq"] if self._extent else 1
@@ -104,18 +107,18 @@
              toggled, self.toggle_entry = self.views.get(self.toggle_entry), None
              focused = self.panel.app.focused
              if toggled is not None and (focused is None or focused is toggled or (
-@@ -1489,8 +1493,13 @@
+@@ -1489,8 +1496,13 @@ class TranscriptWindowController:
              if focus_entry in self.views:
                  for button in self.views[focus_entry].query("." + focus_class):
                      button.focus(scroll_visible=False)
 +            for widget in (self.top, self.bottom, self.earlier, self.later, self.panel):
-+                # Textual clears ancestor arrangement caches on idle unless requested here.
++                # Clear ancestor arrangement caches before the explicit layout.
 +                widget.refresh(layout=True)
 +                widget._check_refresh()
-+            # One layout places every write above; no yield runs between the writes and the restore.
              await self.restore_anchor(anchor, request_valid=request_valid,
 -                                      user_rows=None if self._requested_anchor else user_rows)
-+                                      user_rows=None if self._requested_anchor else user_rows, follow=generation)
++                                      user_rows=None if self._requested_anchor else user_rows,
++                                      follow=follow_generation if valid() else None)
              if self._requested_anchor:
                  # A seek mounts its target alone. Fill the rest of its index page around the anchor.
                  self.schedule()
