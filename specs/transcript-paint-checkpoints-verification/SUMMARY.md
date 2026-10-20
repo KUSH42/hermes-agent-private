@@ -1,5 +1,99 @@
 # Transcript paint checkpoints — continuation, 2026-10-20
 
+## Timer-to-paint continuation
+
+The bounded [timer follow-up](../2026-10-20-transcript-timer-paint-plan.md)
+repairs a proven screen-timer delay. Three independent untraced timing runs
+pass the unchanged THQ-D6 gap gate. At user-requested handover
+(`2026-10-20T12:21:46Z`), the matrix has 31 passes and its final memory case
+is active. Terminal and final scoped functional renewal remain unverified.
+TPC-F1 remains open. The handover owns exact resume commands.
+
+### Cause and regression
+
+Textual 8.2.8 `Timer._run` skips an overdue deadline by advancing its count.
+After a late screen callback, the next sleep can span two update periods.
+`timer-diagnostic/timer.json` records a no-op timer update at +0.142 ms,
+a 33.241 ms timer sleep at +0.150 ms, and dirty delivery at +0.199 ms.
+The next timer update starts at +34.929 ms; paint follows at +35.024 ms.
+Both timer callbacks record zero batches and no pending layout.
+This confirms the timer's skipped deadline delays already queued paint.
+The diagnostic's largest gap, 35.398 ms, also includes a suppressed timer
+under a batch. The timer repair does not claim that every gap has one cause.
+
+`test_late_screen_update_cannot_skip_an_extra_paint_period` controls the
+timer module's clock and sleep. Both late-wake cases fail on the old screen
+with a 33.167 ms wait. Both pass after `_HermesScreen._update_timer` sets
+the existing timer's `_skip=False`. The test also checks that a clean timer
+parks without replaying overdue callbacks. No frame clock or timer is added.
+Textual retains its batch, active-screen, layout, dirty, and pause checks.
+
+`WindowApp` now uses the production screen. Its old default was Textual's
+base screen, which does not exercise this setting. The benchmark and mounted
+history guards therefore use the repaired owner. The runner records both
+the screen and helper hashes. Controller, follow, and source code stay fixed.
+
+### Timing gate
+
+Each invocation completes two cycles of 100 movements, without tracing or
+`tracemalloc`. The benchmark checks policy p95; the separate THQ-D6 gate
+checks the maximum gap. Benchmark exit status alone does not prove that gate.
+
+| Invocation | Cycle p95, ms | Maximum paint gaps, ms | THQ-D6 |
+| --- | --- | --- | --- |
+| `timer-timing-1` | 136.484 / 142.559 | 29.016 / 22.472 | passed |
+| `timer-timing-2` | 142.203 / 159.337 | 27.029 / 28.099 | passed |
+| `timer-timing-3` | 126.624 / 170.384 | 22.201 / 30.342 | passed |
+
+### Baseline and eligible-row failure
+
+Before runtime edits, `timer-baseline` passes 27 scheduler cases and
+65 window cases. The frame file passes 58 cases and fails
+`test_investigation_flows_retain_painted_frame_traces[False-size1-delays]`.
+`timer-baseline-remaining` passes 33 resource and 248 invariant cases.
+The total is 431 passed, one failed, zero skipped, and 32 deselected.
+
+The failure reports one bad frame, event sequence 1297, `anchor=None`,
+`at_live_edge=True`, and missing `print(84)` at eligible row zero. This is a
+new occurrence of the open failure in the effects-disabled 160×48 case.
+No unchanged retry runs. Pytest's short tuple rendering truncates the full
+dictionary, and this baseline lacks `TVV_TRACE_DIR`; its complete frame
+cannot be recovered from that log. The runner now enables the recorder's
+existing frame and event files for functional checks, including final renewal.
+Benchmark controls stay unchanged. No eligible-row repair is claimed.
+
+### Controls and pending checks
+
+All invocations use the existing `run.py` resource wrapper: `CPUQuota=200%`,
+`MemoryMax=6G`, `MemorySwapMax=0`, nice 15, idle I/O, and one serial pytest
+process. The runner checks effective limits before pytest. Functional
+timeouts stay at 30 seconds; benchmark cases use the existing 600-second
+override. The environment uses Python 3.11.13 and Textual 8.2.8.
+Ruff remains the host executable, version 0.15.4; tracked 0.15.10 is untested.
+
+The default repository suite and real-provider behavior remain unverified.
+The project prohibits a full TUI invocation; the affected five-file
+selection is the scoped baseline and final check. The baseline uses 253.2 MiB
+peak memory in its first service and zero cgroup swap. Limits preserve an
+explicit ceiling; they do not prove desktop responsiveness.
+
+The diagnostic plugin is `timer_probe.py`. It records deadlines, dirty
+delivery, batch state, and paints without changing scheduling. Raw evidence
+uses immutable `timer-*` output directories. Runtime and benchmark hashes
+stay fixed on base `f36027452ffc5a492dce416cc6f0a2732e1122eb` plus the
+uncommitted changes. The matrix service is `hermes-timer-matrix.service`;
+its exec session is 77640. Do not restart its active final case.
+
+At handover, the observed matrix memory peak is 3,102,498,816 bytes,
+with zero cgroup swap. Final acceptance evidence and the runtime commit
+remain pending. Canonical skill updates and link checks pass. New project,
+feedback, user, and reference memory writes are skipped because source,
+spec, report, and history own the facts. Syntax, local Markdown links, Ruff
+on changed runtime/tests and the diagnostic helper, and whitespace checks
+pass. The runtime file's existing right-click catch has an explicit
+swallowing reason; this continuation changes no error-handling block.
+The stopped candidate's historical results below stay valid.
+
 ## Failure investigation continuation
 
 The user requests continuation starting with the failing test. Its cause does

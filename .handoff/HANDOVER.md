@@ -1,5 +1,95 @@
 # Handover index
 
+Current task, 2026-10-20 (handover requested): the bounded timer-to-paint
+[follow-up plan](../specs/2026-10-20-transcript-timer-paint-plan.md) owns this
+continuation. `_HermesScreen._update_timer` disables skipped deadlines on
+Textual's existing screen timer. A controlled reproduction fails twice on
+the old setting and passes twice after the repair. The diagnostic records
+a 33.241 ms sleep while dirty updates wait. Window test hosts now use the
+production screen. Three independent untraced timing runs pass all six
+cycles; the largest gap is 30.342 ms against unchanged THQ-D6. No runtime
+or benchmark source changed during those runs or the matrix.
+
+At `2026-10-20T12:21:46Z`, 31 matrix cases pass. Only the cold 160×48
+active-bash memory case remains active. The matrix runs in
+`hermes-timer-matrix.service` (exec session 77640). Its log is
+`specs/transcript-paint-checkpoints-verification/timer-matrix/0.log`.
+Terminal and final five-file functional checks remain unverified. Use the
+prepared `terminal.py` with `venv/bin/python`, then use `run.py` for the
+five scoped files. The runner now enables full frame/event files for
+functional checks; benchmark controls stay unchanged. No commit or push
+has run for the runtime changes. The handover documentation has its own
+commit at this stopping point. Earlier raw evidence and unrelated SVG
+changes remain untouched. The matrix's observed peak is 3,102,498,816 bytes,
+with zero cgroup swap.
+
+TPC-F1 stays open. The unchanged baseline passes 431 cases and fails the
+effects-disabled 160×48 delay case. It reports one bad frame, event sequence
+1297, and missing `print(84)` at eligible row zero. Short pytest rendering
+truncates the dictionary, and this baseline lacks full frame files. No
+unchanged retry runs and no eligible-row repair is claimed. The
+[timer report](../specs/transcript-paint-checkpoints-verification/SUMMARY.md#timer-to-paint-continuation)
+owns diagnosis, controls, and timing results. Full repository suites,
+affected parent acceptance closure, and real-provider checks remain
+unverified. THQ-D14 and motion D-11 stay open; THQ-D12 stays undecided.
+The canonical TUI skill and frame-scheduling reference are updated.
+Skill links, syntax, local Markdown links, Ruff on changed runtime/tests
+and the diagnostic helper, and whitespace checks pass. Memory writes are
+skipped because source, spec, report, and history own the facts.
+The earlier handover below is historical.
+
+### Resume this continuation
+
+Stay on `dev`. The tested base is
+`f36027452ffc5a492dce416cc6f0a2732e1122eb` plus the uncommitted runtime,
+test, runner, diagnostic-helper, and skill changes. Runtime and benchmark
+hashes stay fixed during all three passing timing runs and the matrix.
+Do not repeat those runs unless their source changes.
+
+1. Check `hermes-timer-matrix.service` and `timer-matrix/0.log`. When it
+   finishes, inspect `timer-matrix/command.json` and all 32 result files in
+   `timer-matrix/timing/`. The `--collect` option can remove the completed
+   unit. Do not restart its active final case. Preserve a timeout or failure;
+   31 passes do not complete the matrix.
+2. Check host CPU, RAM, and swap. Run the four terminal settings from the
+   repository root with the venv interpreter:
+
+   ```bash
+   systemd-run --user --unit=hermes-timer-terminal --same-dir --wait --collect --pipe \
+     -p CPUQuota=200% -p MemoryMax=6G -p MemorySwapMax=0 \
+     -p Nice=15 -p IOSchedulingClass=idle --setenv=PATH="$PATH" \
+     venv/bin/python specs/transcript-paint-checkpoints-verification/terminal.py
+   ```
+
+   This wrapper launches Textual directly and checks child resource limits.
+   Its `specs/transcript-paint-checkpoints-verification/terminal/` output
+   root does not exist at handover. Preserve raw child logs and terminal
+   bytes. Check source, anchor, follow, resize, and cleanup results.
+3. Run one final five-file functional selection with the existing
+   30-second controls. Use a fresh label if `timer-final` already exists:
+
+   ```bash
+   systemd-run --user --unit=hermes-timer-final --same-dir --wait --collect --pipe \
+     -p CPUQuota=200% -p MemoryMax=6G -p MemorySwapMax=0 \
+     -p Nice=15 -p IOSchedulingClass=idle --setenv=PATH="$PATH" \
+     /usr/bin/python3 specs/transcript-paint-checkpoints-verification/run.py timer-final \
+     tests/tui/test_frame_scheduler.py tests/tui/test_transcript_window.py \
+     tests/tui/test_transcript_frame_continuity.py tests/tui/test_transcript_resources.py \
+     tests/tui/test_invariants.py
+   ```
+
+   Expect 434 cases and 32 benchmark deselections, with zero skips. This is
+   an expected count, not a passing result. The runner stops after a failed
+   file. If necessary, run only unexecuted files once in a separate remaining
+   invocation. Preserve an eligible-row failure and its new `frames/`
+   artifacts; do not run unchanged retries. Report new failures and stop
+   before a third broad selection.
+4. Check recorded before/after hashes against the final tree. Update the
+   plan, report, and handover for every criterion. Preserve local raw
+   evidence and prepare portable evidence if useful. Run skill/memory
+   hygiene before committing verified remaining work. Keep TPC-F1 open;
+   passing checks do not explain its cause.
+
 Current task, 2026-10-20 (latest): the intermittent eligible-row failure does
 not reproduce in isolation or in file order. The unchanged node passes with
 106 captured paints. Its unchanged file-order trace has 102 paints without

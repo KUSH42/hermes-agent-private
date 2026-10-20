@@ -24,6 +24,11 @@ gap gate; the continuation record owns that evidence and the remaining checks.
 
 ## Scope and owners
 
+The user authorizes a bounded timer-to-paint follow-up on 2026-10-20.
+Its [execution plan](2026-10-20-transcript-timer-paint-plan.md) owns the new
+diagnosis, repair, and conditional evidence renewal. The stopped candidate's
+failed gate remains historical evidence. TPC-F1 stays open independently.
+
 This spec owns the proposed checkpoint change. The
 [THQ spec](2026-10-18-transcript-query-scaling-spec.md) retains query-scaling
 requirements, its five acceptance criteria, and historical evidence. Its
