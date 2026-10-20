@@ -1,24 +1,21 @@
 # Handover index
 
-Current task, 2026-10-20: the user reports broken resumed rendering,
-left-aligned fallback controls, unstable scrolling, and a startup stall.
-The user then requests specs for all faults before further code changes.
-The [session-presentation index](../specs/2026-10-20-session-presentation-index.md)
-links three DRAFT children: resumed rendering, saved geometry and scrolling,
-and startup readiness. All remain unimplemented and acceptance-unverified.
-The index records source owners, diagnostic evidence, dependencies, and the
-single execution list. Review and implementation require separate requests.
-No review loop runs during drafting. Recommended concept amendments remain
-proposals; no concept file changes.
+Current task, 2026-10-20: the user authorizes implementation of the first
+approved rendering index, then requests handover. The implementation is
+partial and uncommitted. The [implementation handover](../specs/2026-10-20-session-rendering-implementation-handover.md)
+records owners, changes, failures, inferred causes, commands, and workspace
+boundaries. The [series index](../specs/2026-10-20-session-presentation-index.md)
+retains the only execution list. SPR-T2 and SPR-T2-COPY remain in progress.
+The rendering index and both children are APPROVED, with partial implementation
+and unverified acceptance. Geometry and startup remain DRAFT and untouched.
 
-Before the scope change, five owner files pass 151 baseline tests with zero
-skips. Three temporary regressions fail: two find no reasoning region when
-the root lies outside the loaded page; one records a 17-row scroll change.
-The startup log records 60.152 seconds of MCP discovery before Textual starts.
-These facts do not prove a complete repair or a common scroll/render cause.
-The incomplete runtime prototype and temporary regression file are removed.
-Existing working-tree changes and earlier acceptance gaps remain separate.
-Resume by reviewing the new child contracts; do not implement the DRAFTs.
+Baseline: 500 passed, zero skips. Final serial selection: 532 passed, five
+failed, zero errors, zero skips. Fix retirement in `ReasoningRegions.forget`,
+detached-host ownership, and the stale-read exception gate before acceptance.
+The handover names all five failing tests. Two 80×24 PTY cases pass; 160×48
+default fails cold root reveal, and 160×48 mono remains unrun. No task process
+remains. Do not commit the runtime work as verified or close the approved spec.
+Preserve the earlier timer, test-host, skill, runner, SVG, and evidence changes.
 
 The earlier storage repair and timer handovers below remain historical.
 

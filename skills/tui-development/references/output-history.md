@@ -1,5 +1,12 @@
 # Durable output history
 
+The 2026-10-20 session-rendering implementation remains partial. Its
+[handover](../../../specs/2026-10-20-session-rendering-implementation-handover.md)
+records five failing owner checks and incomplete PTY acceptance. Do not infer
+acceptance from the new APIs described in source. Reasoning copy resolves
+selected revision references and a frozen source extent; the recovery cursor
+cannot establish root ownership. Staged region retirement still needs repair.
+
 The output-history series separates the UI archive from model conversation
 history. Spec A owns capture and passive paging. Specs B and C own viewport
 bounds and session rollout. The archive display is the only mode; `display.output_history.mode` was removed

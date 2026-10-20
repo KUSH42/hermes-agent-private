@@ -1,7 +1,7 @@
 # Session replay — complete reasoning copy
 
 **Status:** APPROVED
-**Implementation:** not started
+**Implementation:** partial
 **Acceptance:** unverified
 **Date:** 2026-10-20
 **Branch base:** `dev`

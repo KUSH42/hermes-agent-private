@@ -1,7 +1,7 @@
 # Session replay — rendering review index
 
 **Status:** APPROVED
-**Implementation:** not started
+**Implementation:** partial
 **Acceptance:** unverified
 **Date:** 2026-10-20
 **Branch base:** `dev`
@@ -84,7 +84,12 @@ must be checked together; it does not form another independent copy action.
 
 ## Evidence and open state
 
-Implementation is not started and all four criteria remain unverified.
+Implementation is in progress under the user's 2026-10-20 instruction.
+The final serial owner pass reports 532 passed and five failed, with zero skips.
+Both 80×24 PTY skins pass; 160×48 default fails, and mono remains unrun.
+The [implementation handover](2026-10-20-session-rendering-implementation-handover.md)
+owns the stopped-work record and open failures under the series plan.
+All four criteria remain unverified until their evidence is complete.
 The presentation child records the source-backed parser diagnostic and its
 limits. Historical fallback provenance remains unknown under that child's
 explicit presentation-only boundary. No production code, tests, or concept
