@@ -1,0 +1,704 @@
+{
+  "cases": [
+    {
+      "workload": "active-bash",
+      "terminal_size": [
+        160,
+        48
+      ],
+      "preparation": "cold",
+      "measurement": "memory",
+      "p95_ms": [
+        669.0654269768856,
+        704.2033670004457
+      ],
+      "frame_gap_max_ms": [
+        137.01856299303472,
+        138.16003597457893
+      ],
+      "cycle_retained_bytes": [
+        10313530,
+        10539749
+      ],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 218812416
+    },
+    {
+      "workload": "active-bash",
+      "terminal_size": [
+        160,
+        48
+      ],
+      "preparation": "cold",
+      "measurement": "timing",
+      "p95_ms": [
+        127.7656790043693,
+        176.10322899417952
+      ],
+      "frame_gap_max_ms": [
+        54.26268800511025,
+        70.15454801148735
+      ],
+      "cycle_retained_bytes": [],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 218812416
+    },
+    {
+      "workload": "active-bash",
+      "terminal_size": [
+        160,
+        48
+      ],
+      "preparation": "warm",
+      "measurement": "memory",
+      "p95_ms": [
+        231.43379599787295,
+        219.4742209976539
+      ],
+      "frame_gap_max_ms": [
+        124.35141298919916,
+        110.7101289962884
+      ],
+      "cycle_retained_bytes": [
+        11858505,
+        12333788
+      ],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 201138176
+    },
+    {
+      "workload": "active-bash",
+      "terminal_size": [
+        160,
+        48
+      ],
+      "preparation": "warm",
+      "measurement": "timing",
+      "p95_ms": [
+        47.629526001401246,
+        45.9314179897774
+      ],
+      "frame_gap_max_ms": [
+        47.968190017854795,
+        34.45814800215885
+      ],
+      "cycle_retained_bytes": [],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 186359808
+    },
+    {
+      "workload": "active-bash",
+      "terminal_size": [
+        80,
+        24
+      ],
+      "preparation": "cold",
+      "measurement": "memory",
+      "p95_ms": [
+        340.0884919974487,
+        345.4594930226449
+      ],
+      "frame_gap_max_ms": [
+        128.96498199552298,
+        129.3125560041517
+      ],
+      "cycle_retained_bytes": [
+        7145287,
+        7607707
+      ],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 201138176
+    },
+    {
+      "workload": "active-bash",
+      "terminal_size": [
+        80,
+        24
+      ],
+      "preparation": "cold",
+      "measurement": "timing",
+      "p95_ms": [
+        55.401986988727,
+        78.88986202306114
+      ],
+      "frame_gap_max_ms": [
+        46.01531202206388,
+        34.60165800061077
+      ],
+      "cycle_retained_bytes": [],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 201138176
+    },
+    {
+      "workload": "active-bash",
+      "terminal_size": [
+        80,
+        24
+      ],
+      "preparation": "warm",
+      "measurement": "memory",
+      "p95_ms": [
+        142.5057069864124,
+        143.2520059752278
+      ],
+      "frame_gap_max_ms": [
+        75.17488099983893,
+        78.53694999357685
+      ],
+      "cycle_retained_bytes": [
+        8883459,
+        9107290
+      ],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 175677440
+    },
+    {
+      "workload": "active-bash",
+      "terminal_size": [
+        80,
+        24
+      ],
+      "preparation": "warm",
+      "measurement": "timing",
+      "p95_ms": [
+        36.792072001844645,
+        36.30646600504406
+      ],
+      "frame_gap_max_ms": [
+        18.00170398200862,
+        30.20103499875404
+      ],
+      "cycle_retained_bytes": [],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 149733376
+    },
+    {
+      "workload": "large-assistant",
+      "terminal_size": [
+        160,
+        48
+      ],
+      "preparation": "cold",
+      "measurement": "memory",
+      "p95_ms": [
+        543.8539080205373,
+        538.3302539994475
+      ],
+      "frame_gap_max_ms": [
+        417.9101010086015,
+        415.4816680238582
+      ],
+      "cycle_retained_bytes": [
+        3235160,
+        3657886
+      ],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 218812416
+    },
+    {
+      "workload": "large-assistant",
+      "terminal_size": [
+        160,
+        48
+      ],
+      "preparation": "cold",
+      "measurement": "timing",
+      "p95_ms": [
+        79.7100760100875,
+        85.13968100305647
+      ],
+      "frame_gap_max_ms": [
+        32.422699994640425,
+        56.251834001159295
+      ],
+      "cycle_retained_bytes": [],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 218812416
+    },
+    {
+      "workload": "large-assistant",
+      "terminal_size": [
+        160,
+        48
+      ],
+      "preparation": "warm",
+      "measurement": "memory",
+      "p95_ms": [
+        73.13847000477836,
+        76.03824001853354
+      ],
+      "frame_gap_max_ms": [
+        36.22967001865618,
+        100.49293297925033
+      ],
+      "cycle_retained_bytes": [
+        5179195,
+        5197971
+      ],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 186359808
+    },
+    {
+      "workload": "large-assistant",
+      "terminal_size": [
+        160,
+        48
+      ],
+      "preparation": "warm",
+      "measurement": "timing",
+      "p95_ms": [
+        39.37906300416216,
+        37.75631502503529
+      ],
+      "frame_gap_max_ms": [
+        34.045012027490884,
+        21.216256020125
+      ],
+      "cycle_retained_bytes": [],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 186359808
+    },
+    {
+      "workload": "large-assistant",
+      "terminal_size": [
+        80,
+        24
+      ],
+      "preparation": "cold",
+      "measurement": "memory",
+      "p95_ms": [
+        312.7676040166989,
+        297.5838639831636
+      ],
+      "frame_gap_max_ms": [
+        226.9841070228722,
+        220.2130549994763
+      ],
+      "cycle_retained_bytes": [
+        2288883,
+        2660538
+      ],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 201138176
+    },
+    {
+      "workload": "large-assistant",
+      "terminal_size": [
+        80,
+        24
+      ],
+      "preparation": "cold",
+      "measurement": "timing",
+      "p95_ms": [
+        51.70048799482174,
+        62.919493997469544
+      ],
+      "frame_gap_max_ms": [
+        31.004654010757804,
+        29.278300993610173
+      ],
+      "cycle_retained_bytes": [],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 201138176
+    },
+    {
+      "workload": "large-assistant",
+      "terminal_size": [
+        80,
+        24
+      ],
+      "preparation": "warm",
+      "measurement": "memory",
+      "p95_ms": [
+        35.98921999218874,
+        36.8940340122208
+      ],
+      "frame_gap_max_ms": [
+        32.23468200303614,
+        72.71678699180484
+      ],
+      "cycle_retained_bytes": [
+        3746999,
+        3563812
+      ],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 149733376
+    },
+    {
+      "workload": "large-assistant",
+      "terminal_size": [
+        80,
+        24
+      ],
+      "preparation": "warm",
+      "measurement": "timing",
+      "p95_ms": [
+        36.612911004340276,
+        35.91011400567368
+      ],
+      "frame_gap_max_ms": [
+        19.243708986323327,
+        21.795000007841736
+      ],
+      "cycle_retained_bytes": [],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 149733376
+    },
+    {
+      "workload": "large-tool",
+      "terminal_size": [
+        160,
+        48
+      ],
+      "preparation": "cold",
+      "measurement": "memory",
+      "p95_ms": [
+        129.51806301134638,
+        128.77766697783954
+      ],
+      "frame_gap_max_ms": [
+        42.22331999335438,
+        41.388810001080856
+      ],
+      "cycle_retained_bytes": [
+        2829575,
+        3188491
+      ],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 218812416
+    },
+    {
+      "workload": "large-tool",
+      "terminal_size": [
+        160,
+        48
+      ],
+      "preparation": "cold",
+      "measurement": "timing",
+      "p95_ms": [
+        35.57602901128121,
+        33.75372997834347
+      ],
+      "frame_gap_max_ms": [
+        28.770297998562455,
+        14.704152010381222
+      ],
+      "cycle_retained_bytes": [],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 218812416
+    },
+    {
+      "workload": "large-tool",
+      "terminal_size": [
+        160,
+        48
+      ],
+      "preparation": "warm",
+      "measurement": "memory",
+      "p95_ms": [
+        71.34273499832489,
+        68.28162097372115
+      ],
+      "frame_gap_max_ms": [
+        36.77167202113196,
+        90.2606250019744
+      ],
+      "cycle_retained_bytes": [
+        3897004,
+        3938960
+      ],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 186359808
+    },
+    {
+      "workload": "large-tool",
+      "terminal_size": [
+        160,
+        48
+      ],
+      "preparation": "warm",
+      "measurement": "timing",
+      "p95_ms": [
+        38.54320399113931,
+        37.30891499435529
+      ],
+      "frame_gap_max_ms": [
+        20.112376019824296,
+        17.746869998518378
+      ],
+      "cycle_retained_bytes": [],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 186359808
+    },
+    {
+      "workload": "large-tool",
+      "terminal_size": [
+        80,
+        24
+      ],
+      "preparation": "cold",
+      "measurement": "memory",
+      "p95_ms": [
+        100.98991799168289,
+        99.9627829878591
+      ],
+      "frame_gap_max_ms": [
+        32.24677301477641,
+        31.98770000017248
+      ],
+      "cycle_retained_bytes": [
+        2195381,
+        2556696
+      ],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 201138176
+    },
+    {
+      "workload": "large-tool",
+      "terminal_size": [
+        80,
+        24
+      ],
+      "preparation": "cold",
+      "measurement": "timing",
+      "p95_ms": [
+        34.700288000749424,
+        34.47565098758787
+      ],
+      "frame_gap_max_ms": [
+        20.68583102663979,
+        29.057331004878506
+      ],
+      "cycle_retained_bytes": [],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 201138176
+    },
+    {
+      "workload": "large-tool",
+      "terminal_size": [
+        80,
+        24
+      ],
+      "preparation": "warm",
+      "measurement": "memory",
+      "p95_ms": [
+        36.41989699099213,
+        35.40437700576149
+      ],
+      "frame_gap_max_ms": [
+        34.8352889996022,
+        68.67522301035933
+      ],
+      "cycle_retained_bytes": [
+        3452609,
+        3316811
+      ],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 149733376
+    },
+    {
+      "workload": "large-tool",
+      "terminal_size": [
+        80,
+        24
+      ],
+      "preparation": "warm",
+      "measurement": "timing",
+      "p95_ms": [
+        36.12910700030625,
+        36.13349501392804
+      ],
+      "frame_gap_max_ms": [
+        21.129569999175146,
+        17.251095006940886
+      ],
+      "cycle_retained_bytes": [],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 149733376
+    },
+    {
+      "workload": "mixed-session",
+      "terminal_size": [
+        160,
+        48
+      ],
+      "preparation": "cold",
+      "measurement": "memory",
+      "p95_ms": [
+        653.6905450047925,
+        666.161107015796
+      ],
+      "frame_gap_max_ms": [
+        131.76770799327642,
+        139.49982001213357
+      ],
+      "cycle_retained_bytes": [
+        9168955,
+        9402262
+      ],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 218812416
+    },
+    {
+      "workload": "mixed-session",
+      "terminal_size": [
+        160,
+        48
+      ],
+      "preparation": "cold",
+      "measurement": "timing",
+      "p95_ms": [
+        126.63364698528312,
+        126.7964459839277
+      ],
+      "frame_gap_max_ms": [
+        52.58064699592069,
+        57.63214500620961
+      ],
+      "cycle_retained_bytes": [],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 201138176
+    },
+    {
+      "workload": "mixed-session",
+      "terminal_size": [
+        160,
+        48
+      ],
+      "preparation": "warm",
+      "measurement": "memory",
+      "p95_ms": [
+        126.54981701052748,
+        124.40865198732354
+      ],
+      "frame_gap_max_ms": [
+        77.02314399648458,
+        213.4241080202628
+      ],
+      "cycle_retained_bytes": [
+        9346504,
+        9387575
+      ],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 186359808
+    },
+    {
+      "workload": "mixed-session",
+      "terminal_size": [
+        160,
+        48
+      ],
+      "preparation": "warm",
+      "measurement": "timing",
+      "p95_ms": [
+        36.4564020128455,
+        36.11617599381134
+      ],
+      "frame_gap_max_ms": [
+        24.581590987509117,
+        28.949177998583764
+      ],
+      "cycle_retained_bytes": [],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 175677440
+    },
+    {
+      "workload": "mixed-session",
+      "terminal_size": [
+        80,
+        24
+      ],
+      "preparation": "cold",
+      "measurement": "memory",
+      "p95_ms": [
+        335.9729149960913,
+        353.6383520113304
+      ],
+      "frame_gap_max_ms": [
+        127.52447501407005,
+        131.31855201208964
+      ],
+      "cycle_retained_bytes": [
+        6848120,
+        7279535
+      ],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 201138176
+    },
+    {
+      "workload": "mixed-session",
+      "terminal_size": [
+        80,
+        24
+      ],
+      "preparation": "cold",
+      "measurement": "timing",
+      "p95_ms": [
+        51.5018789737951,
+        83.65877700271085
+      ],
+      "frame_gap_max_ms": [
+        35.37247600615956,
+        51.45403498318046
+      ],
+      "cycle_retained_bytes": [],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 201138176
+    },
+    {
+      "workload": "mixed-session",
+      "terminal_size": [
+        80,
+        24
+      ],
+      "preparation": "warm",
+      "measurement": "memory",
+      "p95_ms": [
+        102.31567500159144,
+        104.35763801797293
+      ],
+      "frame_gap_max_ms": [
+        65.23691499023698,
+        132.0321430102922
+      ],
+      "cycle_retained_bytes": [
+        6724819,
+        6768690
+      ],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 149733376
+    },
+    {
+      "workload": "mixed-session",
+      "terminal_size": [
+        80,
+        24
+      ],
+      "preparation": "warm",
+      "measurement": "timing",
+      "p95_ms": [
+        65.77845101128332,
+        37.14316099649295
+      ],
+      "frame_gap_max_ms": [
+        33.47539997776039,
+        33.8466519897338
+      ],
+      "cycle_retained_bytes": [],
+      "acceptance_complete": true,
+      "rss_peak_bytes": 112783360
+    }
+  ],
+  "testsuite": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "32",
+    "time": "1164.903"
+  },
+  "worst_warm_p95_ms": 65.77845101128332,
+  "worst_cold_p95_ms": 176.10322899417952,
+  "largest_timing_frame_gap_ms": 70.15454801148735,
+  "largest_retained_growth_bytes": 475283
+}

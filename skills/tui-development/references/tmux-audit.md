@@ -133,6 +133,19 @@ Add the cleanup check to the audit's findings report under "Harness hygiene" —
 
 ## Changelog
 
+- 2026-10-20: For resource checks launched through `systemd-run`, use
+  Python `os.getpid()` to identify the child process. In the THQ-D4
+  preflight, the shell received `$` for `$$`, so the `ps` and `ionice` PID
+  checks failed before pytest started. The corrected Python check verifies
+  the cgroup, nice value, and I/O priority before the test launch. See
+  [THQ-D4 evidence](../../../specs/transcript-query-scaling-verification/thq-d4-final-20261020/SUMMARY.md).
+- 2026-10-20: The THQ-D4 real-session log check fails on two DEBUG
+  tracebacks. `services/watchers.py:start_workspace_tracker` owns the
+  non-Git working-directory fallback. `kitty_graphics.py:_cell_px` owns
+  the failed terminal-size probe after hangup. A no-`Traceback` gate also
+  checks DEBUG records. Preserve the failure and request a procedure
+  decision; see the linked THQ-D4 evidence and its unapplied retry patch.
+
 - 2026-10-17: Driving a live session through `tmux send-keys`: (1) Textual runs a
   non-priority binding such as BSpace (`TextArea` → `delete_left`) in `App._on_key`
   after the key bubbles, but `TextArea` inserts a printable key at once. A character

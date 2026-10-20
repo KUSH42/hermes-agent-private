@@ -70,6 +70,9 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-20: Resource-check PID selection for `systemd-run` is recorded in
+  the [tmux audit changelog](references/tmux-audit.md#changelog), with the
+  THQ-D4 preflight evidence.
 - 2026-10-20: THQ-D14 combines the final transcript range, order, focus,
   and anchor changes in one layout. `restore_anchor(follow=...)` owns the
   immediate pinned follow. Its measured layout can request another layout

@@ -1,0 +1,11 @@
+--- a/e2e2.py
++++ b/e2e2.py
+@@ -45,6 +45,8 @@
+         wheel('down', 12); time.sleep(1.0)
+         if step % 5 == 4: cap(f'down{step:02d}')
+     time.sleep(2); cap('bottom')
++    (out / 'tui-before-teardown.log').write_bytes(
++        (Path.home() / '.hermes/logs/tui.log').read_bytes())
+ finally:
+     subprocess.run(['tmux', 'kill-session', '-t', session], capture_output=True)
+     server.terminate()

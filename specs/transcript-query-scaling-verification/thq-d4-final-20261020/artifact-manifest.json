@@ -1,0 +1,146 @@
+{
+  "resources/active-bash-160x48-cold-memory.json.gz": {
+    "raw_sha256": "2b27a5befdfb8f12ddff91659268fda9459cb2024b2173365e2f933233ae5e46",
+    "raw_bytes": 30933
+  },
+  "resources/active-bash-160x48-cold-timing.json.gz": {
+    "raw_sha256": "2f86a998ed8a6a627fed99b98bdb4fd9009d99b9dd52d1d8a4d311b8e8b8d931",
+    "raw_bytes": 26981
+  },
+  "resources/active-bash-160x48-warm-memory.json.gz": {
+    "raw_sha256": "406e4c0346cf8260a48c3deb9fcfb04babd3d45c073c5eafe2d5bac90bbca85d",
+    "raw_bytes": 31658
+  },
+  "resources/active-bash-160x48-warm-timing.json.gz": {
+    "raw_sha256": "8afebe6e125d7bb5a7c8332afe86145ad9bb3fca029360ace85dc511c5c08188",
+    "raw_bytes": 27214
+  },
+  "resources/active-bash-80x24-cold-memory.json.gz": {
+    "raw_sha256": "096fc202901d36fe45aca826f937e5ccacf7e72704dfe8581368d237191ac69a",
+    "raw_bytes": 31075
+  },
+  "resources/active-bash-80x24-cold-timing.json.gz": {
+    "raw_sha256": "fa73313104f3f786a9211c605a0700823bb6875368ff1a451500c7cdc34bac79",
+    "raw_bytes": 26765
+  },
+  "resources/active-bash-80x24-warm-memory.json.gz": {
+    "raw_sha256": "35db176cd92a439885e8bb335defb53d64564a0f231ca0ed153b202eda248645",
+    "raw_bytes": 31345
+  },
+  "resources/active-bash-80x24-warm-timing.json.gz": {
+    "raw_sha256": "d27473e0960939dcba9827c5f9b1548b8cda3a2f6b881926425ffc519d259655",
+    "raw_bytes": 26996
+  },
+  "resources/large-assistant-160x48-cold-memory.json.gz": {
+    "raw_sha256": "0b6e8a72e1a52c845d03e7937537f9c0a0284be4105950a8d1285db32dbc4361",
+    "raw_bytes": 30799
+  },
+  "resources/large-assistant-160x48-cold-timing.json.gz": {
+    "raw_sha256": "2573ea46e703dc709ec18c7162d6bcf4c2e81830c3d457d85a0fc05705df68f0",
+    "raw_bytes": 26551
+  },
+  "resources/large-assistant-160x48-warm-memory.json.gz": {
+    "raw_sha256": "dd446f5e19167282d2c4ec82f12e5d6617a1464be0a78f6b06002e5c98d31a75",
+    "raw_bytes": 30795
+  },
+  "resources/large-assistant-160x48-warm-timing.json.gz": {
+    "raw_sha256": "88014c0319baea3b1d9c97e240dcca70b3a072b25e0fe4e9ed5a8a6e57718294",
+    "raw_bytes": 26801
+  },
+  "resources/large-assistant-80x24-cold-memory.json.gz": {
+    "raw_sha256": "cb1ad311cefbe043672e7b8b7f7b01205a831e76ab9fca5df6531065a738a432",
+    "raw_bytes": 30896
+  },
+  "resources/large-assistant-80x24-cold-timing.json.gz": {
+    "raw_sha256": "711548af176226db107bdbd7f85a073ca3b874d9d49f21b16350ed507e0f2e5a",
+    "raw_bytes": 26572
+  },
+  "resources/large-assistant-80x24-warm-memory.json.gz": {
+    "raw_sha256": "27ce5ee3f6455afe19ee4b2fb21e653c5a384caa2f0233169446439170baec05",
+    "raw_bytes": 30965
+  },
+  "resources/large-assistant-80x24-warm-timing.json.gz": {
+    "raw_sha256": "0b0c20f7d579e147d4803187c7e51546d4ef92944267f1f055e58834924e1e2e",
+    "raw_bytes": 26798
+  },
+  "resources/large-tool-160x48-cold-memory.json.gz": {
+    "raw_sha256": "74825ea88a13999b6b3aca7d5e78601ca2ef92ce8637746e0ac4e8de1a4be3af",
+    "raw_bytes": 30930
+  },
+  "resources/large-tool-160x48-cold-timing.json.gz": {
+    "raw_sha256": "b066890faedd623e2dcbe2a663c3765af060db573fbb53fa85bcfd1e22cea9a3",
+    "raw_bytes": 26574
+  },
+  "resources/large-tool-160x48-warm-memory.json.gz": {
+    "raw_sha256": "26cd77377a7536062d70903e7e87cab79bdf6462c27d26fd7a5ed289c400ef7d",
+    "raw_bytes": 30816
+  },
+  "resources/large-tool-160x48-warm-timing.json.gz": {
+    "raw_sha256": "649faa8e1615c4c5c676f1fe93c6937ffb72db689caf573985921a275ad05b7d",
+    "raw_bytes": 26784
+  },
+  "resources/large-tool-80x24-cold-memory.json.gz": {
+    "raw_sha256": "820e099bb57d5ea4b3cc1927e4c58fcb08400df9c532311100ab85bb4f9f03ae",
+    "raw_bytes": 30767
+  },
+  "resources/large-tool-80x24-cold-timing.json.gz": {
+    "raw_sha256": "7575c516fade9e921c1b71ab1fbe8456cb3b50444d2cf2cef805bf967ba86df4",
+    "raw_bytes": 26575
+  },
+  "resources/large-tool-80x24-warm-memory.json.gz": {
+    "raw_sha256": "55670bfb841bbe2eadf8d7e149e3198239ccce864bd35c2820388c4b9100ed6a",
+    "raw_bytes": 30918
+  },
+  "resources/large-tool-80x24-warm-timing.json.gz": {
+    "raw_sha256": "b3bdfb42e48fb3baa9164d45d05a60a6a43187597f4e18008af5e9e17de324ba",
+    "raw_bytes": 26774
+  },
+  "resources/mixed-session-160x48-cold-memory.json.gz": {
+    "raw_sha256": "dbe694c3718e64438802feb8eeea9c160ce9593a75acb0447b453e07a608352d",
+    "raw_bytes": 30768
+  },
+  "resources/mixed-session-160x48-cold-timing.json.gz": {
+    "raw_sha256": "85e7b131fe95c5bc6f21a3a7e3e578a57dfde1fc531b4a397eecac9df7a73a36",
+    "raw_bytes": 26878
+  },
+  "resources/mixed-session-160x48-warm-memory.json.gz": {
+    "raw_sha256": "39f26796dcef1721b652944ef5e34c2a95215c81affc1d0d078c2f415228d0a3",
+    "raw_bytes": 31219
+  },
+  "resources/mixed-session-160x48-warm-timing.json.gz": {
+    "raw_sha256": "58ebcf210e82cff4dfeebd644b5f92474a0c5a30f5f0d7c79073cb3e0dff9167",
+    "raw_bytes": 26997
+  },
+  "resources/mixed-session-80x24-cold-memory.json.gz": {
+    "raw_sha256": "3185f2ee9eb6f9012a4b785cf81e75f64788adb3d9c480bc2cd7b22934f08350",
+    "raw_bytes": 30944
+  },
+  "resources/mixed-session-80x24-cold-timing.json.gz": {
+    "raw_sha256": "2fe1c352ca2001898a90051f88b371315576ed9ce87cf6eb4c61ee01b9cb31d2",
+    "raw_bytes": 26570
+  },
+  "resources/mixed-session-80x24-warm-memory.json.gz": {
+    "raw_sha256": "a4f5e2448764da837b2ca30394dcd8da881619a6d0f263d578d58ed69f8c7012",
+    "raw_bytes": 30872
+  },
+  "resources/mixed-session-80x24-warm-timing.json.gz": {
+    "raw_sha256": "a5d33a08f19f840811fec7d9a5e91d0b80a8da5aff588ddc5e292c7ce2963c1b",
+    "raw_bytes": 26808
+  },
+  "resources.log.gz": {
+    "raw_sha256": "697a1856d09d703152277c9f08031ca4c36db7a98de984331941a866454ab2a1",
+    "raw_bytes": 4854
+  },
+  "resources.xml.gz": {
+    "raw_sha256": "47c4746cbdc57b018a3322eb656f74595f64e8d88104e8d601809eba5ddf4e9d",
+    "raw_bytes": 5748
+  },
+  "combined.log.gz": {
+    "raw_sha256": "dd88f8791eb55fbfbf8367cae96a92fc020df9b08b85460bd3c32cfb1ca7afa1",
+    "raw_bytes": 1083
+  },
+  "combined.xml.gz": {
+    "raw_sha256": "931ce8265e5c1d33272edc783e7f48e5c1f63e2fbafb0129625c83bb5cea8b02",
+    "raw_bytes": 130203
+  }
+}

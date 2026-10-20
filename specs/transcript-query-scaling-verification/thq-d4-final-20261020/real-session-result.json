@@ -1,0 +1,28 @@
+{
+  "exit_code": 0,
+  "log_bytes": 47842,
+  "log_cap_bytes": 1048576,
+  "log_cap_owner": "cli.py:_TUI_LOG_MAX_BYTES",
+  "freeze_lines": 1,
+  "error_records": 0,
+  "tracebacks": 2,
+  "pass_end_lines": 444,
+  "max_concurrent_hermes": 1,
+  "observed_hermes_pids": [
+    1501252
+  ],
+  "remaining_hermes_pids": [
+    1501252
+  ],
+  "finished_at": "2026-10-20T08:09:56.768332Z",
+  "passed": false,
+  "accepted_checks": {
+    "one_startup_freeze": true,
+    "log_below_cap": true,
+    "no_error_record": true,
+    "no_traceback": false,
+    "reconcile_observed": true,
+    "no_other_hermes_observed": true
+  },
+  "owned_process_exit_verified_after_copy": true
+}
