@@ -520,8 +520,10 @@ async def scenario(ctx, flow):
         first = next(i for i, frame in enumerate(frames)
                      if any("print(" in row for row in frame["rows"]))
         assert all(any("print(" in row for row in frame["rows"]) for frame in frames[first:])
-        assert all(value["present"] for frame in frames[first:]
-                   for value in frame["eligible_code"]), "Eligible source rows must survive every paint"
+        bad_frames = [frame for frame in frames[first:]
+                      if any(not value["present"] for value in frame["eligible_code"])]
+        assert not bad_frames, ("Eligible source rows must survive every paint",
+                                len(bad_frames), bad_frames[0])
         expected = "```python\n" + "".join(f"print({i})\n" for i in range(123))
         retained = []
         for source_id in tuple(ctx.service._sources):

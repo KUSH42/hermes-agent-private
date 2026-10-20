@@ -70,6 +70,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-20: Delay-flow frame checks report the first bad frame and the bad
+  frame count. The report includes painted rows, eligible source ranges,
+  follow state, scroll geometry, and event sequence. Preserve the original
+  failure when later isolated and file-order checks pass; those passes do
+  not identify its cause.
+
 - 2026-10-20: Transcript paint checkpoints service pending dirties after
   compensated boundaries without treating timer attempts as receipts.
   `capture_anchor(store=False)` captures the displayed source in both reading

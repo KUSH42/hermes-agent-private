@@ -550,6 +550,10 @@ event, and source dumps only when `TVV_TRACE_DIR` is set. `TPC_TRACE_DIR`
 retains the separate controller work trace and does not enable those dumps.
 Preserve a failed broad selection when isolated retries pass; retries do
 not explain the lost frame or replace the failed result.
+The delay-flow eligible-row assertion reports the bad-frame count and the
+first complete bad frame, even without `TVV_TRACE_DIR`. Its painted rows
+distinguish a missing marker from duplicate preview/archive output. Use the
+frame's event sequence with the retained event trace to locate the transition.
 
 
 The autouse SIGALRM fixture in `tests/conftest.py` reads

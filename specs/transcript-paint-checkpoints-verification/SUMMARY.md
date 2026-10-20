@@ -1,5 +1,64 @@
 # Transcript paint checkpoints — continuation, 2026-10-20
 
+## Failure investigation continuation
+
+The user requests continuation starting with the failing test. Its cause does
+not reproduce in the unchanged isolated node or the unchanged four-file
+baseline. The assertion now reports the first complete bad frame and the
+bad-frame count. Runtime source stays unchanged. This is a diagnostic change,
+not a repair claim. The original failure and the separate failed timing gate
+remain open; TPC-F1 tracks the investigation.
+
+`failure-start` passes the effects-enabled 80×24 delay node with 106 captured
+paints and no eligible-row mismatch. `failure-baseline` passes 405 tests,
+with zero skips and 32 benchmark deselections. Its same delay scenario records
+102 paints without a mismatch in file order. Passing invocations do not
+replace the earlier failed selection or identify its cause.
+
+After the assertion change, `failure-focused` passes that node again.
+A synthetic check executes the changed assertion: a valid frame passes,
+and a missing eligible row fails with the original message, mismatch count,
+and complete first bad frame. The actual intermittent defect is not reproduced
+by that synthetic check. `failure-final` passes the same four files:
+65 window, 59 frame-continuity, 33 resource, and 248 invariant tests.
+Both baseline and final total 405 passes, zero skips, and 32 benchmark
+deselections. These passes leave the original failure unresolved. TPC-F1
+stays blocked on a reproducing frame; no runtime repair is claimed.
+
+All invocations use `run.py` and the existing resource wrapper, with host PATH
+and `TVV_TRACE_DIR` pointing to each invocation's `frames/` directory. Effective
+limits are two CPUs, 6 GiB memory, zero swap, nice 15, and idle I/O priority.
+Files run serially with `-n 0`. Both functional timeout controls stay at
+30 seconds. The baseline reports `Memory peak: 745.6M` and uses zero swap;
+its memory event counters are zero. Final verification reports
+`Memory peak: 739.8M`, zero swap, and zero memory event counters.
+Available host memory before the baseline is 7,236 MiB; used host swap is
+14,525 MiB. Source hashes match before and after
+each completed invocation. Raw commands, XML, logs, frames, and event traces
+remain in the four `failure-*` directories outside the commit.
+
+The exact node is
+`tests/tui/test_transcript_frame_continuity.py::test_investigation_flows_retain_painted_frame_traces[True-size0-delays]`.
+Baseline and final use the runner's four default files. The unchanged runtime
+is `6c10831d992`; only the frame-continuity assertion changes. No further
+latency run, matrix, parent terminal check, or real-provider check runs.
+The existing failed gap still stops the performance candidate under TPC-AC5.
+Full repository suites remain unverified: the approved procedure uses four
+targeted files and prohibits the full TUI directory. Ruff 0.15.4 supplies the
+invariant check; the tracked 0.15.10 dependency remains unexercised.
+
+All six recorded hashes match before and after final verification. The frame
+test hash is `1abb459e4f000131a5e719773b32a4147088bdc5802a9bed20ea94d52ff3b27a`.
+The canonical TUI skill and output-history reference record the richer failure
+details. Skill-link, syntax, local Markdown file-link, and whitespace checks
+pass. No exception block changes; the changed test file has no exception
+handlers. Project, feedback, user, and reference memory updates are skipped:
+the source, spec, report, and history own these facts. Memory searches find no
+stale TPC entry. All task test services exit successfully; no task-created
+process remains. Unrelated SVG edits and earlier evidence stay untouched.
+
+## Earlier candidate continuation
+
 Pinned temporary-anchor capture and exact source-byte checks are complete.
 Acceptance fails: all six untraced maximum gaps exceed the unchanged THQ-D6
 limit of 33 ms. One intermittent eligible-row failure also remains unexplained.

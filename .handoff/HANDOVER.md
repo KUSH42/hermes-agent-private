@@ -1,6 +1,27 @@
 # Handover index
 
-Current task, 2026-10-20 (latest): pinned temporary-anchor capture and exact
+Current task, 2026-10-20 (latest): the intermittent eligible-row failure does
+not reproduce in isolation or in file order. The unchanged node passes with
+106 captured paints. Its unchanged file-order trace has 102 paints without
+a mismatch. Baseline and final each pass 405 tests, zero skips, and 32 benchmark
+deselections. These results do not explain or replace the original failure.
+The delay-flow assertion now reports the first complete bad frame and the
+bad-frame count. Its focused check and synthetic failure-message check pass.
+Runtime source stays unchanged; no repair is claimed. TPC-F1 in the
+[approved spec](../specs/2026-10-20-transcript-paint-checkpoints-spec.md) stays
+blocked on a reproducing frame. The
+[failure investigation report](../specs/transcript-paint-checkpoints-verification/SUMMARY.md#failure-investigation-continuation)
+owns the commands, limits, hashes, and results. Raw `failure-*` evidence stays
+local. The canonical TUI skill records the diagnostic details; memory updates
+are skipped because source, spec, report, and history own the facts. The
+failed 33 ms gate still stops the performance candidate. Matrix, terminal,
+affected parent, full-suite, and real-provider renewal remain unverified.
+The local commit uses subject
+`test(tui): report offending transcript paint frames`.
+Nothing is pushed. No task-created process remains; unrelated edits stay
+untouched. The earlier handover below is historical.
+
+Earlier task, 2026-10-20: pinned temporary-anchor capture and exact
 source-byte checks are complete. Acceptance fails. The six untraced maximum
 paint gaps are 33.908/34.480, 33.086/33.496, and 34.421/34.418 ms; all exceed
 the unchanged 33 ms limit. Matrix, parent terminal, affected parent acceptance,
