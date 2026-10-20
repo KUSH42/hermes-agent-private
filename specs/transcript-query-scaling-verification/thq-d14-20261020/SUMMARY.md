@@ -2,13 +2,21 @@
 
 State: the spec header owns the status (`DRAFT`), and its
 [Review loop](../../2026-10-18-transcript-query-scaling-spec.md#review-loop)
-section owns pass counts. No pass since the pass 3 approval is clean. Step 2
-below waits for approval or user confirmation (`AGENTS.md`, "Specs"). The
+section owns pass counts. No pass since the pass 3 approval is clean. On
+2026-10-20 the user asks for one last review pass, then confirms that
+THQ-D14 proceeds while the status is `DRAFT` (`AGENTS.md`, "Specs"). The
 THQ-D14 row owns the plan, the verification, and the reasons; this file
 does not repeat them. No code
 change is applied. No measurement ran.
 
 ## Next actions, in order
+
+0. Run review pass 15 with a fresh `spec-reviewer`, scoped to the spec
+   and this file in `git --no-pager show bca45db1468 -- specs/`, plus the
+   shared contracts it cites. Fix all findings, record the pass in the
+   spec's "Review loop" table, and commit. Run no further pass. If pass 15
+   finds zero issues, set the spec status to `APPROVED`. Then continue with
+   step 1 without asking again.
 
 Fact checked in review pass 9: Python 3.11.13 reports the `with` line for
 the implicit `__exit__` call, so the probe keys the two `_geometry_update`
