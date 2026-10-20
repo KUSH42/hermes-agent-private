@@ -67,6 +67,7 @@ This group is a partial catalog. Location alone proves no lifecycle state.
 | [2026-10-18-native-tools-structured-spec.md](../specs/2026-10-18-native-tools-structured-spec.md) | DRAFT |
 | [2026-10-18-transcript-history-remediation-index.md](../specs/2026-10-18-transcript-history-remediation-index.md) | DRAFT |
 | [2026-10-18-transcript-query-scaling-spec.md](../specs/2026-10-18-transcript-query-scaling-spec.md) | DRAFT |
+| [2026-10-20-transcript-paint-checkpoints-spec.md](../specs/2026-10-20-transcript-paint-checkpoints-spec.md) | DRAFT |
 | [2026-10-18-transcript-history-search-spec.md](../specs/2026-10-18-transcript-history-search-spec.md) | DRAFT |
 | [2026-10-18-transcript-resume-readiness-spec.md](../specs/2026-10-18-transcript-resume-readiness-spec.md) | DRAFT |
 | [2026-10-18-tvv-remaining-issues-index.md](../specs/2026-10-18-tvv-remaining-issues-index.md) | DRAFT |

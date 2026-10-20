@@ -1,6 +1,18 @@
 # Handover index
 
-Current task, 2026-10-20 (latest): THQ-D16 diagnosis is complete. The user
+Current task, 2026-10-20 (latest): the user asks for specs to review before
+implementation. The [paint-checkpoint draft](../specs/2026-10-20-transcript-paint-checkpoints-spec.md)
+is DRAFT, implementation not started, acceptance unverified. It owns the
+bounded follow-up to THQ-D16 and its execution plan. O-1 requires a
+requested-target publication and old-viewport retention design. O-2 requires
+a paint-service contract that accounts for no-op timer calls and reveal
+headroom. The draft recommends conservative safe checkpoints, explicit
+first-paint guards, and the unchanged THQ-D6 gap. Next: review the draft
+and resolve those blockers. No review pass, runtime change, test run,
+concept edit, or push occurs. Existing acceptance retains its recorded
+runtime scope; THQ-D14 and motion D-11 remain open.
+
+Earlier task, 2026-10-20: THQ-D16 diagnosis is complete. The user
 keeps the accepted 33 ms gap and authorizes focused diagnosis. The unchanged
 baseline reproduces gaps of 59.080/58.388 ms. Callback tracing passes with
 gaps of 61.442/61.700 ms; detailed tracing passes with 67.708/65.736 ms.
