@@ -1,5 +1,16 @@
 # Handover index
 
+Current task, 2026-10-20 (geometry review): the user asked for a review loop
+on the geometry spec after confirming that only the rendering child has
+implementation. The loop stopped at its ten-pass limit. The spec is split
+into the [geometry index](../specs/2026-10-20-transcript-geometry-spec.md),
+the [hints child](../specs/2026-10-20-transcript-geometry-hints-spec.md),
+and the [range child](../specs/2026-10-20-transcript-geometry-range-spec.md).
+All three stay DRAFT. The index review record owns pass counts and results.
+Pass 10 fixes are applied but not reviewed. A continuation allows at most
+five more passes. No code or tests change in this task. The rendering
+continuation below is unchanged.
+
 Current task, 2026-10-20: the approved rendering index is implemented and
 repaired, but not accepted. The runtime work is uncommitted. The
 [implementation handover](../specs/2026-10-20-session-rendering-implementation-handover.md)
