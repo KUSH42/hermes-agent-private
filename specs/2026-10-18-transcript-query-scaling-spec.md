@@ -316,4 +316,4 @@ findings only; review approval authorizes no implementation.
 | --- | --- | --- | --- |
 | Whole spec | 2026-10-18 | 1: 3/1/0; 2: 2/0/0; 3: 0/0/0 | Approved at pass 3; an interrupted pass 3 attempt does not count |
 | THQ-D14 row; from pass 4, scoped to the last fix diff | 2026-10-20 | 1: 3/6/1; 2: 3/7/3; 3: 2/7/3; 4: 0/4/4; 5: 0/3/4; 6: 0/3/2; 7: 0/2/2; 8: 0/2/1; 9: 0/1/1; 10: 0/0/2 | All fixed, none rejected; the loop ends at pass 10 |
-| Whole spec, user request | 2026-10-20 | 11: 3/9/5 | All fixed, none rejected. Pass 11 is the first of at most 5 passes the user's request allows |
+| Whole spec, user request | 2026-10-20 | 11: 3/9/5 | 16 fixed, none rejected; the M-9 rule 4 finding is an open concept recommendation. Pass 11 is the first of at most 5 passes the user's request allows |
