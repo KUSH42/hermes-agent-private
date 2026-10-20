@@ -2,10 +2,8 @@
 
 State: the [Review loop](../../2026-10-18-transcript-query-scaling-spec.md#review-loop)
 section of the spec owns pass counts. Passes 1 to 10 reviewed the THQ-D14
-row, pass 11 the whole spec, and pass 12 the pass 11 fix diff. All findings
-are fixed. The user stopped the loop after pass 12 on 2026-10-20; pass 12
-still found MEDIUM issues, so the spec has had no clean pass since then. Any
-further pass needs a new user request. The THQ-D14 row owns the plan, the
+row, pass 11 the whole spec, and passes 12 and 13 the fix diff of the pass
+before. All findings are fixed. No pass after pass 10 is clean. The THQ-D14 row owns the plan, the
 verification, and the reasons; this file does not repeat them. No code
 change is applied. No measurement ran.
 
