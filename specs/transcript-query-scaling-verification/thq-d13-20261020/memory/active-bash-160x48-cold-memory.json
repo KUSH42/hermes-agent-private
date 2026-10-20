@@ -1,0 +1,1634 @@
+{
+  "workload": "active-bash",
+  "fixture": {
+    "workload": "active-bash",
+    "turns": 10000,
+    "user_bytes": 256,
+    "assistant_bytes": 4096,
+    "tool_bytes": 2048,
+    "reasoning_bytes": 1024,
+    "large_bytes": 33554432,
+    "bash_lines": 100,
+    "bash_line_bytes": 4096,
+    "earlier_turn": 100,
+    "later_turn": 9900,
+    "later_source_byte": 16777216
+  },
+  "mode": "windowed",
+  "terminal_size": [
+    160,
+    48
+  ],
+  "preparation": "cold",
+  "targets": [
+    {
+      "entry_id": "turn-100-user",
+      "source_id": "turn-100-user-source",
+      "source_offset": 0,
+      "revision": 1,
+      "segment": 0
+    },
+    {
+      "entry_id": "turn-9900-user",
+      "source_id": "turn-9900-user-source",
+      "source_offset": 0,
+      "revision": 1,
+      "segment": 0
+    }
+  ],
+  "event_contract": "Scrollbar frozen range cursor",
+  "measurement": "memory",
+  "acceptance_complete": true,
+  "initial_anchor": {
+    "entry_id": "turn-100-user",
+    "source_id": "turn-100-user-source",
+    "source_byte_offset": 0,
+    "segment_key": 0,
+    "visual_subrow": 0,
+    "viewport_row": 0
+  },
+  "samples_ms": [
+    [
+      560.9998230065685,
+      627.2631380124949,
+      632.941073999973,
+      632.4691709887702,
+      583.4183390252292,
+      589.8043120105285,
+      582.2161809774116,
+      594.5530909812078,
+      570.2548630069941,
+      633.6016329878476,
+      602.6413650251925,
+      626.152479002485,
+      597.7647329855245,
+      632.0777219953015,
+      607.1510220062919,
+      630.0912080041599,
+      717.6525830000173,
+      611.4347330003511,
+      610.96878699027,
+      635.7623990043066,
+      576.0299019748345,
+      623.4636860026512,
+      608.9158210088499,
+      608.2255469809752,
+      573.605507001048,
+      627.2312089859042,
+      599.659542000154,
+      636.2361419887748,
+      601.5175019856542,
+      644.0705209970474,
+      560.586626001168,
+      631.0308629763313,
+      577.1576809929684,
+      651.3143540068995,
+      576.6887810023036,
+      645.4934549983591,
+      633.3100300107617,
+      591.0158340120688,
+      580.7481679948978,
+      640.4118569917046,
+      609.3870449985843,
+      628.129299991997,
+      588.5171109985095,
+      698.6177660000976,
+      632.7637670037802,
+      620.2169900061563,
+      643.7266750144772,
+      611.3763690227643,
+      622.8746149863582,
+      616.5274349914398,
+      600.3655170206912,
+      610.892810014775,
+      617.92920800508,
+      608.8964969967492,
+      563.9536349917762,
+      629.5079000119586,
+      620.9184110048227,
+      601.7720210074913,
+      585.7653710118029,
+      627.4521090090275,
+      617.3565899953246,
+      617.2903650149237,
+      577.5642709922977,
+      607.6172640023287,
+      598.9489229978062,
+      633.1815459998325,
+      630.5992829729803,
+      623.1765190022998,
+      568.0397289979737,
+      634.7283499781042,
+      591.5015900100116,
+      615.6652479839977,
+      581.413227977464,
+      610.6284089910332,
+      572.5326539832167,
+      660.4633209935855,
+      601.606174983317,
+      608.9777260203846,
+      606.8950910121202,
+      630.8157999883406,
+      612.911323987646,
+      646.8091600108892,
+      574.3362630018964,
+      645.2772720076609,
+      617.7900310140103,
+      604.6501349774189,
+      596.6456129972357,
+      645.5975429853424,
+      561.9414999964647,
+      750.400835997425,
+      611.90468800487,
+      627.0538810058497,
+      571.9561730220448,
+      642.2484510112554,
+      613.3498899871483,
+      631.2074429879431,
+      599.273939995328,
+      636.9645659870002,
+      598.0902329902165,
+      608.1588079978246
+    ],
+    [
+      641.6876250004862,
+      644.9491920066066,
+      607.282885001041,
+      592.9250899935141,
+      579.9661839846522,
+      603.7703350011725,
+      631.0719229804818,
+      607.3653060011566,
+      621.4491990103852,
+      618.6118629993871,
+      612.7395869989414,
+      643.0949960194994,
+      576.6311880142894,
+      627.9710629896726,
+      587.3486289929133,
+      648.7190929765347,
+      569.1845650144387,
+      627.001663990086,
+      558.760597021319,
+      612.4350009777118,
+      582.2424380166922,
+      611.8288760189898,
+      562.5753639906179,
+      620.1168760017026,
+      580.9075139986817,
+      631.3269149977714,
+      705.9424760227557,
+      643.095559993526,
+      608.3280449965969,
+      618.4098149824422,
+      593.5102430230472,
+      631.9708389928564,
+      676.0453669994604,
+      635.9401700028684,
+      607.1091589983553,
+      594.346088997554,
+      635.8211449987721,
+      643.5467599949334,
+      592.1306500094943,
+      599.0431910031475,
+      597.6369859999977,
+      651.0119309823494,
+      555.8147330011707,
+      629.5823440013919,
+      570.8560610073619,
+      746.4482620125636,
+      632.7578740019817,
+      626.984734000871,
+      630.8998519962188,
+      614.8261599882971,
+      616.2384400086012,
+      630.6540939840488,
+      592.9624220007099,
+      597.5050590059254,
+      577.6663910073694,
+      611.3836349977646,
+      596.8245939875487,
+      648.3961530029774,
+      579.5469940057956,
+      629.552552010864,
+      562.4521760037169,
+      642.632091010455,
+      598.0616680171806,
+      625.3618019982241,
+      591.2461869884282,
+      642.6598209945951,
+      662.9561860172544,
+      644.3089459789917,
+      610.633106000023,
+      673.3130840002559,
+      637.707796995528,
+      664.8097239958588,
+      563.1679949874524,
+      646.108273009304,
+      602.6588170207106,
+      621.648908010684,
+      580.063767003594,
+      648.6886079946999,
+      587.1493839949835,
+      647.8017960034776,
+      587.2522050049156,
+      652.4558110104408,
+      593.1710260047112,
+      661.9373649882618,
+      615.4226450016722,
+      613.6694019951392,
+      590.6519949785434,
+      635.7424239977263,
+      632.0492140075658,
+      627.1571580145974,
+      642.6282130123582,
+      686.3756689999718,
+      579.9356180068571,
+      628.9430579927284,
+      577.0631349878386,
+      617.458519001957,
+      597.5786620110739,
+      629.0904430206865,
+      611.7416599881835,
+      660.0035600131378
+    ]
+  ],
+  "p95_ms": [
+    646.8091600108892,
+    664.8097239958588
+  ],
+  "frame_period_ms": 33.333333333333336,
+  "frame_gap_max_ms": [
+    174.47676698793657,
+    172.91852697962895
+  ],
+  "frame_gap_p99_ms": [
+    153.51119899423793,
+    154.25087499897927
+  ],
+  "dropped_frames": [
+    220,
+    231
+  ],
+  "cycle_retained_bytes": [
+    11678126,
+    11929017
+  ],
+  "allocation_growth_top20": [
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/tests/tui/test_transcript_resources.py:676",
+      "size_diff": 77936,
+      "count_diff": 2395,
+      "size": 155320,
+      "count": 4767
+    },
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/cache.py:113",
+      "size_diff": 44000,
+      "count_diff": 1000,
+      "size": 117952,
+      "count": 2681
+    },
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/dom.py:1490",
+      "size_diff": 32000,
+      "count_diff": 500,
+      "size": 64704,
+      "count": 1011
+    },
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/cache.py:117",
+      "size_diff": 18440,
+      "count_diff": 0,
+      "size": 59456,
+      "count": 110
+    },
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_styles_cache.py:326",
+      "size_diff": 14784,
+      "count_diff": 231,
+      "size": 110544,
+      "count": 576
+    },
+    {
+      "traceback": "<string>:1",
+      "size_diff": 12400,
+      "count_diff": 155,
+      "size": 557424,
+      "count": 7123
+    },
+    {
+      "traceback": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/inspect.py:257",
+      "size_diff": 10560,
+      "count_diff": 88,
+      "size": 35520,
+      "count": 296
+    },
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_node_list.py:76",
+      "size_diff": 8000,
+      "count_diff": 250,
+      "size": 16160,
+      "count": 505
+    },
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_node_list.py:79",
+      "size_diff": 8000,
+      "count_diff": 250,
+      "size": 16128,
+      "count": 504
+    },
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/tests/tui/test_transcript_resources.py:758",
+      "size_diff": 7136,
+      "count_diff": 100,
+      "size": 14400,
+      "count": 201
+    },
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_compositor.py:584",
+      "size_diff": 3472,
+      "count_diff": 62,
+      "size": 115176,
+      "count": 1399
+    },
+    {
+      "traceback": "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/functools.py:988",
+      "size_diff": 3456,
+      "count_diff": 54,
+      "size": 71104,
+      "count": 1111
+    },
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/hermes_cli/tui/transcript/resources.py:65",
+      "size_diff": 3200,
+      "count_diff": 100,
+      "size": 6400,
+      "count": 200
+    },
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/hermes_state.py:1189",
+      "size_diff": -2608,
+      "count_diff": -19,
+      "size": 16089,
+      "count": 280
+    },
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/tests/tui/test_transcript_resources.py:717",
+      "size_diff": 2400,
+      "count_diff": 100,
+      "size": 4320,
+      "count": 180
+    },
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/layout.py:41",
+      "size_diff": 2016,
+      "count_diff": 36,
+      "size": 76984,
+      "count": 717
+    },
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_spatial_map.py:79",
+      "size_diff": 2016,
+      "count_diff": 36,
+      "size": 76984,
+      "count": 717
+    },
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_compositor.py:413",
+      "size_diff": 1568,
+      "count_diff": 28,
+      "size": 35168,
+      "count": 628
+    },
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/hermes_state.py:1180",
+      "size_diff": -1520,
+      "count_diff": -19,
+      "size": 17388,
+      "count": 291
+    },
+    {
+      "traceback": "/home/xush/.hermes/hermes-agent/hermes_state.py:1174",
+      "size_diff": -1520,
+      "count_diff": -19,
+      "size": 1304,
+      "count": 17
+    }
+  ],
+  "traced_current": 9241248,
+  "traced_peak": 25084154,
+  "accounting": [
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 695733,
+      "widgets": 61,
+      "metadata": 39,
+      "queue": 0
+    },
+    {
+      "payload": 812522,
+      "widgets": 106,
+      "metadata": 69,
+      "queue": 0
+    }
+  ],
+  "rss_peak_bytes": 182747136,
+  "allocation_scope": "All allocation sites after fixture producer input is released; includes Textual, Rich, workers, DB adapter, and benchmark sample arrays conservatively; no unexplained growth subtraction",
+  "python": "3.11.13 (main, Aug  8 2025, 17:07:28) [Clang 20.1.4 ]",
+  "textual": "8.2.8",
+  "machine": "x86_64",
+  "cpu": "Intel(R) Core(TM) i7-14700K",
+  "logical_cpus": 28,
+  "physical_memory_bytes": 33400266752,
+  "revision": "2725fe92aed502d220383de8690898b5ebb9fe5a",
+  "working_tree_clean": false,
+  "error": null
+}

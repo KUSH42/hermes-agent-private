@@ -617,6 +617,7 @@ async def test_history_workloads_meet_local_latency_targets(
     from hermes_cli.tui.transcript.store import TranscriptStore
     from tests.tui.test_transcript_window import WindowApp, setup_window
     import textual
+    from hermes_cli.tui.gc_policy import freeze_startup_heap, release_startup_heap
 
     archive, fixture, targets = await asyncio.to_thread(history_benchmark_archives, workload)
     shutil.copyfile(archive, tmp_path / "state.db")
@@ -639,6 +640,13 @@ async def test_history_workloads_meet_local_latency_targets(
             if cached is None or cached[0] != self.theme:
                 cached = self._benchmark_css_variables = (self.theme, super().get_css_variables())
             return cached[1]
+
+        def on_mount(self):
+            # The same call as HermesApp.on_mount (hermes_cli/tui/app.py), which owns it (THQ-D13).
+            self.call_after_refresh(freeze_startup_heap)
+
+        def on_unmount(self):
+            release_startup_heap()
 
     app, producer, workspace = ProductionCssWindowApp(), None, None
     samples, cycle_retained, accounting = [[], []], [], []

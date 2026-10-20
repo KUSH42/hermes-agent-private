@@ -1043,6 +1043,8 @@ class HermesApp(App):
             self.fps_hud_visible = True
         # CORE-21: defer focus so #input-area is guaranteed mounted on first refresh
         self.call_after_refresh(self._focus_input)
+        from hermes_cli.tui.gc_policy import freeze_startup_heap
+        self.call_after_refresh(freeze_startup_heap)
         if not self._clipboard_available and not self._xclip_cmd:
             try:
                 self.query_one("#status-clipboard-warning").add_class("--active")
@@ -1240,6 +1242,8 @@ class HermesApp(App):
         from hermes_cli.tui.app_utils import shutdown_lag_logger, log_app_failure
         # APP-L3: gate any late resize timer arming before the sweep below.
         self._unmounting = True
+        from hermes_cli.tui.gc_policy import release_startup_heap
+        release_startup_heap()
         await self._svc_transcript.prepare_close()
         if getattr(self, "_animation_workers", None) is not None:
             self._animation_workers.close()
