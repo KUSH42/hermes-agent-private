@@ -439,9 +439,15 @@ class TranscriptService(AppService):
             return RevealResult('unavailable','read_failure')
         self._reveal_request += 1
         request, generation, store = self._reveal_request,self.generation,self.store
-        valid = lambda: request == self._reveal_request and generation == self.generation and not self.closed
         panel = self.app._output_panel
-        position, state, previous_focus = panel.scroll_y,panel.scroll_state,self.app.focused
+        controller = panel.history_window
+        if not panel.is_attached or controller is None:
+            return RevealResult('cancelled')
+        screen, session = panel.screen, store.session_id
+        valid = lambda: (request == self._reveal_request and generation == self.generation and not self.closed
+                         and self.store is store and store.session_id == session and panel.is_attached
+                         and panel.history_window is controller and panel.screen is screen and screen.is_current)
+        position, state = panel.scroll_y,panel.scroll_state
         charge = None
         operation = self.begin_history_operation()
         try:
@@ -465,17 +471,13 @@ class TranscriptService(AppService):
                 if segment is None:
                     self.app._flash_hint('History target unavailable',2)
                     return RevealResult('missing')
-            controller = panel.history_window
             loaded = await controller.seek(frozen.entry_id,frozen.revision,frozen.source_id,frozen.source_byte_offset,
                 source_session_id=frozen.source_session_id,segment_key=frozen.segment_key,request_valid=valid)
             if not valid():
                 return RevealResult('stale_session' if generation != self.generation else 'cancelled')
             if not loaded:
                 reason = 'read_failure' if controller._failed else 'capacity'
-                panel.scroll_state = state
-                panel.scroll_to(y=position,animate=False,immediate=True)
-                if previous_focus is not None:
-                    previous_focus.focus()
+                # seek restores its retained source row without overriding later user intent.
                 if reason == 'capacity':
                     self.show_capacity()
                 else:

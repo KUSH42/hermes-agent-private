@@ -494,3 +494,57 @@ follow. The THQ-D14 evidence directory retains that diagnostic plugin.
   Ready descriptors read current capture state through an indexed capture join.
   Explicit older revisions without cached geometry keep the historical resolver;
   the selected current revision remains on the indexed path.
+
+
+## Paint checkpoints and requested seeks
+
+`TranscriptWindowController._paint_pending` has the only explicit screen
+update call site. It checks current request and attachment ownership, the
+active screen, zero app batches, and absent layout, scroll, or recomposition
+requests before servicing dirty paint. Hidden-request cleanup checks panel
+attachment before reading `panel.screen`; a detached node raises `NoScreen`
+and must still release its owned batch. It creates no dirty region, receipt,
+or timestamp. `_paint_checkpoint` compensates pending geometry before service
+and yields once without a timed wait. Final group reveal uses that boundary.
+The final range/order/focus/restore transaction stays intact.
+
+`capture_anchor(store=False)` reads the displayed source for a reading pane
+without replacing `self.anchor`. The pinned early return still uses the
+stored anchor. The TPC handover tracks the missing pinned temporary-anchor
+capture and its regression; do not treat pinned cold-seek retention as verified. `_SeekPublication` retains visible views and ancestor hosts
+through their existing charges until target commit or cleanup acknowledgment.
+`_retained` protects those identities from optional eviction and host cleanup.
+`_prepare_target_publication` checks source, revision, presentation, and
+request ownership before `_commit_target_publication` changes compensation
+to the destination. Collapsed targets keep `resolve_anchor`'s entry-header fallback without body
+reads. The canonical segment locator still owns the nearest
+surviving row for removed grammar such as an opening code fence.
+
+Invalidate a cancelled seek synchronously before awaiting shielded retirement.
+Keep an invalid navigation guard until a successor replaces it; clearing it
+can let a scheduled pass publish the failed destination. Restore saved fields
+only while the failed seek still owns the controller. Keep follow generation
+separate from service generation. A pass must not capture a newer generation
+through deferred follow after its original generation becomes invalid.
+
+After a full layout, serve descendant requests and the panel's own request
+in both reading and pinned states before the scroll reflow. This preserves
+THQ-D14's one full and one visible reflow. Name the captured navigation
+identity `navigation_id`: `reconcile` already has a nested `navigation`
+query function.
+
+Mounted pending-layout tests must model receipt of the screen's Layout
+message. `widget._check_refresh()` posts that message; it does not deliver
+it synchronously. Use exact source byte ranges in fake stores so source-row
+checks exercise the source-map owner. Keep actual compositor or display
+recording separate from timer-attempt mocks. Functional tests and mutation
+checks do not establish the accepted frame-gap limit; the approved TPC spec
+owns that independent runtime gate.
+
+
+The autouse SIGALRM fixture in `tests/conftest.py` reads
+`HERMES_TEST_TIMEOUT_SECONDS` (default 30). `--timeout=30` alone does not prove
+the effective bound when that fixture resets the alarm. Set the 600-second
+override only for the opt-in history benchmark. The TPC handover retains
+functional results from a runner that incorrectly used that override and
+requires corrected control evidence before acceptance.

@@ -40,6 +40,7 @@ class WindowStore:
                     has_more=len(candidates) > limit)
 
     def read_segments(self, entry_id, revision, cursor, byte_limit, *, direction="forward"):
+        """Exact source ranges let first-paint checks verify source restoration."""
         self.reads.append((entry_id, byte_limit))
         if self.barrier is not None:
             self.barrier.wait(2)
@@ -50,7 +51,7 @@ class WindowStore:
             positions.reverse()
         positions = positions[:min(8, max(1, byte_limit // 1024))]
         records = tuple(dict(segment_seq=n, text=f"synthetic {entry_id}:{n}\n", logical_rows=1,
-                             annotations=[], continuation={}, source_ranges=[dict(source_id=entry_id, start_byte=n * 32, end_byte=(n + 1) * 32)]) for n in positions)
+                             annotations=[], continuation={}, source_ranges=[dict(source_id=entry_id, start_byte=n * 32, end_byte=n * 32 + len(f"synthetic {entry_id}:{n}\n".encode()))]) for n in positions)
         return Page(records, SegmentCursor(entry_id, revision, positions[-1] if direction == "backward" else positions[-1] + 1) if positions else cursor)
 
     def lookup_entry(self, session_id, entry_id):
@@ -165,33 +166,27 @@ async def test_regression_thq_d6_slices_release_batch_and_reveal_views_in_groups
 
 
 @pytest.mark.asyncio
-async def test_regression_thq_d7_grouped_slice_end_paints_one_frame_per_period(monkeypatch):
-    """THQ-D7: Textual's update timer rarely fires between slices, so animations froze for 275 ms."""
-    from dataclasses import replace
-    import hermes_cli.tui.transcript.window as window_module
-    from hermes_cli.tui.animation import FRAME_POLICY
+async def test_regression_thq_d7_grouped_slice_end_services_each_dirty_boundary(monkeypatch):
+    """A dirty frame needs service at every safe boundary, even before one clock period passes."""
     app = WindowApp()
-    async with app.run_test(size=(160, 48)):
-        store = WindowStore(20)
-        window, _service = await setup_window(app, store)
-        window.policy = replace(store.policy, reveal_group_ms=60_000)
-        # The setup pass already painted on the real clock; the fake clock starts after it.
-        base = time.monotonic() + 1000
-        now = [base]
-        monkeypatch.setattr(window_module, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    async with app.run_test(size=(160, 48)) as pilot:
+        window, _service = await setup_window(app, WindowStore(20))
+        await pilot.pause()
         paints = []
-        app.screen._on_timer_update = lambda: paints.append(now[0])
+        screen = app.screen
+        def serviced():
+            paints.append(1)
+            screen._dirty_widgets.clear()
+            screen._repaint_required = False
+        monkeypatch.setattr(screen, '_on_timer_update', serviced)
         async def hold(view=None):
             pass
-        period = 1 / FRAME_POLICY.hz
-        for offset in (0.0, period / 2, period * 1.01):
-            now[0] = base + offset
+        for _ in range(3):
+            screen._repaint_required = True
             window._begin_paint_slice()
             await window._end_paint_slice(hold, group=True)
-        del app.screen._on_timer_update
-        monkeypatch.undo()
         assert app._batch_count == 0
-        assert paints == [base, base + period * 1.01]
+        assert len(paints) == 3
         window.close()
 
 
@@ -930,3 +925,383 @@ async def test_delayed_seek_cannot_replace_newer_navigation(delayed_read, newer_
             release.set()
             await asyncio.gather(older, return_exceptions=True)
             window.close()
+
+
+async def _tpc_cold_pass(window, monkeypatch, trace):
+    """Expose each safe work boundary while keeping hidden preparation below its deadline."""
+    from dataclasses import replace
+    import hermes_cli.tui.transcript.window as module
+    window.policy = replace(window.policy, reconcile_slice_ms=1, reveal_group_ms=60_000)
+    kept = next(reversed(window.views))
+    for entry in tuple(window.views):
+        if entry != kept:
+            await window._drop(entry)
+    await asyncio.sleep(0)
+    ticks = iter(range(10**6))
+    monkeypatch.setattr(module, 'time', SimpleNamespace(monotonic=lambda: next(ticks) * .002))
+    screen = window.panel.screen
+    original_paint, original_layout = screen._compositor_refresh, screen._refresh_layout
+    original_end = window._end_paint_slice
+    def painted(*args, **kwargs):
+        if not window.panel.app._batch_count:
+            trace.append(('paint', len(window._group_views)))
+        return original_paint(*args, **kwargs)
+    def layout(*args, **kwargs):
+        trace.append(('scroll' if kwargs.get('scroll') else 'layout', len(window._group_views)))
+        return original_layout(*args, **kwargs)
+    async def ended(*args, **kwargs):
+        if kwargs.get('publish', True):
+            trace.append(('slice' if kwargs.get('group') else 'final-reveal', len(window._group_views)))
+            screen._repaint_required = True
+        return await original_end(*args, **kwargs)
+    monkeypatch.setattr(screen, '_compositor_refresh', painted)
+    monkeypatch.setattr(screen, '_refresh_layout', layout)
+    monkeypatch.setattr(window, '_end_paint_slice', ended)
+    await window.reconcile()
+    import os
+    if directory := os.environ.get('TPC_TRACE_DIR'):
+        import json
+        from pathlib import Path
+        output = Path(directory)
+        output.mkdir(parents=True, exist_ok=True)
+        (output / 'work-layout-paint.json').write_text(json.dumps(trace) + '\n')
+
+
+@pytest.mark.asyncio
+async def test_tpc_hidden_slices_cannot_starve_pending_paint(monkeypatch):
+    """Short hidden slices must give dirty animations actual compositor service."""
+    async with WindowApp().run_test(size=(160, 48)) as pilot:
+        window, _ = await setup_window(pilot.app, WindowStore(200))
+        trace = []
+        try:
+            await _tpc_cold_pass(window, monkeypatch, trace)
+            hidden_paints = [i for i, (kind, hidden) in enumerate(trace) if kind == 'paint' and hidden > 1]
+            assert len(hidden_paints) >= 3, trace
+            assert not any(kind == 'layout' and hidden > 1 for kind, hidden in trace), trace
+            assert pilot.app._batch_count == 0
+        finally:
+            window.close()
+
+
+@pytest.mark.asyncio
+async def test_tpc_final_reveal_paints_before_pass_end_work(monkeypatch):
+    """The final group=False reveal must not accumulate with the final restore before painting."""
+    async with WindowApp().run_test(size=(160, 48)) as pilot:
+        window, _ = await setup_window(pilot.app, WindowStore(200))
+        trace = []
+        try:
+            await _tpc_cold_pass(window, monkeypatch, trace)
+            final = next(i for i, event in enumerate(trace) if event[0] == 'final-reveal' and event[1])
+            layouts = [i for i in range(final + 1, len(trace)) if trace[i][0] == 'layout']
+            assert len(layouts) >= 2, trace
+            assert any(kind == 'paint' for kind, _ in trace[final + 1:layouts[0]]), trace
+            assert any(kind == 'paint' for kind, _ in trace[layouts[0] + 1:layouts[1]]), trace
+        finally:
+            window.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('condition', ['clean', 'outer-batch', 'inactive', 'detached'])
+async def test_tpc_noop_checkpoint_cannot_claim_a_paint(monkeypatch, condition):
+    """A clean, batched, or inactive screen has no forced paint receipt."""
+    async with WindowApp().run_test() as pilot:
+        window, _ = await setup_window(pilot.app, WindowStore(20))
+        await pilot.pause()
+        screen, paints = pilot.app.screen, []
+        original = screen._compositor_refresh
+        monkeypatch.setattr(screen, '_compositor_refresh', lambda: (paints.append(1), original())[1])
+        try:
+            with monkeypatch.context() as state:
+                state.setattr(screen, '_layout_required', False)
+                state.setattr(screen, '_layout_widgets', {})
+                state.setattr(screen, '_scroll_required', False)
+                state.setattr(screen, '_recompose_required', False)
+                state.setattr(screen, '_dirty_widgets', set())
+                state.setattr(screen, '_repaint_required', condition != 'clean')
+                if condition == 'inactive':
+                    state.setattr(type(screen), 'is_current', property(lambda self: False))
+                if condition == 'outer-batch':
+                    pilot.app._begin_batch()
+                count = pilot.app._batch_count
+                if condition == 'detached':
+                    from textual.dom import NoScreen
+                    def detached_screen(self):
+                        raise NoScreen('Synthetic detached panel')
+                    state.setattr(type(window.panel), 'is_attached', property(lambda self: False))
+                    state.setattr(type(window.panel), 'screen', property(detached_screen))
+                    async def hold():
+                        pass
+                    window._begin_paint_slice()
+                    try:
+                        await window._end_paint_slice(hold, publish=False)
+                        assert pilot.app._batch_count == count
+                    finally:
+                        # A failing regression still releases the one batch opened by this test.
+                        if pilot.app._batch_count == count + 1:
+                            pilot.app._end_batch()
+                window._paint_pending()
+                assert paints == []
+                assert pilot.app._batch_count == count
+                if condition == 'outer-batch':
+                    pilot.app._end_batch()
+        finally:
+            window.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('stage', ['hidden', 'revealed'])
+async def test_tpc_cancelled_checkpoint_releases_only_owned_resources(monkeypatch, stage):
+    """Cancelling a pass must not reveal stale groups or leak its batches and read charges."""
+    async with WindowApp().run_test(size=(160, 48)) as pilot:
+        window, _ = await setup_window(pilot.app, WindowStore(200))
+        original = window._end_paint_slice
+        cancelled, charged = [], []
+        reserve = window.ledger.reserve
+        def track(*args, **kwargs):
+            value = reserve(*args, **kwargs)
+            charged.append(value)
+            return value
+        async def cancel(*args, **kwargs):
+            result = await original(*args, **kwargs)
+            if kwargs.get('publish', True) and not cancelled and (
+                    bool(window._group_views) if stage == 'hidden' else not kwargs.get('group')):
+                cancelled.append(1)
+                raise asyncio.CancelledError
+            return result
+        try:
+            trace = []
+            monkeypatch.setattr(window.ledger, 'reserve', track)
+            monkeypatch.setattr(window, '_end_paint_slice', cancel)
+            with pytest.raises(asyncio.CancelledError):
+                await _tpc_cold_pass(window, monkeypatch, trace)
+            assert cancelled and pilot.app._batch_count == 0
+            assert not window._group_views
+            assert all(c.released for c in charged if c.owner == 'history-read')
+        finally:
+            window.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('geometry', ['layout', 'scroll', 'recompose'])
+async def test_tpc_pending_geometry_cannot_bypass_compensation(monkeypatch, geometry):
+    """Paint-only service must preserve geometry requests until their owner compensates them."""
+    async with WindowApp().run_test() as pilot:
+        window, _ = await setup_window(pilot.app, WindowStore(20))
+        await pilot.pause()
+        screen, events = pilot.app.screen, []
+        flags = dict(layout='_layout_required', scroll='_scroll_required', recompose='_recompose_required')
+        original_layout, original_paint = screen._refresh_layout, screen._compositor_refresh
+        def layout(*args, **kwargs):
+            events.append('scroll' if kwargs.get('scroll') else 'layout')
+            return original_layout(*args, **kwargs)
+        def painted(*args, **kwargs):
+            events.append('paint')
+            return original_paint(*args, **kwargs)
+        monkeypatch.setattr(screen, '_refresh_layout', layout)
+        monkeypatch.setattr(screen, '_compositor_refresh', painted)
+        try:
+            with monkeypatch.context() as state:
+                for flag in flags.values():
+                    state.setattr(screen, flag, False)
+                state.setattr(screen, flags[geometry], True)
+                state.setattr(screen, '_repaint_required', True)
+                window._paint_pending()
+                assert getattr(screen, flags[geometry])
+                assert events == []
+                if geometry != 'recompose':
+                    window._reading_anchor = (window.capture_anchor(), lambda: True, window._user_scroll_rows)
+                    await window._paint_checkpoint()
+                    assert 'layout' in events and 'scroll' in events and 'paint' in events, events
+                    assert events.index('scroll') < events.index('paint'), events
+        finally:
+            window._reading_anchor = None
+            window.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('when', ['before', 'after'])
+@pytest.mark.parametrize('invalid', ['navigation', 'session', 'service', 'follow', 'user-scroll', 'detach', 'controller'])
+async def test_tpc_checkpoint_cannot_restore_invalid_reader_intent(tmp_path, monkeypatch, invalid, when):
+    """A cold reveal must not publish after invalidation across its checkpoint yield."""
+    from tests.tui.test_transcript_frame_continuity import mounted, _tpc_target
+    async with mounted(tmp_path, monkeypatch, size=(80, 24), name=f'tpc-invalid-{invalid}-{when}') as ctx:
+        old, locator = await _tpc_target(ctx)
+        window, panel, service = ctx.window, ctx.app._output_panel, ctx.service
+        entry = locator.entry_id
+        original = window._paint_checkpoint
+        injected, follows, stale_restores = [], [], []
+        restore, follow = window._restore_anchor_position, panel._follow_pinned
+        valid_intent = invalid in ('follow', 'user-scroll')
+        with monkeypatch.context() as changed:
+            def invalidate():
+                injected.append(1)
+                if invalid == 'navigation':
+                    window._begin_navigation()
+                elif invalid == 'session':
+                    changed.setattr(service.store, 'session_id', 'synthetic-successor')
+                elif invalid == 'service':
+                    changed.setattr(service, 'generation', service.generation + 1)
+                elif invalid == 'follow':
+                    changed.setattr(panel, '_follow_generation', panel._follow_generation + 1)
+                elif invalid == 'user-scroll':
+                    changed.setattr(panel, '_user_scroll_token', object())
+                elif invalid == 'detach':
+                    changed.setattr(type(panel), 'is_attached', property(lambda self: False))
+                else:
+                    changed.setattr(panel, 'history_window', object())
+            async def checkpoint():
+                publication = window._seek_publication
+                if publication is not None and not publication.published and not injected:
+                    if when == 'before':
+                        invalidate()
+                    else:
+                        asyncio.get_running_loop().call_soon(invalidate)
+                return await original()
+            def restored(*args, **kwargs):
+                if injected and not valid_intent:
+                    stale_restores.append(1)
+                return restore(*args, **kwargs)
+            def followed(*args, **kwargs):
+                if injected:
+                    follows.append(1)
+                return follow(*args, **kwargs)
+            changed.setattr(window, '_paint_checkpoint', checkpoint)
+            changed.setattr(window, '_restore_anchor_position', restored)
+            changed.setattr(panel, '_follow_pinned', followed)
+            start = len(ctx.recorder.frames)
+            result = await service.reveal(locator)
+            assert injected
+            assert follows == []
+            assert stale_restores == []
+            if valid_intent:
+                assert result.status == 'revealed'
+            else:
+                assert result.status != 'revealed'
+                assert window.views[entry] is old and old.display
+                frames = ctx.recorder.frames[start:]
+                assert all(not any(view['entry'] == entry and view['identity'] != id(old) and view['display']
+                                   for view in frame['views']) for frame in frames)
+                # A queued pass must retain the invalid guard until a successor supplies new intent.
+                await window.reconcile()
+                assert window.views[entry] is old
+            assert ctx.app._batch_count == 0 and not window._group_views
+            assert window._seek_publication is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('fault', ['capacity', 'read', 'cancel', 'source'])
+async def test_tpc_failed_seek_retains_old_viewport_and_focus(tmp_path, monkeypatch, fault):
+    """A failed seek must terminate shielded work before another reconcile can publish its target."""
+    from hermes_cli.tui.transcript.resources import CapacityError
+    app = WindowApp()
+    async with app.run_test(size=(80, 24)) as pilot:
+        window, service = await setup_window(app, WindowStore(200))
+        panel = window.panel
+        panel.scroll_to(y=max(0, panel.max_scroll_y - 5), animate=False, immediate=True)
+        await pilot.pause()
+        original_views = {key: view for key, view in window.views.items() if window._visible(view)}
+        original_charges = {key: window.reservations[key] for key in original_views}
+        old_anchor = window.capture_anchor(store=False)
+        old_fields = (window.cursor, window.direction, window.segment_target, window.selected_descriptor)
+        focused = app.focused
+        entered, release = asyncio.Event(), asyncio.Event()
+        original_admit = window._admit_view
+        async def admit(descriptor, *args, **kwargs):
+            if descriptor['entry_id'] == '10':
+                if fault == 'capacity':
+                    raise CapacityError('Synthetic admission refusal')
+                if fault == 'cancel':
+                    entered.set()
+                    await release.wait()
+            return await original_admit(descriptor, *args, **kwargs)
+        read = service.store.read_segments
+        def read_body(entry, *args, **kwargs):
+            if entry == '10' and fault == 'read':
+                raise RuntimeError('Synthetic source read failure')
+            page = read(entry, *args, **kwargs)
+            if entry == '10' and fault == 'source':
+                for segment in page.records:
+                    segment['source_ranges'] = []
+            return page
+        try:
+            with monkeypatch.context() as changed:
+                changed.setattr(window, '_admit_view', admit)
+                changed.setattr(service.store, 'read_segments', read_body)
+                task = asyncio.create_task(window.seek('10', source_id='10'))
+                if fault == 'cancel':
+                    await asyncio.wait_for(entered.wait(), 5)
+                    task.cancel()
+                    with pytest.raises(asyncio.CancelledError):
+                        await task
+                else:
+                    assert not await task
+            assert not window._requested_anchor and window._seek_publication is None
+            assert window._navigation_guard is None
+            assert window.task is None or window.task.done()
+            assert old_fields == (window.cursor, window.direction, window.segment_target, window.selected_descriptor)
+            assert all(window.views.get(key) is view and view.display for key, view in original_views.items())
+            assert all(not charge.released for values in original_charges.values() for charge in values)
+            assert app.focused is focused
+            assert window.capture_anchor(store=False) == old_anchor
+            assert not window._refill_pending
+            refills = []
+            refill = window._refill_soon
+            def tracked_refill(*args, **kwargs):
+                refills.append(window.anchor.entry_id if window.anchor else None)
+                return refill(*args, **kwargs)
+            monkeypatch.setattr(window, '_refill_soon', tracked_refill)
+            await window.reconcile()
+            assert '10' not in window.views
+            assert not window._requested_anchor and not window._group_views
+            assert '10' not in refills
+        finally:
+            release.set()
+            window.close()
+
+    from tests.tui.test_transcript_frame_continuity import mounted, _tpc_target
+    async with mounted(tmp_path, monkeypatch, size=(80, 24), name='tpc-failed-' + fault) as ctx:
+        old, locator = await _tpc_target(ctx)
+        window, service = ctx.window, ctx.service
+        entry = locator.entry_id
+        charges = window.reservations[entry]
+        focused = ctx.app.focused
+        anchor = window.capture_anchor(store=False)
+        fields = {name: getattr(window, name) for name in (
+            'cursor', 'direction', 'segment_target', 'selected_descriptor', '_requested_anchor', '_live_request', 'at_live_edge')}
+        entered = asyncio.Event()
+        admit, read = window._admit_view, service.store.read_segments
+        async def fault_admit(descriptor, *args, **kwargs):
+            if descriptor['entry_id'] == entry:
+                if fault == 'capacity':
+                    raise CapacityError('Synthetic source admission refusal')
+                if fault == 'cancel':
+                    entered.set()
+                    await asyncio.Event().wait()
+            return await admit(descriptor, *args, **kwargs)
+        def fault_read(identity, *args, **kwargs):
+            if identity == entry and fault == 'read':
+                raise RuntimeError('Synthetic source read failure')
+            page = read(identity, *args, **kwargs)
+            if identity == entry and fault == 'source':
+                for segment in page.records:
+                    segment['source_ranges'] = []
+            return page
+        with monkeypatch.context() as changed:
+            changed.setattr(window, '_admit_view', fault_admit)
+            changed.setattr(service.store, 'read_segments', fault_read)
+            task = asyncio.create_task(service.reveal(locator))
+            if fault == 'cancel':
+                await asyncio.wait_for(entered.wait(), 5)
+                task.cancel()
+            result = await task
+            assert result.status in ('cancelled', 'unavailable')
+        assert window.views[entry] is old and old.display
+        assert all(not charge.released for charge in charges)
+        assert ctx.app.focused is focused
+        assert all(getattr(window, name) == value for name, value in fields.items())
+        assert window.capture_anchor(store=False) == anchor
+        assert window._seek_publication is None and not window._requested_anchor
+        assert window.task is None or window.task.done()
+        await window.reconcile()
+        assert window.views[entry] is old
+        assert window.capture_anchor(store=False) == anchor

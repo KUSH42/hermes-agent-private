@@ -1010,3 +1010,171 @@ async def test_rapid_expand_resize_keeps_mapped_reader_visible(tmp_path, monkeyp
         await ctx.pilot.resize_terminal(90, 28)
         await ctx.recorder.painted.wait()
         assert all(rows == [expected_row] for _, rows in marker_frames(ctx, marker, start))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('size', [(80, 24), (160, 48)])
+async def test_tpc_checkpoint_keeps_reader_source_row_at_every_paint(tmp_path, monkeypatch, size):
+    """A pending layout at a checkpoint must restore the reading source before its first paint."""
+    async with mounted(tmp_path, monkeypatch, size=size, name='tpc-reader') as ctx:
+        await write(ctx, 'assistant', '```python\n' + ''.join(f'print({i})\n' for i in range(180)))
+        await settle(ctx)
+        panel, window = ctx.app._output_panel, ctx.window
+        panel._scroll_by_user(panel.max_scroll_y - 8, animate=False)
+        await ctx.pilot.pause(.1)
+        anchor = window.capture_anchor()
+        visible = ctx.recorder.frames[-1]['rows']
+        assert any('print(' in row for row in visible), (visible, panel.scroll_y, panel.max_scroll_y,
+            [(view.display, len(view.segments)) for view in window.views.values()])
+        marker = next(row.strip() for row in visible if 'print(' in row)
+        expected = next(i for i, row in enumerate(visible) if marker in row)
+        start = len(ctx.recorder.frames)
+        window._reading_anchor = (anchor, lambda: True, window._user_scroll_rows)
+        try:
+            # Queue geometry without serving it; the checkpoint owns compensation before paint.
+            with ctx.app.batch_update():
+                window.top.styles.height = window.top.size.height + 7
+                window.top.refresh(layout=True)
+                window.top._check_refresh()
+                # Model the screen's receipt of the queued Layout message.
+                panel.screen._layout_required = True
+            assert await window._paint_checkpoint()
+            await ctx.pilot.pause(.1)
+            positions = marker_frames(ctx, marker, start)
+            assert all(rows == [expected] for _, rows in positions), (marker, expected, positions)
+        finally:
+            window._reading_anchor = None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('size', [(80, 24), (160, 48)])
+async def test_tpc_checkpoint_keeps_pinned_first_paint_at_live_edge(tmp_path, monkeypatch, size):
+    """Checkpoint geometry must follow immediately; deferred follow cannot repair its first paint."""
+    async with mounted(tmp_path, monkeypatch, size=size, name='tpc-pinned') as ctx:
+        await write(ctx, 'assistant', '```python\n' + ''.join(f'print({i})\n' for i in range(180)))
+        await settle(ctx)
+        panel, window = ctx.app._output_panel, ctx.window
+        panel.scroll_end(animate=False, immediate=True)
+        await ctx.pilot.pause(.1)
+        maximum = panel.max_scroll_y
+        window._checkpoint_follow = panel._follow_generation
+        window._reading_anchor = (None, lambda: True, window._user_scroll_rows)
+        start = len(ctx.recorder.frames)
+        try:
+            with ctx.app.batch_update():
+                window.top.styles.height = window.top.size.height + 7
+                window.top.refresh(layout=True)
+                window.top._check_refresh()
+                panel.screen._layout_required = True
+            assert await window._paint_checkpoint()
+            # Check before any deferred follow callback can repair the live edge.
+            assert panel.max_scroll_y > maximum
+            assert panel.scroll_y == panel.max_scroll_y
+            await ctx.pilot.pause(.1)
+            frames = ctx.recorder.frames[start:]
+            assert frames and all(frame['scroll'] == frame['maximum'] for frame in frames)
+        finally:
+            window._reading_anchor = None
+
+
+async def _tpc_target(ctx, *, separate=False):
+    """Prepare one cold source offset while a different body page stays visible."""
+    from hermes_cli.tui.transcript.navigation import ArchiveLocator
+    from hermes_cli.tui.transcript.anchor import LogicalAnchor
+    await write(ctx, 'assistant', '```python\n' + ''.join(f'print({i})\n' for i in range(400)))
+    await settle(ctx)
+    window, panel = ctx.window, ctx.app._output_panel
+    panel._scroll_by_user(panel.max_scroll_y - 5, animate=False)
+    await ctx.pilot.pause(.1)
+    old = next(view for view in window.views.values()
+               if view.descriptor['metadata'].get('projection_kind') == 'code')
+    source = old.segments[0]['source_ranges'][0]['source_id']
+    # The opening fence has ten UTF-8 bytes; this is the first body's source byte.
+    offset = len('```python\n'.encode())
+    locator = ArchiveLocator(ctx.service.store.session_id, old.descriptor['entry_id'], source, offset)
+    assert not window._contains_source_anchor(old, LogicalAnchor(old.descriptor['entry_id'], source, offset))
+    if separate:
+        await write(ctx, 'assistant', '```\n\n```python\n' + ''.join(f'print({1000+i})\n' for i in range(400)))
+        await settle(ctx)
+        await window._drop(locator.entry_id)
+        panel._scroll_by_user(panel.max_scroll_y - 5, animate=False)
+        await ctx.pilot.pause(.1)
+        old = next(view for view in window.views.values()
+                   if view.descriptor['metadata'].get('projection_kind') == 'code')
+        assert old.descriptor['entry_id'] != locator.entry_id
+        segment = old.segments[max(0, len(old.segments) - 12)]
+        reference = segment['source_ranges'][0]
+        await window.restore_anchor(LogicalAnchor(old.descriptor['entry_id'], reference['source_id'],
+            reference['start_byte'], segment['segment_seq']))
+        await ctx.pilot.pause(.1)
+    return old, locator
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('size', [(80, 24), (160, 48)])
+async def test_tpc_requested_target_cannot_paint_before_anchor_restore(tmp_path, monkeypatch, size):
+    """Cold reveal must retain old source bytes and restore the destination before its first frame."""
+    async with mounted(tmp_path, monkeypatch, size=size, name='tpc-target') as ctx:
+        old, locator = await _tpc_target(ctx, separate=True)
+        window = ctx.window
+        entry, old_entry = locator.entry_id, old.descriptor['entry_id']
+        charges = window.reservations[old_entry]
+        original = window._mount_ordered
+        entered, release = asyncio.Event(), asyncio.Event()
+        async def held(host, view, descriptor):
+            result = await original(host, view, descriptor)
+            if descriptor['entry_id'] == entry and view is not old:
+                entered.set()
+                await release.wait()
+            return result
+        visible = ctx.recorder.frames[-1]['rows']
+        marker = next(row.strip() for row in visible if 'print(' in row)
+        expected = next(i for i, row in enumerate(visible) if marker in row)
+        start = len(ctx.recorder.frames)
+        with patch.object(window, '_mount_ordered', held):
+            task = asyncio.create_task(ctx.service.reveal(locator))
+            try:
+                await asyncio.wait_for(entered.wait(), 5)
+                await ctx.pilot.pause(.1)
+                assert window.views[old_entry] is old and old.display
+                assert all(not charge.released for charge in charges)
+                assert all(rows == [expected] for _, rows in marker_frames(ctx, marker, start))
+            finally:
+                release.set()
+            assert (await task).status == 'revealed'
+        await ctx.pilot.pause(.1)
+        target_frames = [frame for frame in ctx.recorder.frames[start:]
+                         if any(view['entry'] == entry and view['identity'] != id(old) and view['display']
+                                for view in frame['views'])]
+        assert target_frames
+        assert all(sum('print(0)' in row for row in frame['rows']) == 1 for frame in target_frames), target_frames
+        assert window._seek_publication is None
+
+
+@pytest.mark.asyncio
+async def test_tpc_same_entry_seek_commits_only_after_source_restore(tmp_path, monkeypatch):
+    """A same-entry candidate must not replace its charged mapping during preparation."""
+    async with mounted(tmp_path, monkeypatch, size=(80, 24), name='tpc-same-entry') as ctx:
+        old, locator = await _tpc_target(ctx)
+        window = ctx.window
+        entry, charges = old.descriptor['entry_id'], window.reservations[old.descriptor['entry_id']]
+        original = window._prepare_target_publication
+        entered, release = asyncio.Event(), asyncio.Event()
+        async def held(candidate, valid):
+            entered.set()
+            await release.wait()
+            assert window.views[entry] is old
+            return await original(candidate, valid)
+        with patch.object(window, '_prepare_target_publication', held):
+            task = asyncio.create_task(ctx.service.reveal(locator))
+            try:
+                await asyncio.wait_for(entered.wait(), 5)
+                await ctx.pilot.pause(.08)
+                assert old.display and all(not charge.released for charge in charges)
+            finally:
+                release.set()
+            assert (await task).status == 'revealed'
+        assert window.views[entry] is not old
+        anchor = window.capture_anchor(store=False)
+        assert anchor.source_id == locator.source_id
+        assert anchor.source_byte_offset == locator.source_byte_offset

@@ -70,6 +70,14 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-20: Transcript paint checkpoints service pending dirties after
+  compensated boundaries without treating timer attempts as receipts.
+  `capture_anchor(store=False)` keeps a requested destination separate from
+  the retained reading viewport. Pinned temporary-anchor capture remains
+  unfinished in the TPC handover. Seek cancellation invalidates its guard before
+  shielded cleanup can resume. See the checkpoint notes in
+  [output history](references/output-history.md#paint-checkpoints-and-requested-seeks).
+
 - 2026-10-20: A bound on each Textual batch does not bound paint gaps.
   THQ-D16 records 1,714 batches below 33 ms but a 67.709 ms paint gap:
   short hidden-view slices, final group reveal, and final anchor layout
