@@ -1,20 +1,18 @@
 # Handover index
 
-Current task, 2026-10-20: the user authorizes implementation of the first
-approved rendering index, then requests handover. The implementation is
-partial and uncommitted. The [implementation handover](../specs/2026-10-20-session-rendering-implementation-handover.md)
-records owners, changes, failures, inferred causes, commands, and workspace
-boundaries. The [series index](../specs/2026-10-20-session-presentation-index.md)
+Current task, 2026-10-20: the approved rendering index is implemented and
+repaired, but not accepted. The runtime work is uncommitted. The
+[implementation handover](../specs/2026-10-20-session-rendering-implementation-handover.md)
+records owners, changes, causes, commands, evidence, and workspace boundaries.
+The [series index](../specs/2026-10-20-session-presentation-index.md)
 retains the only execution list. SPR-T2 and SPR-T2-COPY remain in progress.
-The rendering index and both children are APPROVED, with partial implementation
-and unverified acceptance. Geometry and startup remain DRAFT and untouched.
+Geometry and startup remain DRAFT and untouched.
 
-Baseline: 500 passed, zero skips. Final serial selection: 532 passed, five
-failed, zero errors, zero skips. Fix retirement in `ReasoningRegions.forget`,
-detached-host ownership, and the stale-read exception gate before acceptance.
-The handover names all five failing tests. Two 80×24 PTY cases pass; 160×48
-default fails cold root reveal, and 160×48 mono remains unrun. No task process
-remains. Do not commit the runtime work as verified or close the approved spec.
+The five failures of the second full selection pass as focused nodes with a
+new regression test; the four-case PTY matrix passes. Next: the third full
+selection, which needs user approval under WR-009; the handover gives its
+command. Then run the cross-session root-ID check and the SR-2 review. No task
+process remains. Do not commit the runtime work as verified or close the spec.
 Preserve the earlier timer, test-host, skill, runner, SVG, and evidence changes.
 
 The earlier storage repair and timer handovers below remain historical.

@@ -1,11 +1,13 @@
 # Durable output history
 
-The 2026-10-20 session-rendering implementation remains partial. Its
-[handover](../../../specs/2026-10-20-session-rendering-implementation-handover.md)
-records five failing owner checks and incomplete PTY acceptance. Do not infer
+The 2026-10-20 session-rendering implementation is repaired but not
+accepted. Its [handover](../../../specs/2026-10-20-session-rendering-implementation-handover.md)
+records the pending third full selection and two open checks. Do not infer
 acceptance from the new APIs described in source. Reasoning copy resolves
 selected revision references and a frozen source extent; the recovery cursor
-cannot establish root ownership. Staged region retirement still needs repair.
+cannot establish root ownership. Region retirement removes charges by identity.
+Resource wrappers must set nice with `renice -n 15 -p $$`; `nice -n 15` adds
+to the caller's value and fails the runner's limit check.
 
 The output-history series separates the UI archive from model conversation
 history. Spec A owns capture and passive paging. Specs B and C own viewport

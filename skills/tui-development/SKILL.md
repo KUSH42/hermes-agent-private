@@ -70,12 +70,16 @@ Quick facts for TUI work:
 
 ## Changelog
 
-- 2026-10-20: The partial session-rendering implementation adds controller-owned
+- 2026-10-20: The session-rendering implementation adds controller-owned
   reasoning runs and `ReasoningSourceTarget` snapshots. Selected revision ranges
   own source identity; the recovery cursor moves to parser children. Repeated
   copy cancellation must keep worker charges until the thread finishes.
-  Sibling `Reservation` values can compare equal; remove charges by identity.
-  Five final checks still fail. See the [implementation handover](../../specs/2026-10-20-session-rendering-implementation-handover.md).
+  `Reservation` is a dataclass, and `release()` changes its equality; remove
+  charges by identity, never with `list.remove`. Views mounted in the current
+  pass have no layout height, so `ReasoningRegions.rows` and `budget_dropped`
+  start the window's row budget. A region can detach when a later read in the
+  same pass removes its shell; the window then schedules another pass.
+  Acceptance is open. See the [implementation handover](../../specs/2026-10-20-session-rendering-implementation-handover.md).
 
 - 2026-10-20: Resume fixtures must include reasoning roots outside the loaded
   descriptor page. A complete parent chain in storage does not prove mounted
