@@ -1,11 +1,13 @@
 # THQ-D4 final verification — 2026-10-20
 
-THQ-D4 is blocked on the real-session verification decision. The source
-revision is `daa1ffb9b90`. The THQ-D4 row in the
-[spec](../../2026-10-18-transcript-query-scaling-spec.md) owns the plan
-and acceptance. THQ-D14 remains blocked on its frame-gap decision.
-The 32-case matrix and the combined selection pass. The real-session check
-fails its no-`Traceback` rule. Parent terminal frames remain unverified.
+THQ-D4 is complete on source `daa1ffb9b90`: the 32-case matrix, one
+combined selection, and one harness-only log retry pass. All four corrected parent terminal settings pass after the user authorizes
+a probe timing correction. All five THQ acceptance criteria pass their
+scoped checks. THQ-T3 is complete; THQ-D14 stays blocked on its separate
+frame-gap result. The
+[retry report](retry-20261020/SUMMARY.md) owns the latest commands, results,
+and next decision. The [spec](../../2026-10-18-transcript-query-scaling-spec.md)
+owns task state. The sections below retain the original failed log attempt.
 
 ## Execution
 
@@ -81,7 +83,7 @@ deselected, zero failures, errors, or skips in 803.40 seconds.
 options. The running service verifies the same CPU, memory, swap, nice,
 and I/O settings as the matrix. No second combined selection runs.
 
-## Real-session result
+## Real-session result — original attempt
 
 The harness exits 0, but the accepted log check fails. The 47,842-byte
 log has one `Froze 237880 startup objects` line, zero `ERROR` records, and
@@ -115,22 +117,19 @@ repository suites and real-provider behavior remain unverified. THQ-D14
 stays blocked on the 33 ms frame-gap decision; this run does not change
 that gate. No further review pass runs.
 
-## Proposed retry — awaiting user decision
+## Retry and parent verification — complete
 
-Keep the existing acceptance rules. Run the same two-turn harness once
-with a new, previously nonexistent `OUT` directory inside this repository.
-Apply only `proposed-harness-copy.patch` to the local harness: copy the
-complete TUI log after its final bottom capture, before tmux teardown.
-Check that unfiltered copy against the same freeze, size, error, traceback,
-and `PASS-END` requirements. Retain the post-teardown log separately.
-The patch is a draft and is not applied.
+The user asks to continue from the handover on 2026-10-20. The continuation
+applies `proposed-harness-copy.patch` to the local harness and runs it once
+in a new repository directory. The pre-teardown unfiltered log passes every
+accepted check. The first parent setting fails an early causal assertion;
+the user authorizes the timing correction, and all four corrected settings
+pass. Read the
+[retry report](retry-20261020/SUMMARY.md) before further work. Only the parent probe wait changes in the repository; production code,
+tests, thresholds, and concepts remain unchanged. No second matrix, combined
+selection, or log retry runs in this continuation.
 
-This proposal changes the harness working directory and capture boundary.
-It changes no production code or threshold. If the retry passes, run the
-four parent terminal settings. Preserve the passing matrix and the single
-combined selection while their source tree stays unchanged.
-
-## Maintenance
+## Maintenance — original attempt
 
 The TUI skill records the resource-check and harness observations.
 New memory entries and index writes are skipped: the spec, evidence,
@@ -140,7 +139,7 @@ No dependency, schema, deployment, or durable-data change occurs.
 No formatter runs; no applicable Markdown format command exists.
 No production exception block changes. No push runs.
 
-## Closing static checks
+## Closing static checks — original attempt
 
 The retry patch passes `patch --dry-run`; the local harness stays unchanged.
 All 17 added local links resolve. The four TUI skill links pass

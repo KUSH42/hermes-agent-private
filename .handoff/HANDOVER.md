@@ -1,24 +1,27 @@
 # Handover index
 
-Current task, 2026-10-20 (latest): THQ-D4 is blocked on the real-session
-log check. On `daa1ffb9b90`, all 32 resource cases pass, and the one approved
-combined selection reports 736 passed, 32 benchmark deselections, zero
-skips, and zero failures. Worst p95: warm 65.778 ms, cold 176.103 ms.
-The real harness exits 0 and records one startup freeze, 444 `PASS-END`
-lines, zero `ERROR` records, and two DEBUG tracebacks. Those tracebacks
-fail the accepted no-`Traceback` rule: one is the non-Git workspace
-fallback, and one is a terminal-size probe after hangup. No task-created
-Hermes process remains. The four parent terminal settings do not run.
-[THQ-D4 evidence](../specs/transcript-query-scaling-verification/thq-d4-final-20261020/SUMMARY.md)
-owns commands, raw logs, results, and a draft harness-only retry patch.
-Next: user decision on one retry from a new directory inside the repo,
-with the complete log copied before teardown. The patch is not applied.
-THQ-AC1/AC4 pass; AC2/AC5 retain valid SQL evidence; AC3 stays unverified.
-THQ-D14 remains blocked: this matrix's largest untraced frame gap is
-70.155 ms against 33 ms. THQ-D12 targets remain undecided. No further
-review pass runs; the spec stays `DRAFT`. Full repository suites, renewed
-parent terminal frames, and real-provider behavior remain unverified.
-Source and tests stay unchanged. Nothing is pushed.
+Current task, 2026-10-20 (latest): THQ-D4, THQ-P1, and THQ-T3 are complete
+on runtime source `daa1ffb9b90`. All five THQ acceptance criteria pass their
+scoped checks. The matrix has 32 passes; the one combined selection has
+736 passes, 32 benchmark deselections, zero skips, and zero failures.
+The one harness-only log retry passes: one startup freeze, 490 `PASS-END`
+lines, zero errors or tracebacks, and an unfiltered 42,316-byte log.
+The first renewed parent setting fails because the probe checks its causal
+trace before reconciliation finishes. The user authorizes the diagnosis
+and one corrected four-setting selection. The probe now waits for the
+post-delivery reconcile within the existing five-second resize budget;
+every frame and causal assertion stays. All four corrected settings pass
+source, anchor, resize, pinned-follow, resource, and cleanup checks, with
+zero child-log errors. No task-created process remains. Runtime source and
+tests stay unchanged. The local harness retains the pre-teardown log patch.
+[Retry and parent evidence](../specs/transcript-query-scaling-verification/thq-d4-final-20261020/retry-20261020/SUMMARY.md)
+owns commands, raw logs, the initial failure, the process-monitor correction,
+and the tmux child resource-scope correction. THQ-D14 stays blocked: the
+matrix's largest untraced frame gap is 70.155 ms against 33 ms.
+THQ-D12 targets stay undecided. Next: user decision on those two separate
+gates. No review pass runs; the spec stays `DRAFT`, implementation partial,
+acceptance passed for its five criteria. Full repository suites and
+real-provider behavior remain unverified. Nothing is pushed.
 
 Earlier THQ-D14 checkpoint, 2026-10-20: THQ-D14 code and regressions are complete; its accepted frame-gap check fails, so the task is `blocked`. Review pass 15 is the final pass: 0 HIGH, 1 MEDIUM, 1 LOW, both fixed, fixes unreviewed (`7deb6206c27`). No further review runs. The spec remains `DRAFT` under the user's recorded implementation authorization. The pre-change probe passes its gate: 400 sums, median 4.196 ms, maximum 14.000 ms. The final transcript selection reports 606 passed, 32 opt-in benchmark skips, zero failures. Each new regression counts one full and one visible reflow; removing immediate follow fails the pinned first-paint guard. Three focused timing cases pass p95; their largest frame gaps are 59.571, 50.813, and 65.249 ms, above the accepted 33 ms (THQ-D6). Code is retained, and D-11 stays open. Next: user decision on the gap result. [THQ-D14 evidence](../specs/transcript-query-scaling-verification/thq-d14-20261020/SUMMARY.md) owns commands, results, and the pinned resize-request correction. THQ-D4 remains pending; its row permits the matrix, one combined selection, and real-session freeze check after the code and p95 pass, independently of the gap result. These checks did not run in this THQ-D14 continuation. THQ-D12 targets remain undecided and do not block THQ-D14. Full repository suites, parent terminal frames, and real-provider behavior remain unverified. Nothing is pushed. The paragraph below is the earlier state.
 

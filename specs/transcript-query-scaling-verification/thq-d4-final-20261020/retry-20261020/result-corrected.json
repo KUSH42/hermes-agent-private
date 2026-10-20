@@ -1,0 +1,14 @@
+{
+  "exit_code": 0,
+  "log_bytes": 42316,
+  "log_cap_bytes": 1048576,
+  "startup_freezes": 1,
+  "error_records": 0,
+  "tracebacks": 0,
+  "pass_end_lines": 490,
+  "maximum_hermes_processes": 1,
+  "remaining_processes": [],
+  "out": "/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be",
+  "passed": true,
+  "monitor_correction": "Exclude the tmux server command, which contains the Hermes path as an argument; raw samples and original result remain."
+}

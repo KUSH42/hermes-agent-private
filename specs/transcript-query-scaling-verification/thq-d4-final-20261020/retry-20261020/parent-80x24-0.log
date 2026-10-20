@@ -1,0 +1,16 @@
+no server running on /tmp/thq-parent-74acb7b3d7e2/tmux-1000/default
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/specs/transcript-query-scaling-verification/thq-d4-final-20261020/retry-20261020/parent.py", line 54, in <module>
+    namespace['parent'](output, cols=cols, rows=rows, effects=bool(effects))
+  File "/home/xush/.hermes/hermes-agent/specs/tvv-verification/terminal_probe.py", line 193, in parent
+    assert driver.wait_for(lambda _screen: (directory / "anchored-resized.json").exists(), timeout=5)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/xush/.hermes/hermes-agent/tools/tui_audit/tmux_driver.py", line 112, in wait_for
+    if predicate(self.capture()):
+                 ^^^^^^^^^^^^^^
+  File "/home/xush/.hermes/hermes-agent/tools/tui_audit/tmux_driver.py", line 79, in capture
+    out = subprocess.run(
+          ^^^^^^^^^^^^^^^
+  File "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['tmux', 'capture-pane', '-p', '-t', 'hermes-audit-7c7fd4c6']' returned non-zero exit status 1.

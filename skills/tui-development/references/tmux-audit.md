@@ -133,6 +133,25 @@ Add the cleanup check to the audit's findings report under "Harness hygiene" —
 
 ## Changelog
 
+- 2026-10-20: THQ-D4's single harness-only retry passes its strict log gate.
+  Use a new repository directory and copy the complete log before teardown.
+  Keep post-teardown records separately. A process pattern that searches
+  every argument also counts the tmux server when its command contains the
+  Hermes path; classify the executable or retain and correct the raw samples.
+  Tmux starts the pane process in a separate `tmux-spawn` systemd scope on
+  this host. The runner's limits do not automatically cover that scope.
+  The parent launcher uses an explicit bounded scope and verifies its
+  effective limits before running the probe. The first resized paint can
+  precede reconcile completion; `FrameRecorder.resize_painted` checks sizes,
+  while `assert_resize_trace` requires causal stages. The renewed 80×24
+  effects-off probe fails on missing compensation and source-resolution
+  events. Its first resized paint precedes reconcile begin by 3.234 ms. The
+  user-approved parent probe waits for the post-delivery reconcile to end
+  within the existing five-second resize budget, then checks every frame
+  and required causal stage. All four corrected settings pass. Preserve
+  first-paint assertions; a size-only signal does not prove completed restore.
+  See [retry evidence](../../../specs/transcript-query-scaling-verification/thq-d4-final-20261020/retry-20261020/SUMMARY.md).
+
 - 2026-10-20: For resource checks launched through `systemd-run`, use
   Python `os.getpid()` to identify the child process. In the THQ-D4
   preflight, the shell received `$` for `$$`, so the `ps` and `ionice` PID

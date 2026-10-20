@@ -96,7 +96,22 @@ def child(directory, *, cols=80, rows=24, effects=False):
                     follow=panel.scroll_state.value, maximum=panel.max_scroll_y,
                     marker=marker, expected_row=expected_row, bad_frames=bad_frames))
                 await command("anchored-resized")
-                await asyncio.wait_for(recorder.resize_painted.wait(), 5)
+                async with asyncio.timeout(5):
+                    await recorder.resize_painted.wait()
+                    # A resized paint can precede the reconcile that restores its anchor.
+                    while True:
+                        events = [event for event in recorder.events
+                                  if event["phase"] == "resize-anchored"]
+                        delivered = max(event["sequence"] for event in events
+                                        if event["kind"] == "resize-delivery")
+                        started = [event["sequence"] for event in events
+                                   if event["kind"] == "reconcile-begin"
+                                   and event["sequence"] > delivered]
+                        ended = [event["sequence"] for event in events
+                                 if event["kind"] == "reconcile-end"]
+                        if started and ended and max(ended) > max(started):
+                            break
+                        await asyncio.sleep(.02)
                 anchored_frames = recorder.frames[start_resize:]
                 assert anchored_frames
                 assert panel.scroll_state.value == "anchored"

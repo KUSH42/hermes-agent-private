@@ -1,0 +1,23 @@
+ERROR:root:Synthetic terminal acceptance failed
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/specs/tvv-verification/terminal_probe.py", line 105, in probe
+    recorder.assert_resize_trace("resize-anchored")
+  File "/home/xush/.hermes/hermes-agent/tests/tui/test_transcript_frame_continuity.py", line 178, in assert_resize_trace
+    assert required <= kinds, (phase, required - kinds)
+           ^^^^^^^^^^^^^^^^^
+AssertionError: ('resize-anchored', {'compensation-end', 'source-resolution-end'})
+ERROR:hermes_cli.tui.transcript.window:History window reconciliation failed
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 637, in _run
+    await self.reconcile()
+  File "/home/xush/.hermes/hermes-agent/tests/tui/test_transcript_frame_continuity.py", line 132, in traced
+    return await original(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py", line 1486, in reconcile
+    self.panel.move_child(self.bottom, before=self.panel._live_anchor())
+  File "/home/xush/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/widget.py", line 1635, in move_child
+    raise WidgetError("One of `before` or `after` is required.")
+RuntimeError: WidgetError
+WARNING:hermes_cli.tui.response_flow:unclosed code fence at message finalize; closing gracefully. fence_char='`' fence_depth=3
+ERROR:hermes_cli.tui.app_utils:Fatal TUI error
+textual.worker.WorkerFailed: Worker raised exception: AssertionError(('resize-anchored', {'compensation-end', 'source-resolution-end'}))

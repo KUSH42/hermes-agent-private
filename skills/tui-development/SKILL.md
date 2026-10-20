@@ -70,6 +70,16 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-20: The THQ-D4 harness-only log retry passes when the harness runs
+  inside the repository and copies the unfiltered log before teardown.
+  Tmux can move its pane child into a separate systemd scope; verify the
+  child's resource ceilings before claiming the runner covers it. A resized
+  paint can precede reconcile completion, so matching terminal dimensions
+  alone do not establish the required anchor-restoration trace. The parent
+  probe now waits for the post-delivery reconcile within the same five-second
+  budget; all four terminal settings pass with every assertion retained. See the
+  [tmux audit changelog](references/tmux-audit.md#changelog) for evidence.
+
 - 2026-10-20: Resource-check PID selection for `systemd-run` is recorded in
   the [tmux audit changelog](references/tmux-audit.md#changelog), with the
   THQ-D4 preflight evidence.

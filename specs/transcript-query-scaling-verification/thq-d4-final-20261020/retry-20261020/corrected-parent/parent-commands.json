@@ -1,0 +1,34 @@
+[
+  [
+    "/home/xush/.hermes/hermes-agent/venv/bin/python",
+    "/home/xush/.hermes/hermes-agent/specs/transcript-query-scaling-verification/thq-d4-final-20261020/retry-20261020/parent-corrected.py",
+    "--case",
+    "80",
+    "24",
+    "0"
+  ],
+  [
+    "/home/xush/.hermes/hermes-agent/venv/bin/python",
+    "/home/xush/.hermes/hermes-agent/specs/transcript-query-scaling-verification/thq-d4-final-20261020/retry-20261020/parent-corrected.py",
+    "--case",
+    "80",
+    "24",
+    "1"
+  ],
+  [
+    "/home/xush/.hermes/hermes-agent/venv/bin/python",
+    "/home/xush/.hermes/hermes-agent/specs/transcript-query-scaling-verification/thq-d4-final-20261020/retry-20261020/parent-corrected.py",
+    "--case",
+    "160",
+    "48",
+    "0"
+  ],
+  [
+    "/home/xush/.hermes/hermes-agent/venv/bin/python",
+    "/home/xush/.hermes/hermes-agent/specs/transcript-query-scaling-verification/thq-d4-final-20261020/retry-20261020/parent-corrected.py",
+    "--case",
+    "160",
+    "48",
+    "1"
+  ]
+]

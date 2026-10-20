@@ -1,0 +1,14 @@
+{
+  "command": [
+    "/home/xush/.hermes/hermes-agent/venv/bin/python",
+    "/home/xush/.hermes/tui-e2e-harness/e2e2.py",
+    "/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be",
+    "42461"
+  ],
+  "out": "/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be",
+  "out_previously_nonexistent": true,
+  "tmux_tmpdir": "/tmp/thq-d4-retry-106c125e37be-tmux",
+  "delay": "0.05",
+  "paragraphs": 50,
+  "started_at": "2026-10-20T08:29:13.734179Z"
+}

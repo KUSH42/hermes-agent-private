@@ -1,0 +1,9 @@
+{
+  "delivery_sequence": 2450,
+  "first_resized_paint_sequence": 2458,
+  "reconcile_begin_sequence": 2461,
+  "paint_precedes_reconcile": true,
+  "old_paint_to_reconcile_ms": 3.234144998714328,
+  "causal_events_required_unchanged": true,
+  "resize_budget_seconds": 5
+}
