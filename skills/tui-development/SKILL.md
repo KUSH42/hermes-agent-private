@@ -70,6 +70,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-20: Resume fixtures must include reasoning roots outside the loaded
+  descriptor page. A complete parent chain in storage does not prove mounted
+  region ownership. Check unchanged reconciliation for both source position
+  and scroll extent; settled content checks can miss a scroll jump. The
+  session-presentation specs remain DRAFT and authorize no implementation.
+
 - 2026-10-20: Resume binding awaits the history reader before reading archive
   extent off the UI thread. An eager extent read can raise `ArchivePreparing`
   before reader activation and leave both output and input blocked. Rebuild a

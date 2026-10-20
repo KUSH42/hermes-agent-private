@@ -1,5 +1,27 @@
 # Handover index
 
+Current task, 2026-10-20: the user reports broken resumed rendering,
+left-aligned fallback controls, unstable scrolling, and a startup stall.
+The user then requests specs for all faults before further code changes.
+The [session-presentation index](../specs/2026-10-20-session-presentation-index.md)
+links three DRAFT children: resumed rendering, saved geometry and scrolling,
+and startup readiness. All remain unimplemented and acceptance-unverified.
+The index records source owners, diagnostic evidence, dependencies, and the
+single execution list. Review and implementation require separate requests.
+No review loop runs during drafting. Recommended concept amendments remain
+proposals; no concept file changes.
+
+Before the scope change, five owner files pass 151 baseline tests with zero
+skips. Three temporary regressions fail: two find no reasoning region when
+the root lies outside the loaded page; one records a 17-row scroll change.
+The startup log records 60.152 seconds of MCP discovery before Textual starts.
+These facts do not prove a complete repair or a common scroll/render cause.
+The incomplete runtime prototype and temporary regression file are removed.
+Existing working-tree changes and earlier acceptance gaps remain separate.
+Resume by reviewing the new child contracts; do not implement the DRAFTs.
+
+The earlier storage repair and timer handovers below remain historical.
+
 Current task, 2026-10-20: the reported blank resumed transcript and
 `History storage pending; input paused` share one cause. An eager archive
 extent read raises `ArchivePreparing` before the reader can prepare the

@@ -1,0 +1,141 @@
+# Session presentation repair index
+
+**Status:** DRAFT
+**Implementation:** not started
+**Acceptance:** unverified
+**Date:** 2026-10-20
+**Branch base:** `dev`
+**Source revision:** `eff10328413`
+**Concept owners:** Listed in each child.
+**Addresses:** Resumed rendering, misplaced controls, scrolling, saved size
+hints, and startup stalls reported on 2026-10-20.
+
+## Scope
+
+This index owns links, dependencies, execution order, and diagnostic evidence.
+The children own all proposed behavior and acceptance criteria. The user asks
+for specs before further code changes. Review and implementation remain
+separate actions. No review loop starts during drafting.
+
+Three children separate presentation, geometry storage, and external-service
+readiness. Each can be reviewed and recovered separately. Geometry depends
+on the rendering contract because a wrong panel tree gives wrong size hints.
+Startup diagnosis can proceed independently.
+
+| Child | Owns | Estimated functional cases |
+| --- | --- | --- |
+| [Resumed rendering](2026-10-20-session-rendering-spec.md) | Reasoning regions across pages; control placement; explicit fallback presentation | 18 |
+| [Saved geometry and scrolling](2026-10-20-transcript-geometry-spec.md) | Reusable size hints; range estimates; stable source anchors and scrollbar movement | 28 |
+| [Startup readiness](2026-10-20-startup-readiness-spec.md) | MCP discovery after local presentation; progress, first-turn gating, failure, and shutdown | 16 |
+
+## Existing owners and dependencies
+
+The [remediation index](2026-10-18-transcript-history-remediation-index.md)
+continues to own its earlier work. This index does not copy its tasks.
+
+| Existing owner | Boundary |
+| --- | --- |
+| [Query scaling](2026-10-18-transcript-query-scaling-spec.md) | Selected-order index, archive preparation, policy limits, and navigation performance gates |
+| [Viewport visibility](2026-10-18-transcript-visibility-viewport-spec.md) | View replacement and source-anchor continuity; new geometry checks extend coverage without replacing its acceptance |
+| [Paint checkpoints](2026-10-20-transcript-paint-checkpoints-spec.md) | Frame continuity and outstanding timer/paint evidence; no gate is relaxed here |
+| [Resume readiness](2026-10-18-transcript-resume-readiness-spec.md) | Separate archive browsing from complete model-context restoration; remains DRAFT |
+| [Launch selection](2026-10-17-startup-launch-selection-spec.md) | Whole-launch attribution and performance selection; the MCP fix cannot close that owner's readiness or improvement gate |
+| [Resume storage repair](2026-10-20-resume-storage-repair-plan.md) | Completed preparation-order fix; its checks do not establish presentation correctness |
+
+## Diagnostic evidence
+
+The three supplied screenshots show repeated reasoning continuation labels,
+plain-text fallback, inconsistent controls, and one correctly framed final
+reasoning panel. The screenshots establish visible faults. They do not prove
+source loss or identify a scroll race.
+
+Read-only archive inspection finds 23 reasoning roots, 342 prose entries,
+eight code entries, and no missing parent identities in the reported session.
+Of the prose entries, 317 use the reasoning channel and 12 record formatting
+fallback. The archive has two captures. These counts identify a replay case;
+they do not authorize rewriting saved projections or model messages.
+
+The local startup log records plugin discovery completion at
+`2026-10-20T12:37:01.184Z`, Firecrawl MCP retry warnings at
+`12:37:21.184Z` and `12:37:41.668Z`, discovery completion at
+`12:38:01.336Z`, and the TTE mount wait at `12:38:03.849Z`.
+The log's local UTC+02:00 timestamps are converted to UTC here. The 60.152 s
+discovery interval precedes Textual startup. Source inspection places
+discovery synchronously in public dispatch. A controlled PTY reproduction
+must still prove this cause and the repair without using the real service.
+
+### Checks before the user requests specs
+
+The unchanged runtime passes 92 tests across `test_transcript_replay.py`,
+`test_transcript_capture.py`, and `test_transcript_window.py`. Separate startup
+checks pass 59 tests across `test_startup_plugin_gating.py` and
+`test_startup_prelaunch.py`. Both selections have zero skips and failures.
+
+A temporary three-case regression uses 300 entries with reasoning root 1
+outside the latest page. Both terminal-size cases find zero reasoning panels.
+The unchanged-page case records scroll position changing from 325 to 308.
+These checks fail before the prototype changes. The root failure and scroll
+change need separate fixes; common causation is unverified.
+
+Raw local evidence lives under
+`specs/transcript-paint-checkpoints-verification/` in `rendering-baseline/`,
+`startup-rendering-baseline/`, and `rendering-regression-before/`. Each run
+records commands, source hashes, limits, results, and XML. The runner verifies
+CPUQuota=200%, MemoryMax=6G, MemorySwapMax=0, Nice=15, and idle I/O before
+serial files. The default 30-second test timeout remains unchanged.
+The first wrapper attempts fail before pytest: `.venv` is absent, and scope
+units reject `Nice=`. The successful wrapper uses `venv/bin/python`,
+`nice -n 15`, and `ionice -c 3` within the limited scope.
+
+The incomplete runtime prototype and temporary test are removed after the
+user selects spec-first work. No production repair or passing acceptance
+follows from these diagnostics. Existing timer, test, skill, runner, and SVG
+working changes remain outside this series.
+
+## Implementation order
+
+This table is the only execution list for the three children. Every task
+starts after its child's approval and explicit implementation authorization.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T1 | All child open-decision sections | None | Review the child contracts and integration boundaries | pending | Resolve behavior and ownership; keep unrun acceptance unverified | Drafting only; request review as a separate task |
+| SPR-T2 | Rendering SR-AC1 through SR-AC3 | SPR-T1 | Repair replay grouping, controls, and fallback presentation | pending | Named mounted and PTY checks pass across captures and pages | Implement only after approval and authorization |
+| SPR-T3 | Geometry TG-AC1, TG-AC2 | SPR-T2 | Add bounded, disposable geometry storage and indexed range queries | pending | Exact-key hits avoid body reads; stale data misses; rebuild stays bounded | Finalize geometry owner amendments before implementation |
+| SPR-T4 | Geometry TG-AC3, TG-AC4 | SPR-T3 | Use hints for spacers and source-preserving correction | pending | Every eligible frame keeps its source; wheel and drag operations remain stable | Preserve earlier viewport and paint gates |
+| SPR-T5 | Startup SU-AC1 through SU-AC3 | SPR-T1 | Move network discovery off local launch; gate first turn once | pending | Held MCP fixture leaves local UI usable; no early provider call or lost prompt | Independently reviewable; do not wait for geometry |
+| SPR-T6 | All child criteria | SPR-T2, SPR-T4, SPR-T5 | Verify integration and record handover | pending | Resume, resize, scrolling, pending discovery, and failure checks pass with explicit exclusions | Renew evidence affected by later changes |
+
+## Integration and acceptance
+
+Acceptance remains unverified in each child. The final integration check uses
+a synthetic saved session with long reasoning, mixed prose and code, fallback
+segments, and an MCP server held pending. Browse and resize before discovery
+settles; move between old and new transcript pages; then submit one prompt.
+Verify the child's source, geometry, readiness, and cancellation criteria
+together. Use Textual and a real PTY; no provider request is required for the
+synthetic check. Real-provider behavior stays explicitly unverified until run.
+
+## Open decisions
+
+Child documents state the recommended behavior. Existing DRAFT concept
+clauses and resume-readiness proposals retain their status. A missing concept
+does not block review; conflicting ownership or unresolved behavior does.
+No concept amendment, production change, or data migration is authorized by
+this index.
+
+## Drafting verification
+
+The four new documents have the required DRAFT, not-started, and unverified
+headers. All 20 relative file/anchor links pass the local checker.
+`git diff --check` and `agents-links check` pass. The canonical TUI skill
+records the outside-page-root fixture and unchanged-scroll checks. Project,
+feedback, user, and reference memory updates are skipped because this task
+adds no fact absent from the source, specs, evidence, or recorded history.
+
+The retained changes are documentation only. No final runtime suite or PTY
+acceptance runs after the user selects drafting; there is no retained runtime
+change to verify. The whole repository suite is also excluded under the
+project's targeted TUI test rule. The earlier baseline and diagnostic
+failures remain recorded above. No approval or production readiness follows
+from document checks.

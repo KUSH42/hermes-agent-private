@@ -11,6 +11,17 @@ nested archives and evidence notes. This snapshot requires reconciliation
 with tracked paths; it does not cover every tracked spec. Repository-relative
 links work in other checkout locations.
 
+Incremental addition on 2026-10-20: the session-presentation index and three
+children below are DRAFT, unimplemented, and acceptance-unverified. This
+addition does not refresh the other catalog status claims.
+
+| Source file | First source status header |
+| --- | --- |
+| [Session presentation index](../specs/2026-10-20-session-presentation-index.md) | DRAFT |
+| [Resumed rendering](../specs/2026-10-20-session-rendering-spec.md) | DRAFT |
+| [Saved geometry and scrolling](../specs/2026-10-20-transcript-geometry-spec.md) | DRAFT |
+| [Startup readiness](../specs/2026-10-20-startup-readiness-spec.md) | DRAFT |
+
 Incremental addition on 2026-10-18: transcript visibility and viewport draft.
 Incremental update on 2026-10-20: the native-tools styling child is APPROVED;
 its local cache probe is indexed. Runtime acceptance remains unverified.
