@@ -70,6 +70,14 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-20: Persisted geometry uses `transcript/geometry.py` for profile
+  hashes and source-qualified hint keys. Measure after pass-end
+  `restore_anchor`, with matching selected revision, source, and profile.
+  `TranscriptWindowController` keeps bounded known values and queued writes
+  in `height_reservations` with `metadata=0`; dequeued charges stay with the
+  worker until its transaction returns. See the persisted-hints notes in
+  [output history](references/output-history.md#persisted-entry-geometry-hints).
+
 - 2026-10-20: `TranscriptWindowController.entry_key` qualifies inherited
   reasoning views with their source session. Region publication, retirement,
   selected-page replacement, and seeks must preserve that identity.

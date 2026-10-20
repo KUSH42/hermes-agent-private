@@ -14,6 +14,7 @@ from textual.widgets import Button, Static
 from textual.strip import Strip
 
 from .anchor import LogicalAnchor, resolve_anchor, row_offsets, segment_position, source_offset_at
+from .geometry import GeometryProfile, GeometryHintKey
 from .policy import encoded_size, PREVIEW_CONSUMED_RANGES
 from .resources import HISTORY_UNAVAILABLE_TEXT, ARCHIVE_PREPARING_TEXT, CapacityError, CAPACITY_TEXT
 from .store import (SegmentCursor, Page, TranscriptStore, display_order_key,
@@ -128,6 +129,11 @@ class TranscriptWindowController:
         self._preparing_entries = set()
         self.height_pages = OrderedDict()
         self.height_reservations = {}
+        self.geometry_known = OrderedDict()
+        self.geometry_queue = OrderedDict()
+        self._geometry_queue_serial = 0
+        self._geometry_epoch = 0
+        self._geometry_writer_task = None
         self.body_hosts = {}
         self.turn_hosts = {}
         self.cold_turns = {}
@@ -1245,6 +1251,8 @@ class TranscriptWindowController:
                          and self.panel.is_attached and self.panel.history_window is self
                          and self.panel.screen is screen and screen.is_current
                          and (not request_valid or request_valid()))
+        geometry_profile = GeometryProfile.from_panel(self.panel)
+        geometry_epoch = self._geometry_epoch
         self._checkpoint_follow = (getattr(self.panel, "_follow_generation", None)
                                    if getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned" else None)
         anchor = self.anchor if self._requested_anchor else self.capture_anchor()
@@ -1668,6 +1676,8 @@ class TranscriptWindowController:
                                       follow=follow_generation if valid() else None)
             if not valid():
                 return
+            self._measure_geometry(geometry_profile,
+                                   lambda: valid() and geometry_epoch == self._geometry_epoch)
             if self._requested_anchor:
                 # A seek mounts its target alone. Fill the rest of its index page around the anchor.
                 self.schedule()
@@ -1704,6 +1714,122 @@ class TranscriptWindowController:
                     await self._clean_cold_turns()
                 finally:
                     self._reading_anchor = None
+
+    def _measure_geometry(self, profile, valid):
+        """Read the final layout once; hints never request another layout or change spacers."""
+        if not valid() or self.closed or GeometryProfile.from_panel(self.panel) != profile:
+            return
+        for view in self.views.values():
+            selected = self._page_descriptors.get(self.entry_key(view.descriptor))
+            if (not view.is_attached or not view.display or selected is None
+                    or selected['current_revision'] == 0
+                    or view.descriptor['current_revision'] != selected['current_revision']
+                    or any(not ancestor.display or getattr(ancestor, 'collapsed', False)
+                           for ancestor in view.ancestors)):
+                continue
+            key = GeometryHintKey.from_descriptor(selected, profile.key, view.collapsed)
+            if GeometryHintKey.from_descriptor(view.descriptor, profile.key, view.collapsed) != key:
+                continue
+            self._queue_geometry_hint(key, (view.size.height,
+                sum(segment['logical_rows'] for segment in view.segments)))
+
+    def _forget_geometry_known(self, key):
+        self.geometry_known.pop(key, None)
+        charge = self.height_reservations.pop(('known', key), None)
+        if charge is not None:
+            charge.release()
+
+    def _remember_geometry(self, key, pair):
+        if self.geometry_known.get(key) == pair:
+            self.geometry_known.move_to_end(key)
+            return
+        try:
+            charge = self.ledger.reserve('history-geometry-known', encoded_size((key.values, pair)), metadata=0)
+        except CapacityError:
+            _log.debug('Geometry known value refused at resident capacity', exc_info=True)
+            self._forget_geometry_known(key)
+            return
+        self._forget_geometry_known(key)
+        while len(self.geometry_known) >= self.policy.metadata_cache_entries:
+            self._forget_geometry_known(next(iter(self.geometry_known)))
+        self.geometry_known[key] = pair
+        self.height_reservations[('known', key)] = charge
+
+    def _record_geometry_hints(self, result):
+        """Record an accepted read; callers own read identity and lifecycle checks."""
+        for hint in result.hints:
+            self._remember_geometry(hint.key, (hint.rows, hint.logical_rows))
+        for key in result.corrupt:
+            self._forget_geometry_known(key)
+            self._queue_geometry_hint(key, None)
+
+    def _queue_geometry_hint(self, key, pair):
+        if self.closed:
+            return False
+        queued = self.geometry_queue.get(key)
+        known = self.geometry_known.get(key)
+        if known is not None:
+            self.geometry_known.move_to_end(key)
+        if pair is not None and (known == pair
+                                or queued is not None and queued[1] == pair):
+            return False
+        self._geometry_queue_serial += 1
+        serial = self._geometry_queue_serial
+        try:
+            charge = self.ledger.reserve('history-geometry-hint', encoded_size((key.values, pair)), metadata=0)
+        except CapacityError:
+            # Reserve before replacing: a refusal must preserve the previous queued entry.
+            _log.debug('Geometry queue entry refused at resident capacity', exc_info=True)
+            return False
+        previous = self.geometry_queue.pop(key, None)
+        if previous is not None:
+            self.height_reservations.pop(('hint', previous[0])).release()
+        if len(self.geometry_queue) >= self.policy.metadata_cache_entries:
+            _expired, (old_serial, _pair) = self.geometry_queue.popitem(last=False)
+            self.height_reservations.pop(('hint', old_serial)).release()
+        self.geometry_queue[key] = (serial, pair)
+        self.height_reservations[('hint', serial)] = charge
+        self._start_geometry_writer()
+        return True
+
+    def _start_geometry_writer(self):
+        if self._geometry_writer_task is None or self._geometry_writer_task.done():
+            self._geometry_writer_task = asyncio.create_task(self._write_geometry_hints())
+
+    async def _write_geometry_hints(self):
+        try:
+            while self.geometry_queue and not self.closed:
+                epoch = self._geometry_epoch
+                changes, charges = [], []
+                for _index in range(min(len(self.geometry_queue), self.policy.page_entries)):
+                    key, (serial, pair) = self.geometry_queue.popitem(last=False)
+                    changes.append((key, pair))
+                    charges.append(self.height_reservations.pop(('hint', serial)).transfer('history-geometry-write'))
+                try:
+                    saved = await _worker(self.service.store.write_geometry_hints, changes)
+                    if saved and not self.closed and epoch == self._geometry_epoch:
+                        for key, pair in changes:
+                            if pair is None:
+                                self._forget_geometry_known(key)
+                            else:
+                                self._remember_geometry(key, pair)
+                except Exception:
+                    _log.exception('Geometry write worker failed')
+                finally:
+                    for charge in charges:
+                        charge.release()
+        finally:
+            if self._geometry_writer_task is asyncio.current_task():
+                self._geometry_writer_task = None
+
+    def _clear_geometry_hints(self):
+        """Invalidate late results while dequeued writes retain their own charges."""
+        self._geometry_epoch += 1
+        for key in tuple(self.geometry_known):
+            self._forget_geometry_known(key)
+        for serial, _pair in self.geometry_queue.values():
+            self.height_reservations.pop(('hint', serial)).release()
+        self.geometry_queue.clear()
 
     async def release_optional_capacity(self):
         """Release one optional range while preserving visible and interaction pins."""
@@ -2016,6 +2142,7 @@ class TranscriptWindowController:
 
     async def evict_caches(self):
         """Release resident target pages for a cold bounded-read measurement."""
+        self._clear_geometry_hints()
         for key, view in tuple(self.cached_views.items()):
             await self._dispose(view, self.cached_reservations.pop(key))
         self.cached_views.clear()
@@ -2489,6 +2616,7 @@ class TranscriptWindowController:
 
     def close(self):
         self.closed = True
+        self._clear_geometry_hints()
         self.reasoning.close()
         if self.pending_retirements and (self._retirement_task is None or self._retirement_task.done()):
             self._retirement_task = asyncio.create_task(self.retire_pending())

@@ -2,10 +2,14 @@
 from __future__ import annotations
 
 import json
+import logging
+import sqlite3
 import time
 
+from hermes_cli.tui.transcript.geometry import GeometryHint, GeometryHints
 from hermes_cli.tui.transcript.policy import POLICY, canonical_json, encoded_size
 
+_log = logging.getLogger(__name__)
 
 ORDER_SCHEMA = """
 CREATE TABLE IF NOT EXISTS ui_order_state (
@@ -51,6 +55,18 @@ CREATE TABLE IF NOT EXISTS ui_revision_geometry (
     PRIMARY KEY(session_id,entry_id,revision),
     FOREIGN KEY(session_id,entry_id,revision) REFERENCES ui_revisions ON DELETE CASCADE
 );
+CREATE TABLE IF NOT EXISTS ui_geometry_hints_v1 (
+    session_id TEXT NOT NULL, entry_id TEXT NOT NULL,
+    revision INTEGER NOT NULL CHECK(revision >= 1),
+    profile_key TEXT NOT NULL CHECK(length(profile_key) = 64),
+    collapsed INTEGER NOT NULL CHECK(collapsed IN (0, 1)),
+    rows INTEGER NOT NULL CHECK(rows >= 0),
+    logical_rows INTEGER NOT NULL CHECK(logical_rows >= 0),
+    written INTEGER NOT NULL,
+    PRIMARY KEY(session_id,entry_id,revision,profile_key,collapsed),
+    FOREIGN KEY(session_id,entry_id,revision) REFERENCES ui_revisions ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_ui_geometry_hint_written ON ui_geometry_hints_v1(written);
 CREATE TRIGGER IF NOT EXISTS ui_geometry_revision AFTER INSERT ON ui_revisions BEGIN
     INSERT INTO ui_revision_geometry VALUES(new.session_id,new.entry_id,new.revision,0,0);
 END;
@@ -91,6 +107,85 @@ class StaleArchiveRead(RuntimeError):
 
 class TranscriptIndex:
     """Query methods mixed into SessionDB; its lock and transaction owner apply."""
+
+    _geometry_writes_disabled = False
+
+    def transcript_geometry_hints(self, keys, byte_limit, policy=POLICY):
+        """Read one bounded set of hints; invalid disposable rows become delete keys."""
+        if (len(keys) > policy.page_entries or type(byte_limit) is not int
+                or not 0 <= byte_limit <= policy.read_page_bytes):
+            raise ValueError('Invalid geometry hint read bounds')
+        result = GeometryHints()
+        with self._lock:
+            for key in keys:
+                row = self._conn.execute(
+                    'SELECT rows,logical_rows,written FROM ui_geometry_hints_v1 '
+                    'WHERE session_id=? AND entry_id=? AND revision=? AND profile_key=? AND collapsed=?',
+                    key.values).fetchone()
+                if row is None:
+                    continue
+                try:
+                    hint = GeometryHint(key, row['rows'], row['logical_rows'])
+                    if type(row['written']) is not int:
+                        raise ValueError('Invalid geometry write order')
+                except (ValueError, TypeError):
+                    # A corrupt cache row is disposable; the window queues a bounded delete.
+                    candidate = GeometryHints(result.hints, (*result.corrupt, key))
+                else:
+                    candidate = GeometryHints((*result.hints, hint), result.corrupt)
+                if candidate.byte_size <= byte_limit:
+                    result = candidate
+        return result
+
+    def transcript_write_geometry_hints(self, changes, policy=POLICY):
+        """Write cache batches without stopping source admission on a cache error."""
+        if self._geometry_writes_disabled:
+            return False
+
+        def write(conn):
+            if self._geometry_writes_disabled:
+                return False
+            if len(changes) > policy.page_entries:
+                raise ValueError('Geometry writes exceed one page')
+            written = conn.execute('SELECT COALESCE(MAX(written),0) FROM ui_geometry_hints_v1').fetchone()[0]
+            for key, pair in changes:
+                if pair is None:
+                    conn.execute('DELETE FROM ui_geometry_hints_v1 WHERE session_id=? AND entry_id=? '
+                                 'AND revision=? AND profile_key=? AND collapsed=?', key.values)
+                    continue
+                hint = GeometryHint(key, *pair)
+                previous = conn.execute('SELECT rows,logical_rows FROM ui_geometry_hints_v1 '
+                    'WHERE session_id=? AND entry_id=? AND revision=? AND profile_key=? AND collapsed=?',
+                    key.values).fetchone()
+                if previous is not None and tuple(previous) == pair:
+                    continue
+                written += 1
+                conn.execute('INSERT INTO ui_geometry_hints_v1 VALUES(?,?,?,?,?,?,?,?) '
+                    'ON CONFLICT(session_id,entry_id,revision,profile_key,collapsed) DO UPDATE SET '
+                    'rows=excluded.rows,logical_rows=excluded.logical_rows,written=excluded.written',
+                    (*key.values, hint.rows, hint.logical_rows, written))
+            conn.execute('DELETE FROM ui_geometry_hints_v1 WHERE rowid IN '
+                '(SELECT rowid FROM (SELECT rowid,ROW_NUMBER() OVER '
+                '(PARTITION BY session_id,entry_id,revision ORDER BY written DESC) AS n '
+                'FROM ui_geometry_hints_v1) WHERE n>?)', (policy.geometry_hint_profiles_per_entry,))
+            conn.execute('DELETE FROM ui_geometry_hints_v1 WHERE rowid IN '
+                '(SELECT rowid FROM ui_geometry_hints_v1 ORDER BY written DESC LIMIT -1 OFFSET ?)',
+                (policy.geometry_hint_records,))
+            return True
+
+        try:
+            return self._execute_write(write)
+        except (sqlite3.IntegrityError, sqlite3.OperationalError):
+            _log.warning('Geometry hint batch dropped; later cache writes remain enabled', exc_info=True)
+        except sqlite3.DatabaseError:
+            with self._lock:
+                first = not self._geometry_writes_disabled
+                self._geometry_writes_disabled = True
+            if first:
+                _log.exception('Geometry hint writes disabled for this SessionDB instance')
+        except Exception:
+            _log.exception('Geometry hint batch failed')
+        return False
 
     @staticmethod
     def _order_watermark(conn, session):

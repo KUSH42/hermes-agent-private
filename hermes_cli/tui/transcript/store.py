@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any, TYPE_CHECKING
 
 from .policy import POLICY, HistoryPolicy
+from .geometry import GeometryHintKey, GeometryHints
 from agent.transcript_index import ArchivePreparing, StaleArchiveRead
 
 if TYPE_CHECKING:
@@ -109,6 +110,12 @@ class TranscriptStore:
 
     def for_session(self, session_id):
         return TranscriptStore(self.db, session_id, self.policy)
+
+    def read_geometry_hints(self, keys: list[GeometryHintKey], byte_limit: int) -> GeometryHints:
+        return self.db.transcript_geometry_hints(keys, byte_limit, self.policy)
+
+    def write_geometry_hints(self, changes: list[tuple[GeometryHintKey, tuple[int, int] | None]]) -> bool:
+        return self.db.transcript_write_geometry_hints(changes, self.policy)
 
     def mount_order_key(self, descriptor):
         """Resolve one durable boundary without following anchor chains."""

@@ -102,14 +102,15 @@ starts after its child's approval and explicit implementation authorization.
 | SPR-T1 | All child open-decision sections | None | Review the child contracts and integration boundaries | in-progress | Resolve behavior and ownership; keep unrun acceptance unverified | Rendering index and both resulting children APPROVED after pass 6 on 2026-10-20. Geometry index and both children APPROVED after pass 13 on 2026-10-20. Each review record owns its pass counts. Startup review remains pending. |
 | SPR-T2 | Rendering presentation SR-AC1 through SR-AC3 | SPR-T1 rendering review | Repair replay grouping, controls, and fallback presentation | complete | Named mounted and PTY checks pass across captures and pages | Final selection: 562 passed across 12 serial files, zero failures, errors, or skips; matching source hashes and zero memory events. All four renewed PTY settings pass. Equal-ID source identity, focused reveal, inherited body paging, and code-first controls pass. See [verified report](session-presentation-verification/rendering/SUMMARY.md) and [handover](2026-10-20-session-rendering-implementation-handover.md). |
 | SPR-T2-COPY | Rendering copy RC-AC1 | SPR-T2 | Connect complete reasoning-source copy and frozen export through the existing snapshot owner | complete | Root-only and descendant-only actions copy exact selected source bytes; cutoffs and failure rules hold | Exact-byte snapshots, complete fences and unloaded fragments, frozen cutoffs and export, source-session separation, capacity, and cancellation pass in the final selection and four PTY settings. Evidence: [verified report](session-presentation-verification/rendering/SUMMARY.md). |
-| SPR-T3 | Geometry TG-AC1 | SPR-T2 | Implement the hints child's items, as the geometry index's Children table lists them | pending | TG-AC1 passes: stale inputs miss; caps and the error table hold | Geometry APPROVED after pass 13 on 2026-10-20; the geometry review record owns pass counts. Implementation waits for SPR-T2 completion and explicit authorization. |
+| SPR-T3 | Geometry TG-AC1 | SPR-T2 | Implement the hints child's items, as the geometry index's Children table lists them | complete | TG-AC1 passes: stale inputs miss; caps and the error table hold | All 22 geometry cases pass. Renewed owner selection: 288 passed, two unchanged baseline failures, zero errors or skips; matching hashes and zero memory events. See the [report](session-presentation-verification/geometry/SUMMARY.md). Spacers retain existing estimates at this stopping point; their separate acceptance and recovery checks remain unverified. |
 | SPR-T4 | Geometry TG-AC2 through TG-AC4 | SPR-T3 | Add the slot table and its preparation worker; apply estimates to spacers, `_spacer_target`, and scrollbar drag | pending | Before TG-2 code, on the baseline revision: the TG-AC3 causal reproduction, which can stop this task, and the TG-AC4 gap baseline. Then TG-AC2 through TG-AC4 pass: unmounted exact hits avoid body reads; every eligible painted frame keeps its source | Preserve earlier viewport and paint gates |
 | SPR-T5 | Startup SU-AC1 through SU-AC3 | SPR-T1 | Move network discovery off local launch; gate first turn once | pending | Held MCP fixture leaves local UI usable; no early provider call or lost prompt | Independently reviewable; do not wait for geometry |
 | SPR-T6 | All child criteria | SPR-T2, SPR-T2-COPY, SPR-T4, SPR-T5 | Verify integration and record handover | pending | Resume, resize, scrolling, pending discovery, and failure checks pass with explicit exclusions | Renew evidence affected by later changes |
 
 ## Integration and acceptance
 
-Rendering acceptance passes; geometry and startup remain unverified. The
+Rendering and persisted-hint acceptance pass; range geometry and startup
+remain unverified. The
 final series integration check uses
 a synthetic saved session with long reasoning, mixed prose and code, fallback
 segments, and an MCP server held pending. Browse and resize before discovery
@@ -149,5 +150,29 @@ SPR-T2 and SPR-T2-COPY pass their child criteria. The
 records the baseline, intermediate failures, corrected paging diagnostic,
 final owner selection, four-setting terminal matrix, and exclusions.
 The earlier drafting-only record above remains historical evidence.
-Geometry, startup, SPR-T6, earlier paint gates, clean-checkout verification,
-real providers, and historical fallback causes remain unverified.
+At the rendering stopping point, geometry, startup, SPR-T6, earlier paint
+gates, clean-checkout verification, real providers, and historical fallback
+causes remain unverified. The geometry continuation below updates that scope.
+
+## Geometry continuation, 2026-10-20
+
+The user authorizes SPR-T3 continuation and reads beyond 25 files for geometry
+implementation and verification. The approved hints child owns TG-AC1.
+The start tree is `7f5064a7277`; prior rendering and timer repairs are committed.
+The baseline runs six owner files serially through the canonical test wrapper.
+The runner verifies CPUQuota=100%, MemoryMax=2G, MemorySwapMax=0, Nice=15,
+and idle I/O before starting tests. Existing untracked evidence stays local.
+SPR-T4's causal reproduction and gap baseline must precede its production code.
+The baseline records 265 passed and two failed, with zero skips; both failures
+also fail individually. The first final selection stops at a new immediate
+close-ledger assertion. The corrected test waits for the existing hint writer,
+as the pending-worker contract requires. Its isolated check and the held-write
+check pass. The user authorizes a third owner selection under WR-009 on
+2026-10-20. That selection passes all 22 geometry cases and records 288 passed,
+two unchanged baseline failures, and zero errors or skips. Source hashes match;
+memory events stay zero. SPR-T3 is complete with TG-AC1 passed. The
+[report](session-presentation-verification/geometry/SUMMARY.md) preserves
+earlier results and exclusions. SPR-T4 is the next approved scope; its causal
+reproduction and three-run gap baseline remain unrun. Startup, SPR-T6,
+earlier paint gates, providers, clean-checkout checks, fallback causes, the
+SPR-T3 spacer-state check, and recovery procedures remain unverified.

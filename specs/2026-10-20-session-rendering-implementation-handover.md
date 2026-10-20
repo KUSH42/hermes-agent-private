@@ -1,9 +1,10 @@
 # Session rendering implementation handover
 
 Rendering and complete reasoning copy are implemented and accepted on
-2026-10-20. Geometry, startup, earlier paint gates, clean-checkout checks,
-real providers, and historical fallback causes remain unverified.
-SPR-T2 and SPR-T2-COPY are complete; the full series remains partial.
+2026-10-20. Persisted geometry hints pass TG-AC1. Range geometry, startup,
+earlier paint gates, clean-checkout checks, real providers, historical fallback
+causes, the SPR-T3 spacer state, and recovery remain unverified.
+SPR-T2, SPR-T2-COPY, and SPR-T3 are complete; the full series remains partial.
 
 ## Authorization and scope
 
@@ -11,15 +12,17 @@ The user authorizes rendering implementation and its continuation through
 [the series index](2026-10-20-session-presentation-index.md). The continuation
 includes the pending third owner selection. Caller review after that passing
 selection requires bounded fixes and one final selection. No agent delegation
-or branch switch occurs. Work stays on `dev` at base `291248b023e`.
+or branch switch occurs. Rendering work starts on `dev` at base `291248b023e`.
 The inherited authorization permits reads beyond the 25-file limit for this
 implementation.
 
 The [rendering index](2026-10-20-session-rendering-spec.md),
 [regions child](2026-10-20-session-rendering-regions-spec.md), and
 [copy child](2026-10-20-session-reasoning-copy-spec.md) are IMPLEMENTED, with
-complete implementation and passed synthetic acceptance. Geometry contracts
-are APPROVED. Startup remains DRAFT. Neither scope is implemented here.
+complete implementation and passed synthetic acceptance. Geometry hints are
+IMPLEMENTED under SPR-T3. The geometry index and range child remain APPROVED.
+Startup remains DRAFT. The recovery section records geometry continuation
+separately from the rendering commit.
 
 ## Implemented owners
 
@@ -96,11 +99,20 @@ All test and PTY processes exit after verification. No push occurs.
 Recover by reverting the rendering commit. Keep archive data and existing
 metadata. No migration rollback, remote deployment, or service recovery runs.
 
-The series index owns the next work. SPR-T3 and SPR-T4 remain pending under
-the approved geometry contracts and their implementation authorization gate.
+The series index owns the next work. SPR-T3 is complete under the geometry
+hints contract. Its [verification report](session-presentation-verification/geometry/SUMMARY.md)
+records 22 passing geometry cases. The renewed owner selection has 288 passed,
+two unchanged baseline failures, and zero skips. SPR-T4 remains pending under
+the approved range
+contract. Before its code, reproduce the unchanged-page scroll change and
+record the three-run gap baseline on the completed SPR-T3 tree.
 Startup needs review before SPR-T5. SPR-T6 cannot close until geometry and
 startup pass their criteria. Existing timer and paint gates retain their
 owners and thresholds.
+
+The geometry continuation starts at `7f5064a7277`, after the rendering, timer,
+and report commits. Earlier raw evidence remains local. No branch switch,
+push, provider request, or concept change occurs.
 
 Ruff, whitespace, relative links, and shared skill links pass. The canonical
 TUI skill and output-history reference record the reusable APIs and gotchas.

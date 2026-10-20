@@ -501,7 +501,51 @@ methods to the small `WindowPanel` fixture. A mutation that removes only
 immediate follow must fail the pinned guard while keeping the deferred
 follow. The THQ-D14 evidence directory retains that diagnostic plugin.
 
+## Persisted entry geometry hints
+
+`GeometryProfile.from_panel` hashes content width, accessibility mode, active
+skin name, and `GEOMETRY_FORMAT_VERSION` through `policy.canonical_json`.
+Color theme and resolved density are not profile inputs. Structural layout
+changes require a format-version bump. `GeometryHintKey.from_descriptor`
+uses the selected source session, entry, revision, profile, and collapse value.
+
+`SessionDB`, through `TranscriptIndex`, owns `ui_geometry_hints_v1`, bounded
+reads, caps, and writes. `TranscriptStore.read_geometry_hints` returns typed
+`GeometryHints`: valid pairs and corrupt keys within the supplied byte limit.
+`_record_geometry_hints` records accepted results. Its caller must check read
+identity and lifecycle before recording; the SPR-T4 caller is not implemented
+at the SPR-T3 stopping point. Spacers still use their earlier estimates.
+
+`TranscriptWindowController._measure_geometry` reads the final existing
+layout after `restore_anchor`. It skips invalid passes, changed profiles,
+revision 0, older displayed revisions, other source identities, and hidden
+children. Region titles and controls outside entry views have no hint.
+Geometry uses `metadata=0` payload charges in `height_reservations`.
+Reserve a queue replacement before releasing the old charge. Queue serials
+keep charged entries distinct. Close and `evict_caches` invalidate late
+results; dequeued writes retain charges outside the map until their worker
+returns through cancellation-safe `_worker`.
+After `close()`, await the existing geometry writer before asserting a zero
+ledger. A held transaction must retain its charge until it returns; an
+immediate zero assertion contradicts that pending-worker contract.
+
+Only successful writes and accepted reads set the bounded known-value map.
+Equal measurements refresh its least-recently-used order. Fatal SQLite
+database errors disable only hint writes on that `SessionDB` instance.
+Integrity, operational, and non-SQLite errors drop a batch and keep writes
+enabled. Every failed cache write leaves source admission independent.
+
+Fixture details: update an inherited entry through its owning capture.
+`SessionDB._init_schema` backfills revision-0 source selections on reopen;
+reopen the seeded fixture before taking a full-table equality snapshot.
+The geometry tests keep source, revisions, receipts, and selections in that
+snapshot. A fixture that omits the backfill reports an unrelated source
+change during its reopen check.
+
 ## Changelog
+
+- 2026-10-20: Record persisted hint identities, bounded writes, pending
+  worker charges, measurement guards, and reopen fixture setup (SPR-T3).
 
 - 2026-10-20: Record pass-end layout ownership, pinned resize-request
   cleanup, and paint-callback regression checks (THQ-D14).

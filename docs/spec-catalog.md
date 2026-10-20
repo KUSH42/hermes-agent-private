@@ -11,9 +11,11 @@ nested archives and evidence notes. This snapshot requires reconciliation
 with tracked paths; it does not cover every tracked spec. Repository-relative
 links work in other checkout locations.
 
-Incremental addition on 2026-10-20: the session-presentation index and three
-children below are DRAFT, unimplemented, and acceptance-unverified. This
-addition does not refresh the other catalog status claims.
+Incremental update on 2026-10-20: rendering, reasoning copy, and persisted
+geometry hints are IMPLEMENTED. The geometry index and range child are
+APPROVED, with range acceptance unverified. The series index and startup
+remain DRAFT. The linked evidence owns acceptance results and exclusions.
+This update does not refresh other catalog status claims.
 
 | Source file | First source status header |
 | --- | --- |
@@ -21,7 +23,9 @@ addition does not refresh the other catalog status claims.
 | [Resumed rendering](../specs/2026-10-20-session-rendering-spec.md) | IMPLEMENTED |
 | [Reasoning regions and controls](../specs/2026-10-20-session-rendering-regions-spec.md) | IMPLEMENTED |
 | [Complete reasoning copy](../specs/2026-10-20-session-reasoning-copy-spec.md) | IMPLEMENTED |
-| [Saved geometry and scrolling](../specs/2026-10-20-transcript-geometry-spec.md) | DRAFT |
+| [Saved geometry and scrolling](../specs/2026-10-20-transcript-geometry-spec.md) | APPROVED |
+| [Persisted entry geometry hints](../specs/2026-10-20-transcript-geometry-hints-spec.md) | IMPLEMENTED |
+| [Slot estimates and range corrections](../specs/2026-10-20-transcript-geometry-range-spec.md) | APPROVED |
 | [Startup readiness](../specs/2026-10-20-startup-readiness-spec.md) | DRAFT |
 
 Incremental addition on 2026-10-18: transcript visibility and viewport draft.

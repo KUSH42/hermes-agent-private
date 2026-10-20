@@ -1,8 +1,8 @@
 # Transcript geometry — saved size hints and stable scrolling (index)
 
 **Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Implementation:** partial
+**Acceptance:** partial
 **Date:** 2026-10-20
 **Branch base:** `dev`
 **Source revision:** `eff10328413`
@@ -67,6 +67,11 @@ creates no concept file.
 Execution lives in the [series index](2026-10-20-session-presentation-index.md#implementation-order).
 SPR-T3 owns the hints child. SPR-T4 owns the range child. SPR-T6 owns
 integration.
+
+SPR-T3 is complete on 2026-10-20. The hints child passes TG-AC1 in synthetic
+checks. Its [report](session-presentation-verification/geometry/SUMMARY.md)
+records two unchanged baseline failures in the broader owner selection.
+SPR-T4 and SPR-T6 remain pending; TG-AC2 through TG-AC4 stay unverified.
 
 ## Evidence rules
 

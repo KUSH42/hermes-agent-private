@@ -27,7 +27,7 @@ class WindowStore:
         self.barrier = None
 
     def descriptor(self, sequence):
-        return dict(entry_id=str(sequence), entry_seq=sequence, current_revision=1,
+        return dict(session_id=self.session_id, entry_id=str(sequence), entry_seq=sequence, current_revision=1,
                     sealed=True, kind=self.kind, format_version=1, metadata={})
 
     def page_entries(self, session_id, cursor, direction, limit, byte_limit):
@@ -62,6 +62,10 @@ class WindowStore:
 
     def history_extent(self):
         return dict(first_seq=1, last_seq=self.count, entries=self.count, logical_rows=self.count * self.segment_count)
+
+    def write_geometry_hints(self, changes):
+        """Window-only fixtures acknowledge disposable hints without storing source."""
+        return True
 
 
 class WindowPanel(VerticalScroll):
@@ -438,7 +442,7 @@ async def test_detached_body_reloads_even_when_archive_revision_is_unchanged():
 
 @pytest.mark.asyncio
 async def test_long_session_keeps_only_the_loaded_window():
-    """Cold entries stay in the archive rather than becoming permanent widgets."""
+    """Cold entries stay archived; pending cache writes release charges when their worker returns."""
     app = WindowApp()
     async with app.run_test() as pilot:
         window, service = await setup_window(app, WindowStore(3000))
@@ -447,7 +451,10 @@ async def test_long_session_keeps_only_the_loaded_window():
             assert len(window.views) <= window._page_limit()
             assert service.ledger.widgets <= window.policy.mounted_widget_limit
             assert service.ledger.payload_bytes <= window.policy.resident_payload_bytes
+        writer = window._geometry_writer_task
         window.close()
+        if writer is not None:
+            await writer
         assert service.ledger.payload_bytes == 0
 
 

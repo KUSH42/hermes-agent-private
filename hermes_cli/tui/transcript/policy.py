@@ -52,6 +52,8 @@ class TranscriptPolicy:
     resident_payload_bytes: int = 16_777_216
     specialized_payload_bytes: int = 262_144
     metadata_cache_entries: int = 512
+    geometry_hint_records: int = 8192
+    geometry_hint_profiles_per_entry: int = 4
     reconcile_slice_ms: int = 8
     # THQ-D6, user decision 2026-10-19: first value; it may be tightened later.
     reveal_group_ms: int = 100

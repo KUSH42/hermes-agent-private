@@ -1,8 +1,8 @@
 # Transcript geometry — persisted entry hints
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-20
 **Branch base:** `dev`
 **Source revision:** `eff10328413`
@@ -270,7 +270,7 @@ evidence location.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TG-AC1 | unverified | Not run | Not recorded | Invalidation, caps, error table, measurement and queue rules, source equality | No evidence yet | Implement TG-1 under SPR-T3 |
+| TG-AC1 | passed | Start tree `7f5064a7277` plus SPR-T3 changes; matching final runtime and test hashes in the evidence | Linux; Python 3.11.13, Textual 8.2.8, SQLite 3.49.1; verified 1 CPU, 2 GiB RAM, zero swap, Nice=15, idle I/O | All 22 named cases; six baseline owner files; fresh configuration import; real mounted profile probe | 22 geometry cases pass. Owner selection: 288 passed, two unchanged baseline failures, zero errors or skips; zero memory events. See [report](session-presentation-verification/geometry/SUMMARY.md). | Spacer-state, recovery, PTY, SPR-T4, and earlier paint gates remain unverified. The two pre-existing frame-continuity failures remain outside this repair. |
 
 ## Test file layout
 
