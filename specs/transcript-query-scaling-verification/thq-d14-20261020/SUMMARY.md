@@ -1,38 +1,44 @@
 # THQ-D14 pass-end layout — handover, 2026-10-20
 
 State: the THQ-D14 row (`specs/2026-10-18-transcript-query-scaling-spec.md`)
-has the fixes of review passes 1 and 2. No code change is applied. No
-measurement ran. Review loop: 2 passes done of 10.
+has the fixes of review passes 1 to 3. No code change is applied. No
+measurement ran. Review loop: 3 passes done of 10.
 
 | Pass | HIGH | MEDIUM | LOW | Fixed | Rejected |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 3 | 6 | 1 | 10 | 0 |
 | 2 | 3 | 7 | 3 | 13 | 0 |
+| 3 | 2 | 7 | 3 | 12 | 0 |
 
-Pass 3 (medium effort) started on 2026-10-20. The session stopped it
-without a user request before it returned; it has no findings, and it does
-not count as a pass. The user asks for the next passes at
-high effort (`spec-reviewer-opus-high`). Pass 2 found more issues than
-pass 1; if pass 3 finds at least 10, scope later passes to the last fix
-diff plus shared contracts (review-loop rule).
+Passes 3 and later run at high effort (`spec-reviewer-opus-high`, user
+request). Pass 3 found 12 issues, at least as many as pass 1 (10). So later
+passes review only the last fix diff plus shared contracts. The loop stops
+when a pass finds no HIGH or MEDIUM issue; LOW issues are then fixed
+without another pass.
 
-Decisions in passes 1 and 2:
+Decisions in passes 1 to 3:
 
-- Gap criterion: M-9 rule 4 (33 ms, owner THQ-D6), not the THQ-D12
-  proposal of 50 ms. Reason: THQ-D13 idle gaps are 13–22 ms, so the THQ-D12
-  "33.3 ms floor" finding no longer holds. The THQ-D12 row still states the
-  floor and waits for the user's decision on targets.
+- Gap criterion: the accepted value (33 ms, M-9 rule 4, owner THQ-D6)
+  until the user decides the THQ-D12 proposal of 50 ms. The THQ-D12 row
+  states that the floor reason does not hold after THQ-D13 (inference).
+  Assumption, not confirmed by the user: that open decision does not block
+  THQ-D14.
+- Part (2) also holds the tail-release loop and the `_ranged` and `paged`
+  values; the follow generation is read first.
+- `restore_anchor(..., follow=None)`: the follow runs only when
+  `request_valid` is `None` or returns true.
+- Test window: from the first `top.set_range` call of the pass end to the
+  `restore_anchor` paint callback, on both revisions.
 - Pinned follow: only the pass-end `restore_anchor` call gets the follow
   generation and calls `_follow_pinned` after the full layout and before
   `_restore_anchor_position` (`authored_scroll` blocks the follow inside it).
 - `_clean_cold_turns`: one explicit call in part (1); the `finally` call
   stays and runs on success too.
-- Test: counts from the first write of part (2), by `Compositor.reflow`.
 
 ## Next actions, in order
 
-1. Continue the review loop on the THQ-D14 row from pass 3, with a fresh
-   `spec-reviewer-opus-high` per pass.
+1. Continue the review loop on the THQ-D14 row from pass 4, with a fresh
+   `spec-reviewer-opus-high` per pass, scoped as above.
    Check against `docs/motion-concept.md` M-9 and D-11 and the pass end in
    `hermes_cli/tui/transcript/window.py` (about lines 1430–1500).
 2. THQ-D13 is committed (`939b4b0b026`). Do not edit `window.py` or
