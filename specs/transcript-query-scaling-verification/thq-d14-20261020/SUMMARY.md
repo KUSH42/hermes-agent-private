@@ -2,7 +2,8 @@
 
 State: the spec header owns the status (`DRAFT`), and its
 [Review loop](../../2026-10-18-transcript-query-scaling-spec.md#review-loop)
-section owns pass counts. No pass since the pass 3 approval is clean. On
+section owns pass counts. Pass 15 finds 0 HIGH, 1 MEDIUM, and 1 LOW issue.
+Both findings are fixed; the fixes are unreviewed. No further review runs. On
 2026-10-20 the user asks for one last review pass, then confirms that
 THQ-D14 proceeds while the status is `DRAFT` (`AGENTS.md`, "Specs"). The
 THQ-D14 row owns the plan, the verification, and the reasons; this file
@@ -11,12 +12,10 @@ change is applied. No measurement ran.
 
 ## Next actions, in order
 
-0. Run review pass 15 with a fresh `spec-reviewer`, scoped to the spec
-   and this file in `git --no-pager show bca45db1468 -- specs/`, plus the
-   shared contracts it cites. Fix all findings, record the pass in the
-   spec's "Review loop" table, and commit. Run no further pass. If pass 15
-   finds zero issues, set the spec status to `APPROVED`. Then continue with
-   step 1 without asking again.
+0. Complete: review pass 15 fixes require a new harness `OUT` directory
+   for each real-session run and treat a log at the cap as uncertain
+   integrity. The spec's review table records the result. The spec stays
+   `DRAFT`; the user authorizes THQ-D14 to proceed in this state.
 
 Fact checked in review pass 9: Python 3.11.13 reports the `with` line for
 the implicit `__exit__` call, so the probe keys the two `_geometry_update`
@@ -54,3 +53,13 @@ the row before use.
   fixture grows the top spacer.
 - `probes/layout_units.py` keeps aggregates per call site only. It has no
   pass-end sums yet.
+
+## Review pass 15 verification
+
+The review changes only the spec and this tracking file. `git diff --check`
+passes. Runtime baseline, full-suite, single-test, benchmark, and terminal
+checks are skipped for these document-only changes. The spec has 329 lines.
+The two findings need no concept change. Skill and memory writes are skipped:
+all findings and decisions have owners in the spec and git history. No
+formatter runs; the project has no applicable Markdown format command.
+No push runs.
