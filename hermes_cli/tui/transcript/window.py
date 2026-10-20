@@ -9,6 +9,7 @@ import logging
 import time
 import weakref
 
+from textual.widget import Widget
 from textual.widgets import Button, Static
 from textual.strip import Strip
 
@@ -774,6 +775,17 @@ class TranscriptWindowController:
         screen._layout_required = bool(screen._layout_widgets)
         screen.call_later(settle)
 
+    @staticmethod
+    def _serve_pending_layouts(root):
+        """Serve pending child layouts before an explicit layout (THQ-D10).
+
+        Textual clears ancestor arrangement caches on the child's next idle, after the explicit
+        layout. A removed paragraph-gap margin then keeps its old row in that layout.
+        """
+        for widget in root.walk_children(Widget):
+            if widget._layout_required:
+                widget._check_refresh()
+
     def _drop_hidden_layout_requests(self):
         """Hidden group views move no row until the reveal, and the reveal lays them out (THQ-D9)."""
         screen = self.panel.screen
@@ -895,25 +907,20 @@ class TranscriptWindowController:
         finally:
             self.authored_scroll = previous_authored_scroll
 
-    async def restore_anchor(self, anchor, *, mounted_cache=False, request_valid=None, user_rows=None, paint=True):
+    async def restore_anchor(self, anchor, *, request_valid=None, user_rows=None, paint=True):
         if self.closed:
             return
-        if mounted_cache:
-            with self.panel.app.batch_update():
-                self.panel.screen._refresh_layout()
-                self._restore_anchor_position(anchor, request_valid=request_valid, user_rows=user_rows)
-                self.panel.screen._refresh_layout(scroll=True)
-                self._settle_layout_requests(self.panel.screen)
-        else:
-            ready = asyncio.Event()
-            self.panel.call_after_refresh(ready.set)
-            await ready.wait()
+        with self.panel.app.batch_update():
+            self._serve_pending_layouts(self.panel)
+            self.panel.screen._refresh_layout()
             self._restore_anchor_position(anchor, request_valid=request_valid, user_rows=user_rows)
+            self.panel.screen._refresh_layout(scroll=True)
+            self._settle_layout_requests(self.panel.screen)
         if not paint or (request_valid is not None and not request_valid()):
             return
+        # The explicit layout scheduled one compositor paint. Wait for it; a second layout repaints the screen again (THQ-D10).
         painted = asyncio.Event()
         self.panel.call_after_refresh(painted.set)
-        self.panel.refresh(layout=True)
         await painted.wait()
 
     async def _dispose(self, view, reservations):
@@ -1134,7 +1141,7 @@ class TranscriptWindowController:
             if self._paint_slice is not None:
                 self._paint_slice_hold = True
                 return
-            await self.restore_anchor(anchor, mounted_cache=True, request_valid=request_valid,
+            await self.restore_anchor(anchor, request_valid=request_valid,
                                       user_rows=user_rows, paint=False)
         self._reading_anchor = (anchor, valid, user_rows)
         descriptors_charge = None
@@ -2008,7 +2015,7 @@ class TranscriptWindowController:
             self.anchor = LogicalAnchor(entry_id, source_id, byte_offset, key[2] if source_id else segment_key)
             self.panel.scroll_state = type(self.panel.scroll_state)("jumped")
             self._order_children(cached.parent)
-            await self.restore_anchor(self.anchor, mounted_cache=True,request_valid=request_valid)
+            await self.restore_anchor(self.anchor, request_valid=request_valid)
             if request_valid():
                 cached._history_navigation_id = self._navigation_id
             return request_valid()

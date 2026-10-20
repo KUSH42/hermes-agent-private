@@ -45,8 +45,9 @@ one restore) and passes with `no-second-layout.patch`.
 - Fact: with the explicit-layout variant, one `await asyncio.sleep(0)` before
   the layout makes the user-scroll test pass alone (1, 3, and 10 yields
   tried). A yield count is not a guarantee, so this is not proposed as a fix.
-- Inference: the one-row shift comes from one of those queued events
-  changing a height after the measurement. Which event is not measured.
+- Fact: the one-row shift comes from a stale cached `MessagePanel`
+  arrangement after a paragraph-gap margin change
+  ([stale-arrangement run](../stale-arrangement/SUMMARY.md)).
 - Fact: the reader-position test fails alone 3 of 3 on THQ-D9 and 1 of 2
   with `no-second-layout.patch`. The user-scroll test passed in the one
   THQ-D9 run (`baseline.txt`).
@@ -57,5 +58,4 @@ one restore) and passes with `no-second-layout.patch`.
 ## Not verified
 
 - One benchmark run per variant; p95 variance between runs is at least 20 ms.
-- Which queued event moves the row.
 - Whether the old reader-position failure has the same cause.

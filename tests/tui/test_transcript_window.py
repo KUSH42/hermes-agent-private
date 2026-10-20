@@ -249,10 +249,27 @@ async def test_regression_thq_d9_explicit_layout_serves_queued_layout_requests()
         view.refresh(layout=True)
         view._check_refresh()
         layouts = _count_full_layouts(app.screen)
-        await window.restore_anchor(window.capture_anchor(), mounted_cache=True, paint=False)
+        await window.restore_anchor(window.capture_anchor(), paint=False)
         await pilot.pause()
         del app.screen._refresh_layout
         assert len(layouts) == 1
+        window.close()
+
+
+@pytest.mark.asyncio
+async def test_regression_thq_d10_restore_layout_uses_pending_margin_change():
+    """THQ-D10: the restore measured a removed paragraph gap at its old row; the reader moved one row."""
+    app = WindowApp()
+    async with app.run_test(size=(160, 48)) as pilot:
+        store = WindowStore(20)
+        window, _service = await setup_window(app, store)
+        await pilot.pause()
+        view = next(reversed(window.views.values()))
+        row = view.virtual_region.y
+        # Textual clears the parent's cached arrangement only on the view's next idle.
+        view.styles.margin = (view.styles.margin.top + 1, 0, 0, 0)
+        await window.restore_anchor(window.capture_anchor(), paint=False)
+        assert view.virtual_region.y == row + 1
         window.close()
 
 
