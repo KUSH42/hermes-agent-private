@@ -1,6 +1,6 @@
 # Transcript — Paint checkpoints
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-20
@@ -13,14 +13,14 @@
 **Test files:** `tests/tui/test_transcript_window.py`,
 `tests/tui/test_transcript_frame_continuity.py`, and the existing history
 benchmark in `tests/tui/test_transcript_resources.py`.
-**Estimated tests:** Eight proposed tests, 19 parameter cases.
+**Estimated tests:** Eleven proposed tests, 35 parameter cases.
 
 ## Summary
 
 Give animations a paint between bounded transcript work units. Preserve the
 reader's position and the pinned live edge at every new paint boundary.
-The accepted frame-gap limit stays unchanged. Checkpoints remain a proposed
-fix; requested-target publication and reveal headroom need review decisions.
+The accepted frame-gap limit stays unchanged. Checkpoints remain an untested
+candidate; runtime evidence must establish whether the candidate meets it.
 
 ## Scope and owners
 
@@ -50,7 +50,8 @@ The governing contracts are:
 No new shared vocabulary or concept amendment is required. This spec does
 not close D-11 or edit a concept. It stays one document because scheduling
 and compensation share one controller and one publication boundary.
-The drafting request authorizes no production code, tests, or review loop.
+The current request authorizes this spec review loop. It authorizes no
+production code, tests, or concept changes.
 
 ## TPC-1 — Paint between accumulated short work units
 
@@ -72,20 +73,20 @@ painting. A call can also do no paint when the screen is clean, inactive,
 or inside another batch. Therefore a timer-update call alone proves neither
 paint-only work nor a completed paint.
 
-### Proposed fix
+### Fix
 
 Use conservative checkpoints first. Do not predict an unseen layout's cost
 from the previous layout or wait for a whole frame period after work ends.
-The following order is the proposed candidate, subject to decisions O-1
-and O-2 below:
+Apply the following order:
 
 1. End each hidden-only slice without revealing its group. Preserve the
    accumulated group and its original reveal deadline. Drop only layout
    requests that `_drop_hidden_layout_requests` proves belong to hidden
    views. Release only the batch opened by that slice.
 2. At that safe boundary, service pending paint work before starting another
-   slice. Keep the existing frame policy and animation clock. Coalesce a
-   repeated checkpoint when no work follows the previous receipt.
+   slice. Keep the existing frame policy and animation clock. Yield once
+   with `asyncio.sleep(0)` at the compensated boundary so queued updates
+   can run; revalidate TPC-2 before continuing. Add no timed frame wait.
 3. Before revealing a pending group, separate hidden preparation from its
    reveal. Finish the safe checkpoint before opening the reveal batch.
    A visible slice change still requires immediate group reveal and
@@ -97,19 +98,47 @@ and O-2 below:
    transaction. Add no yield inside that block. Preserve its one full and
    one visible reflow, and its existing final paint wait.
 
-Extend the existing controller paint path rather than adding a second
-screen-update mechanism. A paint-only checkpoint must not request layout
-or read geometry to manufacture a dirty region. Service only already
-pending paints when no geometry requires compensation. Leave unrelated
-layout requests intact; an ordinary timer update with such requests is a
-geometry boundary and requires TPC-2's guards.
+Extend `_end_paint_slice` and its existing `_on_timer_update` call site.
+Remove `_frame_painted` as a scheduling input; it records attempts, not
+paints. Service pending work at every boundary above, including the final
+`group=False` path. Do not request a dirty region, read geometry to create
+one, add a compositor wrapper, or add another screen-update call site.
 
-Do not treat a clean-screen attempt as a paint receipt. The gap measurement
-continues to observe actual `_compositor_refresh` calls. If implementation
-needs a receipt, select an existing synchronous paint result or an observed
-compositor boundary during review; do not infer it from a timestamp taken
-before `_on_timer_update`. Add no application-wide compositor wrapper
-without extending this spec's scope first.
+The paint-only branch is synchronous and has these ordered checks:
+
+1. Validate TPC-2's request and attachment guards. Require the current
+   screen and `app._batch_count == 0`. Otherwise return without service.
+2. If `_layout_required`, `_layout_widgets`, `_scroll_required`, or
+   `_recompose_required` is nonempty, preserve those flags and requests.
+   Do not call the timer from this branch. Take the geometry path below.
+3. If neither `_dirty_widgets` nor `_repaint_required` is set, return
+   without service. Otherwise call the existing `screen._on_timer_update()`.
+   Under these checks, Textual 8.2.8 updates dirty widgets and calls
+   `_compositor_refresh` synchronously, without layout or scroll reflow.
+
+Neither method returns a paint receipt. The controller needs no receipt
+counter or paint timestamp: its scheduling rule is unconditional service
+of pending work at safe boundaries. Tests observe actual compositor calls;
+latency evidence continues to use the existing compositor recorder.
+
+For pending layout or scroll work, open one owned batch and use the
+existing geometry path: serve pending descendant layouts and the panel's
+request, measure full geometry, restore TPC-2's current publication anchor
+or valid pinned follow, then perform the scroll reflow. Settle only served
+requests through the existing settle path. Release the batch, then retry
+paint-only service once. Deferred recomposition keeps its existing Textual
+owner; yield at the safe boundary and recheck before the next work unit.
+An outer batch, inactive screen, or new geometry request causes no forced
+paint. Never clear an unserved request to enter the paint-only branch.
+
+Run the same checkpoint immediately before reveal and before the final
+transaction. A serviced dirty frame separates those work units. A clean
+screen, suppressed paint, or deferred geometry gives no new paint headroom;
+continue without resetting elapsed-gap evidence. This design uses no
+predicted layout cost and claims no guaranteed gap from batch duration.
+TPC-AC5 must measure the complete path, including no-op checkpoints and
+the following reveal/final transaction. If that gate fails, stop this
+candidate; splitting a single over-budget transaction needs a revised spec.
 
 ### Behavior table
 
@@ -123,7 +152,8 @@ The state of visible geometry determines whether the controller can paint.
 | No pending paint | Continue without claiming a receipt or resetting a paint-gap measurement |
 | An outer caller still owns a batch | Keep its batch; report no checkpoint receipt; never decrement its count |
 | Screen inactive or controller detached | Perform no forced publication; preserve owner cleanup |
-| Unrelated geometry request pending | Preserve the request; apply TPC-2 before a geometry publication |
+| Layout or scroll request pending | Preserve it; use compensated geometry service before painting |
+| Recomposition pending | Keep Textual's owner; yield safely and recheck before the next unit |
 
 ### Acceptance criteria
 
@@ -141,7 +171,9 @@ Observe no fabricated paint receipt and no release of the outer batch.
 Cancel the pass during hidden preparation and after reveal; the controller
 releases its own batch and reservations. Verify in mounted tests, including
 the final cleanup path. A leaked batch, stale publication, or lost charge
-fails.
+fails. For layout, scroll, and recomposition requests, assert that the
+paint-only branch preserves the request and performs no reflow. For layout
+and scroll, assert compensation precedes the geometry path's first paint.
 
 ### Tests
 
@@ -156,6 +188,9 @@ Replace only the controller module's clock, never the global clock.
   screen, outer batch, and inactive screen.
 - `test_tpc_cancelled_checkpoint_releases_only_owned_resources` — two
   cases: hidden preparation and compensated reveal.
+- `test_tpc_pending_geometry_cannot_bypass_compensation` — three cases:
+  pending layout, scroll, and recomposition. Observe request ownership,
+  the branch taken, and the first subsequent paint.
 
 The existing THQ-D7 periodic-attempt test does not prove these criteria.
 Update its expectations only where the reviewed checkpoint contract changes
@@ -176,7 +211,7 @@ geometry grows. `restore_anchor(follow=...)`, lines 910–930, provides the
 immediate follow used by THQ-D14. `OutputPanel._follow_pinned`,
 `widgets/output_panel.py:450–460`, owns its validity checks.
 
-### Proposed fix and requested-target blocker
+### Fix
 
 For ordinary reading, retain the captured source anchor and admitted user
 scroll delta. Complete layout and source-row restoration before a checkpoint
@@ -189,27 +224,98 @@ scroll layout and publication. Reuse `restore_anchor(follow=...)` where its
 transaction fits; keep the follow checks in their existing single owner.
 Do not replace immediate follow with its deferred callback.
 
-At every new yield, validate the controller, service generation, session,
-request, and navigation guard again before compensation or publication.
+Before and after every new yield, validate the controller, service
+generation, session, request, and navigation guard before compensation or
+publication. Also validate panel attachment, controller identity, and
+screen identity. A follow-generation change alone disables automatic
+follow; it does not invalidate an otherwise current reading request.
 Keep service generation separate from follow generation. On invalidation,
 stop work for the old request, release only owned resources, and leave the
 new request's viewport and follow state to its owner.
 
-**Requested-target behavior is unresolved (O-1).** Do not apply an
-unconditional post-reveal paint while `_requested_anchor` is true. The
-recommended design keeps the target hidden through yielding preparation,
-then combines target reveal and source-anchor restoration with the final
-range/order/focus transaction. Its first target paint follows restoration.
-However, the current pass also drops views and updates cold headers before
-that transaction. The design must name how the previous visible region
-stays valid during those yields without exceeding resident capacity.
+**Requested-target publication uses two separate anchors.** The controller
+owns both within the existing request lifetime. The requested destination
+remains `self.anchor`. Extend `capture_anchor` with a non-storing option;
+existing callers keep its current storing behavior. In the cold
+`TranscriptService.reveal` → `TranscriptWindowController.seek` path,
+before preparation or navigation-field changes, capture the displayed source row,
+the user-scroll baseline, focus, and the views that intersect the viewport.
+Retain those views, their ancestor hosts, and their existing reservations
+until target publication or request termination. Record this state before
+any target preparation can yield. Cached reveal remains unchanged unless
+the implementation routes it through a new checkpoint.
 
-The alternative captures a separate temporary reading anchor for intermediate
-compensation while retaining the requested destination. `capture_anchor`
-currently writes `self.anchor`; it cannot overwrite that destination.
-Review must select the publication owner and retention rule before this
-path has an implementable fix. Disabling checkpoints on requested seeks
-alone cannot satisfy the latency gate if those seeks still reproduce it.
+Use these exact transitions; neither anchor replaces the other:
+
+| Request stage | Publication anchor and retained resources | Transition |
+| --- | --- | --- |
+| Preparing target | Temporary displayed source anchor, adjusted by admitted user movement; old visible views and hosts stay charged and displayed | Mount target candidates hidden under existing admission reservations |
+| Target ready | Destination anchor; target candidate and every required parent pass existing revision, source-range, presentation, and request checks | Reveal and restore the target in one owned batch with no yield |
+| Target published | Destination anchor; target owns the active view mapping | Retire old views through existing shielded cleanup, compensating destination geometry before each paint |
+| Read, admission, or source-resolution failure before publication | Temporary displayed source anchor and original focus | Discard only staged candidates, retain the old viewport, return unsuccessful reveal; use the existing failure/capacity indication |
+| Cancellation before publication | Retained viewport stays owned by the current window | Retire only staged candidates and release this request's temporary retention |
+| Superseded request, session, or controller | Successor owns viewport and follow state | Release temporary retention without restoring old geometry or focus |
+
+Before target publication, exclude retained visible views and hosts from
+`_release_optional`, `prune_offscreen`, pass-end drops, and cold-header
+updates. Offscreen eviction still uses the existing compensated path with
+the temporary anchor. Never reclaim a retained host through an offscreen
+ancestor. Staged target reservations count together with all old charges;
+if both cannot fit after optional eviction, refuse the seek. Add no capacity
+increase, uncharged snapshot, or early release of old reservations.
+
+For same-entry replacements, keep old and staged mappings separate through
+the existing `_replace_region` preparation. Validate the target before its
+ownership commit. New entries and cached candidates admitted by `reconcile`
+use the same publication guard. No hidden group can reveal a requested
+candidate merely because its group deadline expires.
+
+When the target is ready, switch the compensation record from the temporary
+anchor to the destination. Commit ownership, reveal, measure, and restore
+the target source row before releasing the batch. This reveal transaction
+uses the existing full-layout/scroll-reflow pair; do not yield inside it.
+Then checkpoint before yielding cleanup. Preserve THQ-D14's later final
+range/order/focus/restore transaction and its layout count. Its drops and
+header updates now compensate the published destination; keep protected
+old hosts intact until the target commit. A failed or stale target must
+never fall through to a successful final restore or refill schedule.
+
+After each cleanup yield, revalidate before further work. Cleanup can hide
+or detach only candidates or saved retired identities owned by that pass;
+it must not reveal pending groups from an invalid request in `finally`.
+Reservations remain charged until actual detach, including cancellation.
+Clear the temporary retention when ownership ends, without changing the
+requested destination of a successor. Preserve existing focus-pin rules;
+if a protected control prevents commit, refuse the seek and preserve focus.
+
+**Terminate a failed or cancelled seek before releasing retention.** At
+seek entry, after obtaining the navigation guard and before the first
+preparation await, save the pre-seek `cursor`, `direction`,
+`segment_target`, `selected_descriptor`, `_requested_anchor`,
+`_live_request`, `at_live_edge`, and current scroll/follow intent. The
+retained source anchor owns the restored reading position. Associate the
+saved fields with the navigation identity, service generation, session,
+and controller; do not use a later request's fields as a rollback source.
+
+For failure or caller cancellation before publication, first invalidate
+that seek's navigation guard. Caller cancellation alone is insufficient:
+`_replace_request` shields the reconcile task. If the seek still owns that
+task, cancel it and await its owned, shielded detach/worker cleanup. Prevent
+its `finally` path from revealing candidates. Keep old views charged until
+this cleanup finishes. Then, only if no successor or session/controller
+change has taken ownership, restore the saved navigation fields and the
+retained reading anchor, and clear this seek's pending/refill work. Restore
+its prior scroll state only if user-scroll and follow intent have not
+changed; preserve later user intent otherwise. Never decrement navigation,
+request, service, or follow generations. Restore focus only when its
+original control remains attached and no later action changed focus.
+Return `False` for failure; re-raise caller cancellation after cleanup.
+
+If a successor owns the controller, perform candidate-only cleanup without
+restoring saved fields, focus, or scroll intent. Clear temporary retention
+only after that request's cleanup acknowledgment. A later scheduled
+reconcile must follow the retained viewport or successor, with no failed
+target publication, destination scroll, or failed-target refill.
 
 ### Behavior table
 
@@ -219,7 +325,8 @@ Publication follows current reader intent, including during navigation races.
 | --- | --- |
 | Ordinary reading anchor | Same source row, adjusted only by admitted user movement |
 | Current pinned live edge with valid follow checks | `scroll_y == max_scroll_y` for the measured geometry |
-| Requested target | Target stays hidden until its source-anchor restore; old viewport retention awaits O-1 |
+| Requested target preparing | Old source row and eligible visible rows stay in place; target stays hidden |
+| Requested target ready | First target paint follows source-anchor restoration; later cleanup preserves that destination |
 | New navigation or session supersedes the pass | Old pass performs no destination scroll or reveal |
 | User unpins, changes follow generation, or owns a scroll token | No automatic rejoin from the checkpoint |
 | Detached panel or replaced controller | No old-controller publication |
@@ -237,12 +344,21 @@ row, stale live maximum, duplicate row, or missing eligible row fails.
 
 **TPC-AC4 — Requested and stale navigation retain authority.** Through
 `reveal`, request an unloaded source offset at both terminal sizes. Hold
-preparation and cleanup at explicit barriers. Assert the O-1 retention rule
+preparation and cleanup at explicit barriers. Assert the retention table
 at every paint and the requested row at the first target paint. Supersede
-navigation, switch session, unpin/change follow generation, set a user-scroll
-token, detach the panel, and replace the controller in separate validity
-cases. No invalid request can reveal or scroll its old destination. This
-criterion stays unverified until O-1 defines previous-viewport retention.
+navigation, switch session, change service generation with the same session
+and request IDs, unpin/change follow generation, set a user-scroll token,
+detach the panel, and replace the controller in separate validity cases.
+Exercise each case before and after the new checkpoint yield. Invalid
+follow intent prevents automatic rejoin; an invalid request prevents old
+compensation, reveal, and destination scroll, including during cleanup.
+Before publication, inject capacity refusal, a failed read, cancellation,
+and an unavailable target source in separate cases. Assert old visible
+source bytes, focus, and charges remain valid through candidate retirement.
+After cleanup, schedule another reconcile and assert no failed-target
+reveal, scroll, refill, or surviving request task. Assert saved state is
+restored only for the still-owned failed request. No fabricated target,
+missing retained row, or charge above policy passes.
 
 ### Tests
 
@@ -251,10 +367,17 @@ These tests extend the existing first-paint recording patterns.
 - `test_tpc_checkpoint_keeps_reader_source_row_at_every_paint` — two sizes.
 - `test_tpc_checkpoint_keeps_pinned_first_paint_at_live_edge` — two sizes;
   removing immediate follow must fail before deferred follow can repair it.
-- `test_tpc_checkpoint_cannot_restore_invalid_reader_intent` — the six
-  validity cases in TPC-AC4; a stale automatic scroll must fail the test.
+- `test_tpc_checkpoint_cannot_restore_invalid_reader_intent` — seven
+  validity cases from TPC-AC4, each before and after a checkpoint yield;
+  a stale automatic scroll or reveal must fail the test.
 - `test_tpc_requested_target_cannot_paint_before_anchor_restore` — two
-  sizes; removing the requested-target publication guard must fail.
+  sizes; removing the target guard or old-viewport retention must fail.
+- `test_tpc_failed_seek_retains_old_viewport_and_focus` — four cases:
+  capacity refusal, read failure, cancellation, and unavailable source;
+  run another reconcile after cleanup to expose stale target state.
+- `test_tpc_same_entry_seek_commits_only_after_source_restore` — one
+  case; hold replacement preparation and assert the old mapping survives
+  until the compensated target commit.
 
 ## Runtime acceptance and evidence renewal
 
@@ -291,7 +414,7 @@ awaits spec review and separate implementation authorization.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TPC-T1 | TPC-AC1–AC4 | None | Resolve O-1 and O-2; finalize publication and checkpoint rules | pending | Review identifies one requested-target retention owner and a concrete paint-service contract | Draft only; no review pass runs |
+| TPC-T1 | TPC-AC1–AC4 | None | Finalize publication and checkpoint rules through the requested review loop | complete | Review identifies one requested-target retention owner and a concrete paint-service contract | Pass 3 finds zero issues; see the review record. Runtime acceptance remains unverified. |
 | TPC-T2 | TPC-AC1–AC6 | TPC-T1; implementation authorization | Record unchanged-runtime functional and focused timing baselines; add the scoped regressions | pending | Existing failures remain separate; new checkpoint assertions fail for their stated cause | Use resource procedure below |
 | TPC-T3 | TPC-AC1–AC4 | TPC-T2 | Add only reviewed controller checkpoints and publication guards | pending | Run each changed test alone; mutations remove a checkpoint, immediate follow, or target guard and fail the matching assertion | No runtime edits yet |
 | TPC-T4 | TPC-AC1–AC6 | TPC-T3 | Run final functional selection, gap cases, matrix, and terminal checks | pending | Every criterion has passing evidence or an explicit failed/unverified result | A gap failure keeps THQ-D14 and D-11 open |
@@ -312,7 +435,7 @@ test timeouts. These limits do not prove desktop responsiveness.
 
 ## Verification evidence
 
-Only source inspection and drafting occur in this task. Historical THQ-D16
+Only source inspection and spec review occur in this task. Historical THQ-D16
 results establish the problem, not acceptance of the proposed fix.
 
 | Criterion | Result | Revision and environment | Procedure | Evidence and next action |
@@ -320,55 +443,59 @@ results establish the problem, not acceptance of the proposed fix.
 | TPC-AC1 | unverified | No candidate runtime | Mounted work/paint trace | Add regressions after TPC-T1 and authorization |
 | TPC-AC2 | unverified | No candidate runtime | Ownership and cancellation cases | Run clean/batched/inactive and cancellation cases |
 | TPC-AC3 | unverified | No candidate runtime | Every-paint source/follow recording | Run both states at both sizes |
-| TPC-AC4 | unverified | No candidate runtime | Requested seek and invalidation barriers | Resolve O-1, then run requested/stale cases |
-| TPC-AC5 | unverified | No candidate runtime | Three uninstrumented timing invocations | Resolve O-2; keep THQ-D6's accepted gap |
+| TPC-AC4 | unverified | No candidate runtime | Requested seek and invalidation barriers | Run retention, failure, and requested/stale cases |
+| TPC-AC5 | unverified | No candidate runtime | Three uninstrumented timing invocations | Keep THQ-D6's accepted gap |
 | TPC-AC6 | unverified | No candidate runtime | Functional selection, matrix, terminal procedure | Renew affected parent evidence after code changes |
 
 Full repository suites and real-provider behavior remain outside this scoped
 acceptance. No runtime baseline or final suite runs for documentation-only
-drafting. No tests are added, so an individual new-test run does not apply.
+review. No tests are added, so an individual new-test run does not apply.
 
-Draft validation on the source revision above plus these documentation changes
-passes: header states, six unverified criterion rows, five task IDs, and 12
-added relative-link targets. `git diff --check` passes for the tracked edits;
-the staged check covers this new file before commit. Runtime source and tests
-have no diff against that revision. These checks do not review the design.
+## Review record
+
+The user requests this loop on 2026-10-20. Each pass uses a fresh reviewer
+without prior conversation context. The initial limit is ten passes.
+Runtime source, tests, concepts, and the accepted gap remain unchanged.
+
+| Pass | HIGH / MEDIUM / LOW | Disposition | Lines after fixes |
+| --- | --- | --- | --- |
+| 1 | 2 / 2 / 0 | All fixed: requested-target retention and publication; paint-only service and no-op handling; independent service-generation guard; pending geometry tests. None rejected. | 460 |
+| 2 | 1 / 0 / 0 | Fixed terminal seek state: invalidate and drain owned work before retention release; restore only still-owned navigation state; test another reconcile after failure. None rejected. | 495 |
+| 3 | 0 / 0 / 0 | No findings. Review complete; spec approved. Implementation remains not started and all runtime criteria remain unverified. | 501 |
+
+Final document checks pass on `dae653756ca` plus this spec-only diff in the
+local `dev` checkout: six relative-link targets exist, six criterion rows
+remain unverified, five task IDs exist, and eleven named tests total 35
+planned cases. The Python structure check and `git diff --check` pass.
+Runtime source and tests have no diff against that revision. The original
+draft's structural checks are superseded; historical runtime evidence keeps
+its recorded scope. Runtime baseline, final suite, and individual tests are
+skipped because this task changes only the spec.
 
 ## Rollout and recovery
 
 This proposal changes local scheduling and no durable data or schema. There
-is no deployment in the drafting task. After implementation, stop rollout
+is no deployment in this review task. After implementation, stop rollout
 on a first-paint, source, follow, resource, or latency failure. Recover by
 reverting only this candidate's runtime commit; preserve archive data and
 earlier THQ fixes. Renew acceptance if a recovery changes the tested tree.
 
 ## Open decisions
 
-Two concrete choices block an implementable checkpoint design.
-
-- **O-1 — Requested-target publication.** Recommend keeping the target
-  hidden until the final restore transaction. Select how the previous
-  visible region survives yielding drops/header work within existing
-  resident limits. Alternatively, specify a temporary reading-anchor owner
-  that cannot overwrite the requested destination. Name exact controller
-  transitions and first-paint assertions before approval.
-- **O-2 — Paint service and reveal headroom.** Recommend conservative safe
-  checkpoints instead of a predictive time reserve. Select how pending
-  paints complete without adding a layout or accepting a no-op receipt.
-  Account for the following reveal and final transaction; post-work
-  deadline checks alone cannot bound them. If one transaction cannot fit,
-  define its compensated split before claiming this candidate can meet
-  the accepted gap. Timing proof remains TPC-AC5, not a design assumption.
+None. TPC-1 selects unconditional pending-paint service at guarded
+boundaries. TPC-2 selects temporary old-viewport retention followed by a
+compensated target commit. Review approves both choices; their runtime
+safety and timing remain unverified.
 
 ## Change control and drafting maintenance
 
-The spec remains DRAFT until its review completes. Approval alone does not
-authorize implementation. Existing THQ acceptance remains historical evidence
+The spec is APPROVED after pass 3 finds zero issues. Approval alone does
+not authorize implementation. Existing THQ acceptance remains historical evidence
 for its recorded runtime; this draft invalidates none of it.
 
 No concept, runtime, test, dependency, or exception-handler change occurs.
 Skill knowledge, project memories, feedback, and user/reference memories need
-no new entry: this draft records proposed behavior, and source/history own
+no new entry: this spec records proposed behavior, and source/history own
 the inspected facts. No formatting command is defined for these Markdown
-files. Draft validation checks structure, whitespace, links, and runtime
-diffs; it does not count as a spec review pass.
+files. Final validation checks structure, whitespace, links, and runtime diffs;
+those checks remain separate from the review passes.
