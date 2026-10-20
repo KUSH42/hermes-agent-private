@@ -184,6 +184,19 @@ with partial implementation; C2 remains separate. See
 
 ## Changelog
 
+- 2026-10-20: Textual 8.2.8 `Timer._run` with `skip=True` can choose a
+  deadline two periods after a late callback. The screen timer then sleeps
+  about 33 ms even when dirty messages arrive immediately after a no-op update.
+  `_HermesScreen._update_timer` reuses Textual's timer with `_skip=False`.
+  Its normal callback still pauses the timer; absent dirty work, no overdue
+  callback burst runs. Test late wakes with a module-local `_time` replacement
+  and controlled `textual.timer.sleep`, never patch the global monotonic clock.
+  Assert the next dirty wake and the parked clean timer. `WindowApp` uses the
+  production screen so benchmark and mounted history guards exercise the fix.
+  Functional frame evidence needs `TVV_TRACE_DIR`; pytest's short tuple
+  rendering can truncate the complete bad-frame dictionary in console logs.
+  The checkpoint evidence runner sets that directory for functional checks.
+
 - 2026-10-13: Keep transcript paging tied to user-origin scrolls. Release nested
   archive views before detaching live shells. Use `is_attached` to detect
   detached views and body hosts; `is_mounted` can remain true after removal.

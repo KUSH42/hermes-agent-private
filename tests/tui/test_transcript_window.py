@@ -71,6 +71,10 @@ class WindowPanel(VerticalScroll):
 
 
 class WindowApp(App):
+    def get_default_screen(self):
+        from hermes_cli.tui.frame_screen import _HermesScreen
+        return _HermesScreen()
+
     def compose(self):
         with WindowPanel(id="output"):
             yield Static("Live", id="live")

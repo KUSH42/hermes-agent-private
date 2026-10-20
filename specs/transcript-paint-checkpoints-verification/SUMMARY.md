@@ -10,6 +10,28 @@ with zero skips, failures, or errors. Terminal and final scoped functional
 renewal remain unverified.
 TPC-F1 remains open. The handover owns exact resume commands.
 
+### Commit checkpoint, 2026-10-20
+
+The user requests the remaining changes committed. `timer-commit-check`
+runs `tests/tui/test_frame_scheduler.py` through the existing limited runner:
+29 passed, zero failures, errors, or skips. Source hashes match before and
+after; all memory-event counters are zero. The 30-second timeout stays fixed.
+The preceding rendering selection passes 562 owner tests and four terminal
+settings on the same timer code. Those checks do not renew the timer plan's
+full frame, timing, or terminal acceptance. Earlier timing and matrix results
+predate the rendering changes. TPC-F1 remains open.
+
+Ruff passes on the screen, two test files, and diagnostic plugin. The runner
+retains PLW1514 at line 15, an unchanged `read_text()` call without an explicit
+encoding. The same check fails on HEAD, so this commit leaves that issue.
+
+The commit includes the timer, production-screen test helper, trace runner,
+referenced diagnostic plugin, and existing skill notes. Raw evidence remains
+local. No runtime edit occurs during this commit task, so a new implementation
+baseline and another full owner run are skipped. The existing pre-change
+baseline above remains recorded. Memory and further skill writes are skipped
+because no new reusable fact needs an owner beyond these files.
+
 ### Cause and regression
 
 Textual 8.2.8 `Timer._run` skips an overdue deadline by advancing its count.
@@ -82,16 +104,17 @@ explicit ceiling; they do not prove desktop responsiveness.
 The diagnostic plugin is `timer_probe.py`. It records deadlines, dirty
 delivery, batch state, and paints without changing scheduling. Raw evidence
 uses immutable `timer-*` output directories. Runtime and benchmark hashes
-stay fixed on base `f36027452ffc5a492dce416cc6f0a2732e1122eb` plus the
+stayed fixed on base `f36027452ffc5a492dce416cc6f0a2732e1122eb` plus the
 uncommitted changes. The completed matrix service is
 `hermes-timer-matrix.service`; exec session 77640 is closed. All five
-source/helper hashes match before, after, and the current tree. Matrix
+source/helper hashes match before and after that matrix. Rendering changes
+postdate that evidence. Matrix
 duration is 34 min 14.974 s; its 32 cases complete without skipped tests.
 
 At handover, the observed matrix memory peak is 3,102,498,816 bytes,
 with zero cgroup swap and zero memory-limit or OOM events. No task-created
-process remains. Terminal and final functional evidence and the runtime commit
-remain pending. Canonical skill updates and link checks pass. New project,
+process remains. Terminal and final functional evidence remain pending. The commit checkpoint
+above records the source commit boundary. Canonical skill updates and link checks pass. New project,
 feedback, user, and reference memory writes are skipped because source,
 spec, report, and history own the facts. Syntax, local Markdown links, Ruff
 on changed runtime/tests and the diagnostic helper, and whitespace checks

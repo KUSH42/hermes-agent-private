@@ -15,6 +15,14 @@ class _HermesScreen(Screen):
     Override: skip the focus change for right-click.
     """
 
+    @property
+    def _update_timer(self):
+        timer = super()._update_timer
+        # Skipping an overdue deadline can sleep for two update periods.
+        # Screen pauses after each callback, so clean frames do not replay debt.
+        timer._skip = False
+        return timer
+
     def _refresh_layout(self, size=None, scroll=False) -> None:
         from .perf import measure_frame
         with measure_frame('layout_ms'):

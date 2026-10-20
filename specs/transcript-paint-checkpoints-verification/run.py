@@ -26,12 +26,16 @@ benchmark = any('test_history_workloads_meet_local_latency_targets' in file for 
 if benchmark:
     env.update(HERMES_HISTORY_BENCHMARK='1', HERMES_TEST_TIMEOUT_SECONDS='600',
                HERMES_HISTORY_BENCHMARK_RESULTS=str(out / 'timing'))
+else:
+    env.setdefault('TVV_TRACE_DIR', str(out / 'frames'))
 record = dict(revision=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(), limits=limits,
               started_at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'), runs=[])
 record['test_environment'] = {name: env[name] for name in (
-    'HERMES_TEST_WORKERS', 'HERMES_TEST_TIMEOUT_SECONDS', 'HERMES_HISTORY_BENCHMARK') if name in env}
+    'HERMES_TEST_WORKERS', 'HERMES_TEST_TIMEOUT_SECONDS', 'HERMES_HISTORY_BENCHMARK',
+    'TVV_TRACE_DIR') if name in env}
 sources = sorted({file.split('::')[0] for file in files} | {
-    'hermes_cli/tui/transcript/window.py', 'hermes_cli/tui/services/transcript.py'})
+    'hermes_cli/tui/transcript/window.py', 'hermes_cli/tui/services/transcript.py',
+    'hermes_cli/tui/frame_screen.py', 'tests/tui/test_transcript_window.py'})
 record['source_hashes_before'] = {file: hashlib.sha256((REPO / file).read_bytes()).hexdigest() for file in sources}
 for index, file in enumerate(files):
     command = ['scripts/run_tests.sh', '-n', '0', '--tb=short', '-q', '-rA', '-p', 'no:cacheprovider', '--junitxml=' + str(out / f'{index}.xml')]

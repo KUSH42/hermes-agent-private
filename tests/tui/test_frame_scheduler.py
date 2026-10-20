@@ -37,6 +37,55 @@ class Owner:
             self.clock.advance(self.cost)
 
 
+@pytest.mark.parametrize('late_periods', [6.01, 60.01])
+@pytest.mark.asyncio
+async def test_late_screen_update_cannot_skip_an_extra_paint_period(monkeypatch, late_periods):
+    """A late screen wake must serve the next dirty frame without a skipped period."""
+    import asyncio
+    from types import SimpleNamespace
+    from textual.screen import UPDATE_PERIOD
+    from textual.timer import Timer
+    from hermes_cli.tui.frame_screen import _HermesScreen
+
+    now, ticks = FakeTime(), []
+    screen = _HermesScreen()
+    monkeypatch.setattr(screen, 'set_interval', lambda interval, callback, **kwargs:
+                        Timer(screen, interval, callback=callback, pause=True))
+    timer = screen._update_timer
+    finished = asyncio.Event()
+
+    async def sleep(delay):
+        now.advance(delay)
+        if not ticks:
+            now.value = late_periods * UPDATE_PERIOD
+        elif len(ticks) == 1:
+            # A second dirty notification wakes the demand-driven screen timer.
+            now.value = max(now.value, (late_periods + .01) * UPDATE_PERIOD)
+            timer.resume()
+        await asyncio.sleep(0)
+
+    async def tick(**kwargs):
+        ticks.append(now())
+        timer.pause()
+        if len(ticks) == 2:
+            finished.set()
+
+    monkeypatch.setattr('textual.timer._time', SimpleNamespace(get_time=now))
+    monkeypatch.setattr('textual.timer.sleep', sleep)
+    monkeypatch.setattr(timer, '_tick', tick)
+    timer.resume()
+    task = asyncio.create_task(timer._run())
+    try:
+        await asyncio.wait_for(finished.wait(), 1)
+        await asyncio.sleep(0)
+        assert len(ticks) == 2, 'A clean screen must park without replaying timer debt'
+        assert ticks[1] - ticks[0] < UPDATE_PERIOD, ticks
+    finally:
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+
 @pytest.mark.asyncio
 async def test_thinking_overrun_preserves_label_motion_and_restarts_cheaper_braille():
     """An expensive engine must not freeze both thinking progress signals."""

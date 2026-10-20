@@ -111,6 +111,13 @@ Quick facts for TUI work:
   seeded archive index to test this state; appends keep a new index ready.
   See [output history](references/output-history.md#query-scaling).
 
+- 2026-10-20: `_HermesScreen._update_timer` disables Textual's skipped
+  deadlines on the existing screen timer. A late callback otherwise advances
+  its next sleep by two update periods while dirty messages wait. Screen still
+  pauses after each callback, so a clean screen does not replay overdue ticks.
+  History benchmark hosts must use `_HermesScreen` to measure this setting.
+  See the timer notes in [frame scheduling](references/frame-scheduling.md).
+
 - 2026-10-20: Delay-flow frame checks report the first bad frame and the bad
   frame count. The report includes painted rows, eligible source ranges,
   follow state, scroll geometry, and event sequence. Preserve the original
