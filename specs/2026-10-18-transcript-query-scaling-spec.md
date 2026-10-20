@@ -275,22 +275,7 @@ compatibility and obtain approval for the reference amendment before rollout.
 Index build and mounted navigation costs remain unverified; acceptance gates
 decide them.
 
-Layout/paint separation rule (proposed 2026-10-19, not approved, must not be
-dropped). Owner on approval: `docs/motion-concept.md`, as a new clause, which
-needs explicit user approval before writing. It applies to the history window,
-terminal streaming (the user's planned per-character color reveal), and other
-motion surfaces:
-
-1. Run layout only on geometry events (new row, new widget, width change), in
-   groups: one layout per group reveal or committed line, never per character.
-2. Paint every frame without layout: refresh only the changed regions or rows,
-   never `refresh(layout=True)`; recolor only the trailing animated characters.
-3. Never read `Widget.region` or `Widget.size` on the frame path after a
-   layout; use positions recorded by the last layout.
-4. Never hold Textual's app-wide batch longer than one frame; no single work
-   unit may block the event loop longer than the accepted frame gap.
-
-The user approves drafting the clause on 2026-10-20 (task THQ-D15).
+The layout/paint separation rule is `docs/motion-concept.md` M-9 (v0.6, THQ-D15).
 
 ## Review loop
 
@@ -470,4 +455,4 @@ run on the final tree after THQ-D3. Policy limits stay unchanged.
 | THQ-D12 | THQ-AC3 | THQ-D11 | Untraced baseline: run the 16 `timing` cases 3 times on one revision; report p95 and largest frame gap per case with the run-to-run spread; propose targets from the baseline plus the spread | in progress | 48 case runs complete; spread recorded per case | User approves targets from the untraced baseline on 2026-10-20; `policy.py` values change only after the user confirms the proposed numbers |
 | THQ-D13 | THQ-AC3 | THQ-D12 | Count objects that generation 2 collections scan after startup and after a history load; if startup objects are most of them, call `gc.freeze()` once after the app mounts. No freeze after a history load: unloaded widgets have reference cycles that a freeze keeps forever | pending | Largest frame gap falls against THQ-D12; `memory` cases pass the retained-memory plateau | User approves on 2026-10-20; also check in a real `hermes` session |
 | THQ-D14 | THQ-AC3 | THQ-D12 | Pass end: replace the 2 layouts per `_geometry_update` and the 2 in `restore_anchor` with one layout, and set the scroll offset in the same synchronous step | pending | `test_regression_thq_d14_*` fails on the THQ-D13 code; reader's row unchanged; focused largest frame gap ≤ 33 ms | User approves on 2026-10-20 |
-| THQ-D15 | — | — | Draft the layout/paint separation rule ("Open decisions") as a new clause in `docs/motion-concept.md` | pending | Clause text matches the four rules; `AGENTS.md` concept row version updated | User approves drafting now, before THQ-D6 follow-up evidence, on 2026-10-20 |
+| THQ-D15 | — | — | Draft the layout/paint separation rule proposed on 2026-10-19 as a new clause in `docs/motion-concept.md` | complete | Clause states the four proposed rules; `AGENTS.md` concept row version updated | User approves drafting on 2026-10-20. M-9 and drift D-11 in motion concept v0.6; `AGENTS.md` row shows DRAFT v0.6. Clause not reviewed |

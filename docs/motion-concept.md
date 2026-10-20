@@ -1,8 +1,8 @@
 # Motion Concept: One Policy Gate, One Clock, Five Layers
 
 **Status:** DRAFT (REVIEWED)
-**Version:** 0.5
-**Last updated:** 2026-10-16
+**Version:** 0.6
+**Last updated:** 2026-10-20
 **Scope:** every time-varying visual in the Textual TUI — the TerminalTextEffects (TTE) startup banner, the braille overlay engines, chrome pulses and shimmers (status bar, nameplate, thinking widget, spinner), stream-time text effects and typewriter pacing, and the tool-block motion channel.
 **Audience:** anyone touching `hermes_cli/tui/animation.py`, `anim_engines/`, `anim_orchestrator.py`, `drawbraille_overlay.py`, `drawbraille_renderer.py`, `braille_canvas.py`, `character_pacer.py`, `managed_timer_mixin.py`, `tte_runner.py`, `services/motion.py`, `services/spinner.py`, `widgets/_stream_effect.py`, `widgets/nameplate.py`, `widgets/thinking.py`, `widgets/status_bar.py`, `widgets/startup_banner.py`, `widgets/tte_widget.py`, or a skin's motion keys.
 
@@ -109,6 +109,16 @@ New motion code interpolates colour only through `lerp_color`, `lerp_color_rgb`,
 **M-8 — STREAM effects advance on elapsed time and report frame demand.**
 Effect progress is a function of monotonic elapsed time, not of tick count. `StreamEffectRenderer.advance_tui(now)` returns visible change; `needs_frame_tui()` returns pending future work, including staggered arrivals. A tick with no visible change does not end the subscription. A late frame computes the current stage directly and never replays ticks. `render_tui` reads no clock, draws no random value, and mutates no state. Owners release the subscription when finite work settles, when a continuous owner retires, or on policy denial. Owner: `specs/2026-10-16-stream-effects-rendering-spec.md` SER-3.
 
+**M-9 — Layout runs on geometry events; paint runs every frame.**
+This rule applies to every layer and to the transcript history window. Layout and paint are separate steps:
+
+1. Layout runs only on a geometry event: a new row, a new widget, or a width change. Geometry events are grouped: one layout per group reveal or committed line, never one per character.
+2. A frame paints without layout. It refreshes only the changed regions or rows and never calls `refresh(layout=True)`. An effect recolors only its trailing animated characters (M-6).
+3. Frame-path code does not read `Widget.region` or `Widget.size` after a layout; it uses the positions that the last layout recorded.
+4. No code holds Textual's app-wide batch longer than one `FRAME_POLICY` period, and no single work unit blocks the event loop longer than the accepted frame gap (33 ms, one `FRAME_POLICY` period; owner `specs/2026-10-18-transcript-query-scaling-spec.md` THQ-D6).
+
+Reason: a held batch or a long layout stops every animation paint, including the ESSENTIAL signal, and the planned per-character color reveal in STREAM needs paints without layout. No gate exists yet; current violations are in D-11.
+
 ---
 
 ## Failure modes
@@ -136,6 +146,7 @@ Effect progress is a function of monotonic elapsed time, not of tick count. `Str
 - **D-8.** The CHROME status bar has a second motion opt-out outside M-1. `_animations_enabled_check` (`app_utils.py:67`) reads `NO_ANIMATIONS` and `REDUCE_MOTION` into `app._animations_enabled` (`app.py:527`), and `app.py:529` seeds `app._reduced_motion` from `HERMES_REDUCED_MOTION` before the chokepoint runs. `HintBar._shimmer_start` (`status_bar.py:488-494`) checks that flag and the `reduced-motion` CSS class but calls no gate. `_start_stream_anim` (`status_bar.py:792-805`) checks only `_animations_enabled`. Both bypass gate and budget checks, but `AnimationClock` suppresses their decoration callbacks under reduced motion (`animation.py:524-533`, `:720-721`). The streaming label's clock-less `set_interval` fallback (`status_bar.py:805`) lacks that protection (source inference; runtime behavior unverified).
 - **D-9.** CHROME callers diverge from the M-2 protocol. `services/spinner.py:120`, `widgets/thinking.py:621`, and `widgets/nameplate.py:530` query without registering, so the spinner shimmer never counts in `_active`. The nameplate registers `SHIMMER` (`nameplate.py:204`) and then queries it again at `:530`, so with `/anim budget 1` its own entry denies its next tick. `nameplate.py:261` calls `should_animate_widget` on a nameplate that `hermes.tcss` hides by design, although its render feeds `TitledRule` (`nameplate.py:195`); the zero-area rule can then deny the restart after reduced motion turns off (inferred from source, not run).
 - **D-10.** Startup playback in the repository-root `cli.py` consumes frames with `app.set_interval(1.0 / DISPLAY_FPS, _tick)` (`cli.py:6812`) at the rate `_get_startup_text_effect_config` returns (default 60, clamped to Textual `MAX_FPS`). The interval is on the loop, outside `FRAME_POLICY`, unregistered, and outside the ILTIMER gate scope, which covers only `hermes_cli/tui/` (`tests/tui/_gate_scope.py:14`).
+- **D-11.** The transcript window reconcile pass breaks M-9 rule 4. Its pass end runs two full screen layouts per `_geometry_update` and two in `restore_anchor` without a yield, and generation 2 garbage collections add about 28 ms each. Untraced, the largest frame gap in the cold 160×48 active-bash benchmark is 66.8–94.5 ms (`specs/transcript-query-scaling-verification/thq-d8-20261020/SUMMARY.md`, `thq-d11-20261020/SUMMARY.md`). THQ-D13 and THQ-D14 in the THQ spec own the fixes.
 
 ---
 
@@ -165,6 +176,8 @@ Ideas that have not been specified yet are collected in `/home/xush/.hermes/tui-
 ---
 
 ## Changelog
+
+- **0.6 (2026-10-20)** — user-approved new clause M-9 (layout on geometry events, paint every frame, no batch hold or work unit longer than one frame), proposed 2026-10-19 in `specs/2026-10-18-transcript-query-scaling-spec.md` (THQ-D15). D-11 records the reconcile pass end as a current violation. Not reviewed; status stays `DRAFT (REVIEWED)` for 0.5 content.
 
 - **0.5 (2026-10-16)** — user-approved amendment from `specs/2026-10-16-startup-tte-timing-spec.md` (STT-1): M-3 names `_get_startup_text_effect_config` as the owner of the startup generation and playback rate. The 0.4 review did not cover this sentence. Status stays `DRAFT (REVIEWED)`.
 - **0.4 (2026-10-16)** — user-authorized scoped review of BANNER, CHROME, the TIER table, M-1 to M-3, M-5, M-7, FM-M-6, and drift; pass results live in `specs/2026-10-16-streaming-text-effects-plan.md` (motion concept review record). The TIER table lists callers, not fixed members, and records the run-time budget. BANNER owners add the TTE service, preview, and `cli.py` startup decision. Config cells in the BANNER, OVERLAY, and CHROME rows use key paths instead of line numbers. M-1 names three sources and two exceptions; M-2 states per-channel registration; M-3 names the clock entry points, splits widget and app timers, and limits the exemption to off-loop producers; M-5 names the skin `DESIGN.md` path; M-7 applies to new call sites. FM and drift spec paths point at `specs/archive/`. D-5 closed; D-6 to D-10 added. Pass 3 corrects D-8's reduced-motion inference and aligns SEN with M-7's existing-interpolator allowance; fresh pass 4 finds zero issues in scope. Status is `DRAFT (REVIEWED)` at the user's request.
