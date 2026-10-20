@@ -70,6 +70,19 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-20: Unchanged-page probes must separate automatic page refill from
+  source drift. Record selected page IDs, spacer totals, scroll offset,
+  virtual height, and the source anchor before each pass. Idle
+  `OutputPanel.action_pause_scroll()` does nothing; use `_scroll_by_user`
+  to establish reading intent in a mounted probe. A programmatic
+  `scroll_to()` can leave the panel pinned and the next pass follows the
+  live edge. The range pre-code probe compares two hosts at both sizes;
+  only passes with equal selected pages qualify as unchanged-page evidence.
+  The shared `tests/tui/test_transcript_window.py::setup_window` fixture must
+  bind the real `TranscriptService.pinned` method with `service.app` set;
+  reasoning-region retirement calls that method during benchmark seeks.
+  See [range baseline](../../specs/session-presentation-verification/geometry/scroll-baseline/SUMMARY.md).
+
 - 2026-10-20: Persisted geometry uses `transcript/geometry.py` for profile
   hashes and source-qualified hint keys. Measure after pass-end
   `restore_anchor`, with matching selected revision, source, and profile.
@@ -608,8 +621,8 @@ Quick facts for TUI work:
   `app._loop` instead (spec `2026-10-17-tui-hangup-exit-spec.md`). The
   `OutputPanelScrollBadge` hides while `scroll_state` is still `anchored`
   (pending count reset), so test follow state from `scroll_state`, not the
-  badge. `OutputPanel.action_pause_scroll` toggles: calling it on a pinned pane
-  anchors it.
+  badge. While streaming, `OutputPanel.action_pause_scroll` toggles: calling
+  it on a pinned pane anchors it. The action does nothing while idle.
 - 2026-10-17: Custom widget and app attribute names can clash with Textual
   8.2.8 internals. `Widget.log` is a read-only property, so `self.log = ...`
   raises `AttributeError`. `App._timers` is the set that `set_interval`

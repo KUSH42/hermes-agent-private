@@ -103,7 +103,7 @@ starts after its child's approval and explicit implementation authorization.
 | SPR-T2 | Rendering presentation SR-AC1 through SR-AC3 | SPR-T1 rendering review | Repair replay grouping, controls, and fallback presentation | complete | Named mounted and PTY checks pass across captures and pages | Final selection: 562 passed across 12 serial files, zero failures, errors, or skips; matching source hashes and zero memory events. All four renewed PTY settings pass. Equal-ID source identity, focused reveal, inherited body paging, and code-first controls pass. See [verified report](session-presentation-verification/rendering/SUMMARY.md) and [handover](2026-10-20-session-rendering-implementation-handover.md). |
 | SPR-T2-COPY | Rendering copy RC-AC1 | SPR-T2 | Connect complete reasoning-source copy and frozen export through the existing snapshot owner | complete | Root-only and descendant-only actions copy exact selected source bytes; cutoffs and failure rules hold | Exact-byte snapshots, complete fences and unloaded fragments, frozen cutoffs and export, source-session separation, capacity, and cancellation pass in the final selection and four PTY settings. Evidence: [verified report](session-presentation-verification/rendering/SUMMARY.md). |
 | SPR-T3 | Geometry TG-AC1 | SPR-T2 | Implement the hints child's items, as the geometry index's Children table lists them | complete | TG-AC1 passes: stale inputs miss; caps and the error table hold | All 22 geometry cases pass. Renewed owner selection: 288 passed, two unchanged baseline failures, zero errors or skips; matching hashes and zero memory events. See the [report](session-presentation-verification/geometry/SUMMARY.md). Spacers retain existing estimates at this stopping point; their separate acceptance and recovery checks remain unverified. |
-| SPR-T4 | Geometry TG-AC2 through TG-AC4 | SPR-T3 | Add the slot table and its preparation worker; apply estimates to spacers, `_spacer_target`, and scrollbar drag | pending | Before TG-2 code, on the baseline revision: the TG-AC3 causal reproduction, which can stop this task, and the TG-AC4 gap baseline. Then TG-AC2 through TG-AC4 pass: unmounted exact hits avoid body reads; every eligible painted frame keeps its source | Preserve earlier viewport and paint gates |
+| SPR-T4 | Geometry TG-AC2 through TG-AC4 | SPR-T3 | Add the slot table and its preparation worker; apply estimates to spacers, `_spacer_target`, and scrollbar drag | in-progress | Before TG-2 code, on the baseline revision: the TG-AC3 causal reproduction, which can stop this task, and the TG-AC4 gap baseline. Then TG-AC2 through TG-AC4 pass: unmounted exact hits avoid body reads; every eligible painted frame keeps its source | Pre-code scroll and three-run gap evidence is recorded in the [range baseline report](session-presentation-verification/geometry/scroll-baseline/SUMMARY.md). No unchanged-page jump reproduces. The raw baseline maximum is 43.09423398808576 ms; the independent 33 ms paint gate stays open. Next: TG-2 slot estimates and correction inputs. |
 | SPR-T5 | Startup SU-AC1 through SU-AC3 | SPR-T1 | Move network discovery off local launch; gate first turn once | pending | Held MCP fixture leaves local UI usable; no early provider call or lost prompt | Independently reviewable; do not wait for geometry |
 | SPR-T6 | All child criteria | SPR-T2, SPR-T2-COPY, SPR-T4, SPR-T5 | Verify integration and record handover | pending | Resume, resize, scrolling, pending discovery, and failure checks pass with explicit exclusions | Renew evidence affected by later changes |
 
@@ -176,3 +176,38 @@ earlier results and exclusions. SPR-T4 is the next approved scope; its causal
 reproduction and three-run gap baseline remain unrun. Startup, SPR-T6,
 earlier paint gates, providers, clean-checkout checks, fallback causes, the
 SPR-T3 spacer-state check, and recovery procedures remain unverified.
+
+## Range pre-code continuation, 2026-10-20
+
+The user requests SPR-T4's scroll reproduction and gap baseline. The baseline
+revision is `a47f64b9baa`, with no TG-2 runtime change. SPR-T4's table row owns
+these steps and their order. Reconstruct the recorded 300-entry reasoning
+page, fix the selected page, and observe repeated reconciliation at both
+terminal sizes. Record scroll, extent, source anchor, range totals, and
+restoration calls. If the causal path lies outside estimates, stop SPR-T4
+under TG-AC3 and return the cause to its owner. Record three fresh-process
+THQ-D14 gap cases before TG-2 code, without diagnostic instrumentation.
+Use the existing bounded runner with two CPUs, 6 GiB RAM, zero swap,
+Nice=15, idle I/O, and one serial test worker. Keep the benchmark's existing
+600-second timeout and latency thresholds. Production code, archive data,
+and dependencies stay unchanged in this baseline task. Full-suite checks
+are excluded because this task changes no production code and project rules
+require targeted TUI checks. Record the results in the geometry evidence
+folder, then update the range evidence table and this handover.
+
+The first gap case fails before measurement: the shared `setup_window`
+fixture lacks `pinned()`, which reasoning-region retirement calls. Both
+cycles have null timing values. The user authorizes the prepared fixture
+repair and all three gap measurements. Before the repair, the shared window
+owner file passes 65 tests with zero skips. The repair binds the production
+`TranscriptService.pinned` method and supplies `service.app`; it changes no
+production code. Four strengthened scroll cases pass individually before
+that repair. Window-only cases have six unchanged passes with equal scroll,
+height, and source anchors. The full-app 160×48 probe can change pages;
+those passes keep their source but are excluded from unchanged-page evidence.
+All three repaired gap cases pass p95 with zero skips. Their largest frame
+gap is 43.09423398808576 ms, the raw TG-AC4 comparison baseline. THQ-D6
+retains its separate 33 ms gate; it stays open. Final verification passes 69 tests with zero failures, errors, or skips.
+Source hashes match the timing runs, and memory events remain zero. The [range baseline report](session-presentation-verification/geometry/scroll-baseline/SUMMARY.md)
+owns the command, measurements, and exclusions. Next: TG-2 slot estimates
+and correction inputs; no production implementation belongs to this baseline.

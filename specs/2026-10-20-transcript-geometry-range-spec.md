@@ -363,8 +363,8 @@ PTY matrix.
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | TG-AC2 | unverified | Not run | Not recorded | Fresh-process warm resume; query, wrap, and estimate counts | No evidence yet | Implement TG-2 under SPR-T4 |
-| TG-AC3 | unverified | Not run | Not recorded | Baseline reproduction; every painted source row | Raw diagnostic in the series index only | Causal reproduction and correction proof |
-| TG-AC4 | unverified | Not run | Not recorded | Drag, resize, cancellation, follow, owner gates | No evidence yet | PTY matrix and scoped performance checks |
+| TG-AC3 | unverified | Runtime `a47f64b9baa`; no TG-2 change | Headless Textual; both terminal sizes; bounded serial runner | Reconstructed 300-entry reasoning page; three passes per host and size | The original scroll jump does not reproduce in unchanged fixture pages. Full-app page-refill passes preserve source and are excluded from the unchanged-page result. See [baseline report](session-presentation-verification/geometry/scroll-baseline/SUMMARY.md). | Post-TG-2 every-painted-row and PTY proof remain unrun. |
+| TG-AC4 | unverified | Runtime `a47f64b9baa` plus approved test-fixture repair; no TG-2 change | Python 3.11.13, Textual 8.2.8; 2 CPUs, 6 GiB RAM, zero swap; serial | Three fresh-process THQ-D14 timing cases | All three pass p95 with zero skips; the baseline maximum is 43.09423398808576 ms. The initial fixture failure has no timing samples. See [baseline report](session-presentation-verification/geometry/scroll-baseline/SUMMARY.md). | The 33 ms paint gate stays open. TG-2 comparison, drag/follow cases, and PTY checks remain unrun. |
 
 ## Test file layout
 

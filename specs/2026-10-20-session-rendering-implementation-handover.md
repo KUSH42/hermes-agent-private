@@ -102,10 +102,19 @@ metadata. No migration rollback, remote deployment, or service recovery runs.
 The series index owns the next work. SPR-T3 is complete under the geometry
 hints contract. Its [verification report](session-presentation-verification/geometry/SUMMARY.md)
 records 22 passing geometry cases. The renewed owner selection has 288 passed,
-two unchanged baseline failures, and zero skips. SPR-T4 remains pending under
-the approved range
-contract. Before its code, reproduce the unchanged-page scroll change and
-record the three-run gap baseline on the completed SPR-T3 tree.
+two unchanged baseline failures, and zero skips. SPR-T4 is in progress under
+the approved range contract. Its pre-code continuation uses the committed
+SPR-T3 runtime at `a47f64b9baa`. The unchanged-page probe does not reproduce
+the earlier scroll jump. The first gap case finds a pre-existing benchmark
+fixture omission before measurement; the user authorizes a fixture-only
+repair. All three repaired gap cases pass p95 with zero skips; the raw
+comparison maximum is 43.09423398808576 ms. The separate 33 ms paint gate
+stays open. Final verification passes 69 tests with zero failures, errors,
+or skips; source hashes match and memory events remain zero. Next: TG-2
+slot estimates and correction inputs, followed by all remaining range
+acceptance.
+The [range baseline report](session-presentation-verification/geometry/scroll-baseline/SUMMARY.md)
+owns procedures, measurements, exclusions, and the next comparison limit.
 Startup needs review before SPR-T5. SPR-T6 cannot close until geometry and
 startup pass their criteria. Existing timer and paint gates retain their
 owners and thresholds.

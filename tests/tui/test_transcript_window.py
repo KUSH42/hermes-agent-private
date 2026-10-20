@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from types import SimpleNamespace
+from types import SimpleNamespace, MethodType
 import threading
 import time
 from unittest.mock import Mock
@@ -85,9 +85,12 @@ class WindowApp(App):
 
 
 async def setup_window(app, store):
+    from hermes_cli.tui.services.transcript import TranscriptService
+
     panel = app.query_one(WindowPanel)
-    service = SimpleNamespace(store=store, ledger=ResidentLedger(store.policy), generation=1,
+    service = SimpleNamespace(app=app, store=store, ledger=ResidentLedger(store.policy), generation=1,
                               defer=lambda fn, *args: fn(*args), update_overrides=Mock())
+    service.pinned = MethodType(TranscriptService.pinned, service)
     controller = TranscriptWindowController(panel, service)
     panel.history_window = controller
     await controller.start()

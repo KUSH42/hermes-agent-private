@@ -71,7 +71,9 @@ integration.
 SPR-T3 is complete on 2026-10-20. The hints child passes TG-AC1 in synthetic
 checks. Its [report](session-presentation-verification/geometry/SUMMARY.md)
 records two unchanged baseline failures in the broader owner selection.
-SPR-T4 and SPR-T6 remain pending; TG-AC2 through TG-AC4 stay unverified.
+SPR-T4 is in progress; its [pre-code baseline](session-presentation-verification/geometry/scroll-baseline/SUMMARY.md)
+records the scroll procedure and three gap runs. SPR-T6 remains pending;
+TG-AC2 through TG-AC4 stay unverified.
 
 ## Evidence rules
 
