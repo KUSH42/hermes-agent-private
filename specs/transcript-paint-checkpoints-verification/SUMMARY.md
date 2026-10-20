@@ -3,8 +3,12 @@
 Implementation is partial; pinned temporary-anchor capture remains unfinished.
 Byte-equality, latency, matrix, terminal, full-suite, and real-provider evidence
 remain unverified. Functional timeout controls need a corrected run. The Ruff
-invariant is skipped because Ruff is absent.
+invariant is skipped because its executable is unavailable on the test PATH.
 The user requests this handover after the renewed functional selection.
+
+Runtime and test checkpoint: `22b0679bbfdc52a3d6b6d9ef0570fd923ca2eb43`. All six committed source/test
+blobs match the renewed selection hashes. The later runner timeout correction
+is included in that commit but has static checks only.
 
 The [approved spec](../2026-10-20-transcript-paint-checkpoints-spec.md) owns
 requirements and the sole execution list. Resume TPC-T3 at its implementation

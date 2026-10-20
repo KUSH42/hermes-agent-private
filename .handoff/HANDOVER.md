@@ -1,16 +1,43 @@
 # Handover index
 
-Current task, 2026-10-20 (latest): the user asks for specs to review before
-implementation. The [paint-checkpoint draft](../specs/2026-10-20-transcript-paint-checkpoints-spec.md)
-is DRAFT, implementation not started, acceptance unverified. It owns the
-bounded follow-up to THQ-D16 and its execution plan. O-1 requires a
-requested-target publication and old-viewport retention design. O-2 requires
-a paint-service contract that accounts for no-op timer calls and reveal
-headroom. The draft recommends conservative safe checkpoints, explicit
-first-paint guards, and the unchanged THQ-D6 gap. Next: review the draft
-and resolve those blockers. No review pass, runtime change, test run,
-concept edit, or push occurs. Existing acceptance retains its recorded
-runtime scope; THQ-D14 and motion D-11 remain open.
+Current task, 2026-10-20 (latest): transcript paint checkpoints are partially
+implemented. The user requests a handover after the renewed four-file
+selection. Runtime and tests are committed locally as `22b0679bbfd` on
+`dev`; nothing is pushed. The
+[approved spec](../specs/2026-10-20-transcript-paint-checkpoints-spec.md)
+owns the execution list. Read its implementation gap and the
+[implementation report](../specs/transcript-paint-checkpoints-verification/SUMMARY.md)
+before changing source.
+
+The renewed selection reports 402 passed, one existing Ruff skip, 32 benchmark
+deselections, zero failures, and zero errors. All 36 new parameter cases pass;
+all six committed source/test hashes match the recorded tree. These are scoped
+assertion results. The runner incorrectly sets the functional SIGALRM limit
+to 600 seconds through `HERMES_TEST_TIMEOUT_SECONDS`, despite `--timeout=30`.
+The longest case is 9.457 seconds. The runner now clears that override for
+functional tests, but that correction has static checks only. Corrected
+control evidence remains unverified. Do not report final acceptance from
+these selections.
+
+Resume TPC-T3: `capture_anchor(store=False)` still returns the stored anchor
+when PINNED. Capture the displayed source in that non-storing path, preserve
+storing callers, and add the pinned cold-seek preparation/cleanup regression
+specified in the owner. Add exact retained-source byte equality after
+settlement to the named reading/pinned tests. Then renew TPC-T4 with corrected
+timeout controls, three final untraced timing cases, the split timing/memory
+matrix, and all parent terminal settings. The prepared terminal wrapper has
+not executed. Keep the accepted 33 ms limit unchanged. No candidate latency
+measurement exists; the baseline gaps are 55.414/59.129 ms and both fail.
+THQ-D14 and motion D-11 remain open; THQ-D12 stays undecided.
+
+The canonical TUI skill and its output-history reference record the APIs,
+cleanup guard, timeout gotcha, and remaining gap. Skill links, local Markdown
+links, whitespace, syntax, compressed evidence, and source-hash checks pass.
+New memories are skipped: source, spec, evidence, and history own the facts;
+existing project indexes contain no stale TPC state. No task-created process
+remains. Unrelated SVG changes and earlier evidence stay untouched. Full
+repository suites and real-provider behavior remain unverified. This
+handover does not authorize another review loop or a concept change.
 
 Earlier task, 2026-10-20: THQ-D16 diagnosis is complete. The user
 keeps the accepted 33 ms gap and authorizes focused diagnosis. The unchanged
