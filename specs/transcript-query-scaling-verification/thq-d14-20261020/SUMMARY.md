@@ -1,9 +1,9 @@
 # THQ-D14 pass-end layout — handover, 2026-10-20
 
 State: the THQ-D14 row (`specs/2026-10-18-transcript-query-scaling-spec.md`)
-has the fixes of review passes 1 to 8. The row owns the plan, the
+has the fixes of review passes 1 to 9. The row owns the plan, the
 verification, and the reasons; this file does not repeat them. No code
-change is applied. No measurement ran. Review loop: 8 passes done of 10.
+change is applied. No measurement ran. Review loop: 9 passes done of 10.
 
 | Pass | HIGH | MEDIUM | LOW | Fixed | Rejected |
 | --- | --- | --- | --- | --- | --- |
@@ -15,6 +15,7 @@ change is applied. No measurement ran. Review loop: 8 passes done of 10.
 | 6 | 0 | 3 | 2 | 5 | 0 |
 | 7 | 0 | 2 | 2 | 4 | 0 |
 | 8 | 0 | 2 | 1 | 3 | 0 |
+| 9 | 0 | 1 | 1 | 2 | 0 |
 
 Loop rules in force:
 
@@ -25,14 +26,16 @@ Loop rules in force:
   contracts: `docs/motion-concept.md` M-9 rule 4 and D-11, the THQ-D6,
   THQ-D11, and THQ-D12 rows, THQ-AC3, and `AGENTS.md` "Specs".
 - The loop stops when a pass finds no HIGH or MEDIUM issue; LOW issues are
-  then fixed without another pass. At most 2 passes remain (9, 10).
+  then fixed without another pass. At most 1 pass remains (10).
 
 ## Next actions, in order
 
-1. Run pass 9 on the spec diff of commit "docs(specs): apply THQ-D14
-   review pass 8" (`git log --oneline -1 --grep "review pass 8"`). Pass 9
-   checks the probe sum rule (one sum per `reconcile` call, pass-end lines
-   1443, 1476, 1492 at `22c37d8f74d`) against `probes/layout_units.py`.
+1. Run pass 10 on the spec diff of commit "docs(specs): apply THQ-D14
+   review pass 9" (`git log --oneline -1 --grep "review pass 9"`). Pass 10
+   checks the kept-sum rule against `probes/layout_units.py`. Fact checked
+   in pass 9: Python 3.11.13 reports the `with` line for the implicit
+   `__exit__` call, so the probe keys the two `_geometry_update` layouts
+   with `reconcile:1443` and `reconcile:1476`.
 2. Ask the user to confirm or reject the assumption in the row: the open
    THQ-D12 gap decision does not block THQ-D14.
 3. Change `probes/layout_units.py` to record pass-end sums as the row
