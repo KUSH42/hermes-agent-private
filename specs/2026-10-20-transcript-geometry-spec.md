@@ -1,6 +1,6 @@
 # Transcript geometry — saved size hints and stable scrolling (index)
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-20
@@ -123,6 +123,9 @@ Counts span this index and both children.
 | 8 | Pass 7 fix diff and shared contracts | 3 HIGH, 6 MEDIUM, 2 LOW | All accepted. Stale blocks compute from stored per-slot values; a refused block charge at application; the hints child owns the hint query and its recording step; charges for measurement and collapse inputs; new table identity current at the trigger; queue replacement order; a comparison revision for the gap check; rollout rule mapping; both pre-code steps in SPR-T4; one baseline-revision term. | Index 140; hints 268; range 353 |
 | 9 | Pass 8 fix diff and shared contracts | 2 HIGH, 6 MEDIUM, 3 LOW | All accepted. A held block state for a refused application; the window checks identity before the recording step; pass-end order of swap, inputs, and totals; reserve-first queue replacement; hint query and queue ordering cases (22 hint cases); the no-hints case deletes hints; one baseline revision on the SPR-T4 start tree; measurement charges only for prepared, stale, or held blocks. | Index 140; hints 281; range 359 |
 | 10 | Pass 9 fix diff and shared contracts | 1 HIGH, 6 MEDIUM, 6 LOW | All accepted and applied after the pass; no reviewer has checked these fixes. A stale-marking input changes a held block to stale; held-block and late-read cases (23 range cases); the identity check sits before the recording step; one owner for the read rule; the no-hints check runs after preparation; the SPR-T3 spacer state is recorded as an unchecked item; ownership lists cite the Children table; wrapping. | Index 144; hints 281; range 367 |
+| 11 | Pass 10 fixes and shared contracts | 1 HIGH, 1 MEDIUM, 0 LOW | Both accepted. Skip blocks only while held; a stale-marking input permits preparation. Limit the no-hints assertion to unmeasured slots and check measured pairs separately. Extend the existing named cases; case counts stay unchanged. | Index 147; hints 281; range 372 |
+| 12 | Pass 11 fix diff and shared contracts | 1 HIGH, 0 MEDIUM, 0 LOW | Accepted. A measurement changes an estimate only through an applied input or a persisted pair read by preparation. The no-hints case holds an unprepared slot's write and unmounts it before preparation, then checks its fallback estimate. | Index 149; hints 281; range 375 |
+| 13 | Pass 12 fix diff and shared contracts | 0 HIGH, 0 MEDIUM, 0 LOW | No findings. The corrected no-hints assertions match measurement, persisted reads, slot states, charges, and pass-end application. All three geometry documents become APPROVED; implementation stays not started and acceptance unverified. | Index 149; hints 281; range 375 |
 
 Pass 6 has at least as many findings as pass 4. Each later pass therefore
 reviews the last fix diff plus shared contracts. The loop stops at the first
@@ -131,10 +134,12 @@ another pass. Pass 6 findings spread across measurement, the write queue,
 slot-table charges, and acceptance. Its fixes put the case total above the
 project's split threshold of about 35, and the two children match the SPR-T3
 and SPR-T4 stopping points. The split does not reset the ten-pass
-allowance. The loop stops at the ten-pass limit after pass 10. Every pass
-from 6 to 10 has HIGH findings. The documents stay DRAFT. A user request to
-continue allows at most five more passes, starting with a review of the
-pass 10 fixes.
+allowance. The first loop stopped at pass 10. The user authorizes at most
+five more passes on 2026-10-20. Pass 11 checks the pass 10 fixes and shared
+contracts. Pass 12 finds one HIGH issue; pass 13 checks its fix and shared
+contracts with zero findings. The loop stops at pass 13, within the five-pass
+continuation. The documents are APPROVED. The findings concern shared state
+and acceptance rules; another split would not separate their shared contract.
 
 ## Change control
 

@@ -1,6 +1,6 @@
 # Transcript geometry — slot estimates and stable range corrections
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-20
@@ -141,8 +141,8 @@ history B, Owners and behavior. A refused input charge drops that input; a
 refused root collapse input marks the root's blocks stale instead. If the
 block charge is refused at application, the block keeps its old values and
 charge, the input is dropped and its charge released, and the block becomes
-held. A held block estimates from its stored values; the picker skips it
-until the table is replaced.
+held. A held block estimates from its stored values. The picker skips it
+while held; a stale-marking input makes it stale and eligible for preparation.
 
 A replacement trigger drops the old table's pending inputs and releases
 their charges. The old block charges stay until the swap, because
@@ -171,9 +171,9 @@ follows the hints child's Hint reads rule.
 | Any other exception | `_log.exception`; stop; restart at the next pass end |
 | No unprepared or stale block remains | Stop |
 
-The next pass end restarts a stopped worker. The picker skips refused and
-held blocks until the table is replaced. A result whose table identity no longer
-matches is dropped, and its charges are released.
+The next pass end restarts a stopped worker. The picker skips blocks while
+refused or held. A result whose table identity no longer matches is dropped,
+and its charges are released.
 
 #### Geometry inputs
 
@@ -264,9 +264,11 @@ read or wrapping. Compare every slot estimate with the oracle's application
 of the estimate table. Compare true laid-out heights only for hints with
 equal `logical_rows`. The no-hints case deletes every hint row of the warmed
 archive before the resume. It shows the bounded page, browses, and keeps
-source bytes equal. After preparation completes, every slot outside a
-collapsed root uses the no-hint row. Region titles and gaps stay out of
-totals. A block refused at application becomes held, keeps its values and
+source bytes equal. After preparation completes, slots without a stored
+hint pair and outside a collapsed root use the no-hint row. A measurement
+changes that estimate only when its input applies or preparation reads its
+persisted pair. Region titles and gaps stay out of totals. A block refused
+at application becomes held, keeps its values and
 charge, releases the input charge, and is skipped by the picker until a
 stale-marking input. A root collapse change
 re-evaluates its children without a read, and an entry's own collapse change
@@ -324,10 +326,16 @@ PTY matrix.
 ### Tests (23 cases)
 
 - `test_resume_reuses_exact_hints_without_unmounted_body_reads` (TG-AC2) —
-  three cases: 100 entries, 10,000 entries, and no hints.
+  three cases: 100 entries, 10,000 entries, and no hints. In the no-hints
+  case, hold a measured unprepared slot's hint write, unmount that slot,
+  and prepare its block. Outside a collapsed root, the slot uses the
+  no-hint row until a measurement input applies or preparation reads its
+  persisted pair.
 - `test_slot_table_totals_match_oracle` (TG-AC2) — five cases: prepared
   with a partial hint and a collapsed root, unprepared, mixed, collapse
-  changes of a root and of an entry, and a held block.
+  changes of a root and of an entry, and a held block. The held case asserts
+  that the picker skips the block until a stale-marking input makes it
+  eligible for preparation.
 - `test_slot_table_preparation_reads_descriptor_pages_only` (TG-AC2) — one
   case at 10,000 entries; nearest blocks first, no body read, and a refused
   charge stops before a read.

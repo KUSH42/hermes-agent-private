@@ -1,6 +1,6 @@
 # Transcript geometry — persisted entry hints
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-20
