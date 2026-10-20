@@ -1017,7 +1017,8 @@ async def test_rapid_expand_resize_keeps_mapped_reader_visible(tmp_path, monkeyp
 async def test_tpc_checkpoint_keeps_reader_source_row_at_every_paint(tmp_path, monkeypatch, size):
     """A pending layout at a checkpoint must restore the reading source before its first paint."""
     async with mounted(tmp_path, monkeypatch, size=size, name='tpc-reader') as ctx:
-        await write(ctx, 'assistant', '```python\n' + ''.join(f'print({i})\n' for i in range(180)))
+        source_text = '```python\n' + ''.join(f'print({i})\n' for i in range(180))
+        await write(ctx, 'assistant', source_text)
         await settle(ctx)
         panel, window = ctx.app._output_panel, ctx.window
         panel._scroll_by_user(panel.max_scroll_y - 8, animate=False)
@@ -1044,6 +1045,10 @@ async def test_tpc_checkpoint_keeps_reader_source_row_at_every_paint(tmp_path, m
             assert all(rows == [expected] for _, rows in positions), (marker, expected, positions)
         finally:
             window._reading_anchor = None
+        page = await asyncio.to_thread(ctx.service.store.read_source, anchor.source_id, 0,
+                                       ctx.service.policy.read_page_bytes)
+        assert page.status == 'ok'
+        assert ''.join(record['text'] for record in page.records).encode('utf-8') == source_text.encode('utf-8')
 
 
 @pytest.mark.asyncio
@@ -1051,7 +1056,8 @@ async def test_tpc_checkpoint_keeps_reader_source_row_at_every_paint(tmp_path, m
 async def test_tpc_checkpoint_keeps_pinned_first_paint_at_live_edge(tmp_path, monkeypatch, size):
     """Checkpoint geometry must follow immediately; deferred follow cannot repair its first paint."""
     async with mounted(tmp_path, monkeypatch, size=size, name='tpc-pinned') as ctx:
-        await write(ctx, 'assistant', '```python\n' + ''.join(f'print({i})\n' for i in range(180)))
+        source_text = '```python\n' + ''.join(f'print({i})\n' for i in range(180))
+        await write(ctx, 'assistant', source_text)
         await settle(ctx)
         panel, window = ctx.app._output_panel, ctx.window
         panel.scroll_end(animate=False, immediate=True)
@@ -1075,6 +1081,13 @@ async def test_tpc_checkpoint_keeps_pinned_first_paint_at_live_edge(tmp_path, mo
             assert frames and all(frame['scroll'] == frame['maximum'] for frame in frames)
         finally:
             window._reading_anchor = None
+        view = next(view for view in window.views.values()
+                    if view.descriptor['metadata'].get('projection_kind') == 'code')
+        source = view.segments[0]['source_ranges'][0]['source_id']
+        page = await asyncio.to_thread(ctx.service.store.read_source, source, 0,
+                                       ctx.service.policy.read_page_bytes)
+        assert page.status == 'ok'
+        assert ''.join(record['text'] for record in page.records).encode('utf-8') == source_text.encode('utf-8')
 
 
 async def _tpc_target(ctx, *, separate=False):
@@ -1112,35 +1125,74 @@ async def _tpc_target(ctx, *, separate=False):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('size', [(80, 24), (160, 48)])
-async def test_tpc_requested_target_cannot_paint_before_anchor_restore(tmp_path, monkeypatch, size):
+@pytest.mark.parametrize('intent', ['reading', 'pinned'])
+async def test_tpc_requested_target_cannot_paint_before_anchor_restore(tmp_path, monkeypatch, size, intent):
     """Cold reveal must retain old source bytes and restore the destination before its first frame."""
     async with mounted(tmp_path, monkeypatch, size=size, name='tpc-target') as ctx:
         old, locator = await _tpc_target(ctx, separate=True)
-        window = ctx.window
+        window, panel = ctx.window, ctx.app._output_panel
+        if intent == 'pinned':
+            await window.return_to_live_edge()
+            panel._resume_follow_at_bottom()
+            await ctx.pilot.pause(.1)
+            assert window.at_live_edge and panel.scroll_state.value == 'pinned'
+            old = next(view for view in window.views.values()
+                       if view.descriptor['metadata'].get('projection_kind') == 'code'
+                       and window._visible(view))
+            # Storing capture preserves an absent anchor while pinned; seek needs the displayed source.
+            window.anchor = None
+            assert window.capture_anchor() is None
         entry, old_entry = locator.entry_id, old.descriptor['entry_id']
         charges = window.reservations[old_entry]
-        original = window._mount_ordered
+        original, cleanup = window._mount_ordered, window._clean_cold_turns
         entered, release = asyncio.Event(), asyncio.Event()
+        cleanup_entered, cleanup_release = asyncio.Event(), asyncio.Event()
         async def held(host, view, descriptor):
             result = await original(host, view, descriptor)
             if descriptor['entry_id'] == entry and view is not old:
                 entered.set()
                 await release.wait()
             return result
+        async def held_cleanup():
+            publication = window._seek_publication
+            if publication is not None and publication.published and not cleanup_entered.is_set():
+                cleanup_entered.set()
+                await cleanup_release.wait()
+            return await cleanup()
         visible = ctx.recorder.frames[-1]['rows']
         marker = next(row.strip() for row in visible if 'print(' in row)
         expected = next(i for i, row in enumerate(visible) if marker in row)
         start = len(ctx.recorder.frames)
-        with patch.object(window, '_mount_ordered', held):
+        stored_anchor = window.anchor
+        with patch.object(window, '_mount_ordered', held), \
+             patch.object(window, '_clean_cold_turns', held_cleanup):
             task = asyncio.create_task(ctx.service.reveal(locator))
             try:
                 await asyncio.wait_for(entered.wait(), 5)
+                publication = window._seek_publication
+                assert publication.anchor is not None and publication.anchor.source_id is not None
+                assert publication.anchor != window.anchor
+                if intent == 'pinned':
+                    assert stored_anchor is None
+                with window._geometry_update(window.top):
+                    window.top.styles.height = window.top.size.height + 7
                 await ctx.pilot.pause(.1)
                 assert window.views[old_entry] is old and old.display
                 assert all(not charge.released for charge in charges)
                 assert all(rows == [expected] for _, rows in marker_frames(ctx, marker, start))
             finally:
                 release.set()
+            try:
+                await asyncio.wait_for(cleanup_entered.wait(), 5)
+                await ctx.pilot.pause(.1)
+                frames = ctx.recorder.frames[start:]
+                target_frames = [frame for frame in frames
+                                 if any(view['entry'] == entry and view['display'] for view in frame['views'])]
+                assert target_frames
+                assert all(sum('print(0)' in row for row in frame['rows']) == 1 for frame in target_frames)
+                assert window._seek_publication.published
+            finally:
+                cleanup_release.set()
             assert (await task).status == 'revealed'
         await ctx.pilot.pause(.1)
         target_frames = [frame for frame in ctx.recorder.frames[start:]

@@ -1,4 +1,162 @@
-# Transcript paint checkpoint handover — 2026-10-20
+# Transcript paint checkpoints — continuation, 2026-10-20
+
+Pinned temporary-anchor capture and exact source-byte checks are complete.
+Acceptance fails: all six untraced maximum gaps exceed the unchanged THQ-D6
+limit of 33 ms. One intermittent eligible-row failure also remains unexplained.
+Matrix, terminal, affected parent, full-suite, and real-provider checks remain
+unverified. The candidate stops under TPC-AC5; no further runtime fix runs.
+
+The [approved spec](../2026-10-20-transcript-paint-checkpoints-spec.md) owns
+requirements and execution state. TPC-T3 is complete; TPC-T4 and acceptance
+closure remain blocked. THQ-D14 and motion D-11 stay open. THQ-D12 stays
+undecided. No review loop, concept edit, branch switch, push, or rollback runs.
+
+## Final runtime and safety evidence
+
+`capture_anchor(store=False)` now reads the displayed source when pinned.
+Storing callers keep their pinned early return. The source change is one
+condition in `hermes_cli/tui/transcript/window.py`. The requested-seek test
+now covers reading and pinned intent at both terminal sizes. Preparation
+holds the old source row and reservations while spacer growth changes geometry.
+Cleanup holds the restored destination. Reading and pinned checkpoint tests
+compare settled `TranscriptStore.read_source` bytes with producer input.
+
+The interrupted continuation already contains the corrected baseline and
+initial regression evidence. `continuation-baseline/` records 402 passes,
+one Ruff skip, and 32 benchmark deselections on unchanged runtime.
+`pinned-baseline-regression/` fails because the temporary anchor is `None`;
+`pinned-capture-fixed/` passes after the fix. The earlier `pinned-before-fix/`
+attempt has a fixture assertion failure and is not the regression proof.
+
+`continuation-focused/` passes all eight changed cases. All 38 TPC parameter
+cases also pass within the final files. The renewed mutations fail at their
+intended assertions: no checkpoint gives zero hidden-group paints; no immediate
+follow leaves scroll 263 below maximum 270; no destination compensation fails
+the target-frame assertion. `continuation-mutation-*` retains those failures.
+
+The final four-file procedure stops after a frame-continuity failure. The two
+unexecuted files then run once, separately. No broad selection repeats.
+
+| File | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| `test_transcript_window.py` | 65 | 0 | 0 |
+| `test_transcript_frame_continuity.py` | 58 | 1 | 0 |
+| `test_transcript_resources.py` | 33 | 0 | 0 |
+| `test_invariants.py` | 248 | 0 | 0 |
+| Total | 404 | 1 | 0 |
+
+The resource file deselects 32 opt-in benchmark cases. The failed node is
+`test_investigation_flows_retain_painted_frame_traces[True-size0-delays]`.
+Its assertion is `Eligible source rows must survive every paint`, at
+`tests/tui/test_transcript_frame_continuity.py:523`. The same case passes
+baseline and both unchanged isolated retries, in 3.79 s and 3.88 s.
+These retries do not replace the failed selection or explain the missing row.
+The second retry retains frames through `TVV_TRACE_DIR`; the failing selection
+retains its controller work trace only. The first retry used an ineffective
+frame-directory variable and retains no frame dump. No third retry runs.
+
+The Ruff invariant passes alone and within the final invariant file. Passing
+the host PATH into systemd exposes the existing Ruff 0.15.4 executable.
+The tracked dev dependency is 0.15.10; that version is not exercised here.
+No dependency is installed or changed. Functional runs clear
+`HERMES_TEST_TIMEOUT_SECONDS`, so both timeout owners use 30 seconds.
+Benchmarks alone set the authorized 600-second override.
+
+## Untraced candidate gate
+
+Three independent fresh-process invocations run the existing cold 160×48
+active-bash timing node. Each completes two cycles of 100 movements without
+`tracemalloc` or detailed tracing. Every p95 meets current policy. Every
+maximum gap fails THQ-D6; the benchmark's own `acceptance_complete` field
+does not include that separate gate.
+
+| Invocation | Cycle p95, ms | Maximum paint gaps, ms |
+| --- | --- | --- |
+| `continuation-timing-1` | 157.250 / 172.621 | 33.908 / 34.480 |
+| `continuation-timing-2` | 176.071 / 176.937 | 33.086 / 33.496 |
+| `continuation-timing-3` | 155.192 / 142.797 | 34.421 / 34.418 |
+
+The maximum across six cycles is 34.47953099384904 ms. The gate uses the
+unrounded values. No tolerance, rounded frame period, or accepted limit changes.
+The split timing/memory matrix and all four parent terminal settings stay
+unverified because this failed gate stops the candidate. Earlier THQ-AC1,
+THQ-AC3, THQ-AC4, and terminal evidence does not establish acceptance of this
+changed runtime. Query and preparation evidence keeps its original scope.
+
+## Separate diagnostic trace
+
+`continuation-diagnostic/` runs the same benchmark with the existing
+`detail_units` and `gap_units` probes. This run is diagnostic, not a fourth
+uninstrumented gate. It records 2,740 batches, a maximum batch of 20.769 ms,
+and zero batches above the accepted gap. Its largest traced gap is 34.414 ms.
+
+In that largest gap, a timer update at +0.555 ms makes no compositor call.
+The next compositor call starts at +34.413 ms, inside `Timer._run_timer`.
+The batch count is zero, and the gap contains no controller layout span.
+The benchmark task resumes from the seek cleanup wait and awaits the painted
+frame callback. This trace points to the timer-paint handoff after work
+completes. It does not identify an over-budget reveal or final transaction
+in that gap. Further runtime work requires a revised scope under TPC-AC5;
+this task adds no frame clock or timer and makes no concept change.
+
+## Commands, hashes, and resource limits
+
+Use the resource wrapper in the earlier record below, adding
+`--setenv=PATH="$PATH"` before the Python command. Final labels and arguments are:
+
+- `continuation-final`: the four default files, stopping after file two.
+- `continuation-final-remaining`: resource and invariant files only.
+- `continuation-focused`: the three changed test functions, using `::` nodes.
+- `continuation-timing-1`, `-2`, and `-3`: the node below, one invocation each.
+
+```text
+tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]
+```
+
+The diagnostic adds `PYTEST_PLUGINS=detail_units`, `GAP_SAMPLER=0`, and
+`GAP_UNITS_OUT` pointing into its output directory. Its PYTHONPATH contains
+`thq-d16-20261020`, `thq-d8-20261020/probes`, and the repository. Each raw
+`command.json` retains exact pytest arguments and resource counters.
+
+[Compressed continuation evidence](continuation-evidence.json.gz) retains
+the final command record, all three untraced results, and detailed diagnostic
+spans. Home prefixes are replaced with `~`; gzip round-trip validation passes
+in memory before writing. Original local command records, XML, captured logs,
+and retry frames remain in their invocation directories. They are not added
+to the commit. The final runtime SHA-256 is
+`90f95f2b769e21f11137d3e74a9c505efc8c9126b4824ab0811b79e6479371ee`;
+the frame-test SHA-256 is
+`f07a726f828b8c9a492e86dec8de34b10f48cee6a6e2f2041074405974bc5948`.
+The final selection's six source/test hashes match before and after execution.
+No later runtime or test edit runs.
+
+Before the final selection, the host has 28 logical CPUs, 7,930,687,488 bytes
+available RAM, and 13,069,266,944 bytes used swap. Before timing, available RAM
+is 6,776,676,352 bytes and used swap is 14,130,163,712 bytes. Each test process
+checks a two-CPU quota, 6 GiB memory ceiling, zero swap, nice 15, and idle I/O
+priority before pytest. Files run serially with one process and `-n 0`.
+The final stopped service reports `Memory peak: 515.0M` and zero swap.
+No resource-limit stop occurs. These limits do not prove desktop responsiveness.
+The environment is Linux x86_64, Python 3.11.13, and Textual 8.2.8.
+
+The canonical TUI skill records capture semantics, barriers, byte assertions,
+and the distinct trace variables. Skill links and whitespace checks pass.
+New project, feedback, user, and reference memories are skipped: the source,
+spec, report, and history own these facts; memory searches find no stale TPC
+entry. No changed exception block swallows an error. Existing preparation
+catches document retry/discard behavior; cancellation catches log tracebacks.
+Full repository suites stay excluded by the approved scoped procedure and
+the prohibition on the whole TUI directory. Real-provider checks remain
+outside this acceptance. Archive data and unrelated SVG/evidence changes stay
+untouched. No task-created process remains after the checks.
+Final static checks pass: four added local links resolve, added Markdown lines
+contain no personal paths or credentials, changed Python syntax parses, and
+`git diff --check` passes. The failed acceptance gates remain unchanged.
+
+## Earlier handover snapshot
+
+The following record describes the state before this continuation. Its pending
+capture, byte, timeout, and candidate-timing items are superseded above.
 
 Implementation is partial; pinned temporary-anchor capture remains unfinished.
 Byte-equality, latency, matrix, terminal, full-suite, and real-provider evidence

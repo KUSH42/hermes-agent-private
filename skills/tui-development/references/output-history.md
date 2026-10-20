@@ -508,10 +508,14 @@ or timestamp. `_paint_checkpoint` compensates pending geometry before service
 and yields once without a timed wait. Final group reveal uses that boundary.
 The final range/order/focus/restore transaction stays intact.
 
-`capture_anchor(store=False)` reads the displayed source for a reading pane
-without replacing `self.anchor`. The pinned early return still uses the
-stored anchor. The TPC handover tracks the missing pinned temporary-anchor
-capture and its regression; do not treat pinned cold-seek retention as verified. `_SeekPublication` retains visible views and ancestor hosts
+`capture_anchor(store=False)` reads the displayed source for reading and
+pinned panes without replacing `self.anchor`. Only storing callers take
+the pinned early return. A pinned pane can have no stored anchor; cold seek
+still needs its displayed source before preparation yields. Test both terminal
+sizes with separate preparation and cleanup barriers. Force spacer growth
+above the retained source and assert its screen row at every paint. After
+settlement, compare `TranscriptStore.read_source` bytes with producer input.
+`_SeekPublication` retains visible views and ancestor hosts
 through their existing charges until target commit or cleanup acknowledgment.
 `_retained` protects those identities from optional eviction and host cleanup.
 `_prepare_target_publication` checks source, revision, presentation, and
@@ -541,10 +545,19 @@ recording separate from timer-attempt mocks. Functional tests and mutation
 checks do not establish the accepted frame-gap limit; the approved TPC spec
 owns that independent runtime gate.
 
+`FrameRecorder` in `test_transcript_frame_continuity.py` writes frame,
+event, and source dumps only when `TVV_TRACE_DIR` is set. `TPC_TRACE_DIR`
+retains the separate controller work trace and does not enable those dumps.
+Preserve a failed broad selection when isolated retries pass; retries do
+not explain the lost frame or replace the failed result.
+
 
 The autouse SIGALRM fixture in `tests/conftest.py` reads
 `HERMES_TEST_TIMEOUT_SECONDS` (default 30). `--timeout=30` alone does not prove
 the effective bound when that fixture resets the alarm. Set the 600-second
 override only for the opt-in history benchmark. The TPC handover retains
 functional results from a runner that incorrectly used that override and
-requires corrected control evidence before acceptance.
+requires corrected control evidence before acceptance. The continuation
+clears the override for functional tests; its corrected final selection still
+has an unexplained intermittent frame failure. A passing isolated retry does
+not establish a clean integration selection.

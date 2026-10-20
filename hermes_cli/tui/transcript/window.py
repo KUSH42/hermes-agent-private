@@ -730,7 +730,7 @@ class TranscriptWindowController:
         return 0
 
     def capture_anchor(self, *, store=True):
-        if getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned":
+        if store and getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned":
             return self.anchor
         # A wheel burst moves the scroll offset several times between paints.
         top = self.panel.content_region.y + self._scroll_drift()

@@ -72,9 +72,14 @@ Quick facts for TUI work:
 
 - 2026-10-20: Transcript paint checkpoints service pending dirties after
   compensated boundaries without treating timer attempts as receipts.
-  `capture_anchor(store=False)` keeps a requested destination separate from
-  the retained reading viewport. Pinned temporary-anchor capture remains
-  unfinished in the TPC handover. Seek cancellation invalidates its guard before
+  `capture_anchor(store=False)` captures the displayed source in both reading
+  and pinned panes without replacing the requested destination. Storing callers
+  preserve the pinned early return. Mounted cold-seek tests hold preparation
+  and cleanup separately, force geometry above the retained source, and check
+  every paint. Read settled raw source to assert exact producer-byte equality.
+  A timer-paint wait can still exceed the accepted gap when all batches fit;
+  trace batch ownership and callback handoffs before attributing a gap to layout.
+  Seek cancellation invalidates its guard before
   shielded cleanup can resume. See the checkpoint notes in
   [output history](references/output-history.md#paint-checkpoints-and-requested-seeks).
 

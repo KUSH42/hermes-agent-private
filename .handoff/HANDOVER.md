@@ -1,6 +1,51 @@
 # Handover index
 
-Current task, 2026-10-20 (latest): transcript paint checkpoints are partially
+Current task, 2026-10-20 (latest): pinned temporary-anchor capture and exact
+source-byte checks are complete. Acceptance fails. The six untraced maximum
+paint gaps are 33.908/34.480, 33.086/33.496, and 34.421/34.418 ms; all exceed
+the unchanged 33 ms limit. Matrix, parent terminal, affected parent acceptance,
+full repository suites, and real-provider checks remain unverified. TPC-AC5
+stops this candidate. No further runtime fix, review loop, or concept edit runs.
+
+The [approved spec](../specs/2026-10-20-transcript-paint-checkpoints-spec.md)
+owns execution state: TPC-T3 complete, TPC-T4 and acceptance closure blocked.
+The [continuation report](../specs/transcript-paint-checkpoints-verification/SUMMARY.md)
+owns commands, hashes, resources, failures, and the separate diagnostic.
+The runtime change lets `capture_anchor(store=False)` capture the displayed
+source while pinned; storing callers retain their early return. All eight
+changed focused cases and all 38 TPC cases pass. Renewed checkpoint, follow,
+and destination-compensation mutations fail at their intended assertions.
+
+The corrected baseline records 402 passed, one Ruff skip, and 32 benchmark
+deselections. Final files total 404 passed, one unexplained intermittent
+eligible-row failure, zero skips, and 32 deselections. The failed effects-enabled
+80×24 delay case passes both unchanged isolated retries. Do not call the
+selection clean. No third broad selection or third isolated retry runs.
+The two initially unexecuted files run once in a separate remaining-files
+invocation. Ruff 0.15.4 passes the invariant through an explicit host PATH;
+the tracked 0.15.10 dependency is not exercised. Functional timeout controls
+are 30 seconds; only benchmarks use the authorized 600-second override.
+
+All three independent timing cases complete 200 movements and pass policy
+p95. The diagnostic records 2,740 batches, maximum 20.769 ms, all below
+the accepted gap. Its largest 34.414 ms gap has zero batch ownership and no
+controller layout; the next timer paint arrives after a no-op timer update.
+This points to the post-work timer-paint handoff. It does not explain the
+intermittent eligible-row failure. Further runtime work needs revised scope
+under TPC-AC5. THQ-D14 and motion D-11 stay open; THQ-D12 stays undecided.
+
+The local continuation commit uses subject
+`fix(tui): capture displayed source for pinned seeks`. Nothing is pushed.
+The canonical TUI skill and output-history reference record the capture,
+barrier, byte-check, and trace-variable details. New memory entries are
+skipped because source, spec, report, and history own the facts; no stale
+TPC memory entry is found. Source hashes remain fixed through verification.
+The compressed continuation evidence retains command, timing, and diagnostic
+records; raw local logs, XML, and retry frames stay outside the commit.
+No task-created process remains. Unrelated SVG changes and earlier evidence
+stay untouched. The earlier handover below is historical.
+
+Earlier task, 2026-10-20: transcript paint checkpoints are partially
 implemented. The user requests a handover after the renewed four-file
 selection. Runtime and tests are committed locally as `22b0679bbfd` on
 `dev`; nothing is pushed. The

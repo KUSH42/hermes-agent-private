@@ -2,7 +2,7 @@
 
 **Status:** APPROVED
 **Implementation:** partial
-**Acceptance:** partial
+**Acceptance:** failed
 **Date:** 2026-10-20
 **Branch base:** `dev`
 **Source revision:** `ae92138d90e8b33952372d2d7d7ac557172a48db`
@@ -19,8 +19,8 @@ benchmark in `tests/tui/test_transcript_resources.py`.
 
 Give animations a paint between bounded transcript work units. Preserve the
 reader's position and the pinned live edge at every new paint boundary.
-The accepted frame-gap limit stays unchanged. Checkpoints remain an untested
-candidate; runtime evidence must establish whether the candidate meets it.
+The accepted frame-gap limit stays unchanged. The candidate fails its final
+gap gate; the continuation record owns that evidence and the remaining checks.
 
 ## Scope and owners
 
@@ -371,7 +371,8 @@ These tests extend the existing first-paint recording patterns.
   validity cases from TPC-AC4, each before and after a checkpoint yield;
   a stale automatic scroll or reveal must fail the test.
 - `test_tpc_requested_target_cannot_paint_before_anchor_restore` — two
-  sizes; removing the target guard or old-viewport retention must fail.
+  sizes and two initial intents, reading and pinned; removing the target
+  guard or old-viewport retention must fail.
 - `test_tpc_failed_seek_retains_old_viewport_and_focus` — four cases:
   capacity refusal, read failure, cancellation, and unavailable source;
   run another reconcile after cleanup to expose stale target state.
@@ -416,9 +417,9 @@ implementation on 2026-10-20; the progress records below retain its evidence.
 | --- | --- | --- | --- | --- | --- | --- |
 | TPC-T1 | TPC-AC1–AC4 | None | Finalize publication and checkpoint rules through the requested review loop | complete | Review identifies one requested-target retention owner and a concrete paint-service contract | Pass 3 finds zero issues; see the review record. Runtime acceptance remains unverified. |
 | TPC-T2 | TPC-AC1–AC6 | TPC-T1; implementation authorization | Record unchanged-runtime functional and focused timing baselines; add the scoped regressions | complete | Existing failures remain separate; new checkpoint assertions fail for their stated cause | Baseline: 366 passes and one Ruff skip; timing gaps 55.414/59.129 ms. Eleven added tests have 36 cases. See the implementation report. |
-| TPC-T3 | TPC-AC1–AC4 | TPC-T2 | Add only reviewed controller checkpoints and publication guards | in-progress | Run each changed test alone; mutations remove a checkpoint, immediate follow, or target guard and fail the matching assertion | Checkpoints and guards are present. Finish pinned non-storing capture and add the named coverage below; retained-source byte equality remains unverified. |
-| TPC-T4 | TPC-AC1–AC6 | TPC-T3 | Run final functional selection, gap cases, matrix, and terminal checks | pending | Every criterion has passing evidence or an explicit failed/unverified result | Renewed assertions: 402 passed, one Ruff skip; functional SIGALRM was incorrectly 600 s. Corrected runner is unexecuted. Timing, matrix, terminal, and parent renewal remain pending. |
-| TPC-T5 | TPC-AC1–AC6 | TPC-T4 | Update affected evidence, canonical TUI skill, and tracking state | pending | Source hashes match tested runtime; stale parent evidence is named; no task process remains | Skill, tracking, and handover updates record partial implementation. Acceptance and parent evidence remain unfinished. |
+| TPC-T3 | TPC-AC1–AC4 | TPC-T2 | Add only reviewed controller checkpoints and publication guards | complete | Run each changed test alone; mutations remove a checkpoint, immediate follow, or target guard and fail the matching assertion | Pinned temporary capture and byte equality pass all eight focused cases. Three renewed mutations fail at their intended assertions; see continuation evidence. |
+| TPC-T4 | TPC-AC1–AC6 | TPC-T3 | Run final functional selection, gap cases, matrix, and terminal checks | blocked | Every criterion has passing evidence or an explicit failed/unverified result | Final files: 404 passed, one unexplained failure, zero skips; isolated retries pass twice. All six untraced maximum gaps exceed THQ-D6. Candidate stops; matrix, terminal, and parent renewal remain unverified. |
+| TPC-T5 | TPC-AC1–AC6 | TPC-T4 | Update affected evidence, canonical TUI skill, and tracking state | blocked | Source hashes match tested runtime; stale parent evidence is named; no task process remains | Maintenance records the failed gate and partial implementation. Acceptance closure waits for TPC-T4; no concept change or further candidate fix runs. |
 
 Use `scripts/run_tests.sh` for the targeted transcript files and
 `tests/tui/test_invariants.py`, excluding opt-in history benchmarks from
@@ -441,16 +442,16 @@ establish the problem, not acceptance of this candidate.
 
 | Criterion | Result | Revision and environment | Procedure | Evidence and next action |
 | --- | --- | --- | --- | --- |
-| TPC-AC1 | partial; mounted assertions pass | Renewed tree; hashes in command record | Short-slice and final-reveal compositor checks | 207-event ordered trace; see the implementation report |
-| TPC-AC2 | partial; mounted assertions pass | Same renewed tree | Clean, outer-batch, inactive, detached, cancellation, and pending-geometry cases | New detach guard passes; Ruff invariant remains separately skipped |
-| TPC-AC3 | partial | Same renewed tree | Reading and pinned first-paint cases at both sizes pass | Explicit retained-source byte equality after settlement remains unverified |
-| TPC-AC4 | partial | Same renewed tree | Real-store stale, failure, unloaded-entry, and same-entry seek cases pass | Pinned non-storing capture still returns the stored anchor; finish TPC-T3 |
-| TPC-AC5 | unverified | No candidate timing run | Baseline only: gaps 55.414/59.129 ms, both failing | Three final candidate invocations remain pending; keep THQ-D6 unchanged |
-| TPC-AC6 | partial | Same renewed tree | 402 passed, one Ruff skip, 32 benchmark deselections | Matrix, terminal, and affected parent evidence remain unverified |
+| TPC-AC1 | passed in mounted scope | Final continuation tree; command hashes | Short-slice and final-reveal compositor checks | Window file: 65 passed; ordered work/layout/paint trace retained |
+| TPC-AC2 | passed in mounted scope | Same final tree | Clean, outer-batch, inactive, detached, cancellation, and pending-geometry cases | Guards pass; final invariant file has 248 passes, including Ruff, zero skips |
+| TPC-AC3 | partial | Same final tree | Named reading and pinned first-paint cases pass at both sizes, including exact source-byte equality | An existing effects-enabled delay test fails an eligible-row assertion once; two isolated retries pass, cause unresolved |
+| TPC-AC4 | passed in mounted scope | Same final tree | Real-store stale, failure, same-entry, and unloaded-entry seeks; reading and pinned preparation/cleanup barriers | Pinned regression fails before the fix and passes after it at both sizes; renewed target mutation fails as intended |
+| TPC-AC5 | failed | Three untraced invocations on the final tree | Six complete 100-movement cycles meet policy p95 | Maximum gaps: 33.908/34.480, 33.086/33.496, 34.421/34.418 ms; all exceed THQ-D6 |
+| TPC-AC6 | failed/incomplete | Same final tree | Final files total 404 passed, one failed, zero skips, 32 deselections | Timeout controls and Ruff run; intermittent failure, matrix, terminal, and affected parent renewal remain open |
 
 Full repository suites and real-provider behavior remain outside this scoped
-acceptance. The user requests a handover after the renewed functional selection.
-Candidate timing, matrix, and terminal checks do not run. The
+acceptance. The continuation completes TPC-T3 and measures the candidate gap.
+The failed gap stops this candidate; matrix and terminal renewal do not run. The
 [implementation report](transcript-paint-checkpoints-verification/SUMMARY.md)
 retains commands, failures, corrections, hashes, resource counters, and skips.
 
@@ -597,3 +598,77 @@ at most 9.457 s, but unchanged-timeout evidence remains unverified. The
 runner now removes the override for functional tests and sets it only for
 benchmarks. Static checks pass; no corrected invocation runs after the
 handover request. TPC-T4 must renew this control evidence before acceptance.
+
+
+## Continuation — 2026-10-20
+
+The user authorizes continuation from the handover. TPC-T3 resumes with
+pinned non-storing capture and retained-source byte checks. TPC-T4 uses the
+corrected runner for one unchanged-runtime baseline and one final four-file
+selection. Both preserve the 30-second functional timeout. Targeted tests
+run between these selections. The existing execution table owns task order.
+
+The baseline starts on `693bd7a2b40` under the specified resource limits.
+Its evidence directory is `transcript-paint-checkpoints-verification/continuation-baseline/`.
+Runtime changes make earlier candidate hashes and mutation evidence stale.
+Three untraced candidate cases retain the accepted gap. If that gate fails,
+the candidate stops under TPC-AC5; the report names outstanding integration
+checks and the failed work boundary. No review loop or concept edit runs.
+
+Continuation evidence confirms the unchanged-runtime baseline: 402 passed,
+one Ruff skip, and 32 benchmark deselections. The corrected runner clears
+the functional SIGALRM override. The pinned regression fails with a missing
+temporary source anchor before the fix and passes after the fix. The
+`continuation-focused/` invocation passes all eight cases: reading and pinned
+byte equality at both sizes, and cold seeks from both intents at both sizes.
+Preparation retains the old marker and charges; cleanup retains the restored
+destination. Source hashes remain unchanged during that invocation.
+
+The focused Ruff invariant passes in `continuation-ruff/`. The command passes
+the host PATH explicitly into the systemd service. The existing executable
+is Ruff 0.15.4; no package is installed or dependency changed.
+
+All three renewed mutations fail at their intended assertions on the final
+runtime: no checkpoint produces zero hidden-group paints; no immediate follow
+leaves scroll 263 below maximum 270; no target compensation fails the target
+frame assertion. The `continuation-mutation-*` directories retain these
+expected failures. TPC-T3 is complete. The final selection runs the four
+files named in the execution procedure, serially, with the host PATH and
+the corrected timeout environment. Runtime and tests remain fixed.
+
+The final selection stops after the second file: 123 passed and one failed,
+with zero skips. The effects-enabled 80×24 `delays` case reports
+`Eligible source rows must survive every paint`. That case passes the
+corrected baseline. Its first unchanged isolated retry passes in 3.79 s;
+the second isolated retry enables `TVV_TRACE_DIR`. The first selection
+retains only its controller work trace, not the failing frame dump. No
+third broad selection runs. Resource and invariant files have not run in
+this selection; their continuation must remain separate from the failure.
+
+The second unchanged isolated retry passes in 3.88 s and retains its frame
+dump. The intermittent failure remains unexplained; neither retry replaces
+the failed selection. The two unexecuted files run once in
+`continuation-final-remaining/`. No runtime or test change follows the failure.
+
+The remaining files pass: resources 33 passed with 32 benchmark deselections;
+invariants 248 passed, including Ruff, with zero skips. The aggregate final
+file results are 404 passed, one unexplained intermittent failure, zero skips,
+and 32 deselections. Both isolated retries pass. This is not a clean final
+selection. Three independent untraced timing invocations now use the same
+runtime hashes and the authorized 600-second benchmark timeout.
+
+All three timing invocations finish both 100-movement cycles and meet policy
+p95. Their six maximum gaps all fail THQ-D6: 33.908/34.480,
+33.086/33.496, and 34.421/34.418 ms. TPC-AC5 stops the candidate.
+TPC-T4 and acceptance closure remain blocked. Matrix, terminal, and affected
+parent evidence stay unverified; full repository suites and real-provider
+checks stay outside this scoped procedure.
+
+The separate diagnostic records 2,740 batches, maximum 20.769 ms, with none
+above the accepted gap. Its largest 34.414 ms gap contains no controller
+layout and holds no batch. A no-op timer update precedes the next timer paint.
+The trace points to the post-work timer-paint handoff; it does not identify
+an over-budget reveal or final transaction in that gap. No further runtime
+change runs. The implementation report retains the trace, exact unrounded
+gate results, command record, stable source hashes, and unresolved frame test.
+The spec stays APPROVED with partial implementation and failed acceptance.
