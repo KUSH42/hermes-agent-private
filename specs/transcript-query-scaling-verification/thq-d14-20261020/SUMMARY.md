@@ -1,19 +1,40 @@
 # THQ-D14 pass-end layout — handover, 2026-10-20
 
-State: the two-part plan is recorded in the THQ-D14 row
-(`specs/2026-10-18-transcript-query-scaling-spec.md`, commit `1a97972b76b`).
-No code change is applied. No measurement ran. The user asks for a review
-loop of the THQ-D14 row before implementation; pass 1 was started and
-stopped before it returned findings, so the loop has used 0 passes.
+State: the THQ-D14 row (`specs/2026-10-18-transcript-query-scaling-spec.md`)
+has the fixes of review passes 1 and 2. No code change is applied. No
+measurement ran. Review loop: 2 passes done of 10.
+
+| Pass | HIGH | MEDIUM | LOW | Fixed | Rejected |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 3 | 6 | 1 | 10 | 0 |
+| 2 | 3 | 7 | 3 | 13 | 0 |
+
+Pass 3 (medium effort) started on 2026-10-20 and was stopped by the
+handover; its findings are not applied. The user asks for the next passes at
+high effort (`spec-reviewer-opus-high`). Pass 2 found more issues than
+pass 1; if pass 3 finds at least 10, scope later passes to the last fix
+diff plus shared contracts (review-loop rule).
+
+Decisions in passes 1 and 2:
+
+- Gap criterion: M-9 rule 4 (33 ms, owner THQ-D6), not the THQ-D12
+  proposal of 50 ms. Reason: THQ-D13 idle gaps are 13–22 ms, so the THQ-D12
+  "33.3 ms floor" finding no longer holds. The THQ-D12 row still states the
+  floor and waits for the user's decision on targets.
+- Pinned follow: only the pass-end `restore_anchor` call gets the follow
+  generation and calls `_follow_pinned` after the full layout and before
+  `_restore_anchor_position` (`authored_scroll` blocks the follow inside it).
+- `_clean_cold_turns`: one explicit call in part (1); the `finally` call
+  stays and runs on success too.
+- Test: counts from the first write of part (2), by `Compositor.reflow`.
 
 ## Next actions, in order
 
-1. Run the review loop on the THQ-D14 row (fresh `spec-reviewer` per pass).
+1. Continue the review loop on the THQ-D14 row from pass 3, with a fresh
+   `spec-reviewer-opus-high` per pass.
    Check against `docs/motion-concept.md` M-9 and D-11 and the pass end in
    `hermes_cli/tui/transcript/window.py` (about lines 1430–1500).
-2. Summarize and commit THQ-D13 first. Its runs finished (`run1..3`: 16
-   passed each; `memory`: 2 passed), but the summary and the code commit
-   are missing. Do not edit `window.py` or
+2. THQ-D13 is committed (`939b4b0b026`). Do not edit `window.py` or
    `tests/tui/test_transcript_window.py` while any benchmark runs: each run
    is a fresh process that imports both files.
 3. Time each pass-end layout on the unchanged code with
