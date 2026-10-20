@@ -1,8 +1,8 @@
 # THQ-D14 pass-end layout — handover, 2026-10-20
 
 State: the THQ-D14 row (`specs/2026-10-18-transcript-query-scaling-spec.md`)
-has the fixes of review passes 1 to 5. No code change is applied. No
-measurement ran. Review loop: 5 passes done of 10.
+has the fixes of review passes 1 to 6. No code change is applied. No
+measurement ran. Review loop: 6 passes done of 10.
 
 | Pass | HIGH | MEDIUM | LOW | Fixed | Rejected |
 | --- | --- | --- | --- | --- | --- |
@@ -11,6 +11,7 @@ measurement ran. Review loop: 5 passes done of 10.
 | 3 | 2 | 7 | 3 | 12 | 0 |
 | 4 | 0 | 4 | 4 | 8 | 0 |
 | 5 | 0 | 3 | 4 | 7 | 0 |
+| 6 | 0 | 3 | 2 | 5 | 0 |
 
 Passes 3 and later run at high effort (`spec-reviewer-opus-high`, user
 request). Pass 3 found 12 issues, at least as many as pass 1 (10). So later
@@ -18,23 +19,25 @@ passes review only the last fix diff plus shared contracts. The loop stops
 when a pass finds no HIGH or MEDIUM issue; LOW issues are then fixed
 without another pass.
 
-Decisions in passes 1 to 5:
+Decisions in passes 1 to 6:
 
 - Gap criterion: the accepted value (33 ms, M-9 rule 4, owner THQ-D6)
   until the user decides the THQ-D12 proposal of 50 ms. The THQ-D12 row
   states that the floor reason does not hold after THQ-D13 (inference).
   Assumption, not confirmed by the user: that open decision does not block
   THQ-D14.
-- `segment_target = None` and the `_ranged` and `paged` values stay before
-  the `set_header` yields (part (1)), because other tasks read them during
-  those yields. Part (2) holds the tail-release loop; the follow generation
-  is read first.
+- `segment_target = None` and `_ranged` stay before the `set_header`
+  yields (part (1)), because other tasks read them during those yields.
+  Part (2) reads the follow generation first, then computes `paged`,
+  because a capacity release can drop a view during the part (1) yields.
+- A gap failure after the tests pass: keep the code, set the row to
+  `blocked`, report to the user, keep D-11 open.
 - `restore_anchor(..., follow=None)`: the pass end passes the new local
   `follow_generation` only when `valid()` returns true. The local
   `generation` keeps the service generation that `valid` reads.
 - Probe gate: the sum of all full and scroll layouts of one pass end
   estimates the merged layout (inference). The probe does not record
-  per-pass-end sums yet; it must before the gate runs.
+  one sum per `reconcile` call yet; the row requires that change first.
 - Test: the reflow count fails on the old code; the reader-row and pinned
   scroll checks are guards that pass on both revisions.
 - Test window: from the first `top.set_range` call of the pass end to the
@@ -47,7 +50,7 @@ Decisions in passes 1 to 5:
 
 ## Next actions, in order
 
-1. Continue the review loop on the THQ-D14 row from pass 6, with a fresh
+1. Continue the review loop on the THQ-D14 row from pass 7, with a fresh
    `spec-reviewer-opus-high` per pass, scoped as above.
    Check against `docs/motion-concept.md` M-9 and D-11 and the pass end in
    `hermes_cli/tui/transcript/window.py` (about lines 1430–1500).
