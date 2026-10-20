@@ -133,6 +133,8 @@ class TranscriptWindowController:
         self.cold_turns = {}
         self.cold_reservations = {}
         self.local_collapse = {}
+        from .regions import ReasoningRegions
+        self.reasoning = ReasoningRegions(self)
         self.toggle_entry = None
         self._body_composed = set()
         self.page_entry_ids = set()
@@ -225,7 +227,25 @@ class TranscriptWindowController:
     def body_has_composed(self, entry_id):
         return entry_id in self._body_composed
 
-    def host_for(self, descriptor):
+    def entry_key(self, descriptor):
+        """Keep inherited reasoning views distinct from equal owned entry IDs."""
+        source = descriptor.get('source_session_id', self.service.store.session_id)
+        entry = descriptor['entry_id']
+        if (descriptor['metadata'].get('channel') == 'reasoning'
+                and source != self.service.store.session_id):
+            return (source, entry)
+        return entry
+
+    def _anchor_view(self, anchor):
+        if anchor is None:
+            return None
+        if anchor.source_session_id is not None:
+            return next((view for view in self.views.values()
+                if view.descriptor['entry_id'] == anchor.entry_id
+                and view.descriptor.get('source_session_id') == anchor.source_session_id), None)
+        return self.views.get(anchor.entry_id)
+
+    def host_for(self, descriptor, *, reasoning=True):
         """Own archive placement through turn, region, and composed-body identities."""
         entry_id, metadata = descriptor["entry_id"], descriptor["metadata"]
         turn_id = descriptor.get("turn_id")
@@ -243,7 +263,8 @@ class TranscriptWindowController:
                 if not self.body_has_composed(entry_id):
                     return None, False
         region = descriptor.get("parent_entry_id")
-        if region in self.page_entry_ids and metadata.get("channel") == "reasoning":
+        if (reasoning and not isinstance(self.service.store, TranscriptStore)
+                and region in self.page_entry_ids and metadata.get("channel") == "reasoning"):
             parent = self.views.get(region)
             if parent is not None and parent.is_attached and (not cold_owner or cold in parent.ancestors):
                 return parent, False
@@ -303,7 +324,7 @@ class TranscriptWindowController:
 
     def _order_children(self, parent):
         """Restore entry order after live mounts acquire their page identities."""
-        from .replay import HistoricalEntry, HistoricalSegment
+        from .replay import HistoricalEntry, HistoricalSegment, ReasoningRegion
         from ..tool_panel import ToolPanel
         from ..sub_agent_panel import SubAgentPanel
 
@@ -355,6 +376,10 @@ class TranscriptWindowController:
                 predecessor = previous if prose(previous) else None
                 same_parent = (predecessor is not None
                                and predecessor.descriptor.get('parent_entry_id') == descriptor.get('parent_entry_id'))
+                if (predecessor is not None and isinstance(parent, ReasoningRegion)
+                        and predecessor.descriptor['kind'] == 'reasoning'
+                        and descriptor.get('parent_entry_id') == predecessor.descriptor['entry_id']):
+                    same_parent = True
                 if (isinstance(previous, HistoricalSegment) and prose(parent)
                         and parent.descriptor['kind'] == 'reasoning'
                         and descriptor.get('parent_entry_id') == parent.descriptor['entry_id']
@@ -370,7 +395,7 @@ class TranscriptWindowController:
     async def _mount_ordered(self, parent, view, descriptor):
         with parent.app._context():
             sequence = descriptor["entry_seq"]
-            old = self.views.get(descriptor["entry_id"])
+            old = self.views.get(self.entry_key(descriptor))
             if old is not None and old.parent is parent:
                 await parent.mount(view, before=old)
                 return
@@ -448,10 +473,12 @@ class TranscriptWindowController:
             raise
 
     async def _clean_cold_turns(self):
+        await self.reasoning.clean_empty()
         for turn, shell in tuple(self.cold_turns.items()):
             if self._retained(shell):
                 continue
-            if any(shell in view.ancestors for view in self.views.values()):
+            if (any(shell in view.ancestors for view in self.views.values())
+                    or any(shell in region.ancestors for region in self.reasoning.regions.values())):
                 continue
             self.cold_turns.pop(turn, None)
             charge = self.cold_reservations.pop(turn, None)
@@ -737,6 +764,8 @@ class TranscriptWindowController:
         for view in self.views.values():
             if not view.is_mounted or view.region.bottom <= top:
                 continue
+            source_session = (view.descriptor.get('source_session_id')
+                if isinstance(self.entry_key(view.descriptor), tuple) else None)
             for widget in view.children:
                 segment = getattr(widget, "_history_segment", None)
                 if segment is None or widget.region.bottom <= top:
@@ -748,16 +777,18 @@ class TranscriptWindowController:
                 projection_offset = offsets[min(subrow, len(offsets) - 1)]
                 raw_offset = source_offset_at(segment, projection_offset, source["source_id"]) if source else None
                 if source is not None and raw_offset is None:
-                    anchor = LogicalAnchor(view.descriptor["entry_id"], viewport_row=max(0, view.region.y - top))
+                    anchor = LogicalAnchor(view.descriptor["entry_id"], viewport_row=max(0, view.region.y - top),
+                                           source_session_id=source_session)
                 else:
                     anchor = LogicalAnchor(
                         view.descriptor["entry_id"], source["source_id"] if source else None,
                         raw_offset if source else 0,
-                        segment["segment_seq"], subrow, max(0, widget.region.y - top))
+                        segment["segment_seq"], subrow, max(0, widget.region.y - top), source_session)
                 if store:
                     self.anchor = anchor
                 return anchor
-            anchor = LogicalAnchor(view.descriptor["entry_id"], viewport_row=max(0, view.region.y - top))
+            anchor = LogicalAnchor(view.descriptor["entry_id"], viewport_row=max(0, view.region.y - top),
+                                   source_session_id=source_session)
             if store:
                 self.anchor = anchor
             return anchor
@@ -784,7 +815,7 @@ class TranscriptWindowController:
                         and (record is None or valid())):
                     pinned = getattr(panel.scroll_state, "value", panel.scroll_state) == "pinned"
                     reading = (record is not None and anchor is not None
-                               and anchor.entry_id in self.views)
+                               and self._anchor_view(anchor) is not None)
                     if pinned or reading or (record is not None and anchor is None):
                         # Textual clears ancestor arrangement caches on idle unless requested here.
                         for widget in widgets:
@@ -929,6 +960,8 @@ class TranscriptWindowController:
         """Use the source-map owner to distinguish content from endpoint fallbacks."""
         return (anchor is not None and anchor.source_id is not None and not view.collapsed
                 and view.descriptor["entry_id"] == anchor.entry_id
+                and (anchor.source_session_id is None
+                     or view.descriptor.get('source_session_id') == anchor.source_session_id)
                 and any(segment_position(segment, anchor.source_id, anchor.source_byte_offset,
                                          max(1, self.panel.content_size.width), include_end=False) is not None
                         for segment in view.segments))
@@ -946,7 +979,7 @@ class TranscriptWindowController:
                 return
             if anchor is None:
                 return
-            view = self.views.get(anchor.entry_id)
+            view = self._anchor_view(anchor)
             if view is None:
                 return
             body_width = next((max(1, child.size.width) for child in view.children
@@ -1066,6 +1099,7 @@ class TranscriptWindowController:
         for key in owned:
             await self._drop(key)
         view = self.views.pop(entry_id)
+        self.reasoning.forget(entry_id, view)
         reservations = self.reservations.pop(entry_id)
         if cache and view.parent is self.panel:
             key = (entry_id, view.descriptor["current_revision"],
@@ -1089,6 +1123,8 @@ class TranscriptWindowController:
                 and any(widget is view or widget in view.ancestors for view in publication.views))
 
     def _pinned(self, view):
+        if self.reasoning.pinned(view):
+            return True
         # A click focuses the reasoning toggle. That focus must not block the rebuild it requests.
         if self.toggle_entry is not None and view.descriptor["entry_id"] == self.toggle_entry:
             return False
@@ -1125,7 +1161,7 @@ class TranscriptWindowController:
         if pinned and self.at_live_edge and not self._requested_anchor and self.segment_target is None:
             # A pinned panel follows new output. An old explicit page would hide it.
             self.cursor, self.direction = None, "backward"
-        view = self.views.get(anchor.entry_id) if anchor is not None else None
+        view = self._anchor_view(anchor)
         if pinned or view is None or self._live_request or not self._follows_reader():
             return self.cursor, self.direction, None
         # The newest page slides away from a reader. Keep the overscan rows above the anchor instead.
@@ -1184,7 +1220,7 @@ class TranscriptWindowController:
         code_choice_pending = any(entry in self.views and
             self.views[entry].descriptor["metadata"].get("projection_kind", self.views[entry].descriptor["kind"]) == "code"
             for entry in self.local_collapse)
-        if (code_choice_pending and (getattr(self.service, "_ui_pending", 0)
+        if ((code_choice_pending or self.reasoning.pending_override()) and (getattr(self.service, "_ui_pending", 0)
                                      or getattr(self.service, "failed", False))):
             return  # Retain the body and focus until the override commits or rolls back.
         focus_entry = focus_class = None
@@ -1196,7 +1232,7 @@ class TranscriptWindowController:
                     while owner is not None and not hasattr(owner, "descriptor"):
                         owner = owner.parent
                     if owner is not None:
-                        focus_entry, focus_class = owner.descriptor["entry_id"], candidate
+                        focus_entry, focus_class = self.entry_key(owner.descriptor), candidate
                     break
         self._capacity_hit = False
         generation, request, navigation_id = self.service.generation, self.request_id, self._navigation_id
@@ -1232,7 +1268,7 @@ class TranscriptWindowController:
             # the final restore alone leaves the content displaced for the length of the pass.
             record = self._reading_anchor
             held_anchor, held_valid, held_rows = record if record is not None else (anchor, valid, user_rows)
-            held = self.views.get(held_anchor.entry_id) if held_anchor is not None else None
+            held = self._anchor_view(held_anchor)
             if held is None or getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned":
                 return
             if changed is not None and changed.descriptor["entry_seq"] > held.descriptor["entry_seq"]:
@@ -1276,11 +1312,11 @@ class TranscriptWindowController:
                 if not indexed:
                     descriptors = [selected if item['entry_id'] == selected['entry_id'] else item for item in descriptors]
                 if self._requested_anchor:
-                    descriptors = [item for item in descriptors if item['entry_id'] == selected['entry_id']]
+                    descriptors = [item for item in descriptors if self.entry_key(item) == self.entry_key(selected)]
             if not indexed:
                 for descriptor in descriptors:
                     descriptor["_mount_order_key"] = TranscriptStore.mount_order_key(store, descriptor)
-            self._page_descriptors = {item["entry_id"]: item for item in descriptors}
+            self._page_descriptors = {self.entry_key(item): item for item in descriptors}
             self.page_entry_ids = set(self._page_descriptors)
             for item in descriptors:
                 entry = item["entry_id"]
@@ -1298,7 +1334,7 @@ class TranscriptWindowController:
                 if entry_id in self.views and not self.views[entry_id].is_attached:
                     await self._drop(entry_id)
             await self.prune_offscreen()
-            keep = {value["entry_id"] for value in descriptors}
+            keep = {self.entry_key(value) for value in descriptors}
             # Release old bodies before allocating replacements. Spacers retain identity.
             started = time.monotonic()
             for entry_id in tuple(self.views):
@@ -1318,8 +1354,12 @@ class TranscriptWindowController:
             # Prepare in-page reasoning roots before their children in either direction.
             roots = [item for item in ordered if item["kind"] == "reasoning"]
             ordered = roots + [item for item in ordered if item["kind"] != "reasoning"]
-            retained_rows = 0
-            budget_dropped = False
+            if indexed and not await self.reasoning.reconcile(descriptors, page.token, valid,
+                    backward=newest_first, row_budget=needed_rows):
+                return
+            # Views mounted in this pass have no layout yet; the region pass owns their row estimate.
+            retained_rows = self.reasoning.rows if indexed else 0
+            budget_dropped = indexed and self.reasoning.budget_dropped
             over_budget = set()
             self._failed = False
             from .replay import is_empty_prose
@@ -1327,6 +1367,8 @@ class TranscriptWindowController:
             self._begin_paint_slice()
             for descriptor in ordered:
                 entry_id, revision = descriptor["entry_id"], descriptor["current_revision"]
+                if indexed and self.entry_key(descriptor) in self.reasoning.entry_ids:
+                    continue
                 if not valid():
                     return
                 if self._paint_slice is None:
@@ -1541,6 +1583,10 @@ class TranscriptWindowController:
             await self._end_paint_slice(hold)
             if not valid():
                 return
+            if any(not region.is_attached for region in self.reasoning.regions.values()):
+                # A shell detached after the region pass published. The next pass drops the
+                # detached views and restages their runs under the turn's current owner.
+                self.pending = True
             if preparing_target:
                 if not publication.published:
                     return
@@ -1651,7 +1697,9 @@ class TranscriptWindowController:
                 if descriptors_charge is not None:
                     descriptors_charge.release()
                 keep = self.page_entry_ids
-                self.local_collapse = {key: value for key, value in self.local_collapse.items() if key in keep}
+                self.local_collapse = {key: value for key, value in self.local_collapse.items()
+                    if key in keep or key in self.reasoning.local_choices
+                    or (isinstance(key, tuple) and self.reasoning.pending_override())}
                 try:
                     await self._clean_cold_turns()
                 finally:
@@ -1668,7 +1716,9 @@ class TranscriptWindowController:
             return valid()
         if not self._requested_anchor:
             return False
-        if not publication.valid() or candidate.descriptor["entry_id"] != self.anchor.entry_id:
+        if (not publication.valid() or candidate.descriptor["entry_id"] != self.anchor.entry_id
+                or (self.anchor.source_session_id is not None
+                    and candidate.descriptor.get('source_session_id') != self.anchor.source_session_id)):
             return False
         # resolve_anchor owns the entry-header fallback when the body is collapsed.
         source_ready = (candidate.collapsed or self.anchor.source_id is None
@@ -1693,6 +1743,9 @@ class TranscriptWindowController:
         def current(limit):
             store = self.service.store
             session = candidate.descriptor.get("source_session_id", store.session_id)
+            if isinstance(store, TranscriptStore):
+                return Page((store.lookup_entry(store.session_id, candidate.descriptor['entry_id'],
+                                                source_session_id=session),))
             return Page((store.lookup_entry(session, candidate.descriptor["entry_id"]),))
         page, charge = await self._read(current, metadata=1)
         try:
@@ -1936,7 +1989,7 @@ class TranscriptWindowController:
         eligible_cache = [(key, view) for key, view in self.cached_views.items()
                           if not self._retained(view) and not self._pinned(view)]
         if eligible_cache:
-            anchor_view = self.views.get(self.anchor.entry_id) if self.anchor is not None else None
+            anchor_view = self._anchor_view(self.anchor)
             if anchor_view is None:
                 anchor_view = next(iter(self.views.values()), None)
             sequence = anchor_view.descriptor["entry_seq"] if anchor_view is not None else 0
@@ -1954,7 +2007,7 @@ class TranscriptWindowController:
         if not candidates:
             return False
         view = min(candidates, key=lambda candidate: (-abs(candidate.region.y - midpoint), candidate.descriptor["entry_seq"]))
-        await self._drop(view.descriptor["entry_id"])
+        await self._drop(self.entry_key(view.descriptor))
         return True
 
     def _visible(self, view):
@@ -2030,6 +2083,7 @@ class TranscriptWindowController:
                 if direction == "forward" or position > 0:
                     self.cursor = boundary.descriptor["entry_seq"] - 1
                     self.direction = "forward"
+                    self.selected_descriptor = boundary.descriptor
                     self.segment_target = (boundary.descriptor["entry_id"], position, direction)
                 else:
                     self.cursor = boundary.descriptor["entry_seq"]
@@ -2064,8 +2118,9 @@ class TranscriptWindowController:
         """Move one entry's bounded body page without replacing its live shell."""
         valid = self._begin_navigation()
         descriptor = self.views[entry_id].descriptor
+        self.selected_descriptor = descriptor
         self.cursor, self.direction = descriptor["entry_seq"] - 1, "forward"
-        self.segment_target = (entry_id, position, direction)
+        self.segment_target = (descriptor['entry_id'], position, direction)
         await self._replace_request(valid)
 
     async def _replace_request(self, request_valid=None, *, publication=None):
@@ -2236,6 +2291,8 @@ class TranscriptWindowController:
             return False
         revision = latest["current_revision"] if revision is None else revision
         self.selected_descriptor = latest
+        view_key = self.entry_key(latest)
+        anchor_session = latest.get('source_session_id') if isinstance(view_key, tuple) else None
         store = self.service.store
         if latest.get('source_session_id') != store.session_id and hasattr(store, 'for_session'):
             store = store.for_session(latest['source_session_id'])
@@ -2303,7 +2360,8 @@ class TranscriptWindowController:
                                sequence - 1, (sequence - extent["first_seq"]) * average)
             self.bottom.set_range(sequence + 1 if sequence < extent["last_seq"] else None,
                                   extent["last_seq"], (extent["last_seq"] - sequence) * average)
-            self.anchor = LogicalAnchor(entry_id, source_id, byte_offset, key[2] if source_id else segment_key)
+            self.anchor = LogicalAnchor(entry_id, source_id, byte_offset, key[2] if source_id else segment_key,
+                                        source_session_id=anchor_session)
             self.panel.scroll_state = type(self.panel.scroll_state)("jumped")
             self._order_children(cached.parent)
             await self.restore_anchor(self.anchor, request_valid=request_valid)
@@ -2324,7 +2382,8 @@ class TranscriptWindowController:
                     return False
             if self.closed or generation != self.service.generation or (request_valid and not request_valid()):
                 return False
-            self.anchor = LogicalAnchor(entry_id, source_id, byte_offset, position if source_id else segment_key)
+            self.anchor = LogicalAnchor(entry_id, source_id, byte_offset, position if source_id else segment_key,
+                                        source_session_id=anchor_session)
             self._requested_anchor = True
             self.panel.scroll_state = type(self.panel.scroll_state)("jumped")
             self.cursor, self.direction = descriptor["entry_seq"] - 1, "forward"
@@ -2333,9 +2392,9 @@ class TranscriptWindowController:
             charge.release()
         try:
             await self._replace_request(request_valid, publication=publication)
-            loaded = request_valid() and publication.published and entry_id in self.views
+            loaded = request_valid() and publication.published and view_key in self.views
             if loaded:
-                self.views[entry_id]._history_navigation_id = self._navigation_id
+                self.views[view_key]._history_navigation_id = self._navigation_id
             return loaded
         finally:
             if self._navigation_guard is request_valid and request_valid():
@@ -2430,6 +2489,7 @@ class TranscriptWindowController:
 
     def close(self):
         self.closed = True
+        self.reasoning.close()
         if self.pending_retirements and (self._retirement_task is None or self._retirement_task.done()):
             self._retirement_task = asyncio.create_task(self.retire_pending())
         if self.presentation is not None:

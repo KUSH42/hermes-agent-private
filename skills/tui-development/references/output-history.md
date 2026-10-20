@@ -1,13 +1,27 @@
 # Durable output history
 
-The 2026-10-20 session-rendering implementation is repaired but not
-accepted. Its [handover](../../../specs/2026-10-20-session-rendering-implementation-handover.md)
-records the pending third full selection and two open checks. Do not infer
-acceptance from the new APIs described in source. Reasoning copy resolves
+The 2026-10-20 session-rendering implementation passes synthetic acceptance:
+562 owner tests and all four terminal settings, with zero skips.
+Its [handover](../../../specs/2026-10-20-session-rendering-implementation-handover.md)
+records source hashes, working-tree boundaries, and unverified scopes.
+Reasoning copy resolves
 selected revision references and a frozen source extent; the recovery cursor
 cannot establish root ownership. Region retirement removes charges by identity.
 Resource wrappers must set nice with `renice -n 15 -p $$`; `nice -n 15` adds
 to the caller's value and fails the runner's limit check.
+
+Equal reasoning entry IDs in inherited and owned sessions need distinct
+resident keys. `TranscriptWindowController.entry_key` owns those keys;
+`LogicalAnchor.source_session_id` preserves the selected session through a
+seek or reading-position restore. `TranscriptStore.navigation_page` replaces
+only the selected source session's descriptor. Override admission and failure
+rollback use a source-qualified lookup. Code-first root toggles use the
+region's root choice and retain focus on its surviving header control.
+Focused reveal addresses the same resident key. A collapsed target focuses
+its region copy control. Body spacers carry resident keys, while storage
+cursors retain raw entry IDs and the selected source descriptor. Preserve a
+loaded range across unchanged reconciliation before consulting an older
+reading anchor.
 
 The output-history series separates the UI archive from model conversation
 history. Spec A owns capture and passive paging. Specs B and C own viewport

@@ -70,6 +70,23 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-20: `TranscriptWindowController.entry_key` qualifies inherited
+  reasoning views with their source session. Region publication, retirement,
+  selected-page replacement, and seeks must preserve that identity.
+  `LogicalAnchor.source_session_id` distinguishes equal inherited and owned
+  entry IDs. Override admission and rollback also require a source-qualified
+  lookup: an unqualified lookup returns no result when IDs are ambiguous.
+  Preserve `code_can_toggle` eligibility for code-first reasoning roots.
+  Their code toggle uses the region's root choice and moves focus to the
+  surviving region control when the body disappears.
+  Focused reveal resolves the resident key and focuses the surviving copy
+  control for a collapsed region. Body spacers carry the resident key;
+  `load_segment_page` resolves its raw entry and selected source descriptor.
+  A later region pass retains the loaded cursor before consulting an older
+  reading anchor, so a completed body-page request does not reset.
+  A backward `read_segments` call returns descending segment sequences. A
+  one-record test page starts at the tail; its spacer requests earlier rows.
+
 - 2026-10-20: The session-rendering implementation adds controller-owned
   reasoning runs and `ReasoningSourceTarget` snapshots. Selected revision ranges
   own source identity; the recovery cursor moves to parser children. Repeated
@@ -79,13 +96,14 @@ Quick facts for TUI work:
   pass have no layout height, so `ReasoningRegions.rows` and `budget_dropped`
   start the window's row budget. A region can detach when a later read in the
   same pass removes its shell; the window then schedules another pass.
-  Acceptance is open. See the [implementation handover](../../specs/2026-10-20-session-rendering-implementation-handover.md).
+  Synthetic acceptance passes. See the [implementation handover](../../specs/2026-10-20-session-rendering-implementation-handover.md).
 
 - 2026-10-20: Resume fixtures must include reasoning roots outside the loaded
   descriptor page. A complete parent chain in storage does not prove mounted
   region ownership. Check unchanged reconciliation for both source position
   and scroll extent; settled content checks can miss a scroll jump. The
-  session-presentation specs remain DRAFT and authorize no implementation.
+  drafting pass authorizes no implementation. Each child owns its later
+  approval and implementation state.
 
 - 2026-10-20: Resume binding awaits the history reader before reading archive
   extent off the UI thread. An eager extent read can raise `ArchivePreparing`

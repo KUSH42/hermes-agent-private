@@ -96,7 +96,8 @@ def turn_views(ctx):
 
 
 def region(ctx):
-    return next(v for v in turn_views(ctx) if v.descriptor['kind'] == 'reasoning')
+    return next(v for v in ctx.window.reasoning.regions.values()
+                if v.descriptor.get('turn_id') == ctx.turn)
 
 
 def texts(ctx):
@@ -164,16 +165,16 @@ class TestTurnShellOwnership:
         descriptor = root.descriptor
         await ctx.window._drop(descriptor['entry_id'])
         reached, release = asyncio.Event(), asyncio.Event()
-        original = ctx.window._admit_view
+        original = ctx.window.reasoning._stage
 
         async def delayed(item, *args, **kwargs):
-            if item['entry_id'] == descriptor['entry_id']:
+            if any(value['entry_id'] == descriptor['entry_id'] for value in item['descriptors']):
                 reached.set()
                 await release.wait()
             return await original(item, *args, **kwargs)
 
         entry = ctx.tool_view.archive_entry_id
-        with patch.object(ctx.window, '_admit_view', delayed):
+        with patch.object(ctx.window.reasoning, '_stage', delayed):
             task = asyncio.create_task(ctx.window.reconcile())
             try:
                 await asyncio.wait_for(reached.wait(), 5)
@@ -292,7 +293,7 @@ class TestReasoningRegion:
         await mixed(ctx)
         await toggle(ctx)
         root = region(ctx)
-        assert str(root.query_one(Button).label).startswith('▸')
+        assert str(root.query_one('.history-reasoning-toggle', Button).label).startswith('▸')
         assert not list(root.query(HistoricalSegment))
         assert all(not v.descriptor.get('parent_entry_id') == root.descriptor['entry_id'] for v in turn_views(ctx))
 
@@ -302,19 +303,20 @@ class TestReasoningRegion:
         await mixed(ctx)
         await ctx.window.evict_caches()
         root_id = next(r['entry_id'] for r in ctx.window._page_descriptors.values() if r['kind'] == 'reasoning')
-        original = ctx.window._admit_view
+        original = ctx.window.reasoning._stage
         seen = []
-        async def admit(descriptor, *args):
-            if descriptor['entry_id'] == root_id:
-                await asyncio.sleep(.05)
-                assert not any(v.descriptor.get('parent_entry_id') == root_id for v in ctx.window.views.values())
-            seen.append(descriptor['entry_id'])
-            return await original(descriptor, *args)
-        with patch.object(ctx.window, '_admit_view', admit):
+        async def admit(group, *args):
+            await asyncio.sleep(.05)
+            assert not any(v.descriptor.get('parent_entry_id') == root_id for v in ctx.window.views.values())
+            candidate, remaining = await original(group, *args)
+            assert not candidate.display
+            seen.extend(group['descriptors'])
+            return candidate, remaining
+        with patch.object(ctx.window.reasoning, '_stage', admit):
             ctx.window.direction = 'backward'
             ctx.window.schedule()
             await settle(ctx)
-        assert seen[0] == root_id
+        assert seen[0]['entry_id'] == root_id
         root = region(ctx)
         assert all(root in v.ancestors for v in turn_views(ctx) if v.descriptor.get('parent_entry_id') == root_id)
         assert_order(ctx, ctx.shell)
@@ -332,8 +334,10 @@ class TestReasoningRegion:
             ctx.window.schedule()
             await settle(ctx)
             children = [v for v in turn_views(ctx) if v.descriptor.get('parent_entry_id') == root_id]
-            assert children and all(v.parent is ctx.shell and v.header for v in children)
-            assert all(any(str(s.content) == REASONING_CONTINUED for s in v.query(Static)) for v in children)
+            continued = region(ctx)
+            assert children and all(v.parent is continued and not v.header for v in children)
+            assert continued.title == REASONING_CONTINUED
+            assert len(continued.query('.history-reasoning-toggle')) == 1
         ctx.window.schedule()
         await settle(ctx)
         assert all(region(ctx) in v.ancestors for v in turn_views(ctx) if v.descriptor.get('parent_entry_id') == root_id)
@@ -353,8 +357,8 @@ class TestReasoningCollapse:
         assert ctx.service.store.lookup_entry(ctx.service.store.session_id, entry)['metadata']['user_collapse_override'] is True
 
     @pytest.mark.asyncio
-    async def test_reasoning_collapse_after_resume_is_local_and_bounded(self, ctx):
-        """Earlier captures stay read-only while local collapse choices remain page bounded."""
+    async def test_reasoning_collapse_after_resume_persists_owned_sealed_roots(self, ctx):
+        """Sealed same-session roots must keep the last committed choice across captures."""
         await mixed(ctx)
         await toggle(ctx)
         entry = region(ctx).descriptor['entry_id']
@@ -364,8 +368,8 @@ class TestReasoningCollapse:
             await toggle(ctx)
             assert region(ctx).collapsed is expected
             assert bool(list(region(ctx).query(HistoricalSegment))) is not expected
-        assert ctx.window.local_collapse == {entry: False}
-        assert ctx.service.store.lookup_entry(ctx.service.store.session_id, entry)['metadata']['user_collapse_override'] is True
+        assert not ctx.window.local_collapse
+        assert ctx.service.store.lookup_entry(ctx.service.store.session_id, entry)['metadata']['user_collapse_override'] is False
         original = ctx.service.store.page_entries
         with patch.object(ctx.service.store, 'page_entries', lambda *a, **kw: replace(original(*a, **kw), records=[])):
             ctx.window.schedule()
@@ -387,8 +391,8 @@ class TestReasoningCollapse:
         assert sum('Second reason' in text for text in texts(ctx)) == 1
 
     @pytest.mark.asyncio
-    async def test_collapsed_out_of_page_parent_keeps_continuations_visible(self, ctx):
-        """Collapse must not read parent metadata beyond the bounded descriptor page."""
+    async def test_collapsed_out_of_page_parent_keeps_its_region_controls(self, ctx):
+        """An off-page root must hide its descendants and retain one reachable control row."""
         await mixed(ctx)
         entry = region(ctx).descriptor['entry_id']
         await toggle(ctx)
@@ -400,7 +404,8 @@ class TestReasoningCollapse:
             ctx.window.schedule()
             await settle(ctx)
         children = [v for v in turn_views(ctx) if v.descriptor.get('parent_entry_id') == entry]
-        assert children and all(v.segments and v.parent is ctx.shell for v in children)
+        assert children and all(not v.segments and not v.display and v.parent is region(ctx) for v in children)
+        assert region(ctx).collapsed and len(region(ctx).query('.history-reasoning-toggle')) == 1
 
 
 class TestColdReplay:
@@ -814,13 +819,13 @@ async def test_paragraph_gap_survives_replay_without_spacing_other_blocks(ctx, c
         await mixed(ctx, finalize=True)
         async def check():
             root = region(ctx)
-            nested = [v for v in turn_views(ctx) if v.parent is root and
+            nested = [v for v in turn_views(ctx) if v.parent is root and v.display and
                       v.descriptor['metadata'].get('projection_kind') == 'prose']
             if root.collapsed:
                 assert not nested
                 assert not list(root.query('.history-paragraph-gap'))
             else:
-                assert len(nested) == 1 and nested[0].has_class('history-paragraph-gap')
+                assert len(nested) == 2 and nested[1].has_class('history-paragraph-gap')
             assert all(not v.has_class('history-paragraph-gap') for v in turn_views(ctx)
                        if v.descriptor['metadata'].get('projection_kind', v.descriptor['kind']) != 'prose')
             assert all(ctx.window.turn_host(ctx.turn) in v.ancestors for v in turn_views(ctx))
@@ -882,7 +887,7 @@ async def test_paragraph_gap_survives_replay_without_spacing_other_blocks(ctx, c
         segment = dict(first.segments[-1], text='Synthetic extra root segment', segment_seq=99)
         first.segments = (*first.segments, segment)
         extra = HistoricalSegment(segment, first.descriptor['metadata'])
-        await first.mount(extra, before=second)
+        await first.mount(extra)
         assert not extra.has_class('history-paragraph-gap')
     ctx.window._order_children(parent)
     await ctx.pilot.pause()

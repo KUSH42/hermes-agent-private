@@ -289,7 +289,7 @@ ReasoningPanel.--closeable:hover {
 }
 
 /* Archive reasoning root — same gutter and padding as the live ReasoningPanel. */
-HistoricalEntry.history-reasoning {
+HistoricalEntry.history-reasoning, ReasoningRegion.history-reasoning {
     padding: 0 1;
     border-left: vkey $tool-tier-agent-accent 60%;
 }

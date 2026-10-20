@@ -1,8 +1,8 @@
 # Session replay — regions, controls, and fallback
 
-**Status:** APPROVED
-**Implementation:** partial
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-20
 **Branch base:** `dev`
 **Source revision:** `eff10328413`
@@ -346,15 +346,18 @@ SPR-T2 and SPR-T6. The copy child owns RC-AC1 under SPR-T2-COPY. This child keep
 
 ## Verification evidence
 
-All proposed presentation behavior remains unverified. Earlier passing
-baselines do not prove this child. Run the named tests with the canonical test wrapper and
-serial owner files; keep existing resource limits and timeouts.
+All three criteria pass in the synthetic Linux working tree at
+`291248b023e` plus the rendering changes recorded by source hashes in
+[verified evidence](session-presentation-verification/rendering/verified.json).
+The [report](session-presentation-verification/rendering/SUMMARY.md) records
+562 passing owner tests, four passing terminal settings, resource limits,
+prior failures, and exclusions. No test skips occur.
 
 | Criterion | Result | Revision and environment | Procedure and evidence | Missing check |
 | --- | --- | --- | --- | --- |
-| SR-AC1 | unverified | Not implemented | Seeded resume and bidirectional paging; index holds diagnostic failures | Mounted and PTY acceptance |
-| SR-AC2 | unverified | Not implemented | Header coordinates, actions, focus, and reservations | New controls and fallback cases |
-| SR-AC3 | unverified | Not implemented | Live-to-resume source and style comparison; classification below | Mounted and PTY presentation acceptance |
+| SR-AC1 | passed | Recorded working tree; Python 3.11.13, Textual 8.2.8, Linux | Off-page roots, root reentry, equal IDs across source sessions, collapse, cancellation, capacity, fixed tools, paging, and resize; mounted checks and four PTY cases | Clean-checkout and provider checks remain outside this acceptance |
+| SR-AC2 | passed | Same source hashes and environment | Header coordinates, accessible labels, descendant reservations, complete source copy, code-first eligibility, focused reveal, and collapsed controls | No additional synthetic criterion remains |
+| SR-AC3 | passed | Same source hashes and environment | Both widths; prose recovery and unclosed-fence fallback; immutable bytes and projections; terminal fallback fixture | Exact historical fallback causes remain unknown under the boundary below |
 
 ### Fallback classification, 2026-10-20
 

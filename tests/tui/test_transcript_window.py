@@ -762,7 +762,7 @@ async def test_reasoning_can_collapse_without_internal_prose_labels():
         view = window.views["1"]
         assert not view.collapsed
         assert view.query_one(HistoricalSegment).display
-        assert not list(view.query(Static))
+        assert [str(widget.content) for widget in view.query(Static)] == ['Reasoning']
         assert service.update_overrides.call_args_list == [
             (("1", None, True),), (("1", None, False),)]
         window.close()

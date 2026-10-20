@@ -485,7 +485,12 @@ class TranscriptService(AppService):
                     await RevealRetry.install(self,frozen,focus)
                 return RevealResult('unavailable',reason)
             if focus:
-                controller.views[frozen.entry_id].focus()
+                from ..transcript.replay import ReasoningRegion
+                view = controller.views[controller.entry_key(descriptor)]
+                if not view.display and isinstance(view.parent, ReasoningRegion):
+                    view.parent.query_one('.history-reasoning-copy').focus()
+                else:
+                    view.focus()
             return RevealResult('revealed')
         except CapacityError:
             _log.debug("Reveal capacity unavailable",exc_info=True)
@@ -585,11 +590,23 @@ class TranscriptService(AppService):
             panel.mount(StorageFailure(), before=panel._live_anchor())
         controller = panel.history_window
         if controller is not None and controller.local_collapse:
+            generation, session, store = self.generation, self.store.session_id, self.store
             async def restore():
                 if self._ui_tail is not None:
                     await self._ui_tail
                 for entry_id in tuple(controller.local_collapse):
-                    descriptor = await asyncio.to_thread(self.store.lookup_entry, self.store.session_id, entry_id)
+                    reasoning_key = entry_id if isinstance(entry_id, tuple) else None
+                    root_id = reasoning_key[1] if reasoning_key else entry_id
+                    descriptor = await asyncio.to_thread(store.lookup_entry, session, root_id,
+                        source_session_id=reasoning_key[0] if reasoning_key else session)
+                    if (generation != self.generation or session != self.store.session_id
+                            or controller is not panel.history_window or controller.closed):
+                        return
+                    if reasoning_key is not None:
+                        if descriptor is not None and reasoning_key not in controller.reasoning.local_choices:
+                            controller.reasoning.rollback(reasoning_key,
+                                bool(descriptor['metadata'].get('user_collapse_override')))
+                        continue
                     view = controller.views.get(entry_id)
                     if descriptor is None or view is None or descriptor["metadata"].get("projection_kind", descriptor["kind"]) != "code":
                         continue
@@ -1405,15 +1422,32 @@ class TranscriptService(AppService):
 
     def update_overrides(self, entry_id, kind, collapsed, presentation=None):
         """Publish display preferences without materializing archived body text."""
+        with self._lock:
+            descriptor = (self.store.lookup_entry(self.store.session_id, entry_id,
+                source_session_id=self.store.session_id)
+                or self.store.lookup_entry(self.store.session_id, entry_id))
+            reasoning = (descriptor is not None and descriptor['kind'] == 'reasoning'
+                         and descriptor['metadata'].get('channel') == 'reasoning')
+            if reasoning:
+                if (descriptor.get('source_session_id') != self.store.session_id
+                        or type(collapsed) is not bool or kind is not None or presentation):
+                    raise ValueError('Reasoning permits only an owned boolean collapse override')
+                if descriptor['capture_id'] == self.capture_id:
+                    return self.update_metadata(entry_id, {'user_collapse_override': collapsed})
+                if not descriptor['sealed']:
+                    return  # Earlier unsealed reasoning keeps a charged view-local choice only.
         if not getattr(self._ui_admission, "active", False):
+            if reasoning:
+                raise RuntimeError('Earlier reasoning overrides require deferred admission')
             return self.update_metadata(entry_id, dict(presentation or {}, user_kind_override=kind,
                                                       user_collapse_override=collapsed))
         if self.failed or self.writer.failed:
             raise CaptureStopped("Archive override admission stopped after storage failure")
         with self._lock:
-            descriptor = self.store.lookup_entry(self.store.session_id, entry_id)
+            descriptor = self.store.lookup_entry(self.store.session_id, entry_id,
+                                                 source_session_id=self.store.session_id)
             if (descriptor is None or descriptor.get("source_session_id") != self.store.session_id
-                    or descriptor["metadata"].get("projection_kind", descriptor["kind"]) != "code"):
+                    or not (reasoning or descriptor["metadata"].get("projection_kind", descriptor["kind"]) == "code")):
                 return self.update_metadata(entry_id, dict(presentation or {}, user_kind_override=kind,
                                                           user_collapse_override=collapsed))
             if not descriptor["sealed"]:
@@ -1440,7 +1474,8 @@ class TranscriptService(AppService):
         """Publish bounded display metadata for an entry of the current capture."""
         with self._lock:
             entry = self._entries.get(entry_id)
-            descriptor = self.store.lookup_entry(self.store.session_id, entry_id) if entry is None else None
+            descriptor = (self.store.lookup_entry(self.store.session_id, entry_id,
+                source_session_id=self.store.session_id) if entry is None else None)
             if entry is None and (descriptor is None or descriptor["capture_id"] != self.capture_id):
                 return  # Passive views from an earlier capture do not own live controls.
             metadata = dict(entry["metadata"] if entry is not None else descriptor["metadata"])

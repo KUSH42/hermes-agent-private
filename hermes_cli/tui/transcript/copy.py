@@ -94,7 +94,8 @@ async def install_copy_retry(app, service, generation, entries, code_only, turn_
             reservation.release()
 
 
-def archive_copy(app, widget=None, *, code_only=False, prefix="", as_html=False,raw=False,selection=False):
+def archive_copy(app, widget=None, *, code_only=False, prefix="", as_html=False,raw=False,selection=False,
+                 reasoning_source=None):
     """Route complete copies through the archive; return false for legacy mode."""
     service = getattr(app, "_svc_transcript", None)
     if service is None:
@@ -107,7 +108,7 @@ def archive_copy(app, widget=None, *, code_only=False, prefix="", as_html=False,
     if code_only and not getattr(widget, "_history_entries", None):
         app._flash_hint(HISTORY_UNAVAILABLE_TEXT, 2)
         return True
-    if widget is not None:
+    if widget is not None and reasoning_source is None:
         current = widget
         while current is not None:
             turn_id = getattr(current, "_history_turn_id", None) if not code_only else None
@@ -130,7 +131,8 @@ def archive_copy(app, widget=None, *, code_only=False, prefix="", as_html=False,
         return True
     snapshot = CopySnapshot.freeze(service,None if selection else entries,turn_id=None if selection else turn_id,
         code_only=code_only,source_copy=raw or (entries is not None and not selection),
-        start=endpoints[0] if endpoints else None,end=endpoints[1] if endpoints else None,raw=raw)
+        start=endpoints[0] if endpoints else None,end=endpoints[1] if endpoints else None,raw=raw,
+        reasoning_source=reasoning_source)
     app.run_worker(copy_archive(app, service, generation, entries, code_only=code_only, turn_id=turn_id,
                                 prefix=prefix, as_html=as_html, snapshot=snapshot, flash=getattr(widget, "flash_copy", None)),
                    group="history-copy", exclusive=True)
@@ -144,7 +146,13 @@ async def _worker(function, *args, **kwargs):
         return await asyncio.shield(task)
     except asyncio.CancelledError as cancelled:
         try:
-            discarded = await task
+            while not task.done():
+                try:
+                    await asyncio.shield(task)
+                except asyncio.CancelledError:
+                    # Repeated cancellation cannot stop the thread or release its charge early.
+                    _log.debug("Canceled archive copy waits for its worker", exc_info=True)
+            discarded = task.result()
             discarded = None
         except Exception:
             _log.exception("Canceled archive copy worker failed")
@@ -159,7 +167,7 @@ async def copy_archive(app, service, generation, entries=None, *, code_only=Fals
 
     ``flash`` is called after a completed copy so the source entry shows confirmation.
     """
-    from .snapshot import CopySnapshot,snapshot_plan,snapshot_text
+    from .snapshot import CopySnapshot,resolve_snapshot,snapshot_plan,snapshot_text
     snapshot = snapshot or CopySnapshot.freeze(service,entries,turn_id=turn_id,
                                                code_only=code_only,source_copy=entries is not None)
     reservations,parts = [],[]
@@ -167,6 +175,7 @@ async def copy_archive(app, service, generation, entries=None, *, code_only=Fals
     failed = False
     try:
         await clear_copy_retry(service)
+        snapshot = await resolve_snapshot(service, snapshot)
         if snapshot.incomplete and not snapshot.incomplete_accepted:
             from dataclasses import replace
             from .confirmation import IncompleteHistoryDialog
@@ -216,5 +225,5 @@ async def copy_archive(app, service, generation, entries=None, *, code_only=Fals
         parts.clear()
         for reservation in reversed(reservations):
             reservation.release()
-    if failed:
+    if failed and snapshot.reasoning_source is None:
         await install_copy_retry(app,service,generation,entries,code_only,turn_id,prefix,as_html)

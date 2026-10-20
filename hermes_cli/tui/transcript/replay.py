@@ -298,16 +298,45 @@ def code_can_toggle(descriptor, controller, unavailable=None):
             and descriptor.get("logical_rows", 0) > 1)
 
 
-def projected_widget_count(descriptor, segments, *, header=True, controller=True, collapsed=None, unavailable=None):
+class HistoryControls(Horizontal):
+    """Share compact control geometry across entry and region owners."""
+    DEFAULT_CSS = """
+    HistoryControls { height: 1; width: 1fr; }
+    HistoryControls > Button { height: 1; border: none; width: auto; min-width: 0; padding: 0 1; }
+    HistoryControls > Static { height: 1; width: 1fr; min-width: 0; }
+    """
+
+
+def history_controls(title, *, copy_class="history-copy", copy_tooltip="Copy output",
+                     toggle_class=None, collapsed=False, disabled=False, classes=""):
+    """Keep passive actions at their complete widths beside an ellipsized title."""
+    children = [Static(Text(str(title), overflow="ellipsis", no_wrap=True)),
+                Button(Text("[Copy]" if accessibility_mode() else ICON_COPY),
+                       classes=copy_class, tooltip=copy_tooltip, disabled=disabled)]
+    if toggle_class:
+        action = "Expand" if collapsed else "Collapse"
+        children.append(Button(Text(f"[{action}]" if accessibility_mode() else
+            GLYPH_EXPAND if collapsed else GLYPH_COLLAPSE), classes=toggle_class, tooltip=action))
+    return HistoryControls(*children, classes="history-entry-controls " + classes)
+
+
+def projected_widget_count(descriptor, segments, *, header=True, controller=True, collapsed=None,
+                           unavailable=None, previous_fallback=False, reasoning_region=False):
     """Own the exact passive subtree count used before any history mount."""
+    if reasoning_region:
+        return 4 + int(bool(header))
     metadata = descriptor["metadata"]
     kind = metadata.get("projection_kind", descriptor["kind"])
     if kind == "code":
         count = 4 + int(code_can_toggle(descriptor, controller, unavailable))
         count += int(header and metadata.get("channel") == "reasoning")
     else:
-        count = 1 + int(header and (kind != "prose" or metadata.get("channel") == "reasoning"))
-        count += int(descriptor["kind"] == "tool")
+        if descriptor["kind"] == "tool":
+            count = 4
+        elif header and descriptor["kind"] == "reasoning":
+            count = 5
+        else:
+            count = 1 + int(header and (kind != "prose" or metadata.get("channel") == "reasoning"))
     if unavailable:
         return count + 1
     if descriptor["format_version"] > FORMAT_VERSION:
@@ -322,7 +351,6 @@ def projected_widget_count(descriptor, segments, *, header=True, controller=True
     if controller and segments:
         count += int(segments[0]["segment_seq"] > 0)
         count += int(segments[-1]["segment_seq"] + 1 < descriptor.get("segment_count", len(segments)))
-    previous_fallback = False
     for segment in segments:
         count += 1 + int(bool(segment.get("recovery")))
         fallback = bool(segment.get("continuation", {}).get("formatting_fallback"))
@@ -338,8 +366,9 @@ class HistoricalEntry(Vertical):
     HistoricalEntry.history-paragraph-gap { margin-top: 1; }
     HistoricalEntry > .history-reasoning-toggle { height: 1; border: none; width: auto; min-width: 0; }
     HistoricalEntry > .history-code-controls { height: 1; width: 1fr; }
-    .history-code-controls > Button { height: 1; border: none; width: auto; min-width: 0; padding: 0 1; }
-    .history-code-controls > Static { height: 1; width: 1fr; }
+    .history-entry-controls { height: 1; width: 1fr; }
+    .history-entry-controls > Button { height: 1; border: none; width: auto; min-width: 0; padding: 0 1; }
+    .history-entry-controls > Static { height: 1; width: 1fr; }
     HistoricalEntry.--copy-flash { outline: tall $accent; }
     """
     can_focus = True
@@ -373,7 +402,8 @@ class HistoricalEntry(Vertical):
             return self.runtime_retry_view is not None
         return True
 
-    def __init__(self, descriptor, segments, *, unavailable=None, header=True, controller=None, collapsed=None, staged=False, **kwargs):
+    def __init__(self, descriptor, segments, *, unavailable=None, header=True, controller=None, collapsed=None,
+                 staged=False, previous_fallback=False, **kwargs):
         super().__init__(**kwargs)
         self.descriptor = descriptor
         self.segments = tuple(segments)
@@ -381,6 +411,7 @@ class HistoricalEntry(Vertical):
         self.header = header
         self.controller = controller
         self.staged = staged
+        self.previous_fallback = previous_fallback
         self._staged_retry_button = None
         self.collapsed = bool(descriptor["metadata"].get("user_collapse_override")) if collapsed is None else collapsed
         entry = descriptor["entry_id"]
@@ -468,6 +499,11 @@ class HistoricalEntry(Vertical):
     async def on_button_pressed(self, event):
         if 'history-code-toggle' in event.button.classes:
             event.stop()
+            if self.descriptor['kind'] == 'reasoning' and not self.header:
+                region = next(parent for parent in self.ancestors if isinstance(parent, ReasoningRegion))
+                region.query_one('.history-reasoning-toggle', Button).focus(scroll_visible=False)
+                self.controller.reasoning.toggle(region)
+                return
             self.set_code_collapsed(not self.collapsed)
             entry_id = self.descriptor["entry_id"]
             self.controller.local_collapse[entry_id] = self.collapsed
@@ -479,10 +515,12 @@ class HistoricalEntry(Vertical):
             event.stop()
             collapsed = not self.collapsed
             for child in self.children:
-                if child is not event.button:
+                if not child.has_class('history-entry-controls'):
                     child.display = not collapsed
-            title = self.descriptor['metadata'].get('title', 'Reasoning')
-            event.button.label = f"{'▸' if collapsed else '▾'} {title}"  # il-glyph-exempt: archive toggle keeps the established reasoning affordance
+            action = 'Expand' if collapsed else 'Collapse'
+            event.button.label = Text(f'[{action}]' if accessibility_mode() else
+                                      GLYPH_EXPAND if collapsed else GLYPH_COLLAPSE)
+            event.button.tooltip = action
             if self.controller is not None:
                 self.controller.local_collapse[self.descriptor['entry_id']] = collapsed
                 self.controller.toggle_entry = self.descriptor['entry_id']
@@ -540,25 +578,20 @@ class HistoricalEntry(Vertical):
         if kind == "code":
             if self.header and metadata.get("channel") == "reasoning":
                 yield Static(REASONING_CONTINUED, markup=False)
-            with Horizontal(classes="history-code-controls"):
-                yield Static(str(title), markup=False)
-                yield Button(Text("[Copy]" if accessibility_mode() else ICON_COPY),
-                             classes="history-copy", tooltip="Copy code")
-                if code_can_toggle(self.descriptor, self.controller, self.unavailable):
-                    action = "Expand" if self.collapsed else "Collapse"
-                    yield Button(Text(f"[{action}]" if accessibility_mode() else
-                                      GLYPH_EXPAND if self.collapsed else GLYPH_COLLAPSE),
-                                 classes="history-code-toggle", tooltip=action)
+            yield history_controls(title, copy_tooltip="Copy code", classes="history-code-controls",
+                toggle_class="history-code-toggle" if code_can_toggle(self.descriptor, self.controller, self.unavailable) else None,
+                collapsed=self.collapsed)
         elif self.header and self.descriptor["kind"] == "reasoning":
-            yield Button(f"{'▸' if self.collapsed else '▾'} {title}", classes="history-reasoning-toggle")  # il-glyph-exempt: archive toggle keeps the established reasoning affordance
+            yield history_controls(title, toggle_class="history-reasoning-toggle", collapsed=self.collapsed,
+                                   disabled=True, copy_tooltip="Reasoning source unavailable")
         elif self.header and metadata.get("channel") == "reasoning":
             yield Static(REASONING_CONTINUED, markup=False)
         elif self.header and self.descriptor["kind"] == "user":
             yield Static("●", markup=False, classes="history-user-bullet")  # il-glyph-exempt: archive user entry keeps the bullet of the live user message
+        elif self.descriptor["kind"] == "tool":
+            yield history_controls(label)
         elif self.header and kind != "prose":
             yield Static(label, markup=False)
-        if kind != "code" and self.descriptor["kind"] == "tool":
-            yield Button("Copy output", classes="history-copy")
         if self.descriptor["kind"] == "tool":
             self.resolve_historical_density(metadata, phase, recorded_kind)
         if self.unavailable:
@@ -585,8 +618,8 @@ class HistoricalEntry(Vertical):
         average = max(1, total_rows // max(1, count))
         if self.controller is not None and self.segments and self.segments[0]["segment_seq"] > 0:
             position = self.segments[0]["segment_seq"]
-            yield BodyRangeSpacer(self.controller, self.descriptor["entry_id"], position, "backward", position * average)
-        previous_fallback = False
+            yield BodyRangeSpacer(self.controller, self.controller.entry_key(self.descriptor), position, "backward", position * average)
+        previous_fallback = self.previous_fallback
         for segment in self.segments:
             fallback = bool(segment.get("continuation", {}).get("formatting_fallback"))
             if fallback and not previous_fallback:
@@ -597,14 +630,70 @@ class HistoricalEntry(Vertical):
             yield HistoricalSegment(segment, metadata, controller=self.controller)
         if self.controller is not None and self.segments and self.segments[-1]["segment_seq"] + 1 < count:
             position = self.segments[-1]["segment_seq"] + 1
-            yield BodyRangeSpacer(self.controller, self.descriptor["entry_id"], position, "forward", (count - position) * average)
+            yield BodyRangeSpacer(self.controller, self.controller.entry_key(self.descriptor), position, "forward", (count - position) * average)
 
 
-def historical_factory(descriptor, segments, *, unavailable=None, header=True, controller=None, collapsed=None, staged=False):
+def historical_factory(descriptor, segments, *, unavailable=None, header=True, controller=None, collapsed=None,
+                       staged=False, previous_fallback=False):
     """Construct only passive header/body views, including bash and unfinished tools."""
     if descriptor["kind"] not in ENTRY_KINDS:
         unavailable = "History unavailable · unknown entry kind"
-    return HistoricalEntry(descriptor, segments, unavailable=unavailable, header=header, controller=controller, collapsed=collapsed, staged=staged)
+    return HistoricalEntry(descriptor, segments, unavailable=unavailable, header=header, controller=controller,
+                           collapsed=collapsed, staged=staged, previous_fallback=previous_fallback)
+
+
+class ReasoningRegion(Vertical):
+    """One passive page-local run; source ownership stays with its selected root."""
+    DEFAULT_CSS = """
+    ReasoningRegion { height: auto; padding: 0 1; border-left: vkey $accent 60%; }
+    ReasoningRegion.--copy-flash { outline: tall $accent; }
+    """
+    flash_copy = HistoricalEntry.flash_copy
+
+    def __init__(self, controller, key, descriptor, root, title, collapsed, copy_target):
+        super().__init__(classes="history-reasoning")
+        self.controller, self.key = controller, key
+        self.descriptor, self.root = descriptor, root
+        self.title, self.collapsed, self.copy_target = title, collapsed, copy_target
+        self.segments = ()
+        self.entries = {}
+        self.owned = []
+        self.signature = None
+        self.budget_dropped = False
+        self.generation = controller.service.generation
+
+    def compose(self):
+        owned = self.root is not None and self.root['source_session_id'] == self.controller.service.store.session_id
+        yield history_controls(self.title, copy_class="history-reasoning-copy",
+            copy_tooltip="Copy complete reasoning", toggle_class="history-reasoning-toggle" if owned else None,
+            collapsed=self.collapsed, disabled=self.copy_target is None)
+
+    def set_collapsed(self, collapsed):
+        with self.controller._geometry_update(self, *self.children):
+            self.collapsed = collapsed
+            for child in self.children:
+                if not child.has_class('history-entry-controls'):
+                    child.display = not collapsed
+            for button in self.query('.history-reasoning-toggle'):
+                action = 'Expand' if collapsed else 'Collapse'
+                button.label = Text(f'[{action}]' if accessibility_mode() else
+                                    GLYPH_EXPAND if collapsed else GLYPH_COLLAPSE)
+                button.tooltip = action
+
+    async def on_button_pressed(self, event):
+        if (self.controller.closed or self.generation != self.controller.service.generation
+                or self.controller.reasoning.regions.get(self.key) is not self):
+            return
+        if event.button.parent.parent is not self:
+            return
+        if event.button.has_class('history-reasoning-toggle'):
+            event.stop()
+            self.controller.reasoning.toggle(self)
+        elif event.button.has_class('history-reasoning-copy'):
+            event.stop()
+            from .copy import archive_copy
+            if self.copy_target is not None:
+                archive_copy(self.app, self, reasoning_source=self.copy_target)
 
 
 class ManualHistoryReader(Button):

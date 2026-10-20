@@ -31,6 +31,7 @@ class Page:
     has_more: bool = False
     required_bytes: int = 0
     extent: dict | None = None
+    token: tuple | None = None
 
 
 class TranscriptStore:
@@ -85,11 +86,16 @@ class TranscriptStore:
                 source_session_id=selected.get('source_session_id'), token=token)
             if current is None:
                 raise StaleArchiveRead('Selected archive entry is unavailable')
-            records = [current if item['entry_id'] == current['entry_id'] else item for item in records]
+            records = [current if (item['source_session_id'], item['entry_id'])
+                == (current['source_session_id'], current['entry_id']) else item for item in records]
         resolved = self.mount_order_keys(records, byte_limit, token=token)
         extent = self.history_extent(token=token)
         return Page(resolved.records, page.cursor, page.status, page.has_more,
-                    page.required_bytes, extent)
+                    page.required_bytes, extent, token)
+
+    def reasoning_target(self, root_id, source_session_id, reference_id, token):
+        return self.db.transcript_reasoning_target(self.session_id, token, root_id,
+                                                   source_session_id, reference_id, self.policy)
 
     def lookup_entry(self, session_id: str, entry_id: str, *, source_session_id=None,
                      revision=None, token=None) -> dict | None:

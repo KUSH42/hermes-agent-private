@@ -18,7 +18,9 @@ addition does not refresh the other catalog status claims.
 | Source file | First source status header |
 | --- | --- |
 | [Session presentation index](../specs/2026-10-20-session-presentation-index.md) | DRAFT |
-| [Resumed rendering](../specs/2026-10-20-session-rendering-spec.md) | DRAFT |
+| [Resumed rendering](../specs/2026-10-20-session-rendering-spec.md) | IMPLEMENTED |
+| [Reasoning regions and controls](../specs/2026-10-20-session-rendering-regions-spec.md) | IMPLEMENTED |
+| [Complete reasoning copy](../specs/2026-10-20-session-reasoning-copy-spec.md) | IMPLEMENTED |
 | [Saved geometry and scrolling](../specs/2026-10-20-transcript-geometry-spec.md) | DRAFT |
 | [Startup readiness](../specs/2026-10-20-startup-readiness-spec.md) | DRAFT |
 

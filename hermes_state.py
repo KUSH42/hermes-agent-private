@@ -601,7 +601,9 @@ class SessionDB(TranscriptIndex):
                         if (kind != "revision" or not record.get("inherit")
                                 or set(record) - allowed_keys or record.get("segments")
                                 or not prior_descriptor["sealed"] or record.get("sealed") is not True
-                                or prior_metadata.get("projection_kind", entry["kind"]) != "code"
+                                or not (prior_metadata.get("projection_kind", entry["kind"]) == "code"
+                                        or (entry["kind"] == "reasoning"
+                                            and prior_metadata.get("channel") == "reasoning"))
                                 or not isinstance(metadata, dict)
                                 or type(metadata.get("user_collapse_override")) is not bool
                                 or {key: value for key, value in metadata.items() if key != "user_collapse_override"}
@@ -958,6 +960,70 @@ class SessionDB(TranscriptIndex):
                     raise CapacityError(COPY_CAPACITY_TEXT)
                 plan.append(item)
         return dict(records=tuple(plan),cursor=page['cursor'],has_more=page['has_more'],status=page.get('status','ok'))
+
+    def transcript_reasoning_target(self, session_id, token, root_id, source_session_id,
+                                    reference_id, policy):
+        """Resolve selected ownership and extent in one SQLite read transaction."""
+        from hermes_cli.tui.transcript.policy import encoded_size
+        from hermes_cli.tui.transcript.resources import CapacityError, COPY_CAPACITY_TEXT
+        if (len(token) != 3 or token[0] != session_id
+                or type(token[1]) is not int or type(token[2]) is not int):
+            raise ValueError("Invalid reasoning snapshot token")
+        with self._lock:
+            self._conn.execute("BEGIN")
+            try:
+                lineage = self._conn.execute(
+                    "SELECT cutoff FROM ui_order_lineage WHERE viewing_session=? "
+                    "AND generation=? AND source_session=?",
+                    (session_id, token[1], source_session_id)).fetchone()
+                if lineage is None:
+                    return None
+                cutoff = token[2] if lineage[0] is None else lineage[0]
+
+                def selected(entry_id):
+                    return self._conn.execute(
+                        "SELECT e.capture_id,e.kind,e.parent_entry_id,r.revision,"
+                        "json_extract(r.metadata,'$.channel') AS channel "
+                        "FROM ui_entries e JOIN ui_revisions r USING(session_id,entry_id) "
+                        "WHERE e.session_id=? AND e.entry_id=? AND r.revision<=e.current_revision "
+                        "AND r.commit_seq<=? ORDER BY r.revision DESC LIMIT 1",
+                        (source_session_id, entry_id, cutoff)).fetchone()
+
+                root = selected(root_id)
+                if root is None or root['kind'] != 'reasoning' or root['channel'] != 'reasoning':
+                    return None
+                reference = root if reference_id == root_id else selected(reference_id)
+                if (reference is None or reference['capture_id'] != root['capture_id']
+                        or (reference_id != root_id and reference['parent_entry_id'] != root_id)):
+                    return None
+                sources = set()
+                for entry_id, row in ((root_id, root), (reference_id, reference)):
+                    refs = self._conn.execute(
+                        "SELECT DISTINCT source_id FROM ui_ranges WHERE session_id=? "
+                        "AND entry_id=? AND revision=? LIMIT 2",
+                        (source_session_id, entry_id, row['revision'])).fetchall()
+                    sources.update(item[0] for item in refs)
+                if len(sources) != 1:
+                    return None
+                source_id = sources.pop()
+                source = self._conn.execute(
+                    "SELECT capture_id,source_type FROM ui_sources WHERE session_id=? AND source_id=?",
+                    (source_session_id, source_id)).fetchone()
+                if (source is None or source['capture_id'] != root['capture_id']
+                        or source['source_type'] != 'reasoning'):
+                    return None
+                extent = self._conn.execute(
+                    "SELECT COALESCE(MAX(start_byte+length(body)),0) FROM ui_chunks "
+                    "WHERE session_id=? AND source_id=? AND commit_seq<=?",
+                    (source_session_id, source_id, cutoff)).fetchone()[0]
+                target = dict(root_id=root_id, source_session_id=source_session_id,
+                    reference_id=reference_id, read_token=token, source_id=source_id,
+                    cutoff=cutoff, extent=extent)
+                if encoded_size(target) > policy.descriptor_metadata_bytes:
+                    raise CapacityError(COPY_CAPACITY_TEXT)
+                return target
+            finally:
+                self._conn.rollback()
 
     def transcript_lineage_page(self, session_id, cursor=None, limit=32):
         """Page compression ancestry; parent references survive parent deletion."""

@@ -2,7 +2,7 @@
 
 **Status:** DRAFT
 **Implementation:** partial
-**Acceptance:** unverified
+**Acceptance:** partial
 **Date:** 2026-10-20
 **Branch base:** `dev`
 **Source revision:** `eff10328413`
@@ -13,9 +13,9 @@ hints, and startup stalls reported on 2026-10-20.
 ## Scope
 
 This index owns links, dependencies, execution order, and diagnostic evidence.
-The children own all proposed behavior and acceptance criteria. The user asks
-for specs before further code changes. Review and implementation remain
-separate actions. No review loop starts during drafting.
+The children own all proposed behavior and acceptance criteria. The user authorizes
+rendering implementation and continuation on 2026-10-20. Review and
+implementation remain separate actions. Startup review remains pending.
 
 Three children separate presentation, geometry storage, and external-service
 readiness. Each can be reviewed and recovered separately. Geometry depends
@@ -100,8 +100,8 @@ starts after its child's approval and explicit implementation authorization.
 | Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | SPR-T1 | All child open-decision sections | None | Review the child contracts and integration boundaries | in-progress | Resolve behavior and ownership; keep unrun acceptance unverified | Rendering index and both resulting children APPROVED after pass 6 on 2026-10-20. Geometry index and both children APPROVED after pass 13 on 2026-10-20. Each review record owns its pass counts. Startup review remains pending. |
-| SPR-T2 | Rendering presentation SR-AC1 through SR-AC3 | SPR-T1 rendering review | Repair replay grouping, controls, and fallback presentation | in-progress | Named mounted and PTY checks pass across captures and pages | Authorized 2026-10-20 at `ace6fd64ae7`. Baseline: 500 passed. Second full run: 532 passed, five failed, zero skips. Retirement, row budget, detached-host, and exception repairs pass six focused nodes; the second-run evidence is stale. Next: third full selection after user approval (WR-009), the cross-session root-ID check, and the SR-2 review. See [implementation handover](2026-10-20-session-rendering-implementation-handover.md). Sibling reviews do not block this task. |
-| SPR-T2-COPY | Rendering copy RC-AC1 | SPR-T2 | Connect complete reasoning-source copy and frozen export through the existing snapshot owner | in-progress | Root-only and descendant-only actions copy exact selected source bytes; cutoffs and failure rules hold | Selected-source snapshots and bounded reads are connected. The four-case PTY matrix passes after the region repairs (`terminal-attempt-7`). Acceptance waits for the SPR-T2 third full selection. |
+| SPR-T2 | Rendering presentation SR-AC1 through SR-AC3 | SPR-T1 rendering review | Repair replay grouping, controls, and fallback presentation | complete | Named mounted and PTY checks pass across captures and pages | Final selection: 562 passed across 12 serial files, zero failures, errors, or skips; matching source hashes and zero memory events. All four renewed PTY settings pass. Equal-ID source identity, focused reveal, inherited body paging, and code-first controls pass. See [verified report](session-presentation-verification/rendering/SUMMARY.md) and [handover](2026-10-20-session-rendering-implementation-handover.md). |
+| SPR-T2-COPY | Rendering copy RC-AC1 | SPR-T2 | Connect complete reasoning-source copy and frozen export through the existing snapshot owner | complete | Root-only and descendant-only actions copy exact selected source bytes; cutoffs and failure rules hold | Exact-byte snapshots, complete fences and unloaded fragments, frozen cutoffs and export, source-session separation, capacity, and cancellation pass in the final selection and four PTY settings. Evidence: [verified report](session-presentation-verification/rendering/SUMMARY.md). |
 | SPR-T3 | Geometry TG-AC1 | SPR-T2 | Implement the hints child's items, as the geometry index's Children table lists them | pending | TG-AC1 passes: stale inputs miss; caps and the error table hold | Geometry APPROVED after pass 13 on 2026-10-20; the geometry review record owns pass counts. Implementation waits for SPR-T2 completion and explicit authorization. |
 | SPR-T4 | Geometry TG-AC2 through TG-AC4 | SPR-T3 | Add the slot table and its preparation worker; apply estimates to spacers, `_spacer_target`, and scrollbar drag | pending | Before TG-2 code, on the baseline revision: the TG-AC3 causal reproduction, which can stop this task, and the TG-AC4 gap baseline. Then TG-AC2 through TG-AC4 pass: unmounted exact hits avoid body reads; every eligible painted frame keeps its source | Preserve earlier viewport and paint gates |
 | SPR-T5 | Startup SU-AC1 through SU-AC3 | SPR-T1 | Move network discovery off local launch; gate first turn once | pending | Held MCP fixture leaves local UI usable; no early provider call or lost prompt | Independently reviewable; do not wait for geometry |
@@ -109,7 +109,8 @@ starts after its child's approval and explicit implementation authorization.
 
 ## Integration and acceptance
 
-Acceptance remains unverified in each child. The final integration check uses
+Rendering acceptance passes; geometry and startup remain unverified. The
+final series integration check uses
 a synthetic saved session with long reasoning, mixed prose and code, fallback
 segments, and an MCP server held pending. Browse and resize before discovery
 settles; move between old and new transcript pages; then submit one prompt.
@@ -140,3 +141,13 @@ change to verify. The whole repository suite is also excluded under the
 project's targeted TUI test rule. The earlier baseline and diagnostic
 failures remain recorded above. No approval or production readiness follows
 from document checks.
+
+## Rendering continuation verification, 2026-10-20
+
+SPR-T2 and SPR-T2-COPY pass their child criteria. The
+[verified report](session-presentation-verification/rendering/SUMMARY.md)
+records the baseline, intermediate failures, corrected paging diagnostic,
+final owner selection, four-setting terminal matrix, and exclusions.
+The earlier drafting-only record above remains historical evidence.
+Geometry, startup, SPR-T6, earlier paint gates, clean-checkout verification,
+real providers, and historical fallback causes remain unverified.

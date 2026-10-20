@@ -15,6 +15,7 @@ class LogicalAnchor:
     segment_key: int | None = None
     visual_subrow: int = 0
     viewport_row: int = 0
+    source_session_id: str | None = None
 
 
 def row_offsets(text: str, width: int) -> tuple[int, ...]:
@@ -110,7 +111,9 @@ def segment_position(segment, source_id, source_offset, width, *, offsets=None, 
 
 def resolve_anchor(anchor, descriptor, segments, width, *, body_visible=True, row_index=None):
     """Return a body row or the same entry's header when its range is hidden."""
-    if descriptor["entry_id"] != anchor.entry_id or not body_visible:
+    if (descriptor["entry_id"] != anchor.entry_id or not body_visible
+            or (anchor.source_session_id is not None
+                and descriptor.get("source_session_id") != anchor.source_session_id)):
         return None, 0
     rows = 0
     nearest = None

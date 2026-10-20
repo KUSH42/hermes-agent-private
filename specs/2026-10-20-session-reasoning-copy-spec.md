@@ -1,8 +1,8 @@
 # Session replay — complete reasoning copy
 
-**Status:** APPROVED
-**Implementation:** partial
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-20
 **Branch base:** `dev`
 **Source revision:** `1a37dbd9298`
@@ -134,14 +134,15 @@ child connects the action. Approval of either child does not authorize code.
 
 ## Verification evidence
 
-Acceptance remains unverified. No copy extension or regression test exists
-from this review. The parser diagnostic belongs to the presentation child;
-it proves no copy behavior. Use the existing resource-limited serial test
-wrapper and preserve its timeouts during authorized implementation.
+RC-AC1 passes in the synthetic working tree at `291248b023e` plus the
+rendering changes recorded by source hashes in
+[verified evidence](session-presentation-verification/rendering/verified.json).
+The [report](session-presentation-verification/rendering/SUMMARY.md) records
+the 562-test owner selection and all four terminal settings. No skips occur.
 
 | Criterion | Result | Revision and environment | Procedure and evidence | Missing check |
 | --- | --- | --- | --- | --- |
-| RC-AC1 | unverified | Not implemented | Mounted exact-byte copy/export and shared PTY procedure | All proposed copy acceptance |
+| RC-AC1 | passed | Recorded working tree; Python 3.11.13, Textual 8.2.8, Linux | Root-only and descendant-only source snapshots, closed recovery cursor, exact bytes and fences, equal IDs across source sessions, inherited cutoffs, later commits, refused clipboard capacity, frozen export, and cancellation charges; mounted checks and PTY matrix | Clean-checkout and provider checks remain outside synthetic acceptance |
 
 ## Rollout and recovery
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from contextlib import aclosing
 
 from .copy import _worker
@@ -48,6 +48,17 @@ def selected_projection(segment, item, snapshot):
 
 
 @dataclass(frozen=True)
+class ReasoningSourceTarget:
+    root_id: str
+    source_session_id: str
+    reference_id: str
+    read_token: tuple
+    source_id: str | None = None
+    cutoff: int | None = None
+    extent: int | None = None
+
+
+@dataclass(frozen=True)
 class CopySnapshot:
     session_id: str
     cutoff: int
@@ -62,6 +73,7 @@ class CopySnapshot:
     incomplete: bool = False
     incomplete_accepted: bool = False
     raw: bool = False
+    reasoning_source: ReasoningSourceTarget | None = None
 
     @classmethod
     def freeze(
@@ -75,15 +87,23 @@ class CopySnapshot:
         start=None,
         end=None,
         raw=False,
+        reasoning_source=None,
     ):
         store = service.store
+        if reasoning_source is not None:
+            if entries is not None or turn_id is not None or code_only or source_copy or start is not None or end is not None or raw:
+                raise ValueError("Reasoning source requires an exclusive copy target")
+            if not isinstance(reasoning_source, ReasoningSourceTarget):
+                reasoning_source = ReasoningSourceTarget(*reasoning_source)
+            if reasoning_source.read_token[0] != store.session_id:
+                raise ValueError("Reasoning target belongs to another viewing session")
         if (start is None) != (end is None):
             raise ValueError("Selection requires two logical endpoints")
         if start is not None and (start.source_id is None or end.source_id is None):
             raise ValueError("Selection endpoints require source identity")
         return cls(
             store.session_id,
-            store.db.transcript_cutoff(store.session_id),
+            reasoning_source.read_token[2] if reasoning_source else store.db.transcript_cutoff(store.session_id),
             service.generation,
             entries,
             turn_id,
@@ -95,6 +115,7 @@ class CopySnapshot:
             store.db.transcript_has_gap(store.session_id),
             False,
             raw,
+            reasoning_source,
         )
 
     def valid(self, service):
@@ -104,6 +125,21 @@ class CopySnapshot:
             and self.session_id == service.store.session_id
         )
 
+
+async def resolve_snapshot(service, snapshot):
+    """Freeze a complete source before clipboard admission or an export offer."""
+    target = snapshot.reasoning_source
+    if target is None or target.source_id is not None:
+        return snapshot
+    charge = service.ledger.reserve("reasoning-copy-target", service.store.policy.read_page_bytes, metadata=2)
+    try:
+        resolved = await _worker(service.store.reasoning_target, target.root_id,
+            target.source_session_id, target.reference_id, target.read_token)
+        if resolved is None:
+            raise RuntimeError("Reasoning source unavailable")
+        return replace(snapshot, reasoning_source=ReasoningSourceTarget(**resolved))
+    finally:
+        charge.release()
 
 async def snapshot_plan(service, snapshot):
     """Keep one descriptor page, including ancestry checks, resident at a time."""
@@ -117,6 +153,14 @@ async def snapshot_plan(service, snapshot):
         "snapshot-plan", policy.read_page_bytes, metadata=policy.page_entries
     )
     try:
+        if snapshot.reasoning_source is not None:
+            snapshot = await resolve_snapshot(service, snapshot)
+            target = snapshot.reasoning_source
+            if snapshot.valid(service):
+                yield dict(entry_id=target.root_id, source_session_id=target.source_session_id,
+                    revision=None, last_segment_seq=-1, content_bytes=target.extent,
+                    sources=[dict(source_id=target.source_id, end_byte=target.extent)])
+            return
         start_seq, end_seq = None, None
         for entry_id in snapshot.entries or ():
             if (

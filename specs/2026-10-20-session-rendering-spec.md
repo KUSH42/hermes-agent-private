@@ -1,8 +1,8 @@
 # Session replay — rendering review index
 
-**Status:** APPROVED
-**Implementation:** partial
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-20
 **Branch base:** `dev`
 **Source revision:** `1a37dbd9298`
@@ -84,22 +84,27 @@ must be checked together; it does not form another independent copy action.
 
 ## Evidence and open state
 
-Implementation is in progress under the user's 2026-10-20 instruction.
-The final serial owner pass reports 532 passed and five failed, with zero skips.
-Both 80×24 PTY skins pass; 160×48 default fails, and mono remains unrun.
-The [implementation handover](2026-10-20-session-rendering-implementation-handover.md)
-owns the stopped-work record and open failures under the series plan.
-All four criteria remain unverified until their evidence is complete.
-The presentation child records the source-backed parser diagnostic and its
-limits. Historical fallback provenance remains unknown under that child's
-explicit presentation-only boundary. No production code, tests, or concept
-files change during this loop.
+Rendering and complete source copy are implemented and accepted on
+2026-10-20. SR-AC1 through SR-AC3 and RC-AC1 pass in the working tree at
+`291248b023e` plus the source hashes in the
+[implementation report](session-presentation-verification/rendering/SUMMARY.md).
+The final owner selection passes 562 tests across 12 serial files, with zero
+failures, errors, or skips. All four PTY settings pass. The
+[handover](2026-10-20-session-rendering-implementation-handover.md) records
+scope, recovery, and the separate work that remains.
 
-The series task SPR-T1 remains in-progress because geometry and startup
-children need their own review requests. This rendering loop cannot approve
-those children or close the whole series.
+The earlier five owner failures are repaired. Equal root IDs across source
+sessions, root reentry, focused reveal, inherited body paging, and code-first
+collapse eligibility also pass. Historical fallback causes, real providers,
+clean-checkout verification, and earlier timer/paint gates remain unverified.
+No concept changes or archive migration occur.
 
-## Review verification and maintenance
+SPR-T2 and SPR-T2-COPY are complete. SPR-T1 remains in progress because
+startup review is pending. Geometry has its own approved contracts and
+pending implementation. This rendering acceptance does not close SPR-T6 or
+the whole series.
+
+## Review verification and maintenance, before implementation
 
 Document checks pass on Linux with Python 3.11.13 and Textual 8.2.8:
 23 relative file links, internal anchors, lifecycle fields, one requirement
