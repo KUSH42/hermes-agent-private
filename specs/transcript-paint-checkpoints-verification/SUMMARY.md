@@ -4,9 +4,10 @@
 
 The bounded [timer follow-up](../2026-10-20-transcript-timer-paint-plan.md)
 repairs a proven screen-timer delay. Three independent untraced timing runs
-pass the unchanged THQ-D6 gap gate. At user-requested handover
-(`2026-10-20T12:21:46Z`), the matrix has 31 passes and its final memory case
-is active. Terminal and final scoped functional renewal remain unverified.
+pass the unchanged THQ-D6 gap gate. During the user-requested handover,
+the matrix completes at `2026-10-20T12:25:13.039534Z`: all 32 cases pass,
+with zero skips, failures, or errors. Terminal and final scoped functional
+renewal remain unverified.
 TPC-F1 remains open. The handover owns exact resume commands.
 
 ### Cause and regression
@@ -31,7 +32,8 @@ Textual retains its batch, active-screen, layout, dirty, and pause checks.
 `WindowApp` now uses the production screen. Its old default was Textual's
 base screen, which does not exercise this setting. The benchmark and mounted
 history guards therefore use the repaired owner. The runner records both
-the screen and helper hashes. Controller, follow, and source code stay fixed.
+the screen and helper hashes. Transcript controller, follow validation, and
+source-byte processing stay fixed.
 
 ### Timing gate
 
@@ -81,11 +83,14 @@ The diagnostic plugin is `timer_probe.py`. It records deadlines, dirty
 delivery, batch state, and paints without changing scheduling. Raw evidence
 uses immutable `timer-*` output directories. Runtime and benchmark hashes
 stay fixed on base `f36027452ffc5a492dce416cc6f0a2732e1122eb` plus the
-uncommitted changes. The matrix service is `hermes-timer-matrix.service`;
-its exec session is 77640. Do not restart its active final case.
+uncommitted changes. The completed matrix service is
+`hermes-timer-matrix.service`; exec session 77640 is closed. All five
+source/helper hashes match before, after, and the current tree. Matrix
+duration is 34 min 14.974 s; its 32 cases complete without skipped tests.
 
 At handover, the observed matrix memory peak is 3,102,498,816 bytes,
-with zero cgroup swap. Final acceptance evidence and the runtime commit
+with zero cgroup swap and zero memory-limit or OOM events. No task-created
+process remains. Terminal and final functional evidence and the runtime commit
 remain pending. Canonical skill updates and link checks pass. New project,
 feedback, user, and reference memory writes are skipped because source,
 spec, report, and history own the facts. Syntax, local Markdown links, Ruff

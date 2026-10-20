@@ -8,11 +8,12 @@ the old setting and passes twice after the repair. The diagnostic records
 a 33.241 ms sleep while dirty updates wait. Window test hosts now use the
 production screen. Three independent untraced timing runs pass all six
 cycles; the largest gap is 30.342 ms against unchanged THQ-D6. No runtime
-or benchmark source changed during those runs or the matrix.
+or benchmark source changed during those runs or the completed matrix.
 
-At `2026-10-20T12:21:46Z`, 31 matrix cases pass. Only the cold 160×48
-active-bash memory case remains active. The matrix runs in
-`hermes-timer-matrix.service` (exec session 77640). Its log is
+The matrix finishes at `2026-10-20T12:25:13.039534Z`: 32 passed, zero
+skips, zero failures, and zero errors. Its five recorded source/helper
+hashes match before, after, and the current tree. The completed unit is
+`hermes-timer-matrix.service` (exec session 77640 is closed). Its log is
 `specs/transcript-paint-checkpoints-verification/timer-matrix/0.log`.
 Terminal and final five-file functional checks remain unverified. Use the
 prepared `terminal.py` with `venv/bin/python`, then use `run.py` for the
@@ -21,7 +22,8 @@ functional checks; benchmark controls stay unchanged. No commit or push
 has run for the runtime changes. The handover documentation has its own
 commit at this stopping point. Earlier raw evidence and unrelated SVG
 changes remain untouched. The matrix's observed peak is 3,102,498,816 bytes,
-with zero cgroup swap.
+with zero cgroup swap and zero cgroup memory-limit or OOM events.
+No task-created process remains.
 
 TPC-F1 stays open. The unchanged baseline passes 431 cases and fails the
 effects-disabled 160×48 delay case. It reports one bad frame, event sequence
@@ -43,14 +45,14 @@ The earlier handover below is historical.
 Stay on `dev`. The tested base is
 `f36027452ffc5a492dce416cc6f0a2732e1122eb` plus the uncommitted runtime,
 test, runner, diagnostic-helper, and skill changes. Runtime and benchmark
-hashes stay fixed during all three passing timing runs and the matrix.
+hashes stay fixed through all three passing timing runs and the matrix.
 Do not repeat those runs unless their source changes.
 
-1. Check `hermes-timer-matrix.service` and `timer-matrix/0.log`. When it
-   finishes, inspect `timer-matrix/command.json` and all 32 result files in
-   `timer-matrix/timing/`. The `--collect` option can remove the completed
-   unit. Do not restart its active final case. Preserve a timeout or failure;
-   31 passes do not complete the matrix.
+1. Reuse the completed matrix evidence in `timer-matrix/0.log`,
+   `timer-matrix/command.json`, and the 32 files in `timer-matrix/timing/`.
+   All 32 cases pass; the before/after/current source hashes match.
+   Do not repeat the matrix unless its source changes. The `--collect`
+   option removes the completed unit.
 2. Check host CPU, RAM, and swap. Run the four terminal settings from the
    repository root with the venv interpreter:
 
