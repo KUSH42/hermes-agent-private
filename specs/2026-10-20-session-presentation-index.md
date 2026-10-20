@@ -24,7 +24,7 @@ Startup diagnosis can proceed independently.
 
 | Child | Owns | Estimated functional cases |
 | --- | --- | --- |
-| [Resumed rendering](2026-10-20-session-rendering-spec.md) | Reasoning regions across pages; control placement; explicit fallback presentation | 18 |
+| [Resumed rendering](2026-10-20-session-rendering-spec.md) | Presentation and reasoning-copy children; shared review count and integration | 32 |
 | [Saved geometry and scrolling](2026-10-20-transcript-geometry-spec.md) | Reusable size hints; range estimates; stable source anchors and scrollbar movement | 28 |
 | [Startup readiness](2026-10-20-startup-readiness-spec.md) | MCP discovery after local presentation; progress, first-turn gating, failure, and shutdown | 16 |
 
@@ -99,12 +99,13 @@ starts after its child's approval and explicit implementation authorization.
 
 | Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SPR-T1 | All child open-decision sections | None | Review the child contracts and integration boundaries | pending | Resolve behavior and ownership; keep unrun acceptance unverified | Drafting only; request review as a separate task |
-| SPR-T2 | Rendering SR-AC1 through SR-AC3 | SPR-T1 | Repair replay grouping, controls, and fallback presentation | pending | Named mounted and PTY checks pass across captures and pages | Implement only after approval and authorization |
+| SPR-T1 | All child open-decision sections | None | Review the child contracts and integration boundaries | in-progress | Resolve behavior and ownership; keep unrun acceptance unverified | Rendering index and both resulting children APPROVED after pass 6 on 2026-10-20; its review record owns pass counts. Geometry and startup reviews remain pending. |
+| SPR-T2 | Rendering presentation SR-AC1 through SR-AC3 | SPR-T1 | Repair replay grouping, controls, and fallback presentation | pending | Named mounted and PTY checks pass across captures and pages | Implement only after approval and authorization |
+| SPR-T2-COPY | Rendering copy RC-AC1 | SPR-T2 | Connect complete reasoning-source copy and frozen export through the existing snapshot owner | pending | Root-only and descendant-only actions copy exact selected source bytes; cutoffs and failure rules hold | Separate child after review pass 3; implementation needs approval and authorization |
 | SPR-T3 | Geometry TG-AC1, TG-AC2 | SPR-T2 | Add bounded, disposable geometry storage and indexed range queries | pending | Exact-key hits avoid body reads; stale data misses; rebuild stays bounded | Finalize geometry owner amendments before implementation |
 | SPR-T4 | Geometry TG-AC3, TG-AC4 | SPR-T3 | Use hints for spacers and source-preserving correction | pending | Every eligible frame keeps its source; wheel and drag operations remain stable | Preserve earlier viewport and paint gates |
 | SPR-T5 | Startup SU-AC1 through SU-AC3 | SPR-T1 | Move network discovery off local launch; gate first turn once | pending | Held MCP fixture leaves local UI usable; no early provider call or lost prompt | Independently reviewable; do not wait for geometry |
-| SPR-T6 | All child criteria | SPR-T2, SPR-T4, SPR-T5 | Verify integration and record handover | pending | Resume, resize, scrolling, pending discovery, and failure checks pass with explicit exclusions | Renew evidence affected by later changes |
+| SPR-T6 | All child criteria | SPR-T2, SPR-T2-COPY, SPR-T4, SPR-T5 | Verify integration and record handover | pending | Resume, resize, scrolling, pending discovery, and failure checks pass with explicit exclusions | Renew evidence affected by later changes |
 
 ## Integration and acceptance
 

@@ -1,260 +1,114 @@
-# Session replay — consistent reasoning and controls
+# Session replay — rendering review index
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-20
 **Branch base:** `dev`
-**Source revision:** `eff10328413`
-**Concept owners:** `docs/streaming-concept.md`, I-1, I-2, and AC-1;
-`docs/concept.md`, UX guarantee 8 and DSR-3a;
-`docs/reference_output_panel_mount_order.md`, Order of prose and live widgets;
-`docs/output-history-b.md`, Owners and behavior.
-**Addresses:** SR-1 replay regions; SR-2 control alignment; SR-3 fallback.
-**Test files:** proposed `tests/tui/test_session_rendering.py`; existing
-`tests/tui/test_transcript_replay.py` and `tests/tui/test_transcript_window.py`.
-**Estimated tests:** 18 functional cases and a four-setting PTY check.
+**Source revision:** `1a37dbd9298`
+**Concept owners:** Listed in the children.
+**Addresses:** Resumed reasoning, passive control placement, fallback, and copy.
+**Estimated tests:** 32 functional cases and a shared four-setting PTY check.
 
-## Summary
+## Scope and split
 
-Render saved reasoning as a consistent panel when its root is outside the
-loaded page. Keep actions in their header rows and preserve recorded
-formatting and explicit fallback across resume, paging, and older captures.
+This index owns rendering review history, links, and integration. The
+[series index](2026-10-20-session-presentation-index.md) owns execution order,
+dependencies, and diagnostic evidence. The children own requirements once.
 
-## Scope and owners
+Passes 2 and 3 each find one HIGH issue in complete reasoning copy. The
+unchanged count centres on a separable action contract. Split source copy
+from presentation under the spec structure rule. The split preserves all
+requirements and the recovery-cursor finding; it does not reset the ten-pass
+initial allowance, approve either child, or authorize implementation.
 
-`TranscriptWindowController` owns bounded region assembly and retirement.
-`HistoricalEntry` owns passive controls; `HistoricalSegment` owns body rows.
-`projected_widget_count` remains the single reservation-count owner.
-`ArchiveParser` owns stored projections and fallback decisions. This change
-does not move parsing into the paint path or rewrite saved source.
+| Child | Scope and dependencies | Acceptance owner |
+| --- | --- | --- |
+| [Regions, controls, and fallback](2026-10-20-session-rendering-regions-spec.md) | Region assembly, placement, collapse visibility, capacity, and saved formatting; depends on the copy child for the region action | SR-AC1, SR-AC2, SR-AC3 |
+| [Complete reasoning copy](2026-10-20-session-reasoning-copy-spec.md) | Selected source references, immutable copy target, cutoffs, source bytes, and export; depends on the presentation control | RC-AC1, separated from SR-AC2 |
 
-The [series index](2026-10-20-session-presentation-index.md) owns execution
-and diagnosis. The [geometry child](2026-10-20-transcript-geometry-spec.md)
-uses this child's composed structure. Tool PHASE × KIND × DENSITY keeps its
-existing meaning. A reasoning region groups fragments of one reasoning
-source; it must not group independent tool calls or move live tool blocks.
-The current renderer contract in `docs/renderers-concept.md`, Lifecycle hooks,
-continues to govern live body renderers; passive replay must not instantiate
-live workers merely to match their appearance.
-
-Recommend an amendment to output history B documenting page-local reasoning
-regions and header ownership. This spec defines the change until that
-amendment receives approval. No new shared axis or standalone concept is
-required for this rendering repair. Concept files remain unchanged.
-
-## SR-1 — Preserve a reasoning region across page boundaries
-
-### Problem
-
-`transcript/window.py:245–250` attaches reasoning children to their root only
-when that root belongs to `page_entry_ids`. `replay.py:554–555` gives each
-remaining child a `Reasoning (continued)` header. Long reasoning therefore
-becomes separate labeled fragments when its root is outside the page.
-`window.py:1320–1322` prepares only roots already in the descriptor page.
-The diagnostic fixtures and limitations live in the series index.
-
-### Fix
-
-Resolve the parent descriptor through `TranscriptStore.lookup_entry`, using
-the page's selected source identity, revision cutoff, and read token. Admit
-one passive region for each reasoning root represented on the page, whether
-the root body is loaded or absent. Read root metadata only; never load its
-unseen body or all intervening entries. Retain metadata, widget, and pending
-worker reservations under the existing ledger before allocation.
-
-Place each child inside that region in selected archive order. Give the
-region one title and one collapse action. Suppress per-child continuation
-labels inside it. When the root is outside the page, show one
-`Reasoning (continued)` title for that region. When the root enters the page,
-replace the region's title and ownership atomically; show no duplicate root
-body, header, controls, or source rows during any eligible paint.
-
-The region uses the same gutter, padding, text styling, and effective collapse
-state as saved reasoning whose root is loaded. Effective collapse follows
-the existing persisted override and local-override precedence. A click acts
-on the root identity, retains focus on its control, and collapses every
-loaded descendant. Expanding loads only the bounded page around the requested
-location. Inherited roots keep existing read-only override rules.
-
-Bind ownership to source session, root identity, selected revision, and
-viewing generation. Keep identical root IDs in different source sessions
-separate. A retired seek, session switch, or close must not attach a late
-region. Region removal uses the existing cancellation-safe removal path and
-releases charges once. Do not evict an interaction-pinned region.
-
-If parent metadata is missing, unsupported, or unreadable, retain child
-content in one explicit incomplete region for that parent. Keep copy
-available for readable source; disable actions that require unknown root
-ownership. Log an unexpected failure with its traceback. Do not silently
-classify children as unrelated assistant prose.
-
-| Case | Required presentation |
-| --- | --- |
-| Root and children loaded | One root panel; source order; no child continuation headers |
-| Root outside page | One continued panel per root; bounded metadata lookup |
-| Root begins with code or fallback | Same reasoning region; body-specific actions stay inside it |
-| Two reasoning roots in one turn | Separate regions; no merge by title or channel alone |
-| User collapse, unload, and resume | Existing override semantics; one focused control |
-| Parent unavailable | One explicit incomplete region; readable content remains |
-
-### Acceptance criteria
-
-**SR-AC1:** Seed a real temporary SessionDB with 300 reasoning fragments,
-two roots, code between prose, and two captures. Resume through the supported
-session flow, then page in both directions at 80×24 and 160×48. Each root has
-one region and control row; loaded source appears once and in archive order.
-Root lookup reads metadata without loading its body. Collapse, expand,
-resize, and a canceled seek preserve source and focus. Any duplicate, missing
-row, leaked reservation, or late attachment fails. Verify with mounted tests
-and the PTY procedure below; record revision, fixture, and frame evidence.
-
-### Tests (8 cases)
-
-- `test_cold_reasoning_page_keeps_one_panel_when_root_is_outside_page`
-  — two terminal sizes; one continued region instead of one label per line.
-- `test_reasoning_root_reentry_preserves_each_source_once` — two paging
-  directions; no duplicated header or body when the root enters the page.
-- `test_reasoning_collapse_survives_capture_and_resume` — overrides target
-  the root and focus stays on the mounted action.
-- `test_reasoning_identity_keeps_distinct_roots_separate` — two roots and
-  inherited source identities cannot merge by title.
-- `test_missing_reasoning_root_keeps_readable_children` — explicit incomplete
-  region and safe action availability.
-- `test_retired_reasoning_lookup_releases_its_reservation` — a late worker
-  cannot publish after session replacement.
-
-## SR-2 — Keep controls in the header row
-
-### Problem
-
-`replay.py:543–551` builds a compact code control row. The non-code tool path
-at `replay.py:560–561` emits a standalone `Copy output` button. The reasoning
-toggle at line 553 uses a third shape. Fallback and orphaned regions expose
-these differences. Stored content must not decide action alignment.
-
-### Fix
-
-Use one compact header-row layout for each passive entry that offers actions.
-The title occupies the flexible left area; copy and collapse actions occupy
-the right area, in that order. Import canonical glyphs and accessibility
-labels under the existing AC-1 contract. Retain semantic tool titles, phase,
-and kind labels; do not replace recorded outcomes with runtime state.
-
-Reasoning collapse controls belong to the region, code controls to the code
-entry, and tool-output copy controls to the tool entry. Do not duplicate an
-action on every prose fragment. Keep copy reachable while collapsed and
-after fallback. Keyboard activation and pointer activation use the same
-source target. Update `projected_widget_count` for the exact composed tree.
-
-At 80 columns, ellipsize the title before shrinking controls. Reserve each
-action's complete label width and let the title use the remaining cells;
-do not overlap body text. All controls keep tooltips and
-keyboard focus indication. This does not change code-collapse eligibility
-or inherited-history permissions owned by streaming AC-1.
-
-### Acceptance criteria
-
-**SR-AC2:** Seed prose, code, tool, and explicit fallback entries, including
-collapsed and inherited entries. Resume and activate actions through Pilot
-and keyboard input. At both terminal sizes and in accessibility mode,
-actions stay on the right of their own single header row, remain reachable,
-and copy the correct source. No descendant count exceeds its reservation.
-Overlap, duplicate actions, hidden copy, or false copy success fails. Verify
-cell coordinates, clipboard stubs, focus, and ledger counts in the named tests.
-
-### Tests (6 cases)
-
-- `test_saved_controls_stay_right_aligned_in_fallback` — prose/tool/code
-  variants retain their own compact action row.
-- `test_reasoning_controls_remain_reachable_after_collapse` — focus and
-  copy survive collapsed bodies.
-- `test_saved_control_labels_fit_accessibility_mode` — text actions remain
-  usable at 80 columns.
-- `test_saved_control_reservations_match_composed_tree` — actual descendants
-  match the reservation owner for each variant.
-
-## SR-3 — Preserve projection semantics and explicit fallback
-
-### Problem
-
-`parser.py:392–450` deliberately stores raw text when bounded formatting
-state cannot fit. `replay.py:590–594` labels fallback segments while composing
-each entry. A saved fallback is distinct from a replay failure. The screenshots
-do not prove that every recorded fallback is necessary or correctly entered.
-
-### Fix
-
-Render saved annotations, language, projection kind, and source maps through
-their current owners. Fallback changes body styling only; it must not remove
-the reasoning region, move actions, reinterpret output as a new response,
-or change source/copy identity. Show one fallback notice per contiguous loaded
-fallback range within a region. A normal formatted range ends that notice's
-scope; a later fallback range receives its own notice.
-
-Before approval, classify the observed fallback against parser resource
-limits with a synthetic equivalent. If fallback enters below its existing
-limit, record the exact state and add a bounded parser issue here; do not
-raise limits to hide it. Genuine capacity fallback remains explicit.
-Old projections remain immutable. A future re-projection or archive repair
-needs a separate reviewed migration and must not happen during paint.
-
-### Acceptance criteria
-
-**SR-AC3:** Use one synthetic reasoning stream containing formatted prose,
-code, a deliberately oversized lexical unit, and formatted text after the
-unit. Compare live capture with resumed display through the real service at
-both widths. Source bytes, annotations outside fallback, language, and copy
-endpoints match; explicit fallback retains one region and its actions. Any
-silent plain-text downgrade or changed stored projection fails. Record the
-fallback cause and byte bound with the test and PTY evidence.
-
-### Tests (4 cases)
-
-- `test_resume_preserves_formatted_reasoning_around_fallback` — two widths;
-  bounded fallback does not remove surrounding formatting.
-- `test_contiguous_fallback_notice_does_not_repeat_per_entry` — notice
-  scope follows loaded ranges rather than descriptor boundaries.
-- `test_replay_does_not_rewrite_old_projection_or_source` — rendering and
-  actions leave stored bytes, revisions, and receipts unchanged.
+The control contract belongs to SR-2; the action target belongs to RC-1.
+Implementation can construct the presentation before connecting copy.
+Neither child alone closes the combined user-visible result.
 
 ## Implementation order
 
-Execution lives in the [series index](2026-10-20-session-presentation-index.md#implementation-order),
-SPR-T2 and SPR-T6. This child keeps no second task list.
+Use [the series execution list](2026-10-20-session-presentation-index.md#implementation-order).
+SPR-T2 implements presentation; SPR-T2-COPY connects its source action;
+SPR-T6 records integration. Geometry still depends on SPR-T2. No second task
+list exists here. Each task starts only after its owner's approval and
+explicit implementation authorization.
 
-## Verification evidence
+## Shared integration check
 
-All proposed behavior remains unverified. Earlier passing baselines do not
-prove this child. Run the named tests with the canonical test wrapper and
-serial owner files; keep existing resource limits and timeouts.
+Use a closed, multi-fragment reasoning capture with prose, code, fallback,
+and an off-page root. At both terminal sizes and default/mono skins, browse
+both ways, collapse and expand, copy code and complete reasoning, then resize.
+Include a fixed live tool between two runs and an inherited capture cutoff.
+Verify the union of SR-AC1 through SR-AC3 and RC-AC1. A correctly placed
+control with a partial copy fails integration. A correct copy that moves a
+fixed tool or loses focus also fails. No duplicate requirement is defined here.
 
-| Criterion | Result | Revision and environment | Procedure and evidence | Missing check |
+The PTY procedure uses Linux and production Textual dispatch. Record terminal
+type and capture every screen during the actions above. Store synthetic
+fixtures and sanitized frame/action evidence under
+`specs/session-presentation-verification/rendering/`. Pilot alone does not
+prove terminal ordering or resize behavior. Real-provider acceptance remains
+outside this synthetic procedure and stays explicitly unverified.
+
+## Review record
+
+The user requests this loop on 2026-10-20. Every pass uses a fresh reviewer
+without conversation history. Counts span this index and both children.
+All findings below are accepted. No rejected finding remains.
+
+| Pass | Scope | Findings | Resolution | Resulting lines |
 | --- | --- | --- | --- | --- |
-| SR-AC1 | unverified | Not implemented | Seeded resume and bidirectional paging; index holds diagnostic failures | Mounted and PTY acceptance |
-| SR-AC2 | unverified | Not implemented | Header coordinates, actions, focus, and reservations | New controls and fallback cases |
-| SR-AC3 | unverified | Not implemented | Live-to-resume source and style comparison | Synthetic fallback classification |
+| 1 | Full rendering contract and shared owners | 2 HIGH, 1 MEDIUM; one live-order assumption | Define source copy, collapsed controls, capacity refusal, fixed-tool runs, and synthetic fallback classification | 361 before split |
+| 2 | Full rendering contract and shared owners | 1 HIGH | Define the missing snapshot/store/database extension for a complete-source action | 393 before split |
+| 3 | Full rendering contract and shared owners | 1 HIGH | Replace moving recovery-cursor validation with selected revision source references. Split presentation and copy; fixes await pass 4. | Index 86; presentation 331; copy 157 |
+| 4 | Both children and shared integration | 1 HIGH | Define the earlier-capture reasoning-collapse service/database extension, ancestor rejection, local-only unsealed state, and failure rollback. Fixes await pass 5. | Index 93; presentation 383; copy 157 |
+| 5 | Last fix and shared contracts | 1 MEDIUM | Bound retained view-local choices with per-root ledger charges and a root-count limit; refuse new toggles at capacity and release on session replacement or close. Fixes await pass 6. | Index 94; presentation 402; copy 157 |
+| 6 | Last fix and shared contracts | 0 HIGH, 0 MEDIUM, 0 LOW | Close the loop under the trend rule; approve both children and this index. Runtime acceptance remains unverified. | Index 114; presentation 401; copy 157 |
 
-PTY checks use Linux, the production Textual dispatch, terminal types recorded
-by the harness, both sizes, and default/mono skins. Capture every screen during
-resume, paging, collapse, code copy, and resize. Store synthetic fixtures and
-sanitized evidence under `specs/session-presentation-verification/rendering/`.
+Pass 3 repeats the copy ownership topic after pass 2. The split makes that
+contract independently reviewable. Neither scope size nor a new child resets
+the review allowance. Pass 3 has fewer issues than pass 1, so the separate
+non-decreasing two-pass trend stop rule does not apply yet.
 
-## Rollout and recovery
+Pass 4 has one issue, equal to pass 2. Later passes therefore review the last
+fix diff plus shared contracts and stop at the first pass with no HIGH or
+MEDIUM issue. Fix LOW issues without another pass. Collapse persistence stays
+with the region state contract because permissions, local state, and rollback
+must be checked together; it does not form another independent copy action.
 
-No archive migration or source rewrite belongs here. Recover by reverting
-only the rendering change. Keep existing session data and overrides. Verify
-source/copy equality and region reservations before accepting the rollout.
+## Evidence and open state
 
-## Open decisions
+Implementation is not started and all four criteria remain unverified.
+The presentation child records the source-backed parser diagnostic and its
+limits. Historical fallback provenance remains unknown under that child's
+explicit presentation-only boundary. No production code, tests, or concept
+files change during this loop.
 
-The observed parser fallback cause remains unverified and blocks SR-3
-approval until classified. Control layout and region behavior above are the
-recommended contract. Recommend the stated output-history B amendment;
-do not edit that owner without authorization.
+The series task SPR-T1 remains in-progress because geometry and startup
+children need their own review requests. This rendering loop cannot approve
+those children or close the whole series.
 
-## Change control
+## Review verification and maintenance
 
-Follow `docs/spec-workflow.md` and the spec template. Behavior changes after
-approval return this child to DRAFT and invalidate affected evidence.
-Spec approval does not authorize implementation.
+Document checks pass on Linux with Python 3.11.13 and Textual 8.2.8:
+23 relative file links, internal anchors, lifecycle fields, one requirement
+owner per scope, one execution list, and `git diff --check`. Shared-skill
+links pass `~/.agents/bin/agents-links check`.
+The initial staged whitespace check failed on one trailing blank line in the
+new presentation child. The corrected staged whitespace check passes.
+
+Baseline and final runtime suites are skipped because this review changes
+only specs and their tracking index. The presentation child records the
+two-case unchanged-parser diagnostic. Mounted, PTY, and provider acceptance
+do not run. The planned tests remain unwritten.
+
+Skill and catalog writes are skipped under the spec-only edit boundary.
+Project, feedback, user, and reference memory writes are skipped because no
+lasting fact needs an owner outside source, specs, and recorded history.
+No dependency, concept, production, or test file changes in this task.
