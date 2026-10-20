@@ -11,10 +11,11 @@ stopped before it returned findings, so the loop has used 0 passes.
 1. Run the review loop on the THQ-D14 row (fresh `spec-reviewer` per pass).
    Check against `docs/motion-concept.md` M-9 and D-11 and the pass end in
    `hermes_cli/tui/transcript/window.py` (about lines 1430–1500).
-2. Wait until no THQ-D13 benchmark runs (another session runs
-   `thq-d13-20261020/run1..3` and memory runs). Do not edit `window.py` or
-   `tests/tui/test_transcript_window.py` while a run is active: each run is
-   a fresh process that imports both files.
+2. Summarize and commit THQ-D13 first. Its runs finished (`run1..3`: 16
+   passed each; `memory`: 2 passed), but the summary and the code commit
+   are missing. Do not edit `window.py` or
+   `tests/tui/test_transcript_window.py` while any benchmark runs: each run
+   is a fresh process that imports both files.
 3. Time each pass-end layout on the unchanged code with
    `probes/layout_units.py` (pytest plugin; `LAYOUT_UNITS_OUT=<file>`,
    `PYTHONPATH=probes`, `-p layout_units`, focused case
