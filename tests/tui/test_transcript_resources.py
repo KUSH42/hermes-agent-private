@@ -600,13 +600,18 @@ def _nearest_rank_p95(samples):
 @pytest.mark.timeout(600)
 @pytest.mark.skipif(os.environ.get("HERMES_HISTORY_BENCHMARK") != "1",
                     reason="Opt-in local latency and retained-allocation acceptance")
+@pytest.mark.parametrize("measurement", ["timing", "memory"])
 @pytest.mark.parametrize("workload", ["mixed-session", "large-tool", "large-assistant", "active-bash"])
 @pytest.mark.parametrize("terminal_size", [(80, 24), (160, 48)])
 @pytest.mark.parametrize("preparation", ["warm", "cold"])
 @pytest.mark.asyncio
 async def test_history_workloads_meet_local_latency_targets(
-        tmp_path, history_benchmark_archives, workload, terminal_size, preparation):
-    """Proposed limits require painted-frame evidence and a retained-memory plateau."""
+        tmp_path, history_benchmark_archives, workload, terminal_size, preparation, measurement):
+    """Proposed limits require painted-frame evidence and a retained-memory plateau.
+
+    THQ-D11: tracemalloc makes paints about four times slower, so the timing
+    run asserts latency untraced and the memory run asserts the plateau traced.
+    """
     from hermes_state import SessionDB
     from hermes_cli.tui.services.transcript import ArchiveWriter
     from hermes_cli.tui.transcript.store import TranscriptStore
@@ -667,7 +672,9 @@ async def test_history_workloads_meet_local_latency_targets(
     first_snapshot_path = tmp_path / "cycle-one.tracemalloc"
     allocation_growth = []
     benchmark_error = None
-    tracemalloc.start()
+    traced = measurement == "memory"
+    if traced:
+        tracemalloc.start()
     try:
         async with app.run_test(size=terminal_size):
             window, service = await setup_window(app, store)
@@ -744,6 +751,7 @@ async def test_history_workloads_meet_local_latency_targets(
                                        metadata=ledger.metadata, queue=queue_bytes))
                 if movement in (100, 200):
                     gc.collect()
+                if traced and movement in (100, 200):
                     snapshot, retained = _retained_ui_snapshot()
                     cycle_retained.append(retained)
                     if movement == 100:
@@ -775,20 +783,22 @@ async def test_history_workloads_meet_local_latency_targets(
             await asyncio.to_thread(producer.finish, time.monotonic() + 10)
         if workspace is not None:
             workspace.release()
-        traced_current, traced_peak = tracemalloc.get_traced_memory()
-        tracemalloc.stop()
+        traced_current, traced_peak = tracemalloc.get_traced_memory() if traced else (None, None)
+        if traced:
+            tracemalloc.stop()
         db.close()
         results_root = Path(os.environ.get("HERMES_HISTORY_BENCHMARK_RESULTS", str(tmp_path)))
         results_root.mkdir(parents=True, exist_ok=True)
         result = dict(workload=workload, fixture=vars(fixture), mode="windowed",
                       terminal_size=terminal_size, preparation=preparation, targets=resolved,
                       event_contract="Scrollbar frozen range cursor",
+                      measurement=measurement,
                       acceptance_complete=(len(samples[1]) == 100 and benchmark_error is None
-                                           and all(_nearest_rank_p95(cycle) <= (WARM_NAVIGATION_P95_MS if preparation == "warm" else COLD_NAVIGATION_P95_MS)
-                                                   for cycle in samples)
-                                           and len(cycle_retained) == 2
-                                           and cycle_retained[1] - cycle_retained[0]
-                                           <= store.policy.resident_payload_bytes * 0.05 + 1024 * 1024),
+                                           and (all(_nearest_rank_p95(cycle) <= (WARM_NAVIGATION_P95_MS if preparation == "warm" else COLD_NAVIGATION_P95_MS)
+                                                    for cycle in samples) if not traced
+                                                else len(cycle_retained) == 2
+                                                and cycle_retained[1] - cycle_retained[0]
+                                                <= store.policy.resident_payload_bytes * 0.05 + 1024 * 1024)),
                       initial_anchor=locals().get("initial_anchor"), samples_ms=samples,
                       p95_ms=[_nearest_rank_p95(cycle) if cycle else None for cycle in samples],
                       frame_period_ms=frame_period * 1000,
@@ -806,12 +816,14 @@ async def test_history_workloads_meet_local_latency_targets(
                       revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                       working_tree_clean=not subprocess.check_output(["git", "status", "--porcelain"], text=True).strip(),
                       error=benchmark_error)
-        name = f"{workload}-{terminal_size[0]}x{terminal_size[1]}-{preparation}.json"
+        name = f"{workload}-{terminal_size[0]}x{terminal_size[1]}-{preparation}-{measurement}.json"
         (results_root / name).write_text(json.dumps(result, indent=2), encoding="utf-8")
-    growth_limit = store.policy.resident_payload_bytes * 0.05 + 1024 * 1024
-    assert cycle_retained[1] - cycle_retained[0] <= growth_limit
-    latency_limit = WARM_NAVIGATION_P95_MS if preparation == "warm" else COLD_NAVIGATION_P95_MS
-    assert all(_nearest_rank_p95(cycle) <= latency_limit for cycle in samples)
+    if traced:
+        growth_limit = store.policy.resident_payload_bytes * 0.05 + 1024 * 1024
+        assert cycle_retained[1] - cycle_retained[0] <= growth_limit
+    else:
+        latency_limit = WARM_NAVIGATION_P95_MS if preparation == "warm" else COLD_NAVIGATION_P95_MS
+        assert all(_nearest_rank_p95(cycle) <= latency_limit for cycle in samples)
 
 
 def test_regression_bullet_list_keeps_formatting_without_plain_fallback(tmp_path):
