@@ -1,6 +1,25 @@
 # Handover index
 
-Current task, 2026-10-20 (latest): THQ-D4, THQ-P1, and THQ-T3 are complete
+Current task, 2026-10-20 (latest): THQ-D16 diagnosis is complete. The user
+keeps the accepted 33 ms gap and authorizes focused diagnosis. The unchanged
+baseline reproduces gaps of 59.080/58.388 ms. Callback tracing passes with
+gaps of 61.442/61.700 ms; detailed tracing passes with 67.708/65.736 ms.
+All three cases complete 200 movements without skips. The detailed trace
+records 1,714 batches, all below 33 ms, but short slices accumulate before
+the final group-reveal and anchor layouts, with no intervening paint.
+All 20 largest retained gaps contain both layouts. Collections account for
+3.128 ms of the largest 67.709 ms gap. The final `_end_paint_slice` call
+uses `group=False`, so it does not run the forced-paint check. The
+[diagnosis](../specs/transcript-query-scaling-verification/thq-d16-20261020/SUMMARY.md)
+owns the timeline, commands, boundaries, limitations, and proposed next
+scope. Next: authorize a bounded paint-checkpoint design and fix, with
+explicit requested-anchor and pinned first-paint guards. No production
+fix is authorized by the diagnosis. THQ-D14 and D-11 remain open; THQ-D12
+latency targets stay undecided. Runtime source and tests remain unchanged;
+earlier acceptance evidence stays valid. No review pass or push runs.
+Full repository suites and real-provider behavior remain unverified.
+
+Earlier task, 2026-10-20: THQ-D4, THQ-P1, and THQ-T3 are complete
 on runtime source `daa1ffb9b90`. All five THQ acceptance criteria pass their
 scoped checks. The matrix has 32 passes; the one combined selection has
 736 passes, 32 benchmark deselections, zero skips, and zero failures.

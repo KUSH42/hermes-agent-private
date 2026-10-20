@@ -70,6 +70,15 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-20: A bound on each Textual batch does not bound paint gaps.
+  THQ-D16 records 1,714 batches below 33 ms but a 67.709 ms paint gap:
+  short hidden-view slices, final group reveal, and final anchor layout
+  accumulate before a compositor call. Trace outer batch spans and
+  `Screen._refresh_layout` alongside callbacks; nested layouts overlap
+  batches and must not be added twice. `_end_paint_slice` checks its forced
+  paint after work only for `group=True`; the final reveal uses `False`.
+  See the [diagnosis](../../specs/transcript-query-scaling-verification/thq-d16-20261020/SUMMARY.md).
+
 - 2026-10-20: The THQ-D4 harness-only log retry passes when the harness runs
   inside the repository and copies the unfiltered log before teardown.
   Tmux can move its pane child into a separate systemd scope; verify the
