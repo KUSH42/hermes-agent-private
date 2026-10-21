@@ -1,8 +1,8 @@
 # Transcript geometry — saved size hints and stable scrolling (index)
 
-**Status:** APPROVED
-**Implementation:** partial
-**Acceptance:** failed
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-20
 **Branch base:** `dev`
 **Source revision:** `eff10328413`
@@ -71,19 +71,12 @@ integration.
 SPR-T3 is complete on 2026-10-20. The hints child passes TG-AC1 in synthetic
 checks. Its [report](session-presentation-verification/geometry/SUMMARY.md)
 records two unchanged baseline failures in the broader owner selection.
-SPR-T4 is in progress; its [pre-code baseline](session-presentation-verification/geometry/scroll-baseline/SUMMARY.md)
-records the scroll procedure and three gap runs. The
-[range report](session-presentation-verification/geometry/range/SUMMARY.md)
-records the current renewal: 344 passed, two unchanged baseline failures,
-zero errors, and zero skips. All 47 geometry cases and the earlier
-delayed-paint node pass. TG-AC3 repeats its baseline after committed notice
-compensation. The corrected scroll probe and all six paired timing cases
-pass their assertions, but TG-AC4's aggregate gap comparison fails. The
-candidate maximum exceeds the renewed baseline; the range report owns exact
-values and raw evidence. The cause stays unverified. WR-009 stops further
-runtime checks. PTY renewal does not run; TG-AC3 stays partial, and TG-AC4
-fails. SPR-T4 and its runtime remain incomplete and uncommitted. SPR-T6
-remains pending.
+SPR-T4 is complete on 2026-10-21; its [pre-code baseline](session-presentation-verification/geometry/scroll-baseline/SUMMARY.md)
+records the original scroll procedure. The
+[range report](session-presentation-verification/geometry/range/SUMMARY.md#tg-ac4-renewal-and-owner-and-pty-checks-2026-10-21)
+records the passing TG-AC4 sample under the amended rule, the owner
+selection, and the four-setting PTY matrix. Commit `2f2de081610` contains
+the TG-2 runtime. The separate 33 ms gate, startup, and SPR-T6 remain open.
 
 ## Evidence rules
 

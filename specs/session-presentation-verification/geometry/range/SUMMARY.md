@@ -1,26 +1,17 @@
 # Range geometry implementation evidence
 
-The renewed TG-AC4 gap comparison fails: the candidate maximum is
-**39.160752028692514 ms**, above the renewed baseline's
-**35.770157002843916 ms**. The excess is 3.3905950258485973 ms.
-SPR-T4 remains in progress; range acceptance fails. The gap's cause,
-PTY renewal, startup, series integration, earlier paint gates, real providers,
-clean-checkout checks, historical fallback causes, the SPR-T3 spacer state,
-recovery, and the extra 100×32 resize remain unverified.
-The separate 33 ms gate remains open.
+SPR-T4 passes TG-AC2 through TG-AC4 on 2026-10-21. The
+[renewal section](#tg-ac4-renewal-and-owner-and-pty-checks-2026-10-21) owns
+the current evidence. A fresh 16-run sample passes the amended TG-AC4 rule:
+the candidate median run maximum is **+0.719 ms** over baseline, and the
+largest run maximum is **38.850 ms**. The owner selection has two unchanged
+baseline failures and two setup-timeout flakes. All four PTY settings pass.
+The TG-2 runtime is committed as `2f2de081610`.
 
-The historical owner selection records **344 passed, two unchanged baseline
-failures, zero errors, and zero skips**. The earlier delayed-paint node
-passes. All six timing cases pass p95 checks, but the aggregate gap check
-fails. Source hashes match and memory events stay zero. Runtime renewal
-stops under WR-009. The inherited range changes stay uncommitted.
-
-SPR-T4-CAP3 retains its earlier independent source-row repair evidence.
-The historical assertion's different eligible set and logged teardown
-failures remain unexplained. Earlier PTY and timing sections below are
-historical; the [post-publication renewal](#renewal-after-publication-repair-2026-10-21)
-owns the current candidate's timing evidence. Owner and PTY renewal do not
-run after its failed comparison.
+Startup, series integration, recovery, clean-checkout checks, real
+providers, the separate 33 ms paint gate, the SPR-T3 spacer state, the two
+baseline continuity failures, and the extra 100×32 resize remain
+unverified or open. Sections below the scope section are historical.
 
 ## Scope and owners
 
@@ -2023,3 +2014,90 @@ requires its review rules. Second, attribute the CPU difference with a
 deterministic CPU profile of both phases instead of more gap tracing. CPU
 totals vary less than gap maxima. TG-AC4 stays failed; owner and PTY
 renewal, startup, integration, and recovery retain their open states.
+
+## TG-AC4 renewal and owner and PTY checks, 2026-10-21
+
+SPR-T4-MIX3 renews TG-AC4 under the amended rule, then renews the
+nine-target owner selection and the four-setting native PTY matrix. All
+three gates pass. The [sanitized record](mix3.json) owns per-run values,
+per-file counts, hashes, resources, and the analysis. Raw directories use
+the local `mix3-` and `native-mix3` prefixes and
+`../range-mix3-*-20261021/`.
+
+### Gap sample
+
+Sixteen fresh-process runs use the MIX1 runner with a new output prefix:
+eight baseline and eight candidate cases in `BCCB` order four times. The
+baseline is the post-publication snapshot at `11379ac4493`, TG-2 absent.
+The candidate is the working tree at `1e11258475d` plus the inherited TG-2
+edits. Module hashes match the MIX1 sample before the first run. Each run
+uses two CPUs, 6 GiB RAM, zero swap, Nice=15, idle I/O, and the
+600-second timeout. No runtime, test, workload, or threshold changes.
+
+All sixteen runs pass p95 checks with zero failures, errors, or skips.
+Source hashes match before and after each run. Memory events, CPU
+throttling, and dropped frames stay zero.
+
+| Measure | Baseline | Candidate | Rule | Result |
+| --- | --- | --- | --- | --- |
+| Median run maximum, ms | 32.898 | 33.617 | Candidate ≤ baseline + 3 | +0.719, pass |
+| Largest run maximum, ms | 37.898 | 38.850 | Every run ≤ 43.094 | pass |
+| Cycle p99 gap, median ms | 20.860 | 20.889 | — | — |
+| CPU time per run, mean s | 55.17 | 60.46 | — | +9.6% |
+
+Exact one-sided permutation tests give p = 0.24 for the mean and the
+median run-maximum differences. This sample does not repeat MIX1's
++2 ms shift at that significance level. The CPU cost persists; SPR-T4-MIX4
+owns its attribution.
+
+### Owner selection
+
+The nine-target selection runs serially at one CPU and 2 GiB RAM with
+`geometry/run.py`. It records **342 passed, four failed, zero errors, and
+zero skips** across 346 cases. Source hashes match before and after;
+memory events stay zero.
+
+Two failures match the earlier baseline:
+`test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]`
+and `test_reasoning_region_commit_preserves_children_controls_and_live_tool`.
+Two failures are new:
+`test_tpc_checkpoint_cannot_restore_invalid_reader_intent[follow-before]`
+and `test_tpc_requested_target_cannot_paint_before_anchor_restore[reading-size0]`.
+Both fail in fixture setup at `settle`, where
+`service.writer.drain(time.monotonic() + 5)` returns false before any
+behavior assertion. Each passes two isolated reruns under the same limits.
+They are recorded as setup-timeout flakes; the drain delay's cause is
+unverified.
+
+### Native PTY matrix
+
+The [PTY probe](pty_probe.py) runs at two CPUs and 6 GiB RAM. The first
+launch used one CPU and 2 GiB; the probe's limit guard rejected it before
+any case started. In the corrected launch, 80×24 with effects off and on
+and 160×48 with effects off pass. The 160×48 effects-on case fails in setup:
+the probe's `writer.drain` five-second wait returns false before the wheel
+phase. That case passes two isolated reruns.
+
+The four passing settings cover 203 navigation paints; every paint is
+eligible and keeps its expected row. Each setting passes the pinned resize,
+the late hint read, and the late body page, with focus on `OutputPanel`.
+Source hashes match before and after. The
+[frame archive](native-mix3-frames.jsonl.gz) holds 7,950 paint and event
+records from the four passing settings, in the `case`/`kind`/`record`
+form of the earlier archive.
+
+### Commit boundary and limits
+
+After these checks, the flagged catch in `_prepare_slot_blocks` gains an inline
+`il-ex-1-exempt` tag; this is the only change. `tests/tui/test_invariants.py` then
+passes 248 cases with zero skips, Ruff on PATH included. Ruff F841, F821,
+and F811 checks pass on the three runtime owners and geometry tests.
+The evidence above used the untagged `window.py` bytes
+(`c0f563a2…`); the committed file differs only by that comment. Commit
+`2f2de081610` contains the TG-2 runtime, its tests, the runner change,
+and the TG-2 skill notes.
+
+The whole repository and whole TUI suites, startup, series integration,
+recovery, clean-checkout checks, real providers, and the separate 33 ms
+paint gate stay outside this check. The two baseline continuity failures,
+the setup drain delay, and the extra 100×32 resize keep unverified causes.

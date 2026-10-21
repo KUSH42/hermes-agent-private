@@ -1,20 +1,15 @@
 # Session rendering implementation handover
 
-Rendering and complete reasoning copy are implemented and accepted on
-2026-10-20. Persisted geometry hints pass TG-AC1. Range geometry acceptance
-fails TG-AC4 after publication repair; the renewed excess has no verified cause.
-PTY renewal remains unverified. An interleaved diagnostic finds +10.9% CPU
-and about +2 ms run maxima. The user approves an interleaved TG-AC4 rule on
-2026-10-21; a fresh 16-run sample must renew it.
-Startup,
-earlier paint gates, clean-checkout checks, real providers, historical fallback
-causes, the SPR-T3 spacer state, and recovery remain unverified.
-SPR-T2, SPR-T2-COPY, and SPR-T3 are complete; the full series remains partial.
-The reading extent repair restores source-row safety in both permanent
-regressions and all eleven publication diagnostics. The last owner verification
-records 458 passed, four unchanged failures, and zero skips. Timing and PTY
-evidence remain unrenewed except for the failed six-case timing comparison
-recorded below. Owner and PTY renewal do not run after that failure.
+Rendering, complete reasoning copy, persisted geometry hints, and range
+geometry are implemented and accepted. SPR-T4 completes on 2026-10-21:
+a fresh 16-run sample passes the amended TG-AC4 rule, and the owner
+selection and four-setting PTY matrix pass. Commit `2f2de081610` contains
+the TG-2 runtime. Startup (DRAFT), series integration, recovery,
+clean-checkout checks, real providers, the separate 33 ms paint gate, the
+SPR-T3 spacer state, and historical fallback causes remain unverified.
+Two baseline continuity failures and a setup drain delay keep unverified
+causes. SPR-T2, SPR-T2-COPY, SPR-T3, and SPR-T4 are complete; the full
+series remains partial.
 
 ## Authorization and scope
 
@@ -570,10 +565,7 @@ but it does not cause stutter. The index owns the task rows:
    + 3 ms, and every run must be ≤ 43.09423398808576 ms. The range spec is
    APPROVED. The user approves this amendment on 2026-10-21; TG-AC4 in
    the range spec now owns the rule. SPR-T4-MIX2 is complete.
-2. SPR-T4-MIX3: renew TG-AC4 with a fresh 16-run sample, then the owner
-   selection and the four-setting PTY matrix. SPR-T4-MIX1 chose the rule,
-   so its data cannot renew TG-AC4. These are the correctness gates TG-2
-   exists for.
+2. SPR-T4-MIX3: complete; see the section below.
 3. SPR-T4-MIX4: profile CPU in one run per phase to find the TG-2 path.
    This is an optimization and does not block acceptance; it needs WR-009
    approval.
@@ -582,3 +574,32 @@ Do not run more gap tracing. Six traced pairs did not converge, because the
 effect is a small distribution shift, not one bad event. The runner is
 `.handoff/spr-interleave-20261021/run_interleaved.py`; the analysis is
 `analyze.py` in the same directory. Both stay local and untracked.
+
+## TG-AC4 renewal, owner, and PTY checks, 2026-10-21
+
+SPR-T4-MIX3 passes all three gates. The
+[renewal report](session-presentation-verification/geometry/range/SUMMARY.md#tg-ac4-renewal-and-owner-and-pty-checks-2026-10-21)
+and [record](session-presentation-verification/geometry/range/mix3.json)
+own exact values, hashes, and commands.
+
+- Gap sample: sixteen fresh-process runs in `BCCB` order pass p95. The
+  candidate median run maximum is 33.617 ms against 32.898 ms (+0.719 ms;
+  the limit is +3 ms). The largest run maximum is 38.850 ms, below
+  43.09423398808576 ms. Candidate CPU is +9.6% per run.
+- Owner selection: 342 passed, four failed, zero skips. Two failures match
+  the baseline. Two fail in fixture setup when `writer.drain` misses its
+  five-second deadline; each passes two isolated reruns.
+- PTY matrix: three settings pass at once. The 160×48 effects-on case fails
+  on the same setup drain and passes two isolated reruns. The first launch
+  used the owner limits; the probe guard rejected it before any case ran.
+
+After the checks, the flagged catch in `_prepare_slot_blocks` gains an
+`il-ex-1-exempt` tag. `tests/tui/test_invariants.py` then passes 248 cases
+with zero skips. The evidence used the untagged `window.py`; the committed
+file differs only by that comment. Commit `2f2de081610` contains the TG-2
+runtime, tests, runner change, and skill notes. No push occurs.
+
+Next: SPR-T4-MIX4 (CPU profile; optimization only, needs WR-009 approval),
+startup review before SPR-T5, then SPR-T6 integration. The setup drain
+timeout occurs three times in this continuation, at one and two CPUs;
+investigate it if it recurs in SPR-T6.

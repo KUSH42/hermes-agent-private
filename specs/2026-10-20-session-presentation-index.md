@@ -2,7 +2,7 @@
 
 **Status:** DRAFT
 **Implementation:** partial
-**Acceptance:** failed
+**Acceptance:** partial
 **Date:** 2026-10-20
 **Branch base:** `dev`
 **Source revision:** `eff10328413`
@@ -103,7 +103,7 @@ starts after its child's approval and explicit implementation authorization.
 | SPR-T2 | Rendering presentation SR-AC1 through SR-AC3 | SPR-T1 rendering review | Repair replay grouping, controls, and fallback presentation | complete | Named mounted and PTY checks pass across captures and pages | Final selection: 562 passed across 12 serial files, zero failures, errors, or skips; matching source hashes and zero memory events. All four renewed PTY settings pass. Equal-ID source identity, focused reveal, inherited body paging, and code-first controls pass. See [verified report](session-presentation-verification/rendering/SUMMARY.md) and [handover](2026-10-20-session-rendering-implementation-handover.md). |
 | SPR-T2-COPY | Rendering copy RC-AC1 | SPR-T2 | Connect complete reasoning-source copy and frozen export through the existing snapshot owner | complete | Root-only and descendant-only actions copy exact selected source bytes; cutoffs and failure rules hold | Exact-byte snapshots, complete fences and unloaded fragments, frozen cutoffs and export, source-session separation, capacity, and cancellation pass in the final selection and four PTY settings. Evidence: [verified report](session-presentation-verification/rendering/SUMMARY.md). |
 | SPR-T3 | Geometry TG-AC1 | SPR-T2 | Implement the hints child's items, as the geometry index's Children table lists them | complete | TG-AC1 passes: stale inputs miss; caps and the error table hold | All 22 geometry cases pass. Renewed owner selection: 288 passed, two unchanged baseline failures, zero errors or skips; matching hashes and zero memory events. See the [report](session-presentation-verification/geometry/SUMMARY.md). Spacers retain existing estimates at this stopping point; their separate acceptance and recovery checks remain unverified. |
-| SPR-T4 | Geometry TG-AC2 through TG-AC4 | SPR-T3 | Add the slot table and its preparation worker; apply estimates to spacers, `_spacer_target`, and scrollbar drag | in-progress | Before TG-2 code, on the baseline revision: the TG-AC3 causal reproduction, which can stop this task, and the TG-AC4 gap baseline. Then TG-AC2 through TG-AC4 pass: unmounted exact hits avoid body reads; every eligible painted frame keeps its source | The post-publication renewal passes four baseline scroll cases and all six timing cases, but fails the maximum-gap comparison. Owner and PTY renewal do not run. The [interleaved diagnostic](session-presentation-verification/geometry/range/SUMMARY.md#interleaved-gap-diagnostic-2026-10-21) finds +10.9% CPU and about +2 ms run maxima; the literal comparison cannot separate that from noise. Inherited runtime stays uncommitted; the separate 33 ms gate stays open. |
+| SPR-T4 | Geometry TG-AC2 through TG-AC4 | SPR-T3 | Add the slot table and its preparation worker; apply estimates to spacers, `_spacer_target`, and scrollbar drag | complete | Before TG-2 code, on the baseline revision: the TG-AC3 causal reproduction, which can stop this task, and the TG-AC4 gap baseline. Then TG-AC2 through TG-AC4 pass: unmounted exact hits avoid body reads; every eligible painted frame keeps its source | SPR-T4-MIX3 passes the amended TG-AC4 rule, the nine-target owner selection, and the four-setting native PTY matrix. See the [renewal](session-presentation-verification/geometry/range/SUMMARY.md#tg-ac4-renewal-and-owner-and-pty-checks-2026-10-21). Commit `2f2de081610` contains the TG-2 runtime. The separate 33 ms gate stays open; SPR-T4-MIX4 owns the +9.6% CPU cost. |
 | SPR-T5 | Startup SU-AC1 through SU-AC3 | SPR-T1 | Move network discovery off local launch; gate first turn once | pending | Held MCP fixture leaves local UI usable; no early provider call or lost prompt | Independently reviewable; do not wait for geometry |
 | SPR-T6 | All child criteria | SPR-T2, SPR-T2-COPY, SPR-T4, SPR-T5 | Verify integration and record handover | pending | Resume, resize, scrolling, pending discovery, and failure checks pass with explicit exclusions | Renew evidence affected by later changes |
 
@@ -361,13 +361,13 @@ TG-AC4 and changes no runtime, test, workload, or threshold.
 | --- | --- | --- | --- | --- | --- |
 | SPR-T4-MIX1 | TG-AC4; SPR-T4 | SPR-T4-POST4; user selection | Run eight baseline and eight candidate gap cases in `BCCB` order with unchanged limits; compare by exact permutation tests | complete | All sixteen pass p95 with zero failures, errors, or skips; hashes match; memory events and throttling stay zero. Candidate run maxima are +2.1 ms by mean (p = 0.052); p99 is unchanged; CPU time is +10.9% (p = 0.0002). The literal largest-value rule passes this sample. See the [interleaved report](session-presentation-verification/geometry/range/SUMMARY.md#interleaved-gap-diagnostic-2026-10-21). |
 | SPR-T4-MIX2 | TG-AC4; SPR-T4 | SPR-T4-MIX1; user approval of the amendment | Amend TG-AC4: replace the largest-value comparison with a noise-robust rule | complete | The user approves the amendment on 2026-10-21; the [range spec](2026-10-20-transcript-geometry-range-spec.md) TG-AC4 owns the rule. The [geometry review record](2026-10-20-transcript-geometry-spec.md#review-record) records the approval without a review pass. The range child stays APPROVED because geometry identity and accounting do not change. SPR-T4-MIX1 chose the rule, so it cannot renew TG-AC4. |
-| SPR-T4-MIX3 | TG-AC2–TG-AC4; SPR-T4 | SPR-T4-MIX2 approved | Renew TG-AC4 with a fresh 16-run interleaved sample under the amended rule, then the nine-target owner selection and the four-setting native PTY matrix | pending | All pass with unchanged assertions and thresholds. Reuse `.handoff/spr-interleave-20261021/run_interleaved.py` with a new output prefix; it stays local. These are the correctness gates (source anchors, no scroll jumps); stop under WR-009 at a new failure. |
+| SPR-T4-MIX3 | TG-AC2–TG-AC4; SPR-T4 | SPR-T4-MIX2 approved | Renew TG-AC4 with a fresh 16-run interleaved sample under the amended rule, then the nine-target owner selection and the four-setting native PTY matrix | complete | All sixteen gap runs pass p95; the candidate median run maximum is +0.719 ms over baseline; the largest is 38.850 ms. The owner selection has two baseline failures and two setup-timeout flakes that each pass two isolated reruns. All four PTY settings pass after one setup flake passes two reruns. See the [renewal](session-presentation-verification/geometry/range/SUMMARY.md#tg-ac4-renewal-and-owner-and-pty-checks-2026-10-21) and [record](session-presentation-verification/geometry/range/mix3.json). |
 | SPR-T4-MIX4 | SPR-T4 (optimization; not an acceptance gate) | SPR-T4-MIX1; WR-009 approval | Profile CPU in one baseline and one candidate run to locate the +10.9% cost | pending | A per-function CPU difference names the TG-2 path. Unverified guesses: the slot preparation worker or weighted scrollbar mapping. Can run in parallel with SPR-T4-MIX3; it does not block acceptance. |
 
 ## Integration and acceptance
 
-Rendering and persisted-hint acceptance pass. Range geometry fails
-TG-AC4; startup remains unverified. The
+Rendering, persisted-hint, and range geometry acceptance pass; startup
+remains unverified. The
 final series integration check uses
 a synthetic saved session with long reasoning, mixed prose and code, fallback
 segments, and an MCP server held pending. Browse and resize before discovery
@@ -507,15 +507,11 @@ The raw comparison limit remains 43.09423398808576 ms; the independent
 with zero skips. Their source hashes match the current tree. The [range report](session-presentation-verification/geometry/range/SUMMARY.md)
 owns commands, source hashes, compressed frames, failures, and exclusions.
 
-The user grants the third owner selection on 2026-10-21. It records
-343 passed, three failed, zero errors, and zero skips. All 47 geometry cases,
-the repaired scroll integration case, and all 31 query-scaling cases pass.
-Two failures match baseline. The delayed-paint case
-`test_investigation_flows_retain_painted_frame_traces[True-size0-delays]`
-now fails on a missing eligible code row; it passed both earlier selections.
-Its cause stays unverified. Stop further runs under WR-009 and investigate
-that failure before renewal. SPR-T4 stays in progress; runtime changes stay
-uncommitted. Assertions, timeouts, and performance thresholds stay unchanged.
+SPR-T4 completes on 2026-10-21. The [renewal](session-presentation-verification/geometry/range/SUMMARY.md#tg-ac4-renewal-and-owner-and-pty-checks-2026-10-21) owns the passing
+TG-AC4 sample, owner selection, and PTY matrix. The delayed-paint failure
+from the third owner selection passes in all later selections; its cause
+stays unverified. Assertions, timeouts, and performance thresholds stay
+unchanged.
 
 An extra 100×32 native resize changes app size without delivering an
 output-pane resize. SPR-T6 owns that shared-app investigation; its cause

@@ -160,6 +160,12 @@ Quick facts for TUI work:
   compositor maps and compare an independent expected source row. See the
   capacity-removal notes in [output history](references/output-history.md).
 
+- 2026-10-21: `geometry/run.py` asserts one CPU and 2 GiB; `range/pty_probe.py`
+  and the gap benchmark assert two CPUs and 6 GiB. A wrong cgroup fails the
+  guard before any case runs. Under these limits, fixture setup can miss the
+  five-second `writer.drain` deadline in `settle` or the PTY probe; the
+  failure precedes behavior checks. Rerun only that test, at most twice.
+
 - 2026-10-21: A full pass can start pinned and receive a user unpin while a
   store read waits. Before applying pending estimates, capture the displayed
   anchor and current user-row counter if the pass has no anchor. Keep
