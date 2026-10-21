@@ -627,7 +627,7 @@ the SU-3 exit-cleanup rule. Pass 12 restructures it: only the
 `final=True` exit call changes behavior, under one `_lock` order. Pass 15
 defines app retirement as the start of `HermesApp.on_unmount`. The
 continuation ends without a zero-issue pass, and the pass-15 fixes are not
-re-reviewed. Startup stays DRAFT; the spec is 476 lines. Next: a user
+re-reviewed. Startup stays DRAFT; the spec is 478 lines. Next: a user
 decision on another 5-pass continuation, or a split of the SU-3
 exit-cleanup rule into a child spec. SPR-T4-MIX4 still needs WR-009
 approval.
