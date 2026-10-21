@@ -1,0 +1,285 @@
+# Range geometry implementation evidence
+
+The approved third owner selection fails: **343 passed, three failed,
+zero errors, and zero skips**. Two failures match baseline. The new
+failure is the delayed-paint case with effects on at 80×24; its cause stays
+unverified. SPR-T4 stays in progress, and runtime changes stay uncommitted.
+
+All 47 geometry cases, the repaired scroll integration case, all 31 query
+scaling cases, and the startup-cycle import check pass in this selection.
+Four renewed native-terminal settings and three timing runs pass. Startup,
+series integration, earlier paint gates, real providers, clean-checkout
+checks, historical fallback causes, the SPR-T3 spacer state, recovery,
+the extra 100×32 resize gap, and full suites remain unverified.
+The separate 33 ms gate remains open.
+
+## Scope and owners
+
+The [series plan](../../../2026-10-20-session-presentation-index.md#implementation-order)
+owns SPR-T4. The [range contract](../../../2026-10-20-transcript-geometry-range-spec.md)
+owns TG-AC2 through TG-AC4. Work starts at `c79cc1a380b` on `dev`.
+`docs/output-history-b.md`, Owners and behavior, owns pending-worker charges;
+`docs/streaming-concept.md`, I-4, owns virtual-size correctness.
+`docs/motion-concept.md`, M-3 and M-9, retains its DRAFT status.
+The existing mount-order contract and anchor owner stay unchanged.
+
+`GeometryTable`, `GeometryBlock`, and `GeometrySlot` hold applied estimates.
+The window owns descriptor-only preparation, charged inputs, pass-end
+corrections, weighted scrollbar mapping, and drag deferral.
+`ReasoningRegions.valid_root` gives both callers one existing SR-1 rejection
+rule. No source migration, dependency, provider request, or concept changes.
+
+## Functional evidence
+
+The fresh baseline passes 87 tests: 22 hint cases and 65 window cases.
+The first launcher fails before pytest because systemd uses another working
+directory. The corrected launcher sets `WorkingDirectory` explicitly.
+
+The discovery selection records 336 passed, eight failed, and zero skips.
+Two match the earlier continuity baseline. Six are new: two integration
+cases, one reasoning-lookup cancellation case, and three query-scaling cases.
+All six repairs pass individually before the final selection. The new range
+cases also run individually between discovery and verification.
+
+The second nine-target owner selection ends with **341 passed, three
+failed, zero errors, and zero skips**. It covers geometry, store, window,
+anchor, panel integration, frame continuity, session rendering, query
+scaling, and the startup-cycle import check. All 45 geometry cases pass at
+that revision, and all 31 query-scaling cases pass with unchanged thresholds.
+Source hashes match before and after; every memory-event counter is zero.
+
+One failure remains new: `test_regression_user_scroll_during_history_pass_is_kept`
+observes row 22 instead of row 10. It also fails alone at row 12 instead
+of row 11. Both diagnostic traces pass and change timing; they do not prove
+the original mismatch's cause. Their five traced extent calls belong to
+foreground reconciliation, so the trace does not support the suspected
+optional-caller fixture conflict.
+
+A passing case also logs an invalid geometry hint key for an unpublished
+entry. Two added regressions then fail before repair. The unpublished case
+raises `ValueError: Invalid geometry hint key`. The controlled mid-pass
+unpin case loses its displayed source, from entry 156 to entry 136.
+Both new regressions and the original integration node pass after repair.
+The unpublished case also proves that publication later creates the valid
+revision-1 slot. A final three-node confirmation passes with matching
+current source hashes and zero skips.
+
+The geometry file contains 47 cases: 22 hint cases, 23 planned range
+cases, and two implementation regressions. All 47 pass in the approved
+third selection. The second selection remains historical evidence. The full repository
+and full TUI suites do not run under the project's targeted TUI rule.
+
+The two known baseline failures are:
+
+- `test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]`:
+  `assert located_reads` fails. Its cause remains unverified.
+- `test_reasoning_region_commit_preserves_children_controls_and_live_tool`:
+  `assert child_ids` fails. The test expects children under an entry view;
+  the rendering tree uses passive regions. That explanation does not repair it.
+
+### Fresh-process resume
+
+The shared generator warms 100- and 10,000-entry synthetic archives.
+A new Python process then uses the real resume path at the same profile.
+The task-local preparation guard rejects every body read from preparation.
+Mounted views can read bodies; those counts are separate from preparation.
+SQL counts and source hashes remain in [verified.json](verified.json).
+
+| Archive | Slots | Exact unmounted warm hits | Equal-logical-row layout matches | Preparation descriptor / hint / root calls |
+| --- | --- | --- | --- | --- |
+| Warm 100 | 100 | 58 | 38 | 4 / 4 / 13 |
+| Warm 10,000 | 10,000 | 103 | 48 | 313 / 313 / 1,250 |
+| All hints deleted | 100 | 0 | 48 | 4 / 4 / 13 |
+
+The no-hints case holds a real write, unmounts a measured slot, and proves
+that preparation uses the no-hint formula before that write returns.
+The 48 layout matches come from mounted measurements after resume.
+Source records, selected revisions, segments, and ranges stay equal across
+resume and browsing. Empty capture receipts and selection metadata belong
+to resume lifecycle and stay outside that source comparison.
+
+The estimate oracle covers prepared, unprepared, mixed, stale, refused,
+and held values; partial hints; root and own collapse; and rapid reversals.
+Capacity refusal stops before a read. Held blocks retain their values and
+charges until marked stale. Region titles and gaps stay outside totals.
+
+## Native terminal and painted rows
+
+All four renewed settings pass at 80×24 and 160×48, with effects off and on.
+Native wheel, keyboard, stationary thumb, and moving thumb events cover
+185 eligible navigation paints. Every eligible marker stays on its expected
+row after accepted movement. The source-byte anchors resolve without the
+same-entry header fallback in these cases.
+
+Each setting holds a real hint read and a real body read during input.
+A real hint write stays held through the case. Pinned resize, output focus,
+and complete final source bytes pass in every setting. Width resize uses
+80×24 ↔ 160×48. Source and harness hashes match before and after.
+
+[Native frames](native-frames.jsonl.gz) retain all 1,410 paints and 6,236
+ordered events, including cells and source offsets.
+[Mounted frames](mounted-frames.jsonl.gz) retain 201 paints and 1,231 events
+from the wheel, keyboard, scrollbar, and resize cases before the final two
+repairs. That mounted archive is historical and needs renewal. These compressed
+JSON Lines records add `case` and `kind` around each original record.
+Raw terminal bytes, synthetic homes, XML, and complete logs remain local.
+The [PTY probe](pty_probe.py) reproduces the terminal procedure.
+
+An extra 100×32 resize updates app size but leaves the output panel at
+80×19 without a pane resize event. App code matches the baseline.
+`HermesApp` and Textual 8.2.8 both use `_resize_timer`; causation remains
+unverified. SPR-T6 owns this extra resize investigation.
+
+## Timing comparison
+
+Three fresh, uninstrumented THQ-D14 cases pass p95 and shutdown, with zero
+skips. The largest gap is **40.792421001242474 ms**, below the raw pre-code
+baseline of **43.09423398808576 ms**. The separate 33 ms gate remains open.
+The workload, measurement interval, timeout, and thresholds stay unchanged.
+
+| Run | Two cycle p95 values, ms | Largest frame gap, ms |
+| --- | --- | --- |
+| 1 | 244.382 / 266.553 | 38.611 |
+| 2 | 237.338 / 240.368 | 35.641 |
+| 3 | 255.657 / 256.379 | 40.792 |
+
+The comparison uses `gap-corrected-1/` through `gap-corrected-3/`.
+Each run records matching source hashes and zero memory-limit events.
+The [pre-code baseline](../scroll-baseline/SUMMARY.md) owns its three runs.
+The unchanged-page scroll jump does not reproduce there.
+
+### Failures and corrections retained
+
+Full geometry passes initially advance pages without navigation. A causal
+trace observes only one active pass. `_reconcile_slot_inputs` now retains
+the selected page and request, applies totals, and uses existing guarded
+restoration. It reads no descriptor page. An input schedules only from its
+affected slots. Rapid root and measurement reversals compare the latest
+pending value, so earlier matching values cannot discard the reversal.
+
+Cancellation fixtures now isolate their own caller because preparation
+shares root lookups. Fixtures settle optional work before whole-ledger
+snapshots. Assertions and thresholds stay unchanged. Benchmark cleanup
+awaits reconciliation, preparation, and hint writing after measurement,
+then retains the zero-ledger assertion. Before that cleanup, a completed
+sample fails shutdown with a 49,152-byte root read still running.
+
+The first completed comparison reaches 48.33163501461968 ms and fails.
+Instrumented diagnostics identify preparation before the replacement table's
+first viewport and redundant `Static.update` layouts. Diagnostics cannot
+satisfy timing acceptance. A publication serial now belongs to the pass's
+captured table and geometry epoch. A regression first fails when an old
+pass marks a replacement table published, then passes after the repair.
+Preparation starts only after the foreground task finishes. Unchanged
+spacer content causes no `Static.update`; earlier status text still clears.
+Intermediate maxima remain failed: 45.77407200122252 ms after the first
+serial guard, 43.58579701511189 ms after binding publication, and
+43.45743000158109 ms after suppressing unchanged content writes.
+[verified.json](verified.json) retains these samples and their test results.
+
+The first passing comparison reaches 42.727208987344056 ms. It and its
+PTY results become stale after the final unpin and unpublished-entry fixes.
+The current comparison above renews both fixes. Preparation now leaves an
+unpublished slot without stored values, so the existing sampled-average
+row applies. Foreground collapse comparison skips its absent hint key.
+If a full pass starts pinned and the user unpins during a read, the pass
+captures the displayed anchor and current user-row counter before applying
+pending estimates. Existing restoration handles later movement. The red
+and green regressions establish these estimate-path defects; they do not
+prove every earlier scroll mismatch had the same cause.
+[Diagnostics](diagnostics.json.gz) retain the failing and passing logs,
+both traces, and the instrumented cost results. Trace and cost runs cannot
+satisfy timing acceptance.
+
+Earlier fixture failures also remain local. Detached tests need an explicit
+scrollbar because Textual's lazy property starts a widget. `SessionDB`
+needs `Path`. Resize checks wait for delivered paint, and keyboard checks
+use rounded paint offsets. PTY code needs per-line source ranges and an
+open producer; sealed captures reject revisions with `Capture is not open`.
+These corrections change fixtures, not source storage or gate thresholds.
+
+## Approved third owner renewal
+
+The user grants approval on 2026-10-21 under WR-009. The third selection
+runs in `run-u14628.service` and records **343 passed, three failed,
+zero errors, and zero skips**. The expected result was 344 passed with
+only the two baseline failures. The selection therefore fails renewal.
+Source hashes match before and after; every memory-event counter is zero.
+All nine targets finish, with eight target exits of zero.
+
+The new failure is
+`test_investigation_flows_retain_painted_frame_traces[True-size0-delays]`
+in `tests/tui/test_transcript_frame_continuity.py:525`. One eligible paint
+loses `print(106)` at row 0 while `at_live_edge` is true and `anchor` is
+`None`. The assertion is “Eligible source rows must survive every paint”.
+This node passes in both earlier owner selections. Its cause stays
+unverified; no focused retry or further owner selection runs.
+
+The same failure log records `Canceled history read failed` with
+`StaleArchiveRead: Archive generation changed`. A passing frame case also
+logs an `AttributeError` for missing `HermesApp._svc_transcript` during
+teardown. Neither log establishes the new paint failure's cause. No
+`Optional geometry preparation failed` or invalid-hint-key message appears
+in this selection. Earlier window and hint error logs include named
+synthetic failure-injection tests.
+
+[verified.json](verified.json), `owner_renewal`, retains sanitized commands,
+source hashes, per-target counts, failures, and memory events. Raw XML,
+logs, and new mounted frames remain local in
+`../range-approval-verification/`. The existing compressed mounted archive
+stays historical. Next: investigate the new delayed-paint failure before
+another renewal. WR-009 requires stopping while the new failure remains.
+Runtime changes remain uncommitted.
+
+The approved command below keeps the canonical wrapper, serial files,
+resource settings, assertions, and timeouts. Do not reuse its output name.
+
+```bash
+systemd-run --user --wait --pipe --collect \
+  -p "WorkingDirectory=$PWD" \
+  -p CPUQuota=100% -p MemoryMax=2G -p MemorySwapMax=0 \
+  nice -n 15 ionice -c 3 "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/geometry/run.py \
+  range-approval-verification \
+  tests/tui/test_transcript_geometry.py \
+  tests/tui/test_transcript_store.py \
+  tests/tui/test_transcript_window.py \
+  tests/tui/test_transcript_anchor.py \
+  tests/tui/test_transcript_panel_integration.py \
+  tests/tui/test_transcript_frame_continuity.py \
+  tests/tui/test_session_rendering.py \
+  tests/tui/test_transcript_query_scaling.py \
+  tests/tui/test_transcript_resources.py::test_config_policy_import_keeps_cli_startup_free_of_tui_cycles
+```
+
+## Environment, recovery, and hygiene
+
+Owner checks verify one CPU, 2 GiB RAM, zero swap, Nice=15, idle I/O, one
+worker, and serial files before pytest. The 30-second timeout stays fixed.
+Timing and PTY checks verify two CPUs and 6 GiB RAM, with the same swap and
+priority rules. The benchmark keeps its existing 600-second case timeout.
+The environment uses Python 3.11.13 and Textual 8.2.8. Resource limits do
+not establish desktop responsiveness or production readiness.
+
+Revert this continuation's commit to return to SPR-T3 estimates. The slot
+table is memory only; persisted hints remain disposable SPR-T3 cache data.
+No remote rollout or durable source migration runs. Recovery stays untested.
+
+Ruff passes on changed runtime, the range tests, and evidence helpers.
+Narrow fatal-error checks pass on the other changed test files. Their ten
+pre-existing F401/F841 findings stay unchanged. The two existing `CancelledError` pass blocks in `window.py` log
+tracebacks and retain their comments. New catches log, re-raise, or explain
+why cancellation is expected. Whitespace and shared skill links pass.
+The canonical TUI skill records the APIs and fixture rules. Project,
+feedback, user, and reference memory writes are skipped: source, specs,
+evidence, and skill history own all new facts. No stale memory is identified.
+
+Earlier document checks validate 164 local links across eight Markdown
+files. The third selection renews current source hashes. Current focused,
+timing, PTY, and compressed-evidence hashes retain their recorded results.
+The second selection's hashes remain historical. This continuation adds
+verification evidence only; skill and memory additions are skipped because
+no new implementation rule or lasting cause is established.
+The current six-document check validates 131 local file links. Whitespace
+and shared skill links pass. The test service is inactive. No additional
+test runs follow the failed renewal under WR-009.

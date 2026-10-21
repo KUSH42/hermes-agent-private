@@ -1,8 +1,8 @@
 # Transcript geometry — slot estimates and stable range corrections
 
 **Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Implementation:** partial
+**Acceptance:** partial
 **Date:** 2026-10-20
 **Branch base:** `dev`
 **Source revision:** `eff10328413`
@@ -10,9 +10,10 @@
 `docs/streaming-concept.md`, I-4;
 `docs/motion-concept.md`, M-3 and M-9 (DRAFT).
 **Addresses:** TG-2 slot estimates, range corrections, and scroll jumps.
-**Test file:** proposed `tests/tui/test_transcript_geometry.py`, class
+**Test file:** `tests/tui/test_transcript_geometry.py`, class
 `TestRangeCorrection`.
-**Estimated tests:** 23 functional cases and the index's PTY check.
+**Estimated tests:** 23 planned functional cases, two implementation
+regressions, and the index's PTY check.
 
 ## Summary
 
@@ -323,7 +324,7 @@ while reading and while pinned maps to the follow case. The PTY matrix
 covers a pinned resize. Verify these cases, existing owner checks, and the
 PTY matrix.
 
-### Tests (23 cases)
+### Tests (25 cases)
 
 - `test_resume_reuses_exact_hints_without_unmounted_body_reads` (TG-AC2) —
   three cases: 100 entries, 10,000 entries, and no hints. In the no-hints
@@ -357,19 +358,25 @@ PTY matrix.
   nothing.
 - `test_geometry_corrections_preserve_reading_and_pinned_follow` (TG-AC4) —
   two cases: reading with an append and pinned with an append; focus holds.
+- `test_unpublished_slot_keeps_average_without_an_invalid_hint_key`
+  (TG-AC2) — an unpublished entry has no stored slot inputs, retains the
+  missing-value estimate, and cannot abort foreground reconciliation.
+- `test_unpin_during_pass_keeps_source_when_estimates_change` (TG-AC4) —
+  a pinned pass receives a user unpin during its held read; a pending
+  estimate changes without moving the displayed source.
 
 ## Verification evidence
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TG-AC2 | unverified | Not run | Not recorded | Fresh-process warm resume; query, wrap, and estimate counts | No evidence yet | Implement TG-2 under SPR-T4 |
-| TG-AC3 | unverified | Runtime `a47f64b9baa`; no TG-2 change | Headless Textual; both terminal sizes; bounded serial runner | Reconstructed 300-entry reasoning page; three passes per host and size | The original scroll jump does not reproduce in unchanged fixture pages. Full-app page-refill passes preserve source and are excluded from the unchanged-page result. See [baseline report](session-presentation-verification/geometry/scroll-baseline/SUMMARY.md). | Post-TG-2 every-painted-row and PTY proof remain unrun. |
-| TG-AC4 | unverified | Runtime `a47f64b9baa` plus approved test-fixture repair; no TG-2 change | Python 3.11.13, Textual 8.2.8; 2 CPUs, 6 GiB RAM, zero swap; serial | Three fresh-process THQ-D14 timing cases | All three pass p95 with zero skips; the baseline maximum is 43.09423398808576 ms. The initial fixture failure has no timing samples. See [baseline report](session-presentation-verification/geometry/scroll-baseline/SUMMARY.md). | The 33 ms paint gate stays open. TG-2 comparison, drag/follow cases, and PTY checks remain unrun. |
+| TG-AC2 | partial | `c79cc1a380b` plus TG-2; third selection hashes match | Python 3.11.13, Textual 8.2.8; one CPU, 2 GiB RAM, zero swap; serial | Fresh-process warm/no-hints resume, preparation guards, estimate oracle, and unpublished-entry lifecycle | All 47 geometry cases pass in the approved third selection. Warm 100 / 10,000 resume and no-hints checks retain their source comparisons and read guards. See [range report](session-presentation-verification/geometry/range/SUMMARY.md). | Owner renewal fails on one new delayed-paint case; two baseline failures remain. |
+| TG-AC3 | partial | Final repaired tree; third selection hashes match | Mounted Textual at 80×24; native PTY at both required sizes, effects off/on | Unchanged-page cases; wheel, keyboard, scrollbar, delayed geometry, and repaired integration regression | Four native settings pass across 185 eligible navigation paints. The repaired integration node passes, but the third selection adds a failing delayed-paint case with absent eligible code. See [range report](session-presentation-verification/geometry/range/SUMMARY.md). | Investigate the new failure; cause stays unverified. Two baseline failures remain. The original scroll jump does not reproduce. |
+| TG-AC4 | partial | Final repaired tree; third selection hashes match | Bounded serial runner; timing and PTY use two CPUs, 6 GiB RAM, zero swap | Drag, resize, late result, reading/pinned append, mid-pass unpin, and three THQ-D14 timing cases | All 47 geometry cases and all 31 query-scaling cases pass in the third selection. Four PTY settings and three timing cases pass; maximum gap is 40.792421001242474 ms against 43.09423398808576 ms. See [range report](session-presentation-verification/geometry/range/SUMMARY.md). | Owner renewal fails on the new delayed-paint case. The separate 33 ms paint gate stays open. |
 
 ## Test file layout
 
 ```python
 # tests/tui/test_transcript_geometry.py
 
-class TestRangeCorrection: ... # TG-2, 11 tests, 23 cases
+class TestRangeCorrection: ... # TG-2, 13 tests, 25 cases
 ```

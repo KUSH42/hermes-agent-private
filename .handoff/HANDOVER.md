@@ -1,5 +1,36 @@
 # Handover index
 
+Current task, 2026-10-21 (approved SPR-T4 owner renewal): the third
+nine-target selection finishes with 343 passed, three failed, zero errors,
+and zero skips. Two failures match baseline. The new delayed-paint case
+`test_investigation_flows_retain_painted_frame_traces[True-size0-delays]`
+fails because an eligible paint lacks `print(106)` at row 0. Its cause
+stays unverified; the same node passed both earlier owner selections.
+Stop further runs under WR-009 and investigate this failure before renewal.
+
+All 47 geometry cases, the repaired scroll integration case, all 31 query
+scaling cases, and the startup-cycle import check pass. Source hashes match
+before and after; every memory-event counter is zero. The verified runner
+uses one CPU, 2 GiB RAM, zero swap, and serial files.
+
+Four renewed PTY settings and three timing cases retain their passes.
+The maximum gap is 40.792421001242474 ms against 43.09423398808576 ms;
+the separate 33 ms gate stays open. SPR-T4 and TG-AC2 through TG-AC4
+retain partial acceptance. TG-2 runtime changes stay uncommitted on `dev`.
+The [range report](../specs/session-presentation-verification/geometry/range/SUMMARY.md)
+owns results, exclusions, and the next investigation. The
+[series plan](../specs/2026-10-20-session-presentation-index.md)
+owns execution. Startup stays DRAFT; the 100×32 resize gap belongs to
+SPR-T6. Startup, integration, earlier paint gates, providers, clean-checkout
+checks, fallback causes, SPR-T3 spacers, recovery, resize causation, and full
+suites remain unverified. No branch switch, push, delegation, or task
+process remains.
+
+## Earlier handover records
+
+The entries below record earlier sessions. Use the linked series plan for
+current lifecycle state.
+
 Current task, 2026-10-20 (geometry review): the user asked for a review loop
 on the geometry spec after confirming that only the rendering child has
 implementation. The loop stopped at its ten-pass limit. The spec is split

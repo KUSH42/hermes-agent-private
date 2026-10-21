@@ -1,7 +1,8 @@
 # Session rendering implementation handover
 
 Rendering and complete reasoning copy are implemented and accepted on
-2026-10-20. Persisted geometry hints pass TG-AC1. Range geometry, startup,
+2026-10-20. Persisted geometry hints pass TG-AC1. Range geometry acceptance
+is partial. Startup,
 earlier paint gates, clean-checkout checks, real providers, historical fallback
 causes, the SPR-T3 spacer state, and recovery remain unverified.
 SPR-T2, SPR-T2-COPY, and SPR-T3 are complete; the full series remains partial.
@@ -9,9 +10,11 @@ SPR-T2, SPR-T2-COPY, and SPR-T3 are complete; the full series remains partial.
 ## Authorization and scope
 
 The user authorizes rendering implementation and its continuation through
-[the series index](2026-10-20-session-presentation-index.md). The continuation
-includes the pending third owner selection. Caller review after that passing
-selection requires bounded fixes and one final selection. No agent delegation
+[the series index](2026-10-20-session-presentation-index.md). The earlier rendering continuation
+includes its third owner selection and the later bounded caller fixes.
+Those rendering checks are complete. The user approves the SPR-T4 third
+selection on 2026-10-21 under WR-009; its renewal fails as recorded below.
+No agent delegation
 or branch switch occurs. Rendering work starts on `dev` at base `291248b023e`.
 The inherited authorization permits reads beyond the 25-file limit for this
 implementation.
@@ -110,11 +113,40 @@ fixture omission before measurement; the user authorizes a fixture-only
 repair. All three repaired gap cases pass p95 with zero skips; the raw
 comparison maximum is 43.09423398808576 ms. The separate 33 ms paint gate
 stays open. Final verification passes 69 tests with zero failures, errors,
-or skips; source hashes match and memory events remain zero. Next: TG-2
-slot estimates and correction inputs, followed by all remaining range
-acceptance.
+or skips; source hashes match and memory events remain zero. That pre-code
+work is committed as `c79cc1a380b`.
 The [range baseline report](session-presentation-verification/geometry/scroll-baseline/SUMMARY.md)
 owns procedures, measurements, exclusions, and the next comparison limit.
+The user requests TG-2 continuation. Slot estimates, descriptor-only
+preparation, charged pass-end inputs, weighted mapping, and drag deferral
+are present. The second nine-target owner selection ends with 341 passed,
+three failed, and zero skips. Two failures match the continuity baseline.
+The scroll integration failure also fails alone. Two added regressions
+then fail: an unpublished entry constructs an invalid hint key, and a
+pinned pass loses the reader after a mid-pass unpin and late estimates.
+
+Both new regressions and the original integration node pass after repair.
+The final unpublished case also proves later publication creates the valid
+revision-1 slot. All four renewed native-terminal settings pass.
+Three renewed timing cases pass p95; their maximum is 40.792421001242474 ms,
+below the 43.09423398808576 ms baseline. Source hashes match the current
+tree for the three focused nodes, PTY, and timing. The 33 ms gate stays open.
+The geometry file has 47 cases; its earlier 45-case passing result and the
+broader owner selection predate the final repairs.
+
+The [range report](session-presentation-verification/geometry/range/SUMMARY.md)
+owns hashes, compressed frames, diagnostics, limits, and the prepared
+nine-target renewal command. SPR-T4 and TG-AC2 through TG-AC4 remain partial.
+The user approves the third selection on 2026-10-21. It finishes with
+343 passed, three failed, zero errors, and zero skips. All 47 geometry cases,
+the repaired integration node, and all 31 query-scaling cases pass. Two
+failures match baseline. The new
+`test_investigation_flows_retain_painted_frame_traces[True-size0-delays]`
+fails on absent eligible `print(106)` code. It passed both earlier owner
+selections. Its cause stays unverified. Source hashes match; memory events
+stay zero. Stop further runs under WR-009 and investigate before renewal.
+Runtime changes stay uncommitted. No push or task process remains. The 100×32 native output-pane resize gap belongs to SPR-T6;
+the required range matrix passes at 80×24 ↔ 160×48.
 Startup needs review before SPR-T5. SPR-T6 cannot close until geometry and
 startup pass their criteria. Existing timer and paint gates retain their
 owners and thresholds.

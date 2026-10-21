@@ -9,11 +9,11 @@
 **Concept owners:** Listed in each child.
 **Addresses:** TG-1 geometry hint storage; TG-2 slot estimates, range
 corrections, and scroll jumps.
-**Test file:** proposed `tests/tui/test_transcript_geometry.py`. These owner
+**Test file:** `tests/tui/test_transcript_geometry.py`. These owner
 checks run unchanged: `tests/tui/test_transcript_anchor.py`,
 `tests/tui/test_transcript_frame_continuity.py`, and
 `tests/tui/test_transcript_panel_integration.py`.
-**Estimated tests:** 45 functional cases across both children and a
+**Estimated tests:** 45 planned cases and two implementation regressions across both children; a
 four-setting PTY check.
 
 ## Summary
@@ -29,7 +29,7 @@ rules, and the review record. The children own all other requirements.
 | Child | Owns | Criteria | Cases |
 | --- | --- | --- | --- |
 | [Persisted entry hints](2026-10-20-transcript-geometry-hints-spec.md) | Profile, hint table, hint reads, measurement, known values, write queue, caps, and write errors | TG-AC1 | 22 |
-| [Slot estimates and range corrections](2026-10-20-transcript-geometry-range-spec.md) | Slot table, preparation worker, spacer totals, `_spacer_target`, correction, and scrollbar drag | TG-AC2 to TG-AC4 | 23 |
+| [Slot estimates and range corrections](2026-10-20-transcript-geometry-range-spec.md) | Slot table, preparation worker, spacer totals, `_spacer_target`, correction, and scrollbar drag | TG-AC2 to TG-AC4 | 25 |
 
 The [series index](2026-10-20-session-presentation-index.md) owns execution.
 The [regions child](2026-10-20-session-rendering-regions-spec.md) defines the
@@ -72,8 +72,14 @@ SPR-T3 is complete on 2026-10-20. The hints child passes TG-AC1 in synthetic
 checks. Its [report](session-presentation-verification/geometry/SUMMARY.md)
 records two unchanged baseline failures in the broader owner selection.
 SPR-T4 is in progress; its [pre-code baseline](session-presentation-verification/geometry/scroll-baseline/SUMMARY.md)
-records the scroll procedure and three gap runs. SPR-T6 remains pending;
-TG-AC2 through TG-AC4 stay unverified.
+records the scroll procedure and three gap runs. The
+[range report](session-presentation-verification/geometry/range/SUMMARY.md)
+records the approved third selection: 343 passed, three failed, zero errors,
+and zero skips. All 47 geometry cases and the repaired integration node
+pass. Two failures match baseline. The new delayed-paint failure has an
+unverified cause; stop further runs under WR-009. Current PTY and timing
+checks pass, but TG-AC2 through TG-AC4 retain partial acceptance until owner
+renewal. SPR-T6 remains pending.
 
 ## Evidence rules
 

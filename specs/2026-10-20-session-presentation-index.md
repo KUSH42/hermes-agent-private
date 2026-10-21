@@ -25,7 +25,7 @@ Startup diagnosis can proceed independently.
 | Child | Owns | Estimated functional cases |
 | --- | --- | --- |
 | [Resumed rendering](2026-10-20-session-rendering-spec.md) | Presentation and reasoning-copy children; shared review count and integration | 32 |
-| [Saved geometry and scrolling](2026-10-20-transcript-geometry-spec.md) | Reusable size hints; range estimates; stable source anchors and scrollbar movement | 45 |
+| [Saved geometry and scrolling](2026-10-20-transcript-geometry-spec.md) | Reusable size hints; range estimates; stable source anchors and scrollbar movement | 47 |
 | [Startup readiness](2026-10-20-startup-readiness-spec.md) | MCP discovery after local presentation; progress, first-turn gating, failure, and shutdown | 16 |
 
 ## Existing owners and dependencies
@@ -103,9 +103,19 @@ starts after its child's approval and explicit implementation authorization.
 | SPR-T2 | Rendering presentation SR-AC1 through SR-AC3 | SPR-T1 rendering review | Repair replay grouping, controls, and fallback presentation | complete | Named mounted and PTY checks pass across captures and pages | Final selection: 562 passed across 12 serial files, zero failures, errors, or skips; matching source hashes and zero memory events. All four renewed PTY settings pass. Equal-ID source identity, focused reveal, inherited body paging, and code-first controls pass. See [verified report](session-presentation-verification/rendering/SUMMARY.md) and [handover](2026-10-20-session-rendering-implementation-handover.md). |
 | SPR-T2-COPY | Rendering copy RC-AC1 | SPR-T2 | Connect complete reasoning-source copy and frozen export through the existing snapshot owner | complete | Root-only and descendant-only actions copy exact selected source bytes; cutoffs and failure rules hold | Exact-byte snapshots, complete fences and unloaded fragments, frozen cutoffs and export, source-session separation, capacity, and cancellation pass in the final selection and four PTY settings. Evidence: [verified report](session-presentation-verification/rendering/SUMMARY.md). |
 | SPR-T3 | Geometry TG-AC1 | SPR-T2 | Implement the hints child's items, as the geometry index's Children table lists them | complete | TG-AC1 passes: stale inputs miss; caps and the error table hold | All 22 geometry cases pass. Renewed owner selection: 288 passed, two unchanged baseline failures, zero errors or skips; matching hashes and zero memory events. See the [report](session-presentation-verification/geometry/SUMMARY.md). Spacers retain existing estimates at this stopping point; their separate acceptance and recovery checks remain unverified. |
-| SPR-T4 | Geometry TG-AC2 through TG-AC4 | SPR-T3 | Add the slot table and its preparation worker; apply estimates to spacers, `_spacer_target`, and scrollbar drag | in-progress | Before TG-2 code, on the baseline revision: the TG-AC3 causal reproduction, which can stop this task, and the TG-AC4 gap baseline. Then TG-AC2 through TG-AC4 pass: unmounted exact hits avoid body reads; every eligible painted frame keeps its source | Pre-code scroll and three-run gap evidence is recorded in the [range baseline report](session-presentation-verification/geometry/scroll-baseline/SUMMARY.md). No unchanged-page jump reproduces. The raw baseline maximum is 43.09423398808576 ms; the independent 33 ms paint gate stays open. Next: TG-2 slot estimates and correction inputs. |
+| SPR-T4 | Geometry TG-AC2 through TG-AC4 | SPR-T3 | Add the slot table and its preparation worker; apply estimates to spacers, `_spacer_target`, and scrollbar drag | in-progress | Before TG-2 code, on the baseline revision: the TG-AC3 causal reproduction, which can stop this task, and the TG-AC4 gap baseline. Then TG-AC2 through TG-AC4 pass: unmounted exact hits avoid body reads; every eligible painted frame keeps its source | The approved third selection records 343 passed, three failed, zero errors, and zero skips. All 47 geometry cases and the repaired scroll integration case pass. Two failures match baseline; the new delayed-paint failure has an unverified cause. See the [range report](session-presentation-verification/geometry/range/SUMMARY.md). Four renewed PTY settings and three timing cases retain their passes; the maximum gap is 40.792421001242474 ms against 43.09423398808576 ms. Stop further runs under WR-009; investigate the new failure before renewal. Runtime changes remain uncommitted; the separate 33 ms gate stays open. |
 | SPR-T5 | Startup SU-AC1 through SU-AC3 | SPR-T1 | Move network discovery off local launch; gate first turn once | pending | Held MCP fixture leaves local UI usable; no early provider call or lost prompt | Independently reviewable; do not wait for geometry |
 | SPR-T6 | All child criteria | SPR-T2, SPR-T2-COPY, SPR-T4, SPR-T5 | Verify integration and record handover | pending | Resume, resize, scrolling, pending discovery, and failure checks pass with explicit exclusions | Renew evidence affected by later changes |
+
+### Approved owner renewal, 2026-10-21
+
+The user approves the third nine-target SPR-T4 owner selection under WR-009.
+The saved command finishes in `run-u14628.service`, with one CPU, 2 GiB RAM,
+zero swap, and serial files. Result: 343 passed, three failed, zero errors,
+and zero skips. The new delayed-paint failure prevents acceptance renewal.
+Source hashes match, and memory events stay zero. The range report owns
+failure details; raw evidence stays in
+`session-presentation-verification/geometry/range-approval-verification/`.
 
 ## Integration and acceptance
 
@@ -211,3 +221,58 @@ retains its separate 33 ms gate; it stays open. Final verification passes 69 tes
 Source hashes match the timing runs, and memory events remain zero. The [range baseline report](session-presentation-verification/geometry/scroll-baseline/SUMMARY.md)
 owns the command, measurements, and exclusions. Next: TG-2 slot estimates
 and correction inputs; no production implementation belongs to this baseline.
+
+### SPR-T4 implementation continuation
+
+The user requests continuation from `c79cc1a380b` on 2026-10-20. The
+[range child](2026-10-20-transcript-geometry-range-spec.md) owns TG-AC2
+through TG-AC4. The approved scope adds charged slot estimates,
+descriptor-only preparation, guarded corrections, weighted scrollbar
+mapping, and drag deferral. Existing restoration owns source compensation.
+The slot table is memory only; no archive migration or deployment runs.
+
+The fresh continuation baseline passes 87 tests with zero skips. Discovery
+records 336 passed, eight failed, and zero skips. Six failures are new;
+their focused repairs pass. Correction-only passes now retain the selected
+page and request. Foreground-task completion and table-bound publication
+prevent early preparation. Unchanged spacer content causes no extra layout.
+
+The second nine-target owner selection ends on 2026-10-21 with 341 passed,
+three failed, and zero skips. Source hashes match before and after; every
+memory-event counter is zero. Two failures match the continuity baseline.
+One scroll integration test still fails. It also fails alone; traces pass
+and do not prove its cause. The trace records only foreground extent calls,
+so evidence does not support the suspected optional-caller fixture conflict.
+
+Two added regressions fail before repair. An unpublished entry constructs
+an invalid hint key. A pass that starts pinned receives an unpin during its
+held read, then changes estimates without a reading anchor. Preparation
+now leaves unpublished slots on the existing missing-value average. Before
+applying pending estimates, the full pass captures the reader if the user
+unpins. Both regressions and the original integration node pass after repair.
+The geometry file now has 47 cases, including these two implementation
+regressions. The earlier 45-case result predates these final repairs.
+
+All three renewed timing runs pass p95 after the final repairs; their
+largest gap is 40.792421001242474 ms.
+The raw comparison limit remains 43.09423398808576 ms; the independent
+33 ms paint gate remains open. The three repair-confirmation nodes and all four renewed PTY settings pass
+with zero skips. Their source hashes match the current tree. The [range report](session-presentation-verification/geometry/range/SUMMARY.md)
+owns commands, source hashes, compressed frames, failures, and exclusions.
+
+The user grants the third owner selection on 2026-10-21. It records
+343 passed, three failed, zero errors, and zero skips. All 47 geometry cases,
+the repaired scroll integration case, and all 31 query-scaling cases pass.
+Two failures match baseline. The delayed-paint case
+`test_investigation_flows_retain_painted_frame_traces[True-size0-delays]`
+now fails on a missing eligible code row; it passed both earlier selections.
+Its cause stays unverified. Stop further runs under WR-009 and investigate
+that failure before renewal. SPR-T4 stays in progress; runtime changes stay
+uncommitted. Assertions, timeouts, and performance thresholds stay unchanged.
+
+An extra 100×32 native resize changes app size without delivering an
+output-pane resize. SPR-T6 owns that shared-app investigation; its cause
+remains unverified. The required range matrix is 80×24 ↔ 160×48.
+Startup remains DRAFT and needs review before SPR-T5. Series integration,
+earlier paint gates, providers, clean-checkout checks, historical fallback
+causes, the SPR-T3 spacer state, recovery, and full suites remain unverified.
