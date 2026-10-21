@@ -1,6 +1,6 @@
 # Session presentation repair index
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** partial
 **Acceptance:** partial
 **Date:** 2026-10-20
@@ -15,7 +15,7 @@ hints, and startup stalls reported on 2026-10-20.
 This index owns links, dependencies, execution order, and diagnostic evidence.
 The children own all proposed behavior and acceptance criteria. The user authorizes
 rendering implementation and continuation on 2026-10-20. Review and
-implementation remain separate actions. Startup review remains pending.
+implementation remain separate actions. Startup review passes at pass 16.
 
 Three children separate presentation, geometry storage, and external-service
 readiness. Each can be reviewed and recovered separately. Geometry depends
@@ -26,7 +26,7 @@ Startup diagnosis can proceed independently.
 | --- | --- | --- |
 | [Resumed rendering](2026-10-20-session-rendering-spec.md) | Presentation and reasoning-copy children; shared review count and integration | 32 |
 | [Saved geometry and scrolling](2026-10-20-transcript-geometry-spec.md) | Reusable size hints; range estimates; stable source anchors and scrollbar movement | 47 |
-| [Startup readiness](2026-10-20-startup-readiness-spec.md) | MCP discovery after local presentation; progress, first-turn gating, failure, and shutdown | 23 |
+| [Startup readiness](2026-10-20-startup-readiness-spec.md) | Local-readiness and MCP-exit children; shared review history and integration | 23 |
 
 ## Existing owners and dependencies
 
@@ -99,13 +99,14 @@ starts after its child's approval and explicit implementation authorization.
 
 | Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SPR-T1 | All child open-decision sections | None | Review the child contracts and integration boundaries | in-progress | Resolve behavior and ownership; keep unrun acceptance unverified | Rendering index and both resulting children APPROVED after pass 6 on 2026-10-20. Geometry index and both children APPROVED after pass 13 on 2026-10-20. Each review record owns its pass counts. Startup review passes 1–15 on 2026-10-21 fix 8, 13, 14, 10, 7, 7, 3, 4, 6, 4, 8, 7, 5, 7, and 5 findings; the initial 10 passes and the first user-requested 5-pass continuation end without a zero-issue pass, and the pass-15 fixes are not re-reviewed. Startup stays DRAFT; the spec's review record owns the counts. |
+| SPR-T1 | All child open-decision sections | None | Review the child contracts and integration boundaries | complete | Resolve behavior and ownership; keep unrun acceptance unverified | Rendering index and both resulting children APPROVED after pass 6 on 2026-10-20. Geometry index and both children APPROVED after pass 13 on 2026-10-20. Each review record owns its pass counts. Startup review passes 1–15 on 2026-10-21 fix 8, 13, 14, 10, 7, 7, 3, 4, 6, 4, 8, 7, 5, 7, and 5 findings; the initial 10 passes and the first user-requested 5-pass continuation end without a zero-issue pass, and the pass-15 fixes were not reviewed at that stopping point. The user requests a split and continuation: the startup index now links local-readiness and MCP-exit children. Passes 16–20 share one allowance. Pass 16 finds zero issues in scope, so the startup index and both children become APPROVED; the loop stops. The startup review record owns the counts. No startup implementation or acceptance follows from approval. |
 | SPR-T2 | Rendering presentation SR-AC1 through SR-AC3 | SPR-T1 rendering review | Repair replay grouping, controls, and fallback presentation | complete | Named mounted and PTY checks pass across captures and pages | Final selection: 562 passed across 12 serial files, zero failures, errors, or skips; matching source hashes and zero memory events. All four renewed PTY settings pass. Equal-ID source identity, focused reveal, inherited body paging, and code-first controls pass. See [verified report](session-presentation-verification/rendering/SUMMARY.md) and [handover](2026-10-20-session-rendering-implementation-handover.md). |
 | SPR-T2-COPY | Rendering copy RC-AC1 | SPR-T2 | Connect complete reasoning-source copy and frozen export through the existing snapshot owner | complete | Root-only and descendant-only actions copy exact selected source bytes; cutoffs and failure rules hold | Exact-byte snapshots, complete fences and unloaded fragments, frozen cutoffs and export, source-session separation, capacity, and cancellation pass in the final selection and four PTY settings. Evidence: [verified report](session-presentation-verification/rendering/SUMMARY.md). |
 | SPR-T3 | Geometry TG-AC1 | SPR-T2 | Implement the hints child's items, as the geometry index's Children table lists them | complete | TG-AC1 passes: stale inputs miss; caps and the error table hold | All 22 geometry cases pass. Renewed owner selection: 288 passed, two unchanged baseline failures, zero errors or skips; matching hashes and zero memory events. See the [report](session-presentation-verification/geometry/SUMMARY.md). Spacers retain existing estimates at this stopping point; their separate acceptance and recovery checks remain unverified. |
 | SPR-T4 | Geometry TG-AC2 through TG-AC4 | SPR-T3 | Add the slot table and its preparation worker; apply estimates to spacers, `_spacer_target`, and scrollbar drag | complete | Before TG-2 code, on the baseline revision: the TG-AC3 causal reproduction, which can stop this task, and the TG-AC4 gap baseline. Then TG-AC2 through TG-AC4 pass: unmounted exact hits avoid body reads; every eligible painted frame keeps its source | SPR-T4-MIX3 passes the amended TG-AC4 rule, the nine-target owner selection, and the four-setting native PTY matrix. See the [renewal](session-presentation-verification/geometry/range/SUMMARY.md#tg-ac4-renewal-and-owner-and-pty-checks-2026-10-21). Commit `2f2de081610` contains the TG-2 runtime. The separate 33 ms gate stays open; SPR-T4-MIX4 owns the +9.6% CPU cost. |
-| SPR-T5 | Startup SU-AC1 through SU-AC3 | SPR-T1 | Move network discovery off local launch; gate first turn once | pending | Held MCP fixture leaves local UI usable; no early provider call or lost prompt | Independently reviewable; do not wait for geometry |
-| SPR-T6 | All child criteria | SPR-T2, SPR-T2-COPY, SPR-T4, SPR-T5 | Verify integration and record handover | pending | Resume, resize, scrolling, pending discovery, and failure checks pass with explicit exclusions | Renew evidence affected by later changes |
+| SPR-T5-EXIT | [Exit cleanup SU-AC3](2026-10-21-mcp-exit-cleanup-spec.md#acceptance-criteria) | SPR-T1 startup review | Close pending MCP connections at process exit | blocked | Synthetic stdio process group closes; existing deadlines and reload behavior hold | Child APPROVED at pass 16; explicit implementation authorization required |
+| SPR-T5 | [Local readiness SU-AC1, SU-AC2, SU-AC4](2026-10-21-startup-local-readiness-spec.md) | SPR-T1 startup review, SPR-T5-EXIT | Move network discovery off local launch; gate first turn once | blocked | Held MCP fixture leaves local UI usable; no early provider call or lost prompt | Children APPROVED at pass 16; explicit implementation authorization and SPR-T5-EXIT required. Independent of geometry |
+| SPR-T6 | All child criteria | SPR-T2, SPR-T2-COPY, SPR-T4, SPR-T5-EXIT, SPR-T5 | Verify integration and record handover | pending | Resume, resize, scrolling, pending discovery, and failure checks pass with explicit exclusions | Renew evidence affected by later changes |
 
 ### Approved owner renewal, 2026-10-21
 
@@ -516,6 +517,7 @@ unchanged.
 An extra 100×32 native resize changes app size without delivering an
 output-pane resize. SPR-T6 owns that shared-app investigation; its cause
 remains unverified. The required range matrix is 80×24 ↔ 160×48.
-Startup remains DRAFT and needs review before SPR-T5. Series integration,
-earlier paint gates, providers, clean-checkout checks, historical fallback
+Startup review passes at pass 16; implementation awaits explicit authorization.
+Series integration, earlier paint gates, providers, clean-checkout checks,
+historical fallback
 causes, the SPR-T3 spacer state, recovery, and full suites remain unverified.

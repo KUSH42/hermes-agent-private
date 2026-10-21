@@ -4,7 +4,7 @@ Rendering, complete reasoning copy, persisted geometry hints, and range
 geometry are implemented and accepted. SPR-T4 completes on 2026-10-21:
 a fresh 16-run sample passes the amended TG-AC4 rule, and the owner
 selection and four-setting PTY matrix pass. Commit `2f2de081610` contains
-the TG-2 runtime. Startup (DRAFT), series integration, recovery,
+the TG-2 runtime. Startup runtime acceptance, series integration, recovery,
 clean-checkout checks, real providers, the separate 33 ms paint gate, the
 SPR-T3 spacer state, and historical fallback causes remain unverified.
 Two baseline continuity failures and a setup drain delay keep unverified
@@ -28,8 +28,9 @@ The [rendering index](2026-10-20-session-rendering-spec.md),
 [copy child](2026-10-20-session-reasoning-copy-spec.md) are IMPLEMENTED, with
 complete implementation and passed synthetic acceptance. Geometry hints are
 IMPLEMENTED under SPR-T3. The geometry index and range child remain APPROVED.
-Startup remains DRAFT. The recovery section records geometry continuation
-separately from the rendering commit.
+Startup index and both children are APPROVED after review pass 16. Startup
+implementation remains not started. The recovery section records geometry
+continuation separately from the rendering commit.
 
 ## Implemented owners
 
@@ -631,3 +632,26 @@ re-reviewed. Startup stays DRAFT; the spec is 478 lines. Next: a user
 decision on another 5-pass continuation, or a split of the SU-3
 exit-cleanup rule into a child spec. SPR-T4-MIX4 still needs WR-009
 approval.
+
+## Startup split and continuation, 2026-10-21
+
+The user requests a split and continued review. The startup path becomes an
+index with two children: [local readiness](2026-10-21-startup-local-readiness-spec.md)
+and [MCP exit cleanup](2026-10-21-mcp-exit-cleanup-spec.md). Repeated findings
+centre on exit cleanup, so each child now has a separate behavior owner.
+The startup index retains passes 1–15 and owns the next five-pass allowance,
+passes 16–20. The split resets no counter and authorizes no implementation.
+
+Pass 16 uses a fresh reviewer without prior conversation and finds zero HIGH,
+MEDIUM, or LOW issues in the split, pass-15 fixes, and shared contracts.
+No findings are rejected. The startup index and both children become APPROVED.
+SPR-T1 completes; the series index becomes APPROVED with partial implementation
+and acceptance. Startup implementation remains not started and acceptance
+remains unverified. The loop stops after one continuation pass.
+
+SPR-T5-EXIT precedes SPR-T5; explicit implementation authorization remains
+required. SPR-T4-MIX4 still needs WR-009 approval. No production code or tests
+change, and no tests run. The document check preserves all 14 original named
+tests, finds each criterion in one child, and checks local link targets and
+whitespace. Skill and memory writes are skipped: the split and review record
+contain the new facts, with no reusable skill change or fact absent from git.
