@@ -188,7 +188,7 @@ Each `/reload-mcp` and each replacement job maps to one action:
 
 | Gate state at request | Action | Next gate state |
 | --- | --- | --- |
-| `pending` | Wait for the current job, then apply the settled-state row below | — |
+| `pending` | Wait for the current job, then apply the settled-state row below; if retirement ends the wait, return without `_reload_mcp` or a replacement job | — |
 | `ready` or `ready_with_failures` | Run `_reload_mcp` once with the entry's existing confirmation | Recomputed from the function above |
 | `failed` | Run one replacement job with `discover_mcp_tools()`, not `_reload_mcp`; repeated requests share it | `pending`, then the job table |
 
@@ -245,8 +245,10 @@ request. The reload table above owns retry. No new control is
 added. An empty but successful configured tool list is `ready`, not a
 failure.
 
-Tool readiness is process-local. The cancel event or exit ends the wait
-without dispatch; the composer is not refilled. Existing serialized turn
+Tool readiness is process-local. App retirement ends every gate wait,
+including a Textual `/reload-mcp` worker's wait (`commands.py:1190`). The
+cancel event or retirement ends a chat turn's wait without dispatch; the
+composer is not refilled. Existing serialized turn
 rules still govern concurrent sends.
 
 ### Acceptance criteria
@@ -321,30 +323,31 @@ Calls with `final=False` keep today's behavior: `_reload_mcp`
 (`cli.py:12416`), `gateway/run.py:12988` and `:18129`, and
 `tui_gateway/server.py:4214`. These rules apply only to exit cleanup:
 
-- `tools/mcp_tool.py` tracks each `MCPServerTask` from the call to `start`
-  (`tools/mcp_tool.py:1662`) until the task enters `_servers` or its run
-  task ends.
+- `tools/mcp_tool.py` keeps a set of tracked `MCPServerTask` objects. A
+  task joins it at `start` (`tools/mcp_tool.py:1662`) and leaves it when it
+  enters `_servers` or its `_task` ends.
 - Under `_lock`, the `final=True` call sets an exit flag and snapshots
-  `_servers` and the tracked tasks. Under the same lock, `start` and
+  `_servers` and the tracked set. Under the same lock, `start` and
   `_ensure_mcp_loop` check the flag and raise `RuntimeError` instead of
-  creating a run task or a loop. `start` adds its task to the tracked set
-  in the same `_lock` section as that check. A task leaves the tracked set
-  in the same `_lock` section that adds it to `_servers`
-  (`tools/mcp_tool.py:3170–3171`).
-- Inside the existing 15 s `future.result` wait, `_shutdown` also cancels
-  and awaits each tracked run task, for every transport. The fast path
-  applies only when the snapshot has no server and no tracked task.
+  creating a `_task` or a loop. `start` adds its task to the tracked set in
+  the same `_lock` section as that check. A task leaves the tracked set in
+  the same `_lock` section that adds it to `_servers`
+  (`tools/mcp_tool.py:3171–3172`).
+- Inside the existing 15 s `future.result` wait, `_shutdown` cancels the
+  `_task` of each tracked `MCPServerTask`, for every transport. It then
+  awaits those tasks together with the registered-server shutdowns in one
+  `asyncio.gather`. The fast path applies only when the snapshot has no
+  server and no tracked task.
 - The 5 s loop join in `_stop_mcp_loop`, the SDK `stdio_client` teardown,
   and `_kill_orphaned_mcp_children` with its 2 s wait stay unchanged.
   Shutdown takes no process-wide PID diff.
 
 A signal exit keeps its existing grace and cleanup limits
 (`cli.py:1028–1029`); SU-AC3's close case covers the non-signal exit. If
-`_shutdown` does not finish inside the 15 s wait, the timeout is reported
-incomplete cleanup and SU-AC3's process outcome does not apply. One known
-cause is the synchronous Open Source Vulnerabilities (OSV) malware check on
-the MCP loop thread
-(`tools/mcp_tool.py:1272`).
+`_shutdown` does not finish inside the 15 s wait, SU-AC3's no-open-connection
+and no-surviving-child claims do not apply. One known cause is the
+synchronous Open Source Vulnerabilities (OSV) malware check on the MCP loop
+thread (`tools/mcp_tool.py:1272`).
 
 Incomplete cleanup is a per-server close exception or the existing 15 s
 close timeout. A tracked task's expected `CancelledError` is not a close
@@ -368,14 +371,16 @@ or fail the initial job. Require ordered, nonoverlapping operations and the
 existing reload cache behavior. Close while pending, without a signal, and
 require no callback into the retired app. If `_shutdown` finishes inside
 the 15 s wait, then when the `final=True` call returns, no connection of the
-pending job is open. A stdio child that keeps running after stdin closes is
-gone with its process group, which the unchanged SDK teardown terminates.
-The call takes at most 23 s: the existing 15 s, 5 s, and 2 s waits plus
-1 s tolerance. A leaked owned worker is a non-daemon thread or Textual worker
-that keeps the process alive after exit. Dispatch
-query, image, oneshot, Ink, and management fixtures and compare discovery/consent order
-with the unchanged baseline. Any overlap, late callback, leaked owned worker,
-surviving child, unreported cleanup failure, or changed noninteractive order fails. Record
+pending job is open (no-open-connection claim). A stdio child that keeps
+running after stdin closes is gone with its process group, which the
+unchanged SDK teardown terminates (no-surviving-child claim). In every
+case the call takes at most 23 s: the existing 15 s, 5 s, and 2 s waits
+plus 1 s tolerance. A leaked owned worker is a non-daemon thread or Textual
+worker that keeps the process alive after exit. Dispatch query, image,
+oneshot, Ink, and management fixtures and compare discovery/consent order
+with the unchanged baseline. Any overlap, late callback, leaked owned
+worker, failed applicable claim, unreported cleanup failure, or changed
+noninteractive order fails. Record
 functional results and PTY shutdown evidence without real service calls.
 
 ### Tests (8 cases)
@@ -388,10 +393,11 @@ functional results and PTY shutdown evidence without real service calls.
 - `test_exit_closes_pending_stdio_connection` — 1 case: a real
   `stdio_client` starts a synthetic child that never answers `initialize`,
   keeps running after stdin closes, and starts a grandchild in its process
-  group. Neither remains when the `final=True` call returns, and a control
-  process that the test starts before the connection is still alive. Run
-  against today's `shutdown_mcp_servers()` without the keyword, the same
-  check must find a surviving process.
+  group. Neither remains as a non-zombie process when the `final=True` call
+  returns, and a control process that the test starts before the
+  connection is still alive. Evidence records one run of the same check
+  at the pre-change revision, calling `shutdown_mcp_servers()` without the
+  keyword; that run must find a surviving process.
 - `test_noninteractive_discovery_order_remains_unchanged` — 4 cases: query,
   image, oneshot, and Ink keep eager tool readiness.
 - `test_management_dispatch_keeps_lazy_discovery_and_consent` — 1 case: inspection
@@ -461,3 +467,4 @@ authorize implementation or external service changes.
 | 11 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts; pass 1 of the user's 5-pass continuation | 1 / 6 / 1 | All fixed: `final` exit flag passed only by `_run_cleanup`, function-level refusal in `register_mcp_servers`, `start` ends with its run task, SU-AC3 uses the defined exit-cleanup term, one 22 s child bound from the existing 15 s, 5 s, and 2 s waits, tracked-task error classification, control process in the stdio test, actor wording. Count rose from pass 9 (6); later passes stay scoped. Status stays DRAFT. |
 | 12 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts; pass 2 of the continuation | 2 / 4 / 1 | All fixed by restructuring the exit rule: every new step applies only to `final=True`, one `_lock` orders the exit flag, snapshot, `start`, and `_ensure_mcp_loop`, the unprovable job-settle claim is replaced by no publication and no wait for the daemon job thread, signal exits keep their existing limits, SU-AC3 checks at the call's return with a stated tolerance, and the stdio test needs a grandchild so it fails before the change. Count rose from pass 10 (4); later passes stay scoped. Status stays DRAFT. |
 | 13 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts; pass 3 of the continuation | 1 / 3 / 1 | All fixed: the stdio test child ignores stdin close so the SDK group kill applies, and SU-AC3 limits its process claim to that case; the before-change proof runs today's call; tracking and `_servers` transfer share the flag's `_lock` section; SU-AC3 applies only when `_shutdown` finishes inside 15 s, with the OSV check named as a known timeout cause; the duplicate no-publication bullet is removed. Count fell from pass 11 (8). Status stays DRAFT. |
+| 14 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts; pass 4 of the continuation | 1 / 2 / 4 | All fixed: retirement ends every gate wait, including the Textual `/reload-mcp` worker, which then takes no action; SU-AC3 names its two conditional claims and keeps the 23 s bound unconditional; tracked tasks are cancelled first and awaited with registered shutdowns in one gather; line reference; one term for tracked tasks; non-zombie check and pre-change evidence run. Count equals pass 12 (7); later passes stay scoped. Status stays DRAFT. |
