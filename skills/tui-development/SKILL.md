@@ -70,6 +70,13 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-21: Relate paint gaps to callback boundaries, not layout durations
+  alone. Two layouts in one callback cannot admit a timer between them;
+  a brief batch release does not yield. A prior deadline plus its interval
+  gives a nominal deadline, not observed timer readiness. Clip callback
+  work at benchmark compositor-entry timestamps and count nested work once.
+  See the range `boundary_analyze.py` and output-history notes.
+
 - 2026-10-21: Callback diagnostics can keep fixed scalar slots in untracked
   bytearrays, then expand dictionaries after measurement and observer teardown.
   Bound string tables as well as rows; reject row or label overflow before

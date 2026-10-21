@@ -1199,3 +1199,126 @@ tracked code, evidence, and skill history own these facts. No stale memory
 is identified. Deployment, data migration, and recovery are outside this
 diagnostic; runtime and durable data stay unchanged. The commit excludes
 inherited runtime, test, and skill edits. No branch switch or push occurs.
+
+## Retained-boundary analysis, 2026-10-21
+
+The offline analysis passes archive, raw-window, and interval-accounting
+checks. Both candidate layouts occupy one callback without a yield. Its
+span contains the next nominal timer deadline. Actual timer readiness,
+layout call sites, and historical TG-AC4 causation remain unverified.
+The failed comparison remains the acceptance result; no runtime repair or
+mounted run follows this analysis.
+
+SPR-T4-BOUND1 and SPR-T4-BOUND2 in the
+[series index](../../../2026-10-20-session-presentation-index.md)
+own this continuation from `06b6e7e4382`. Motion M-9 rule 4 in
+`docs/motion-concept.md` and THQ-D14/THQ-D16 own the work and paint
+boundaries. No shared contract, assertion, threshold, timer, collection
+policy, dependency, or runtime file changes.
+
+### Method and checks
+
+The [offline analyzer](boundary_analyze.py) requires the retained local
+`scalar-candidate/probe.json` and `scalar-baseline/probe.json` files. A clean
+checkout lacks those raw inputs. Run it from the repository:
+
+```bash
+nice -n 15 ionice -c 3 python3 specs/session-presentation-verification/geometry/range/boundary_analyze.py
+```
+
+The [result](boundary.json) records the analyzer and input hashes. The
+analyzer verifies the scalar archive hash against `scalar.json`, then
+verifies each full raw probe against its archived hash. It compares every
+retained pipeline event intersecting each largest gap with the full raw
+events. Paints, work spans, retention counts, and probe, benchmark, and
+window hashes also match. Before/after runtime hashes match in the archived
+commands. These are recorded-run checks, not current runtime acceptance.
+
+The analyzer clips work at the two compositor-entry timestamps. It counts
+nested intervals once, in this order: generation-2 collection, layout,
+other callback time, then time outside callbacks. Each partition sums to
+its gap. Callback intervals do not overlap. The results agree with the
+independent aggregates in `scalar.json`. All scalar buffers report zero
+overflow. Full raw files remain local; `boundary.json` retains the selected
+boundaries and input hashes without duplicating those files.
+
+### Candidate and baseline boundaries
+
+Candidate cycle 1, movement 198, has a 45.674768975004554 ms gap. Callback
+462210 begins 14.177 ms after the previous compositor entry, runs for
+30.625883024185896 ms, and ends 0.872 ms before the next entry. Its thread
+CPU time is 30.373 ms. Both reconciliation layouts occupy this callback:
+16.418 ms, then 10.475 ms. They cannot admit another event-loop callback
+between them. The probe does not distinguish full layout from visible-only
+layout, or identify the two call sites.
+
+One outer batch opens and closes within callback 462210, lasting 30.171 ms.
+A second opens 0.033 ms after that batch closes and lasts 27.413 ms. Both
+remain below the recorded benchmark frame period, but their short release
+does not yield the event loop. Callback 462217 records the endpoint paint
+while batch depth remains one. No `_on_timer_update` begins inside the gap.
+The next recorded update begins 28.365 ms after the endpoint paint.
+
+The preceding update has a containing timer tick with deadline
+66033.8333096588 ms, interval 16.666666666666668 ms, and `skip=False`.
+Adding one interval gives 66050.49997632547 ms. This nominal deadline lies
+0.689 ms after callback 462210 starts, during its outer batch. This is an
+arithmetic inference. Missing timer identity and sleep/ready state prevent
+proof that this timer is active and ready at that instant. Pause/resume
+labels alone cannot supply that proof.
+
+The local Textual 8.2.8 `Screen._on_timer_update` pauses its timer and
+services drawing only at batch depth zero. `Screen._refresh_layout` can
+queue `_compositor_refresh` with `call_later` while a batch is open.
+The candidate endpoint is consistent with that queued path; the saved
+coroutine leaf does not prove its caller. The benchmark records compositor
+entry, so the endpoint callback's full duration lies partly beyond this
+gap and must not be added to it.
+
+Baseline cycle 0, movement 9, has a 36.09256795607507 ms gap. Its next
+timer-driven update begins 15.902 ms after the preceding compositor entry,
+with batch depth zero. Generation-2 collection contributes 17.369 ms inside
+that update's layout. No outer batch intersects this baseline interval.
+
+The mutually exclusive partitions are:
+
+| Contribution, ms | Candidate | Baseline |
+| --- | --- | --- |
+| Generation-2 collection | 0.000 | 17.369 |
+| Layout excluding generation-2 collection | 28.161 | 4.831 |
+| Callback time excluding both rows above | 15.050 | 11.656 |
+| Time outside callbacks | 2.464 | 2.237 |
+| Total measured gap | 45.675 | 36.093 |
+
+### Limits and next bounded action
+
+The callback prevents timer delivery during its execution. The trace does
+not establish timer readiness, the reason this layout pair is required,
+or a safe point for another paint. The prior TG-AC4 excess remains
+unexplained; different instrumented runs cannot establish its cause.
+These observations support further attribution under THQ-D14/THQ-D16,
+not a runtime change or an acceptance result.
+
+Before another mounted diagnostic, extend the bounded observer with the
+screen-update timer's identity and numeric `_run` sleep/active/deadline
+state. Record the owning layout call site and its `scroll` argument, plus
+the endpoint compositor caller. Retain scalar buffers and overflow checks;
+do not retain timer objects or frame chains. Verify those fields offline
+before a fresh candidate/baseline pair. Preserve all existing clock,
+batch, geometry, and benchmark owners. No new pair runs in this analysis.
+
+### Verification and hygiene
+
+The offline analyzer, Ruff, and compilation pass. No production code or
+functional test changes, so baseline/final runtime suites and an isolated
+changed-test run do not apply. Full repository and full TUI suites, PTY,
+providers, startup, integration, recovery, and acceptance renewal do not
+run. All 132 local links across five Markdown files, privacy, whitespace,
+and shared skill links pass. The canonical TUI skill and its output-history
+reference record callback boundaries and nominal-deadline limits. Project,
+feedback, user, and reference memory writes are skipped: the tracked source,
+evidence, and skill notes own these facts; no stale memory is identified.
+Deployment and durable data remain unchanged. The commit includes the
+analyzer, its result, tracking documents, and new skill notes only. Inherited
+runtime, test, and skill changes remain outside the commit. No branch
+switch, push, or task process remains.

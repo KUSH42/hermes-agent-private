@@ -322,3 +322,25 @@ Range acceptance remains failed. PTY renewal, startup, integration, recovery,
 and earlier exclusions stay unverified. SPR-T4-SCALAR3 completes evidence
 and hygiene: 127 local links, Ruff, compilation, whitespace, privacy, and
 skill links pass. Inherited runtime changes remain uncommitted.
+
+## Retained-boundary analysis
+
+SPR-T4-BOUND1 passes offline archive, raw-window, nesting, and interval
+checks. Both candidate reconciliation layouts occupy one 30.626 ms callback.
+It starts 14.177 ms after the preceding compositor entry and spans the
+next nominal timer deadline. Its two outer batches last 30.171 and
+27.413 ms; their 0.033 ms release does not yield the event loop. The next
+paint occurs with batch depth one, without a timer update inside the gap.
+The baseline's largest gap instead contains a timer-driven layout with
+17.369 ms of generation-2 collection and no outer batch.
+
+The [boundary report](session-presentation-verification/geometry/range/SUMMARY.md#retained-boundary-analysis-2026-10-21)
+owns exact partitions, hashes, the analyzer, and exclusions. Timer identity,
+actual readiness, layout call sites, and endpoint paint caller remain
+unverified. Deadline arithmetic does not prove timer readiness. The trace
+supports a bounded observer extension for those fields before another
+mounted pair; it does not support a runtime repair. No mounted run occurs.
+
+TG-AC4 remains failed. PTY renewal, startup, integration, recovery, and
+earlier exclusions remain unverified. SPR-T4-BOUND2 records evidence and
+hygiene; inherited runtime changes remain outside its commit.

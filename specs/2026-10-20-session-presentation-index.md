@@ -257,6 +257,22 @@ execution through the existing wrapper. Keep the benchmark's 600-second
 timeout. Full suites, acceptance renewal, PTY, deployment, and recovery stay
 outside this diagnostic scope.
 
+### Retained-boundary analysis, 2026-10-21
+
+The user requests continuation from this index and the handover. This scope
+analyzes the existing scalar traces without mounting the app. Motion M-9
+and THQ-D14/THQ-D16 retain ownership. The failed TG-AC4 comparison remains
+the acceptance result. No runtime repair follows incomplete timer identity.
+
+| Task | Owner | Dependency | Bounded change | State | Verification and expected result |
+| --- | --- | --- | --- | --- | --- |
+| SPR-T4-BOUND1 | TG-AC4; M-9; THQ-D14/THQ-D16 | SPR-T4-SCALAR3 and current continuation | Relate retained callbacks, batches, timer deadlines, and consecutive layouts in the largest candidate and baseline gaps | complete | Archive and raw hashes, exact selected-window equality, callback nesting, and interval partitions pass. Both candidate layouts occupy one 30.626 ms callback across the next nominal timer deadline. Timer readiness and call sites remain unverified. The [boundary report](session-presentation-verification/geometry/range/SUMMARY.md#retained-boundary-analysis-2026-10-21) owns evidence. |
+| SPR-T4-BOUND2 | TG-AC4; SPR-T4 | SPR-T4-BOUND1 | Record evidence, limits, next bounded action, and hygiene | complete | The boundary report and handover record the missing timer state and call sites. Offline checks, 132 local links, Ruff, compilation, privacy, whitespace, and skill links pass. Memory writes are skipped because tracked owners contain the facts. The commit includes evidence and new skill notes only. |
+
+Full suites, mounted runs, acceptance renewal, PTY, deployment, and recovery
+remain outside this analysis. Existing source hashes identify the recorded
+runtime; offline evidence does not prove current runtime acceptance.
+
 ## Integration and acceptance
 
 Rendering and persisted-hint acceptance pass. Range geometry fails

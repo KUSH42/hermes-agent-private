@@ -563,6 +563,14 @@ change during its reopen check.
 
 ## Changelog
 
+- 2026-10-21: The range boundary analyzer compares retained largest-gap
+  events with full raw probes, then partitions time without counting nested
+  layout and collection twice. Consecutive layouts in one callback block
+  timer delivery even when both surrounding batches stay below one frame.
+  `Screen._refresh_layout` can queue a compositor refresh during a batch;
+  such a paint does not prove `_on_timer_update` ran. Missing timer identity,
+  `_run` state, layout arguments, and caller leaves prevent causal repairs.
+
 - 2026-10-21: `range/gap_probe.py` reads the resource benchmark's installed
   paint callback closure (`measuring`, `last`, `frame_gaps`) without changing
   those cells. Require exact max, p99, and dropped-frame agreement. Record
