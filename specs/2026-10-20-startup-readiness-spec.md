@@ -13,7 +13,7 @@
 **Test files:** proposed `tests/hermes_cli/test_startup_readiness.py`;
 existing `tests/hermes_cli/test_startup_plugin_gating.py` and
 `tests/tui/test_startup_prelaunch.py`.
-**Estimated tests:** 18 functional cases; the SU-1 paint test is the controlled PTY launch check.
+**Estimated tests:** 19 functional cases; the SU-1 paint test is the controlled PTY launch check.
 
 ## Summary
 
@@ -77,13 +77,16 @@ of these hold: `args.command` is `None` or `"chat"`; `args.oneshot`,
 imports, the same check as `HermesCLI.run` (`cli.py:15624–15628`). Every
 other launch keeps eager discovery in its current order, including query
 and image queries, oneshot, Ink, scheduled tasks, administration paths, and
-the prompt_toolkit fallback. A deferred launch passes
+the prompt_toolkit fallback that a failed `textual` import selects. A deferred launch passes
 `defer_mcp_discovery=True` to `cli.main`; the keyword defaults to `False`
 for every other caller.
 
 For a deferred launch, `HermesCLI.run` starts the initial-discovery job on a
-daemon thread before `_start_prelaunch_banner_worker()` and the banner cache
-refresh (`cli.py:17840–17844`). The job calls the
+daemon thread before its `_tui_app is not None` branch (`cli.py:17838–17839`),
+so the job also starts when the `HermesApp` import fails (`cli.py:17835–17836`).
+The job therefore starts before `_start_prelaunch_banner_worker()` and the
+banner cache refresh (`cli.py:17840–17844`). In that prompt_toolkit fallback,
+the chat turn waits on the same gate without SU-2's status surfaces. The job calls the
 existing `discover_mcp_tools()` once. Never await it from the event loop or
 block terminal takeover on its result. `HermesApp._run_startup` reads the
 gate state once; later state changes reach the app through
@@ -147,13 +150,13 @@ Give `HermesCLI` one synchronized tool-readiness gate for its process
 lifecycle. States are `pending`, `ready`, `ready_with_failures`, and
 `failed`. With `defer_mcp_discovery=False`, the gate is `ready` at
 construction, starts no job, and reports no failures; eager and dispatch-free
-callers keep today's tool set. With `defer_mcp_discovery=True` and at least
-one enabled configured server, the gate is `pending` at construction. The
-job result decides the next state:
+callers keep today's tool set. With `defer_mcp_discovery=True` and no enabled
+configured server, the gate is also `ready` and starts no job. With
+`defer_mcp_discovery=True` and at least one enabled configured server, the
+gate is `pending` at construction. The job result decides the next state:
 
 | Job result | State |
 | --- | --- |
-| No enabled configured server | `ready`, without starting a job |
 | `discover_mcp_tools()` returns; no enabled configured server failed | `ready` |
 | `discover_mcp_tools()` returns; one or more enabled configured servers failed, including all of them | `ready_with_failures` |
 | `discover_mcp_tools()` raises, including the 120 s outer timeout in `register_mcp_servers` | `failed` |
@@ -197,10 +200,17 @@ The app's existing `agent_running` state is set before `chat()`, so Enter
 queues later prompts and other slash commands in `_pending_input`, as the
 "agent running" rules in `docs/composer-concept.md` (Keys by state)
 describe. Commands that `handle_tui_command` accepts run first
-(`keys.py:627`). If one of them changes the session, the conversation, or
-the model route during the wait, including `/sessions`, `/clear`, `/model`,
-`/undo`, and `/retry`, it sets the tool-wait cancel event before it acts.
-`/reload-mcp` follows the reload table. The interrupt keys in `hermes_cli/tui/services/keys.py` act only when
+(`keys.py:627`). Three actions replace the session or conversation during
+the wait and set the tool-wait cancel event first: `handle_clear_tui` before
+`new_session` (`commands.py:847`), `switch_to_session` before its index write
+(`sessions.py:299`), and `resume_session` before `_handle_resume_command`
+(`sessions.py:665`). Opening an overlay does not cancel. `/undo` and `/retry`
+keep their `agent_running` refusal (`commands.py:2099`, `:2151`) and do not
+cancel. `/model <name>` and the config overlay's model selection submit a
+`/model` command that queues behind the held prompt. `/reload-mcp` follows
+the reload table. Send-now (Ctrl+Enter, Ctrl+S) and `/steer` find no agent
+to interrupt (`keys.py:692–694`); they queue the message behind the held
+prompt and do not cancel the wait. The interrupt keys in `hermes_cli/tui/services/keys.py` act only when
 `cli.agent` is set (`keys.py:253`, `:335`); while the turn thread waits for
 tools, Esc and Ctrl+Shift+C instead set a tool-wait cancel event that the
 waiting `chat()` watches. Dispatch the held prompt and attachments once
@@ -239,7 +249,7 @@ dispatches and zero credential refreshes. Any duplicate job, early
 schema snapshot, lost prompt, or stale delivery fails. Verify with gated
 worker fixtures, temporary storage, provider stubs, and mounted UI assertions.
 
-### Tests (6 cases)
+### Tests (7 cases)
 
 - `test_first_turn_waits_for_one_settled_tool_registry` — 1 case: the chat
   turn and `/reload-mcp` share one initial job; the turn gets the complete
@@ -248,8 +258,9 @@ worker fixtures, temporary storage, provider stubs, and mounted UI assertions.
   and attachments survive the wait without early storage or provider work.
 - `test_partial_discovery_shows_failures_and_uses_connected_tools` — 1 case: partial
   setup does not advertise failed tools or block local work.
-- `test_canceled_pending_send_never_dispatches_after_discovery` — 2 cases:
-  Esc without a constructed agent, and `/clear` handled directly.
+- `test_canceled_pending_send_never_dispatches_after_discovery` — 3 cases:
+  Esc and Ctrl+Shift+C without a constructed agent, and `/clear` handled
+  directly.
 - `test_initial_discovery_failure_retains_prompt_for_one_retry` — 1 case:
   repeated retries share one replacement job.
 
@@ -285,7 +296,9 @@ cleanup starts. The waits inside `shutdown_mcp_servers` and `_stop_mcp_loop`
 do not grow. Incomplete cleanup is a per-server close exception or the
 existing 15 s close timeout. Close exceptions keep their `logger.error`
 record; the timeout's existing `logger.warning` record also names each
-server that did not close. Do not
+server that did not close. A connection that a pending job opened but did
+not register gets no explicit close: the loop stop and the stdio-child reap
+in `_stop_mcp_loop` (`tools/mcp_tool.py:3576–3586`) end it. Do not
 terminate unrelated processes or remote resources. Unexpected worker failures
 log full tracebacks and publish the defined failure state while the UI is
 active.
@@ -376,3 +389,4 @@ authorize implementation or external service changes.
 | 2 | 2026-10-21 | Fresh reviewer, loop | 6 / 5 / 2 | All fixed: dispatch skip predicate and job start site, gate settled on eager launches, failed-state wait and `/reload-mcp` job, cancellation via composer agent-running keys, `mcp_tool.py` shutdown owner, banner pending state, failure-name source, watcher deferral, dispatch counts, cleanup log, IDs on links. |
 | 3 | 2026-10-21 | Fresh reviewer, loop | 3 / 9 / 2 | All fixed: image and Ink launches stay eager, `defer_mcp_discovery` signal, gate state and status tables, one reload action table, tool-wait cancel event, wait before credential refresh, `mcp_tool.py` readiness function and cleanup log, cached banner skip, watcher timing, new tests for uncovered rules, explicit case counts. Count rose from pass 1 (8), so later passes cover the last fix diff and shared contracts. |
 | 4 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 4 / 5 / 1 | All fixed: gate `pending` at construction and job start before banner threads, `/background` refuses before credentials instead of waiting, directly handled session and history commands cancel the wait, one shutdown rule, cache keeps non-MCP fields, `tool_readiness` reactive and guarded `status_error` clear, `ready` gate without dispatch discovery, incomplete-cleanup definition, line reference. Loop stopped by the user after this pass; no zero-issue pass, so status stays DRAFT. |
+| 5 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 2 / 4 / 1 | All fixed: job starts before the `HermesApp` branch so a failed import cannot leave the gate pending without a job, `/undo` and `/retry` keep their refusal and do not cancel, named cancel points replace the command list, send-now and `/steer` queue without cancelling, Ctrl+Shift+C cancellation case, close rule for unregistered connections, no-server construction state moved out of the job table. User-requested continuation; status stays DRAFT. |
