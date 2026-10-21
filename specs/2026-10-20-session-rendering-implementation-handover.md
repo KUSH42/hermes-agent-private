@@ -4,7 +4,8 @@ Rendering and complete reasoning copy are implemented and accepted on
 2026-10-20. Persisted geometry hints pass TG-AC1. Range geometry acceptance
 fails TG-AC4 after publication repair; the renewed excess has no verified cause.
 PTY renewal remains unverified. An interleaved diagnostic finds +10.9% CPU
-and about +2 ms run maxima; the literal gate cannot separate that from noise.
+and about +2 ms run maxima. The user approves an interleaved TG-AC4 rule on
+2026-10-21; a fresh 16-run sample must renew it.
 Startup,
 earlier paint gates, clean-checkout checks, real providers, historical fallback
 causes, the SPR-T3 spacer state, and recovery remain unverified.
@@ -567,11 +568,12 @@ but it does not cause stutter. The index owns the task rows:
    recommended rule uses eight baseline and eight candidate runs in `BCCB`
    order. The candidate median run maximum must be ≤ the baseline median
    + 3 ms, and every run must be ≤ 43.09423398808576 ms. The range spec is
-   APPROVED, so draft and review the amendment before use. The user has
-   not approved it yet; ask before drafting.
-2. SPR-T4-MIX3: after approval, renew TG-AC4 under the amended rule, then
-   the owner selection and the four-setting PTY matrix. These are the
-   correctness gates TG-2 exists for.
+   APPROVED. The user approves this amendment on 2026-10-21; TG-AC4 in
+   the range spec now owns the rule. SPR-T4-MIX2 is complete.
+2. SPR-T4-MIX3: renew TG-AC4 with a fresh 16-run sample, then the owner
+   selection and the four-setting PTY matrix. SPR-T4-MIX1 chose the rule,
+   so its data cannot renew TG-AC4. These are the correctness gates TG-2
+   exists for.
 3. SPR-T4-MIX4: profile CPU in one run per phase to find the TG-2 path.
    This is an optimization and does not block acceptance; it needs WR-009
    approval.

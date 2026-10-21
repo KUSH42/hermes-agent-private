@@ -158,6 +158,15 @@ contracts with zero findings. The loop stops at pass 13, within the five-pass
 continuation. The documents are APPROVED. The findings concern shared state
 and acceptance rules; another split would not separate their shared contract.
 
+The user approves a TG-AC4 amendment on 2026-10-21 without a review pass.
+The largest-of-three gap comparison becomes an interleaved 8+8 median
+comparison with a 3 ms tolerance and a 43.09423398808576 ms ceiling. The
+[interleaved diagnostic](session-presentation-verification/geometry/range/SUMMARY.md#interleaved-gap-diagnostic-2026-10-21)
+shows the old rule fails about half of all same-distribution comparisons.
+The amendment changes no geometry identity or accounting, so the range
+child stays APPROVED. Its 3 ms tolerance is about one run standard
+deviation from that diagnostic.
+
 ## Change control
 
 Follow the spec workflow. After approval, changed geometry identity or

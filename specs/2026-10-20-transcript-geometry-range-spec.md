@@ -312,10 +312,14 @@ last valid destination wins, a stationary drag keeps its source, stale
 geometry cannot publish, focus stays put, and pinned follow stays at the
 live edge. Query-scaling gates keep their thresholds. The THQ-D14 gap row
 is `blocked` in the query-scaling spec, so its gap check here is no
-regression. Before TG-2 code, SPR-T4 records three runs of the THQ-D14 gap
-command on the baseline revision. Compare three runs on the baseline
-revision plus TG-2 changes only; their largest `frame_gap_max_ms` must not
-exceed the baseline's largest. Focus
+regression. Run the THQ-D14 gap command 16 times in fresh processes: eight
+on the baseline revision and eight on the baseline revision plus TG-2
+changes only, in `BCCB` order four times. A run maximum is that run's
+largest `frame_gap_max_ms`. The candidate median run maximum must not
+exceed the baseline median by more than 3 ms. No run maximum may exceed
+43.09423398808576 ms, the first pre-code baseline maximum. Every run must
+pass its existing p95 checks. A sample used to choose this rule cannot
+renew it. Focus
 loss, a follow-state change from geometry, stale publication, or a gate
 regression fails. Every TG-AC4 mounted case holds the hint write worker.
 Drag maps to the drag case, a resize during a drag to the resize case, and
@@ -371,7 +375,7 @@ PTY matrix.
 | --- | --- | --- | --- | --- | --- | --- |
 | TG-AC2 | historical synthetic pass; current owner renewal unrun | Earlier `999c9875c60` plus inherited TG-2; current publication repair at `11379ac4493` plus inherited TG-2 | Earlier one-CPU owner selection; Python 3.11.13, Textual 8.2.8 | Fresh-process resume, preparation guards, estimate oracle, and unpublished-entry lifecycle | Earlier renewal passes all 47 geometry cases; later extent-repair owner evidence also passes them. See the [post-publication renewal](session-presentation-verification/geometry/range/SUMMARY.md#renewal-after-publication-repair-2026-10-21) for current exclusions. | Owner renewal stops after the failed TG-AC4 comparison. Earlier results do not prove current acceptance. |
 | TG-AC3 | partial; pre-code evidence renewed | Snapshot `11379ac4493` retains committed notice and publication repairs, excludes TG-2 | Baseline scroll at 80×24 and 160×48; bounded serial runner | Repeat pre-code scroll reproduction and three fresh-process baseline gap cases | Four scroll cases pass: ten unchanged-page passes, twelve equal source anchors, no reproduced jump. Three baseline timing cases pass p95. See the [post-publication renewal](session-presentation-verification/geometry/range/SUMMARY.md#renewal-after-publication-repair-2026-10-21). | Current source-row owner and PTY renewal do not run after the failed TG-AC4 comparison. Earlier terminal evidence is stale for publication changes. |
-| TG-AC4 | failed | `11379ac4493` plus inherited TG-2 against refreshed pre-TG-2 snapshot; hashes match | Two CPUs, 6 GiB RAM, zero swap, Nice=15, idle I/O; serial; benchmark timeout 600 seconds | Three fresh-process baseline timing cases followed by three candidate cases | All six cases pass p95 with zero failures, errors, or skips. The maximum-gap comparison fails. The [post-publication renewal](session-presentation-verification/geometry/range/SUMMARY.md#renewal-after-publication-repair-2026-10-21) and its sanitized record own exact measurements. | Cause unverified. The [interleaved diagnostic](session-presentation-verification/geometry/range/SUMMARY.md#interleaved-gap-diagnostic-2026-10-21) finds +10.9% CPU and about +2 ms run maxima; the literal rule passes that sample. Owner and PTY renewal do not run; the separate 33 ms gate stays open. |
+| TG-AC4 | failed | `11379ac4493` plus inherited TG-2 against refreshed pre-TG-2 snapshot; hashes match | Two CPUs, 6 GiB RAM, zero swap, Nice=15, idle I/O; serial; benchmark timeout 600 seconds | Three fresh-process baseline timing cases followed by three candidate cases | All six cases pass p95 with zero failures, errors, or skips. The maximum-gap comparison fails. The [post-publication renewal](session-presentation-verification/geometry/range/SUMMARY.md#renewal-after-publication-repair-2026-10-21) and its sanitized record own exact measurements. | Cause unverified. The [interleaved diagnostic](session-presentation-verification/geometry/range/SUMMARY.md#interleaved-gap-diagnostic-2026-10-21) finds +10.9% CPU and about +2 ms run maxima. The user approves the amended interleaved rule on 2026-10-21. That diagnostic chose the rule, so a fresh 16-run sample must renew it. Owner and PTY renewal do not run; the separate 33 ms gate stays open. |
 
 ## Test file layout
 
