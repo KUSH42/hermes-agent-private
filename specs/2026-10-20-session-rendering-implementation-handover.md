@@ -615,6 +615,10 @@ stays DRAFT.
 The user requests a review loop. Passes 2–4 use fresh reviewers and find
 13, 14, and 10 issues; all are fixed. Pass 3 exceeds pass 1, so pass 4
 covers the last diff and shared contracts. The user stops the loop after
-pass 4. Startup stays DRAFT without a zero-issue pass, so SPR-T5 cannot
-start. Next: a user decision on further passes or approval. SPR-T4-MIX4
-still needs WR-009 approval.
+pass 4. On user request, passes 5–10 continue with scoped fresh
+reviewers and find 7, 7, 3, 4, 6, and 4 issues; all are fixed. Most later
+findings concern the SU-3 shutdown rule, which pass 9 restructures. The
+initial 10-pass allowance ends without a zero-issue pass, and the pass-10
+fixes are not re-reviewed. Startup stays DRAFT, so SPR-T5 cannot start.
+Next: a user decision on up to 5 more passes. SPR-T4-MIX4 still needs
+WR-009 approval.

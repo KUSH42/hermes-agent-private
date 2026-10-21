@@ -313,17 +313,20 @@ Use `shutdown_mcp_servers` on exit. The UI must stop publishing startup
 callbacks immediately after retirement. `tools/mcp_tool.py` owns these
 shutdown changes:
 
-- It tracks each `MCPServerTask` whose `start` (`tools/mcp_tool.py:1662`)
-  has run but which is not yet in `_servers`.
-- A pending job registers no server after cleanup starts.
-- `shutdown_mcp_servers` adds the tracked tasks to its `_shutdown()` snapshot
-  and calls the existing `MCPServerTask.shutdown()` on each, for every
-  transport. It takes the fast path only when both sets are empty.
-- All closes run inside the existing 15 s `future.result` wait; the 5 s loop
-  join in `_stop_mcp_loop` is unchanged. No wait exceeds these bounds.
-- The `stdio_client` exit closes stdin, then terminates the child. Recorded
-  `_stdio_pids` entries still reach `_kill_orphaned_mcp_children`. Shutdown
-  takes no process-wide PID diff.
+- Exit cleanup starts at the exit call to `shutdown_mcp_servers`
+  (`cli.py:1051`) and lasts for the rest of the process. The call inside
+  `_reload_mcp` (`cli.py:12416`) does not start it.
+- After exit cleanup starts, a pending job starts no connection and
+  registers no server. A job that starts later runs no discovery.
+- It tracks each `MCPServerTask` from the call to `start`
+  (`tools/mcp_tool.py:1662`) until the task enters `_servers` or its run
+  task ends.
+- `shutdown_mcp_servers` cancels each tracked task's run task directly and
+  awaits it inside the existing 15 s `future.result` wait, for every
+  transport. It takes the fast path only when no task is tracked and
+  `_servers` is empty. The 5 s loop join in `_stop_mcp_loop` is unchanged.
+- Shutdown takes no process-wide PID diff. The SDK `stdio_client` teardown
+  and `_kill_orphaned_mcp_children` stay unchanged.
 
 Incomplete cleanup is a per-server close exception or the existing 15 s
 close timeout. Close exceptions keep their `logger.error` record; the
@@ -362,7 +365,8 @@ functional results and PTY shutdown evidence without real service calls.
   late worker results cannot target removed widgets or queue a turn.
 - `test_exit_closes_pending_stdio_connection` — 1 case: a real
   `stdio_client` starts a synthetic child that never answers `initialize`;
-  exit leaves no child within 15 s and kills no unrelated process.
+  no child remains 15 s after the exit call, and no unrelated process is
+  killed.
 - `test_noninteractive_discovery_order_remains_unchanged` — 4 cases: query,
   image, oneshot, and Ink keep eager tool readiness.
 - `test_management_dispatch_keeps_lazy_discovery_and_consent` — 1 case: inspection
@@ -428,3 +432,4 @@ authorize implementation or external service changes.
 | 7 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 1 / 1 / 1 | All fixed: import-failure fallback continues after a `failed` gate as eager discovery does, and the `failed` chat wait applies only under `HermesApp`; cancel test covers `switch_to_session` and a no-op resume; unrecorded stdio child identified by its connection, with a new SU-3 case; attachments and cancel-term wording. Status stays DRAFT. |
 | 8 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 1 / 2 / 1 | All fixed: import-failure fallback applies no SU-2 rule after its settle wait, early guards keep the wait and the no-op resume test is a direct call, pending connection tasks are cancelled so `stdio_client` exit ends the child, SU-AC2 names all cancel keys and actions. Status stays DRAFT. |
 | 9 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 2 / 3 / 1 | All fixed by restructuring the SU-3 shutdown rule: `tools/mcp_tool.py` tracks started but unregistered `MCPServerTask` objects and closes them through the existing `shutdown()` for every transport inside the existing 15 s wait; the unrecorded-child claim is removed; the test uses the real `stdio_client` with a synthetic child; SU-AC2 lists the active-session switch. Count rose from pass 7 (3); later passes stay scoped. Status stays DRAFT. |
+| 10 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 1 / 2 / 1 | All fixed, not re-reviewed: exit cleanup is defined by the exit call only and blocks new connections and later discovery, task tracking has start and end points, pending run tasks are cancelled directly inside the 15 s wait, SDK teardown is stated as unchanged, test deadline starts at the exit call. Initial 10-pass allowance reached without a zero-issue pass; status stays DRAFT. |
