@@ -89,8 +89,9 @@ banner cache refresh (`cli.py:17840–17844`). In the `HermesApp`
 import-failure fallback, `HermesCLI.run` waits for the gate to settle before
 it starts prompt_toolkit. A `failed` result there logs at debug level and
 continues with the registered tools, as eager discovery does today
-(`hermes_cli/main.py:13172–13177`). SU-2's `failed`-state chat wait applies
-only while `HermesApp` runs. The job calls the
+(`hermes_cli/main.py:13172–13177`). After that wait, the fallback applies
+no SU-2 rule: `/background`, `/reload-mcp`, and chat turns behave as on an
+eager launch. The job calls the
 existing `discover_mcp_tools()` once. Never await it from the event loop or
 block terminal takeover on its result. `HermesApp._run_startup` reads the
 gate state once; later state changes reach the app through
@@ -208,8 +209,10 @@ describe. Commands that `handle_tui_command` accepts run first
 the wait and set the tool-wait cancel event before they act: `handle_clear_tui` before
 `new_session` (`commands.py:847`), `switch_to_session` before its index write
 (`sessions.py:299`), and `resume_session` before `_handle_resume_command`
-(`sessions.py:665`). If such an action then fails or changes nothing, the
-held prompt is still dropped; its text remains in composer history, and its
+(`sessions.py:665`). A guard that returns before the named point keeps the
+wait, such as `switch_to_session` to the active session (`sessions.py:302`).
+If an action fails or changes nothing after that point, the held prompt is
+still dropped; its text remains in composer history, and its
 attachments are dropped. Opening an
 overlay does not cancel. `/new` and its aliases queue behind the held prompt
 after confirmation (`commands.py:421–428`) and do not cancel. `/undo` and `/retry`
@@ -254,8 +257,8 @@ Require the `/background` not-ready message with no credential check.
 Release a ready or partial-success result and require exactly one
 dispatched chat prompt with the final registry schema. Release a failed
 result and require zero dispatches and the retained chat wait. Cancel the
-wait with Esc, Ctrl+Shift+C, `/clear`, or a session resume before release
-and require zero dispatches and zero credential refreshes. Send-now, `/steer`,
+wait with each cancel key and each of the three cancel actions before
+release and require zero dispatches and zero credential refreshes. Send-now, `/steer`,
 `/undo`, and confirmed `/new` during the wait must not cancel it. Any
 duplicate job, early schema snapshot, lost prompt outside the cancel keys
 and the three cancel actions, or stale delivery fails. Verify with gated
@@ -272,10 +275,10 @@ worker fixtures, temporary storage, provider stubs, and mounted UI assertions.
   setup does not advertise failed tools or block local work.
 - `test_canceled_pending_send_never_dispatches_after_discovery` — 5 cases:
   Esc and Ctrl+Shift+C without a constructed agent, `/clear` handled
-  directly, `switch_to_session`, and `resume_session` of the current session,
-  which changes nothing and still drops the prompt.
+  directly, `switch_to_session`, and a direct `resume_session` call whose
+  stubbed `_handle_resume_command` changes nothing and still drops the prompt.
 - `test_queued_actions_do_not_cancel_tool_wait` — 1 case: send-now,
-  `/steer`, `/undo`, and confirmed `/new` leave the held prompt to dispatch
+  `/steer`, `/undo`, confirmed `/new`, and a switch to the active session leave the held prompt to dispatch
   first.
 - `test_initial_discovery_failure_retains_prompt_for_one_retry` — 1 case:
   repeated retries share one replacement job.
@@ -314,8 +317,9 @@ existing 15 s close timeout. Close exceptions keep their `logger.error`
 record; the timeout's existing `logger.warning` record also names each
 server that did not close. No stdio child that a pending job started
 survives exit, including one started before its PID is recorded
-(`tools/mcp_tool.py:1303–1307`). The spawning connection identifies that
-child; shutdown takes no process-wide PID diff. HTTP and SSE connections that a pending job
+(`tools/mcp_tool.py:1303–1307`). Shutdown cancels each pending connection
+task; the `stdio_client` context exit then ends its child. Shutdown takes no
+process-wide PID diff. HTTP and SSE connections that a pending job
 opened but did not register get no explicit close; process exit ends them. Do not
 terminate unrelated processes or remote resources. Unexpected worker failures
 log full tracebacks and publish the defined failure state while the UI is
@@ -348,8 +352,8 @@ functional results and PTY shutdown evidence without real service calls.
   its confirmation behavior.
 - `test_exit_retires_discovery_callbacks_within_existing_deadline` — 1 case:
   late worker results cannot target removed widgets or queue a turn.
-- `test_exit_reaps_unrecorded_stdio_child` — 1 case: exit between stdio
-  spawn and PID recording leaves no child and kills no unrelated process.
+- `test_exit_reaps_unrecorded_stdio_child` — 1 case: exit during a stubbed
+  `stdio_client` entry leaves no child and kills no unrelated process.
 - `test_noninteractive_discovery_order_remains_unchanged` — 4 cases: query,
   image, oneshot, and Ink keep eager tool readiness.
 - `test_management_dispatch_keeps_lazy_discovery_and_consent` — 1 case: inspection
@@ -413,3 +417,4 @@ authorize implementation or external service changes.
 | 5 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 2 / 4 / 1 | All fixed: job starts before the `HermesApp` branch so a failed import cannot leave the gate pending without a job, `/undo` and `/retry` keep their refusal and do not cancel, named cancel points replace the command list, send-now and `/steer` queue without cancelling, Ctrl+Shift+C cancellation case, close rule for unregistered connections, no-server construction state moved out of the job table. User-requested continuation; status stays DRAFT. |
 | 6 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 1 / 5 / 1 | All fixed: `HermesApp` import-failure fallback waits for the gate before prompt_toolkit, cancel points drop the prompt even when the action fails (prompt stays in history), `/new` queues without cancelling, send-now and `/steer` concept difference recorded as a recommendation, SU-AC2 and tests cover resume cancel and non-cancelling actions, no surviving stdio child at exit, fallback naming. Status stays DRAFT. |
 | 7 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 1 / 1 / 1 | All fixed: import-failure fallback continues after a `failed` gate as eager discovery does, and the `failed` chat wait applies only under `HermesApp`; cancel test covers `switch_to_session` and a no-op resume; unrecorded stdio child identified by its connection, with a new SU-3 case; attachments and cancel-term wording. Status stays DRAFT. |
+| 8 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 1 / 2 / 1 | All fixed: import-failure fallback applies no SU-2 rule after its settle wait, early guards keep the wait and the no-op resume test is a direct call, pending connection tasks are cancelled so `stdio_client` exit ends the child, SU-AC2 names all cancel keys and actions. Status stays DRAFT. |
