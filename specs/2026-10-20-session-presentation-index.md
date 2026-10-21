@@ -154,7 +154,13 @@ owns the procedure and results. The earlier failure remains unexplained.
 
 | Task | Owner | Dependency | Bounded change | State | Verification and expected result |
 | --- | --- | --- | --- | --- | --- |
-| SPR-T4-CAP2 | TG-AC4; TVF-AC1; SPR-T4 | SPR-T4-CAP1 | Derive expected rows from retained source order, a pre-removal painted marker, and scroll displacement; prepare one unchanged-runtime mounted check | in-progress | Offline evidence finds three absent source markers and 14 displaced markers in frame 128; all 17 expected rows pass in frames 129 and 130. The [independent check](session-presentation-verification/geometry/range/SUMMARY.md#independent-source-row-check) and single-node mounted command are prepared. The mounted run needs WR-009 approval and retains the existing source-byte assertion and timeouts. No runtime repair or owner renewal is authorized by this task. |
+| SPR-T4-CAP2 | TG-AC4; TVF-AC1; SPR-T4 | SPR-T4-CAP1 | Derive expected rows from retained source order, a pre-removal painted marker, and scroll displacement; run one approved unchanged-runtime mounted check | complete | The approved mounted diagnostic fails as expected: three absent markers and 14 displaced markers in frame 104; all 17 rows pass in frames 105 and 106. The original scenario and source-byte assertion pass. Source hashes match; memory events stay zero. The [mounted result](session-presentation-verification/geometry/range/SUMMARY.md#approved-mounted-source-row-result-2026-10-21) owns evidence. Historical assertion causation remains unverified; no runtime repair or owner renewal follows. |
+
+The user grants WR-009 approval on 2026-10-21 for the prepared single-node
+`capacity_probe.py --source-rows` diagnostic. The run records zero passed,
+one failed, zero errors, and zero skips. SPR-T4-CAP2 completes as a diagnostic;
+SPR-T4 and all acceptance gates retain their states. The WR-009 stop remains.
+No runtime repair, owner renewal, or other mounted run follows this approval.
 
 ## Integration and acceptance
 

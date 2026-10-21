@@ -544,6 +544,9 @@ change during its reopen check.
 
 ## Changelog
 
+- 2026-10-21: Record separate original-scenario and independent source-row
+  outcomes for the mounted capacity-removal diagnostic.
+
 - 2026-10-21: Record the pre-removal source-marker check and trailing
   scrollbar parsing rule for capacity-removal diagnostics.
 
@@ -669,3 +672,9 @@ choose expected rows. Parse a marker independently of trailing scrollbar
 glyphs; full-row string equality can reject correctly painted source text.
 `source_row_probe.py` performs these checks after the scenario returns,
 using the existing frame and capacity-removal artifacts.
+
+Record the original scenario result separately from the independent check.
+The mounted source-row diagnostic can fail after the original scenario and
+complete source-byte assertion pass. Its first post-removal paint has 14
+eligible markers but 17 independently expected rows. A later passing paint
+does not satisfy the first-paint requirement.

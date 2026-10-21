@@ -173,12 +173,19 @@ and places 14 later markers three rows too high. Frames 129 and 130 place
 all 17 expected source markers correctly. This result exposes the passing
 diagnostic's coverage gap; the historical failed assertion remains unexplained.
 
-The mounted check is ready through `capacity_probe.py --source-rows`.
-It runs the existing single node with its assertions, source-byte check,
-timeouts, and resource limits, then checks the retained output. It remains
-unrun pending WR-009 approval. The continuation changes no runtime owner;
+The user approves `capacity_probe.py --source-rows` on 2026-10-21. The
+single mounted diagnostic fails as expected: frame 104 omits three markers
+and places 14 markers three rows too high. Frames 105 and 106 pass all 17
+expected rows. The original scenario and complete source-byte assertion
+pass. The [mounted result](session-presentation-verification/geometry/range/SUMMARY.md#approved-mounted-source-row-result-2026-10-21)
+owns the evidence. All 19 source hashes match; memory events stay zero.
+Timeouts and verified resource limits stay unchanged.
+
+SPR-T4-CAP2 completes as a diagnostic; the historical assertion's different
+eligible set remains unexplained. The continuation changes no runtime owner;
 the earlier runtime changes remain uncommitted. All prior acceptance gates
-retain their state. The proposed repair reuses the controller's geometry
-transaction for notice removal; it remains unapplied. Startup and owner
-renewal do not run. Skill notes record the method and scrollbar parsing;
+retain their state, and WR-009 stops further runs. The proposed repair
+reuses the controller's geometry transaction for notice removal; it remains
+unapplied and needs separate authorization. Startup and owner renewal do
+not run. Skill notes record separate original and independent check results;
 memory writes are skipped because tracked evidence owns the facts.

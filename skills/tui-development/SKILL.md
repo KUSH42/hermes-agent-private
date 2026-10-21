@@ -70,6 +70,11 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-21: Report original scenario assertions separately from an
+  independent post-scenario source-row check. A mounted notice-removal
+  case can pass its source-byte and eligible-row checks while the independent
+  check finds delayed rows. See the capacity-removal output-history notes.
+
 - 2026-10-21: A notice-removal source-row check can freeze a pre-removal
   painted marker, then derive rows from retained source order and scroll
   displacement. Parse source markers separately from trailing scrollbar

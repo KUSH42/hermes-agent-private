@@ -10,6 +10,12 @@ stale geometry through the first paint after a three-row scroll clamp.
 It does not reproduce the earlier eligible-row assertion failure or renew
 acceptance. The controlled diagnostic below owns that distinction.
 
+The approved source-row diagnostic fails once as expected. Frame 104 omits
+three source markers and displaces 14 markers by three rows. Frames 105
+and 106 pass. The original scenario and source-byte assertion pass; its
+eligible-row check misses the delayed reveal. The historical assertion's
+different eligible set remains unexplained. No runtime repair follows.
+
 All 47 geometry cases, the repaired scroll integration case, all 31 query
 scaling cases, and the startup-cycle import check pass in this selection.
 Four renewed native-terminal settings and three timing runs pass. Startup,
@@ -495,7 +501,9 @@ case. It uses a fresh directory, `range-capacity-source-rows`, and the
 existing verified runner. One CPU, 2 GiB RAM, zero swap, Nice=15, idle I/O,
 one worker, the 12-second scenario wait, and the 30-second test timeout
 remain unchanged. The runner hashes both observer files and the existing
-owners. The command remains unrun pending WR-009 approval.
+owners. The user grants WR-009 approval on 2026-10-21 for this single
+diagnostic. SPR-T4-CAP2 remains in progress until execution and evidence
+inspection finish. No additional test run or runtime repair is authorized.
 
 ```bash
 systemd-run --user --wait --pipe --collect \
@@ -532,6 +540,60 @@ notes record the independent source-row method and scrollbar parsing.
 Project, feedback, user, and reference memory writes are skipped: source,
 specs, evidence, and skill history own these facts. No stale memory is
 identified. No dependency, concept, archive, or remote service changes.
+
+### Approved mounted source-row result, 2026-10-21
+
+SPR-T4-CAP2 is complete as a diagnostic. TG-AC4 and the prior acceptance
+gates retain their open states. The prepared command runs once at revision
+`dc5a676c1736ee47b99fa43190549d7643a25803`, with the existing runtime
+changes uncommitted. No runtime owner changes during this continuation.
+
+The run starts at `2026-10-21T09:52:29.233335Z` and ends at
+`2026-10-21T09:52:34.021633Z`. The verified runner records one CPU,
+2 GiB RAM, zero swap, Nice=15, idle I/O, and one serial worker. The
+12-second scenario wait and 30-second test timeout stay unchanged.
+Result: **zero passed, one failed, zero errors, and zero skips** in
+4.275 seconds. The test fails with
+`Expected source rows must survive the first paint`.
+
+The original scenario finishes without an assertion failure, including its
+complete source-byte check. The independent post-scenario check then fails.
+One visible clearing occurs among 110 recorded paints. Its pre-removal
+anchor is `print(122)` in frame 103, at scroll 116. Notice clearing occurs
+outside a batch. Full reflow precedes a scroll clamp from 116 to 113.
+
+| Painted frame | Independent expected source rows | Observed result |
+| --- | --- | --- |
+| 104, first paint after clearing | `print(106)` through `print(122)`, rows 0–16 | `print(106)` through `print(108)` are absent; the other 14 markers appear three rows too high |
+| 105 | Same 17 markers and rows | All markers appear once at the expected row |
+| 106 | Same 17 markers and rows | All markers appear once at the expected row |
+
+The original check has 14 eligible markers in frame 104 and 17 in frames
+105 and 106. It reports no missing eligible markers. The independent check
+expects 17 rows throughout. These results confirm the coverage gap in a
+mounted run. They do not explain the historical assertion's different
+eligible set or establish that a proposed repair passes.
+
+The [sanitized result](source-rows-mounted.json) owns timestamps, source and
+input hashes, limits, counts, and exact row mismatches. All 19 source hashes
+match before and after. All memory-event counters are zero. Raw command,
+XML, logs, boundary maps, and frames remain local in
+`../range-capacity-source-rows/`. The systemd service exits with status 1;
+no diagnostic process remains.
+
+The WR-009 stop remains active after this approved single run. No baseline,
+second diagnostic, final owner selection, full suite, timing run, PTY run,
+startup work, or runtime repair follows. The next proposed change remains
+notice clearing through the controller's existing geometry transaction.
+That repair and its verification need separate authorization.
+
+Skill notes record separate reporting for the original scenario and the
+independent check. Project, feedback, user, and reference memory writes are
+skipped because tracked evidence and skill history own the facts. No stale
+memory is identified. Ruff, syntax, all 60 relative paths across the three
+reports, anchors within those reports, whitespace, and skill links pass.
+All three raw input hashes match the sanitized record. These checks do not
+renew runtime acceptance. Memory indexes contain no matching stale entry.
 
 ## Environment, recovery, and hygiene
 
