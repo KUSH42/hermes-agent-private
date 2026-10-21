@@ -2,15 +2,16 @@
 
 Rendering and complete reasoning copy are implemented and accepted on
 2026-10-20. Persisted geometry hints pass TG-AC1. Range geometry acceptance
-fails TG-AC4; paired diagnostics leave the historical excess unexplained.
+fails TG-AC4 after publication repair; the renewed excess has no verified cause.
 PTY renewal remains unverified. Startup,
 earlier paint gates, clean-checkout checks, real providers, historical fallback
 causes, the SPR-T3 spacer state, and recovery remain unverified.
 SPR-T2, SPR-T2-COPY, and SPR-T3 are complete; the full series remains partial.
 The reading extent repair restores source-row safety in both permanent
-regressions and all eleven publication diagnostics. Final owner verification
+regressions and all eleven publication diagnostics. The last owner verification
 records 458 passed, four unchanged failures, and zero skips. Timing and PTY
-evidence remain unrenewed.
+evidence remain unrenewed except for the failed six-case timing comparison
+recorded below. Owner and PTY renewal do not run after that failure.
 
 ## Authorization and scope
 
@@ -497,3 +498,39 @@ Next: refresh the pre-TG-2 comparison snapshot with the committed notice and
 publication repairs, then renew the affected baseline and candidate checks.
 Keep all thresholds and assertions unchanged. Renew PTY evidence only after
 the preceding safety and timing gates pass. The series index owns that work.
+
+## Renewal after publication repair, 2026-10-21
+
+SPR-T4-POST1 refreshes the comparison snapshot from `11379ac4493`. Its three
+runtime modules retain the committed notice and publication repairs and
+exclude inherited TG-2. Fresh imports resolve to those snapshot modules;
+shared tests and fixtures match the candidate. Snapshot preparation corrects
+the absent untracked venv link and an incorrect diagnostic assertion before
+pytest starts. Neither preparation error supplies runtime evidence.
+
+The baseline scroll reproduction passes four cases with zero failures,
+errors, or skips. All twelve passes retain their source anchors; ten
+unchanged-page passes retain equal scroll offsets and heights. The earlier
+jump does not reproduce. Three baseline and three candidate timing cases
+pass p95, with zero failures, errors, or skips. Their maximum-gap comparison
+fails TG-AC4. The [renewal report](session-presentation-verification/geometry/range/SUMMARY.md#renewal-after-publication-repair-2026-10-21)
+and [sanitized record](session-presentation-verification/geometry/range/post-publication.json)
+own exact metrics, commands, source hashes, limits, and exclusions.
+
+Source and shared-fixture hashes match; memory-event counters remain zero.
+The benchmark keeps its 600-second timeout and unchanged workload and
+thresholds. All runs use two CPUs, 6 GiB RAM, zero swap, Nice=15, idle I/O,
+and serial execution. No runtime or test source changes occur.
+
+WR-009 stops checks after the failed six-case comparison. Owner and PTY
+renewal do not run. TG-AC3's pre-code evidence renews, but its full source-row
+and terminal evidence remain partial. TG-AC2 retains historical synthetic
+evidence. The separate 33 ms gate, startup, integration, recovery, and all
+earlier exclusions remain open. SPR-T4 stays in progress.
+
+Next: attribute the excess on the repaired publication path before further
+acceptance renewal. No cause follows from these uninstrumented timings.
+The commit includes sanitized evidence and tracking only; inherited runtime,
+tests, runner, and skill edits remain outside it. Skill and memory writes
+are skipped because existing owners cover the procedure and new measurements.
+No concept, dependency, data, branch, or remote change occurs.

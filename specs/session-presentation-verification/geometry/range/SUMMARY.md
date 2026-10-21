@@ -1,15 +1,15 @@
 # Range geometry implementation evidence
 
 The renewed TG-AC4 gap comparison fails: the candidate maximum is
-**39.8439799901098 ms**, above the renewed baseline's
-**39.62841199245304 ms**. The excess is 0.2155679976567626 ms.
+**39.160752028692514 ms**, above the renewed baseline's
+**35.770157002843916 ms**. The excess is 3.3905950258485973 ms.
 SPR-T4 remains in progress; range acceptance fails. The gap's cause,
 PTY renewal, startup, series integration, earlier paint gates, real providers,
 clean-checkout checks, historical fallback causes, the SPR-T3 spacer state,
 recovery, and the extra 100×32 resize remain unverified.
 The separate 33 ms gate remains open.
 
-The renewed owner selection records **344 passed, two unchanged baseline
+The historical owner selection records **344 passed, two unchanged baseline
 failures, zero errors, and zero skips**. The earlier delayed-paint node
 passes. All six timing cases pass p95 checks, but the aggregate gap check
 fails. Source hashes match and memory events stay zero. Runtime renewal
@@ -18,7 +18,9 @@ stops under WR-009. The inherited range changes stay uncommitted.
 SPR-T4-CAP3 retains its earlier independent source-row repair evidence.
 The historical assertion's different eligible set and logged teardown
 failures remain unexplained. Earlier PTY and timing sections below are
-historical; the renewal section owns the current candidate's evidence.
+historical; the [post-publication renewal](#renewal-after-publication-repair-2026-10-21)
+owns the current candidate's timing evidence. Owner and PTY renewal do not
+run after its failed comparison.
 
 ## Scope and owners
 
@@ -1865,3 +1867,99 @@ No additional test run follows the final owner selection.
 Next: refresh the comparison snapshot to retain both committed notice and
 publication repairs while excluding TG-2. Renew the affected baseline and
 candidate evidence under the existing owners before any PTY renewal.
+
+## Renewal after publication repair, 2026-10-21
+
+SPR-T4-POST1 verifies the refreshed comparison snapshot. The four-case
+baseline scroll reproduction passes. All six fresh-process timing cases
+pass navigation latency, but their maximum-gap comparison fails TG-AC4.
+SPR-T4-POST3 is blocked; owner and PTY renewal do not run.
+
+### Comparison and scroll baseline
+
+The comparison uses committed runtime at `11379ac4493` for `geometry.py`,
+`regions.py`, and `window.py`. It retains notice-removal compensation, staged
+paragraph ordering, and both publication checkpoints. It excludes inherited
+TG-2 changes. Other runtime files, tests, and fixtures link to the candidate.
+The fresh import check confirms the three snapshot module paths, their
+hashes, the committed repairs, and the absent slot worker and table.
+
+Snapshot preparation first omits the untracked venv link. A later check uses
+an incorrect receiver in its notice-compensation assertion. Both preparation
+errors are corrected before pytest starts; neither supplies runtime evidence.
+The comparison runner changes only `REPO = ROOT`. Its assertions, environment,
+resource checks, commands, and benchmark timeout remain unchanged.
+
+The baseline scroll reproduction passes four cases, with zero failures,
+errors, or skips. All twelve reconciliation passes retain equal source
+anchors. Ten unchanged-page passes retain equal scroll offsets and virtual
+heights. The full-app 160×48 case changes pages twice; those two passes stay
+outside unchanged-page evidence. The earlier jump does not reproduce.
+Source hashes match before and after; memory-event counters remain zero.
+
+Raw evidence uses the `post-publication-` prefix in this directory. The
+snapshot and import manifest stay under
+`.handoff/spr-post-publication-20261021/`. Timing uses two CPUs, 6 GiB RAM,
+zero swap, Nice=15, idle I/O, and serial execution. The canonical test wrapper
+keeps the benchmark's 600-second timeout. No test, assertion, workload,
+threshold, runtime source, dependency, concept, or stored-data change occurs.
+
+### Paired timing result
+
+The [sanitized record](post-publication.json) owns exact commands, source
+hashes, resource checks, test counts, raw-input hashes, and exclusions.
+The [trace archive](post-publication-traces.json.gz) retains all four scroll
+observations, all 1,200 timing samples, and resource accounting. Its decoded
+content matches the raw observations and selected benchmark fields.
+
+| Phase | Run | Cycle p95 values, ms | Largest paint gap, ms |
+| --- | --- | --- | --- |
+| Baseline | 1 | 203.120 / 205.094 | 26.745 |
+| Baseline | 2 | 254.066 / 220.197 | 33.450 |
+| Baseline | 3 | 240.975 / 223.592 | 35.770 |
+| Candidate | 1 | 246.796 / 231.564 | 35.176 |
+| Candidate | 2 | 239.520 / 225.935 | 36.301 |
+| Candidate | 3 | 220.990 / 243.602 | 39.161 |
+
+Each case passes two cycles of 100 movements, with zero failures, errors,
+or skips. The aggregate gate fails: the candidate maximum is
+39.160752028692514 ms, above the baseline's 35.770157002843916 ms by
+3.3905950258485973 ms. Source and shared-fixture hashes match before and
+after; memory-event counters remain zero. The cause remains unverified.
+These measurements contain no causal tracing and prove no performance gain
+or statistical effect. The separate 33 ms paint gate remains open.
+
+WR-009 stops runtime checks after the completed six-case comparison. No
+owner selection, PTY run, extra benchmark, or runtime repair follows.
+TG-AC3's pre-code checks renew; full source-row and terminal renewal remain
+partial. TG-AC2 keeps its historical synthetic evidence; its owner renewal
+remains unrun on this candidate. Startup, integration, real providers,
+clean-checkout checks, historical fallback causes, the SPR-T3 spacer state,
+recovery, and the extra 100×32 resize retain their open states.
+
+### Hygiene and next action
+
+The evidence commit includes this report, the index, the handover, the range
+criterion table, and the two sanitized artifacts. Inherited runtime, tests,
+runner, and skill changes remain outside it. No branch switch or push occurs.
+No deployment or durable-data change requires rollout or recovery checks.
+The whole repository and whole TUI suites remain excluded under the targeted
+TUI workflow. No test changes, so an added-test isolated run does not apply.
+
+Skill and memory writes are skipped: existing snapshot notes cover the
+procedure, and tracked owners contain the new measurements. No new API,
+lasting correction, or stale matching memory is identified. Error-handling
+blocks and dependencies remain unchanged; earlier invariant and teardown
+failures retain their recorded scope.
+
+Final checks pass all 146 local links across the four changed Markdown files,
+Ruff on the local collector, whitespace, privacy, archive and raw-input hashes,
+and shared skill links. All task services exit. The batch service exits with
+status 1 because the final maximum comparison fails; its six pytest services
+exit successfully. No extra test follows that failed gate.
+
+Next: attribute the candidate's excess on the repaired publication path
+before another acceptance renewal. Use the existing bounded diagnostic
+owners; do not change the workload, maximum comparison, or paint threshold.
+The historical failed comparisons remain evidence. More uninstrumented
+repetitions cannot identify the cause. SPR-T4 stays in progress.
