@@ -549,9 +549,34 @@ this sample, so that rule cannot separate a real shift from noise. The
 and [sanitized record](session-presentation-verification/geometry/range/interleaved.json)
 own exact values.
 
-TG-AC4 stays failed; this diagnostic cannot renew it. Next, SPR-T4-MIX2
-needs two user decisions: a noise-robust TG-AC4 rule through range-spec
-review, and WR-009 approval for CPU profiling of both phases. Owner and PTY
+TG-AC4 stays failed; this diagnostic cannot renew it. Owner and PTY
 renewal, startup, integration, and recovery keep their open states. The
 commit includes evidence and tracking only; inherited runtime, tests,
 runner, and skill edits remain outside it.
+
+### Recommended next steps
+
+TG-AC4's gap check measures `frame_gap_max_ms`, the longest pause between
+two paints during 200 scroll movements. It is a stutter measure, not an
+average frame interval; the p99 gap is unchanged. The ~2 ms shift on a
+~33 ms worst pause is about 6% and not perceptible. The separate 33 ms paint
+gate owns the absolute stutter limit. The +10.9% CPU is the larger real cost,
+but it does not cause stutter. The index owns the task rows:
+
+1. SPR-T4-MIX2: amend TG-AC4 to a no-meaningful-regression rule. The
+   recommended rule uses eight baseline and eight candidate runs in `BCCB`
+   order. The candidate median run maximum must be ≤ the baseline median
+   + 3 ms, and every run must be ≤ 43.09423398808576 ms. The range spec is
+   APPROVED, so draft and review the amendment before use. The user has
+   not approved it yet; ask before drafting.
+2. SPR-T4-MIX3: after approval, renew TG-AC4 under the amended rule, then
+   the owner selection and the four-setting PTY matrix. These are the
+   correctness gates TG-2 exists for.
+3. SPR-T4-MIX4: profile CPU in one run per phase to find the TG-2 path.
+   This is an optimization and does not block acceptance; it needs WR-009
+   approval.
+
+Do not run more gap tracing. Six traced pairs did not converge, because the
+effect is a small distribution shift, not one bad event. The runner is
+`.handoff/spr-interleave-20261021/run_interleaved.py`; the analysis is
+`analyze.py` in the same directory. Both stay local and untracked.
