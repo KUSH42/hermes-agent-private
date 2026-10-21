@@ -26,7 +26,7 @@ Startup diagnosis can proceed independently.
 | --- | --- | --- |
 | [Resumed rendering](2026-10-20-session-rendering-spec.md) | Presentation and reasoning-copy children; shared review count and integration | 32 |
 | [Saved geometry and scrolling](2026-10-20-transcript-geometry-spec.md) | Reusable size hints; range estimates; stable source anchors and scrollbar movement | 47 |
-| [Startup readiness](2026-10-20-startup-readiness-spec.md) | MCP discovery after local presentation; progress, first-turn gating, failure, and shutdown | 16 |
+| [Startup readiness](2026-10-20-startup-readiness-spec.md) | MCP discovery after local presentation; progress, first-turn gating, failure, and shutdown | 18 |
 
 ## Existing owners and dependencies
 
