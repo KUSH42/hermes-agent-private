@@ -1500,3 +1500,126 @@ unexplained silent catches. Deployment and durable data remain unchanged.
 The commit includes diagnostic code, sanitized evidence, tracking, and new
 skill notes only. Inherited runtime, test, runner, and skill edits remain
 outside the commit. No branch switch or push occurs.
+
+## Geometry publication boundary assessment, 2026-10-21
+
+The offline assessment identifies a missing checkpoint around reasoning
+publication. It recommends two uses of the existing checkpoint, with no
+yield inside either layout pair. The recommendation has controlled
+scheduling evidence; mounted viewport safety and latency remain unverified.
+TG-AC4 remains failed. No runtime source or functional test changes here.
+
+### Source and retained evidence
+
+[The checker](publication_check.py) verifies the retained archive against
+all ten raw-input hashes and matches the current window to the candidate
+trace. [The result](publication.json) records source hashes, Textual 8.2.8
+source hashes, source locations, retained callbacks, and controlled outcomes.
+The retained candidate and baseline are diagnostic snapshots, not renewed
+acceptance runs.
+
+Both largest gaps resume `ReasoningRegions._stage`, complete the full and
+scroll layouts in `_geometry_update`, then suspend in `_read`. Each callback
+starts at batch depth zero and ends at depth one. The candidate callback
+is 363305, cycle 1, movement 155; baseline is 369514, cycle 1, movement 162.
+Each snapshot records 400 queued compositor calls at batch depth one.
+
+Current `regions.py:326` publishes the prepared regions in one compensated
+transaction. Focus restoration and `retire_pending` follow. Current
+`window.py:1389` awaits reasoning reconciliation, then opens a paint slice
+at line 1399 without a checkpoint. Empty retirement can complete without
+yielding. This source path explains how the observed batch transition can
+occur. The trace does not retain every intermediate coroutine frame, so
+it does not prove every dynamic caller or the historical TG-AC4 excess.
+
+Textual `Screen._refresh_layout` queues `_compositor_refresh` with
+`call_later` when a batch is open. `MessagePump.on_callback` invokes that
+callback without a batch check. `_compositor_refresh` reads the compositor's
+current map; the queued callback does not capture the intermediate full
+layout. Therefore queued dispatch at depth one alone proves neither unsafe
+geometry nor a timer callback. A released batch alone also proves no paint.
+
+### Bounded repair recommendation
+
+The existing contracts permit checkpoints at stable publication boundaries.
+[TPC-1 and TPC-2](../../../2026-10-20-transcript-paint-checkpoints-spec.md)
+own compensation and validation. [THQ-D14/THQ-D16](../../../2026-10-18-transcript-query-scaling-spec.md#implementation-order)
+retain the final indivisible transaction and gap diagnosis.
+[Motion M-3 and M-9](../../../../docs/motion-concept.md#invariants) retain
+the frame owner and accepted blocking limit. History
+[B](../../../../docs/output-history-b.md#owners-and-behavior) and
+[C](../../../../docs/output-history-c.md#contract-owners) retain source
+anchors, charges, and latest-request ownership.
+
+Apply this order in the next bounded runtime task:
+
+1. In `ReasoningRegions.reconcile`, after hidden staging and before the
+   existing replacement-pin and target-publication checks, validate `valid`
+   and await `window._paint_checkpoint()`. Stop if either check fails.
+   Keep the replacement-pin checks after this new yield. Preserve target
+   source validation and the uninterrupted commit-to-geometry sequence.
+2. In `TranscriptWindowController.reconcile`, after reasoning reconciliation
+   returns successfully, validate `valid` and await `_paint_checkpoint()`
+   before `_begin_paint_slice`. Stop if either check fails. This boundary
+   follows compensation and any retirement yields; it services current
+   pending work before the next slice owns a batch.
+3. Preserve both layout pairs, follow-generation checks, temporary source
+   anchors, target ownership, focus, and retirement charges. Reuse
+   `_paint_checkpoint`; add no screen-update call site or timer.
+
+The pre-publication checkpoint paints the retained viewport while staged
+regions remain hidden. The post-publication checkpoint paints compensated
+geometry. Pending layout can still require the existing geometry path;
+this recommendation does not guarantee a paint or reduce a layout's cost.
+Do not suppress Textual callbacks or change the global compositor owner.
+Do not yield between full layout and source compensation.
+
+The next task needs controlled mounted regressions named
+`test_reasoning_publication_services_paint_before_next_slice` and
+`test_reasoning_prepublication_checkpoint_rejects_stale_request`.
+The first must observe compositor entry before the next slice and unchanged
+source row or valid pinned live edge. The second must invalidate the request
+at the new yield and observe no old-request publication or lost charge.
+Use reading, pinned, and requested-target cases; keep existing source-row
+and capacity-removal assertions. Prove the ordering regression fails before
+repair. Then renew relevant owner checks and uninstrumented gap evidence
+under WR-009. A passing controlled model alone cannot close these gates.
+
+### Verification and exclusions
+
+Run the offline procedure with:
+
+```bash
+nice -n 15 ionice -c 3 venv/bin/python specs/session-presentation-verification/geometry/range/publication_check.py
+ruff check specs/session-presentation-verification/geometry/range/publication_check.py
+```
+
+The checker uses installed Textual layout and callback methods with a
+controlled compositor. Two queued callbacks both read the compensated map
+at batch depth one. The proposed pre/post checkpoints additionally paint
+the retained and compensated maps at depth zero before the next slice.
+No controlled paint reads the uncompensated map. Seven guards pass:
+layout, layout-widget, scroll, recomposition, outer-batch, invalid-before,
+and invalid-after-yield. Source checks confirm the synchronous geometry
+transaction and missing caller checkpoint.
+
+The first two checker attempts fail on fixture construction: a class
+docstring has no method name, and the screen stub lacks `screen`. Both
+fixture errors are corrected. Final offline checks and Ruff pass.
+Runtime baseline/final suites and single functional tests do not apply:
+only diagnostic tooling and records change. No mounted app, provider,
+PTY, startup, integration, recovery, deployment, or durable-data operation
+runs. Historical acceptance and all earlier exclusions retain their state.
+The controlled compositor does not verify real source-row geometry,
+retirement races, native delivery, or paint latency.
+
+SPR-T4-PUB2 records the recommendation and evidence. All 153 local links
+across the report, handover, index, and two skill files pass. Ruff,
+compilation, whitespace, and shared skill links pass. The canonical TUI
+skill records queued publication and the controlled checker. Project,
+feedback, user, and reference memory writes are skipped because source,
+tracked contracts, and evidence contain these facts; no stale memory is
+identified. No dependency or exception handler changes. No task service
+starts. The commit includes only this checker, its sanitized result, these
+records, and the new skill notes. Inherited runtime, test, runner, and older
+skill changes remain outside the commit. No branch switch or push occurs.

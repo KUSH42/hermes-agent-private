@@ -287,6 +287,20 @@ remain unchanged.
 | SPR-T4-TIMER2 | TG-AC4; SPR-T4 | SPR-T4-TIMER1 passes | Run one candidate and one baseline diagnostic with identical observer bytes | complete | The initial pair passes 400 movements but stops caller selection at a forwarding method. The corrected pair passes another 400 movements, zero failures, errors, or skips. Hashes, aggregates, callback coverage, timer identity, and caller fields pass; buffer overflow, memory events, and CPU throttling stay zero. The 600-second timeout and verified resource limits stay unchanged. |
 | SPR-T4-TIMER3 | TG-AC4; SPR-T4 | SPR-T4-TIMER2 | Record timer and caller evidence, causal limits, next action, and hygiene | complete | The [timer report](session-presentation-verification/geometry/range/SUMMARY.md#timer-state-continuation-2026-10-21) records both pairs and the offline caller repair. Corrected maxima are 38.386 / 43.000 ms; both snapshots show the same geometry and queued-paint path. Archive, raw/source hashes, aggregates, overflow, resource, privacy, Ruff, compilation, 142 local links, whitespace, and skill links pass. Historical causation and a safe repair remain unverified. Acceptance stays failed; the commit excludes inherited edits. |
 
+### Geometry publication boundary assessment, 2026-10-21
+
+The user continues from the timer handover. This task inspects retained
+traces and source offline before selecting a scheduling repair. The
+[paint-checkpoint contract](2026-10-20-transcript-paint-checkpoints-spec.md#tpc-1--paint-between-accumulated-short-work-units)
+owns safe publication; THQ-D14 retains its indivisible final transaction.
+No mounted run, runtime edit, concept amendment, or acceptance renewal
+belongs to this assessment.
+
+| Task | Owner | Dependency | Bounded change | State | Verification and expected result |
+| --- | --- | --- | --- | --- | --- |
+| SPR-T4-PUB1 | TG-AC4; TPC-1/TPC-2; THQ-D14/THQ-D16 | SPR-T4-TIMER3 and current continuation | Inspect retained geometry callers and Textual queued compositor publication; identify a compatible scheduling boundary or a concrete contract blocker | complete | Raw provenance and source-boundary checks pass. Both snapshots record 400 queued compositor calls in a later slice. Controlled installed-Textual checks and seven guards pass. The [publication report](session-presentation-verification/geometry/range/SUMMARY.md#geometry-publication-boundary-assessment-2026-10-21) recommends existing checkpoints before reasoning commit and before the next slice; mounted safety and latency remain unverified. |
+| SPR-T4-PUB2 | TG-AC4; SPR-T4 | SPR-T4-PUB1 | Record the bounded repair recommendation, verification limits, and hygiene | complete | The report, handover, and offline result record source hashes, the next mounted regressions, and the bounded repair. Offline checks, seven guards, Ruff, compilation, 153 local links, whitespace, and skill links pass. Memory writes are skipped because tracked owners contain the facts. TG-AC4 stays failed; inherited edits remain outside this task. |
+
 ## Integration and acceptance
 
 Rendering and persisted-hint acceptance pass. Range geometry fails

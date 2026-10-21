@@ -70,6 +70,14 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-21: Textual queues compositor callbacks from layout inside a
+  batch; callback dispatch reads the current map without a batch guard.
+  Releasing a batch does not service paint before a caller opens another
+  slice. Assess checkpoints around reasoning publication, preserving the
+  full-layout, compensation, and scroll-layout transaction. The offline
+  publication checker exercises installed Textual methods and existing
+  controller guards; it does not prove mounted geometry or latency.
+
 - 2026-10-21: Screen-timer diagnostics must distinguish a pending sleep
   future from a completed future awaiting task resumption. Sample timer
   identity, active state, `_run` locals, and the actual sleep handle deadline;

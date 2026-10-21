@@ -1,0 +1,438 @@
+{
+  "diagnostic_only": true,
+  "acceptance_renewed": false,
+  "recorded_at": "2026-10-21T13:58:23.617486Z",
+  "sources": {
+    "hermes_cli/tui/transcript/window.py": "1d864e8932e1798c352444716ca39e73e7eb9235888fedf89e32e41649785967",
+    "hermes_cli/tui/transcript/regions.py": "cce05397182789782afac69dc42f0a1592b12110a4b00412c10981c1b44d7a0f"
+  },
+  "checker_sha256": "f3a359229efed6d1e8d5e6fae38c6fd03f800ba735936c81255825b362f80122",
+  "textual_version": "8.2.8",
+  "archive_sha256": "31b1e6f23c6e163dcf58cea049495d320f82d8b96fc5d5f1cf16728bc9d82e46",
+  "sites": {
+    "geometry": [
+      824,
+      861
+    ],
+    "reasoning_publication": [
+      326,
+      346
+    ],
+    "retirement": 350,
+    "reasoning_call": [
+      1389,
+      1390
+    ],
+    "next_slice": 1399
+  },
+  "installed_sources": {
+    "screen.py": "b5ace323f3b7607d2e71934829ec1681ea019478c80d68de017cdd5865e1cce9",
+    "message_pump.py": "b580554a43fdfd14e67cd2367f64d4c11e38f51c254894b1c5ef9aa0b95231a4"
+  },
+  "retained": {
+    "candidate": {
+      "gap_ms": 38.385773019399494,
+      "cycle": 1,
+      "movement": 155,
+      "geometry_handle": 363305,
+      "resumed": {
+        "frame": "_stage",
+        "line": 268,
+        "depth": 5,
+        "ticker_deadline_ms": null
+      },
+      "suspended": {
+        "frame": "_read",
+        "line": 749,
+        "depth": 4,
+        "ticker_deadline_ms": null
+      },
+      "layouts": [
+        {
+          "kind": "layout-call",
+          "start_ms": 57224.49688799679,
+          "end_ms": 57241.608005948365,
+          "cycle": 1,
+          "movement": 155,
+          "handle": 363305,
+          "scroll_arg": false,
+          "before": {
+            "batch": 1,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 4,
+            "callbacks": 0,
+            "timer": {
+              "identity": 123710029786896,
+              "active": true,
+              "task_done": false,
+              "waiter_present": true,
+              "waiter_done": false,
+              "waiter_cancelled": false,
+              "leaf": "sleep",
+              "leaf_line": 649,
+              "run_line": 167,
+              "next_timer": 57224.31534563657,
+              "wait_time": 0.0132374856621027,
+              "count": 2961,
+              "sleep_when_ms": 57223.81864761701,
+              "sleep_cancelled": false
+            }
+          },
+          "after": {
+            "batch": 1,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 4,
+            "callbacks": 0,
+            "timer": {
+              "identity": 123710029786896,
+              "active": false,
+              "task_done": false,
+              "waiter_present": true,
+              "waiter_done": false,
+              "waiter_cancelled": false,
+              "leaf": "sleep",
+              "leaf_line": 649,
+              "run_line": 167,
+              "next_timer": 57224.31534563657,
+              "wait_time": 0.0132374856621027,
+              "count": 2961,
+              "sleep_when_ms": 57223.81864761701,
+              "sleep_cancelled": false
+            }
+          },
+          "caller": {
+            "site": "hermes_cli.tui.frame_screen:_refresh_layout",
+            "line": 29,
+            "owner": "hermes_cli.tui.transcript.window:_geometry_update",
+            "owner_line": 851
+          }
+        },
+        {
+          "kind": "layout-call",
+          "start_ms": 57242.37928196089,
+          "end_ms": 57246.57647497952,
+          "cycle": 1,
+          "movement": 155,
+          "handle": 363305,
+          "scroll_arg": true,
+          "before": {
+            "batch": 1,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 4,
+            "callbacks": 0,
+            "timer": {
+              "identity": 123710029786896,
+              "active": false,
+              "task_done": false,
+              "waiter_present": true,
+              "waiter_done": false,
+              "waiter_cancelled": false,
+              "leaf": "sleep",
+              "leaf_line": 649,
+              "run_line": 167,
+              "next_timer": 57224.31534563657,
+              "wait_time": 0.0132374856621027,
+              "count": 2961,
+              "sleep_when_ms": 57223.81864761701,
+              "sleep_cancelled": false
+            }
+          },
+          "after": {
+            "batch": 1,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 4,
+            "callbacks": 0,
+            "timer": {
+              "identity": 123710029786896,
+              "active": false,
+              "task_done": false,
+              "waiter_present": true,
+              "waiter_done": false,
+              "waiter_cancelled": false,
+              "leaf": "sleep",
+              "leaf_line": 649,
+              "run_line": 167,
+              "next_timer": 57224.31534563657,
+              "wait_time": 0.0132374856621027,
+              "count": 2961,
+              "sleep_when_ms": 57223.81864761701,
+              "sleep_cancelled": false
+            }
+          },
+          "caller": {
+            "site": "hermes_cli.tui.frame_screen:_refresh_layout",
+            "line": 29,
+            "owner": "hermes_cli.tui.transcript.window:_geometry_update",
+            "owner_line": 860
+          }
+        }
+      ],
+      "batch_before": 0,
+      "batch_after": 1,
+      "queued_paints_in_batch": 400,
+      "endpoint": {
+        "cycle": 1,
+        "movement": 155,
+        "at_ms": 57247.41838598857,
+        "gap_ms": 38.385773019399494,
+        "handle": 363312,
+        "caller": {
+          "site": "textual._callback:_invoke",
+          "line": 56,
+          "dispatch": "textual.message_pump:on_callback",
+          "dispatch_line": 900
+        },
+        "screen": {
+          "timer": {
+            "identity": 123710029786896,
+            "active": false,
+            "task_done": false,
+            "waiter_present": true,
+            "waiter_done": false,
+            "waiter_cancelled": false,
+            "leaf": "sleep",
+            "leaf_line": 649,
+            "run_line": 167,
+            "next_timer": 57224.31534563657,
+            "wait_time": 0.0132374856621027,
+            "count": 2961,
+            "sleep_when_ms": 57223.81864761701,
+            "sleep_cancelled": false
+          },
+          "batch": 1
+        }
+      }
+    },
+    "baseline": {
+      "gap_ms": 43.0003140354529,
+      "cycle": 1,
+      "movement": 162,
+      "geometry_handle": 369514,
+      "resumed": {
+        "frame": "_stage",
+        "line": 261,
+        "depth": 5,
+        "ticker_deadline_ms": null
+      },
+      "suspended": {
+        "frame": "_read",
+        "line": 729,
+        "depth": 4,
+        "ticker_deadline_ms": null
+      },
+      "layouts": [
+        {
+          "kind": "layout-call",
+          "start_ms": 55808.32458904479,
+          "end_ms": 55817.398493003566,
+          "cycle": 1,
+          "movement": 162,
+          "handle": 369514,
+          "scroll_arg": false,
+          "before": {
+            "batch": 1,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0,
+            "timer": {
+              "identity": 134385618833232,
+              "active": true,
+              "task_done": false,
+              "waiter_present": true,
+              "waiter_done": false,
+              "waiter_cancelled": false,
+              "leaf": "sleep",
+              "leaf_line": 649,
+              "run_line": 167,
+              "next_timer": 55808.1845290144,
+              "wait_time": 0.013615622010547668,
+              "count": 2882,
+              "sleep_when_ms": 55807.687903987244,
+              "sleep_cancelled": false
+            }
+          },
+          "after": {
+            "batch": 1,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0,
+            "timer": {
+              "identity": 134385618833232,
+              "active": false,
+              "task_done": false,
+              "waiter_present": true,
+              "waiter_done": false,
+              "waiter_cancelled": false,
+              "leaf": "sleep",
+              "leaf_line": 649,
+              "run_line": 167,
+              "next_timer": 55808.1845290144,
+              "wait_time": 0.013615622010547668,
+              "count": 2882,
+              "sleep_when_ms": 55807.687903987244,
+              "sleep_cancelled": false
+            }
+          },
+          "caller": {
+            "site": "hermes_cli.tui.frame_screen:_refresh_layout",
+            "line": 29,
+            "owner": "hermes_cli.tui.transcript.window:_geometry_update",
+            "owner_line": 831
+          }
+        },
+        {
+          "kind": "layout-call",
+          "start_ms": 55818.1955050095,
+          "end_ms": 55834.75465403171,
+          "cycle": 1,
+          "movement": 162,
+          "handle": 369514,
+          "scroll_arg": true,
+          "before": {
+            "batch": 1,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0,
+            "timer": {
+              "identity": 134385618833232,
+              "active": false,
+              "task_done": false,
+              "waiter_present": true,
+              "waiter_done": false,
+              "waiter_cancelled": false,
+              "leaf": "sleep",
+              "leaf_line": 649,
+              "run_line": 167,
+              "next_timer": 55808.1845290144,
+              "wait_time": 0.013615622010547668,
+              "count": 2882,
+              "sleep_when_ms": 55807.687903987244,
+              "sleep_cancelled": false
+            }
+          },
+          "after": {
+            "batch": 1,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0,
+            "timer": {
+              "identity": 134385618833232,
+              "active": false,
+              "task_done": false,
+              "waiter_present": true,
+              "waiter_done": false,
+              "waiter_cancelled": false,
+              "leaf": "sleep",
+              "leaf_line": 649,
+              "run_line": 167,
+              "next_timer": 55808.1845290144,
+              "wait_time": 0.013615622010547668,
+              "count": 2882,
+              "sleep_when_ms": 55807.687903987244,
+              "sleep_cancelled": false
+            }
+          },
+          "caller": {
+            "site": "hermes_cli.tui.frame_screen:_refresh_layout",
+            "line": 29,
+            "owner": "hermes_cli.tui.transcript.window:_geometry_update",
+            "owner_line": 840
+          }
+        }
+      ],
+      "batch_before": 0,
+      "batch_after": 1,
+      "queued_paints_in_batch": 400,
+      "endpoint": {
+        "cycle": 1,
+        "movement": 162,
+        "at_ms": 55835.77010204317,
+        "gap_ms": 43.0003140354529,
+        "handle": 369522,
+        "caller": {
+          "site": "textual._callback:_invoke",
+          "line": 56,
+          "dispatch": "textual.message_pump:on_callback",
+          "dispatch_line": 900
+        },
+        "screen": {
+          "timer": {
+            "identity": 134385618833232,
+            "active": false,
+            "task_done": false,
+            "waiter_present": true,
+            "waiter_done": true,
+            "waiter_cancelled": false,
+            "leaf": "sleep",
+            "leaf_line": 649,
+            "run_line": 167,
+            "next_timer": 55808.1845290144,
+            "wait_time": 0.013615622010547668,
+            "count": 2882,
+            "sleep_when_ms": 55807.687903987244,
+            "sleep_cancelled": false
+          },
+          "batch": 1
+        }
+      }
+    }
+  },
+  "controlled_current": {
+    "paints": [
+      {
+        "map": "compensated",
+        "batch": 1
+      },
+      {
+        "map": "compensated",
+        "batch": 1
+      }
+    ],
+    "guards": []
+  },
+  "controlled_checkpoints": {
+    "paints": [
+      {
+        "map": "retained",
+        "batch": 0
+      },
+      {
+        "map": "compensated",
+        "batch": 0
+      },
+      {
+        "map": "compensated",
+        "batch": 1
+      },
+      {
+        "map": "compensated",
+        "batch": 1
+      }
+    ],
+    "guards": [
+      "_layout_required",
+      "_layout_widgets",
+      "_scroll_required",
+      "_recompose_required",
+      "outer_batch",
+      "invalid_before",
+      "invalid_after_yield"
+    ]
+  }
+}

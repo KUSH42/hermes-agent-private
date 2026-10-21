@@ -563,6 +563,17 @@ change during its reopen check.
 
 ## Changelog
 
+- 2026-10-21: Reasoning-region publication can finish before the next slice
+  starts, with its compositor callback still queued. Textual 8.2.8
+  `Screen._refresh_layout` uses `call_later(_compositor_refresh)` inside a
+  batch. `MessagePump.on_callback` does not check the batch count; the
+  callback reads the current compositor map rather than a captured map.
+  `range/publication_check.py` verifies retained provenance and exercises
+  installed Textual methods with controlled maps. Seven guards preserve
+  pending geometry, outer batches, and request invalidation. Checkpoints
+  before reasoning commit and before the next slice are a proposed repair;
+  mounted source-row safety and latency remain unverified.
+
 - 2026-10-21: The range timer observer copies `_run` line, count, wait time,
   deadline, sleep-handle deadline, and task-waiter state into scalar buffers.
   `waiter_done=True` distinguishes a ready task from a pending sleep at the

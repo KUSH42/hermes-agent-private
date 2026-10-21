@@ -7,6 +7,8 @@ PTY renewal remains unverified. Startup,
 earlier paint gates, clean-checkout checks, real providers, historical fallback
 causes, the SPR-T3 spacer state, and recovery remain unverified.
 SPR-T2, SPR-T2-COPY, and SPR-T3 are complete; the full series remains partial.
+The latest offline assessment identifies missing reasoning-publication
+checkpoints. Its proposed scheduling repair remains unimplemented and unverified.
 
 ## Authorization and scope
 
@@ -384,3 +386,36 @@ All four diagnostic services exit. New skill notes record reusable timer
 and caller details. Memory writes are skipped because tracked owners
 contain the facts. The commit excludes inherited runtime, test, runner,
 and skill edits. No branch switch or push occurs.
+
+## Geometry publication boundary assessment
+
+SPR-T4-PUB1 completes the offline owner assessment. The retained candidate
+and baseline each contain 400 queued compositor calls at batch depth one.
+Their largest-gap callbacks finish reasoning geometry, then open the next
+slice before yielding to a read. Current source has no checkpoint between
+reasoning reconciliation and that slice. Textual dispatches queued compositor
+callbacks without checking batch depth; each callback reads the current map.
+Batch depth one alone does not prove unsafe source geometry.
+
+The [publication report](session-presentation-verification/geometry/range/SUMMARY.md#geometry-publication-boundary-assessment-2026-10-21)
+and [offline result](session-presentation-verification/geometry/range/publication.json)
+own source hashes, retained evidence, controlled checks, and the bounded
+recommendation. Reuse `_paint_checkpoint` before reasoning commit and after
+reasoning reconciliation, before the next slice. Revalidate requests and
+replacement pins after the new yield. Preserve target commit, compensation,
+follow, retirement charges, and both indivisible layout pairs.
+
+The installed Textual methods reproduce queued dispatch inside a later
+batch. Controlled pre/post checkpoints paint retained and compensated maps
+at depth zero. Provenance, source-boundary checks, seven scheduling guards,
+and Ruff pass. Mounted source-row safety and latency remain unverified.
+Next: reproduce the missing checkpoint in mounted regressions, then apply
+the bounded repair and renew relevant evidence under WR-009. Another timing
+observer is not required. TG-AC4 stays failed; PTY renewal, startup,
+integration, recovery, and earlier exclusions retain their states.
+
+SPR-T4-PUB2 completes evidence and hygiene: 153 local links, Ruff,
+compilation, whitespace, and shared skill links pass. New canonical skill
+notes record the queue behavior. Memory writes are skipped because tracked
+owners contain the facts. No task service starts. The commit excludes all
+inherited edits; no branch switch or push occurs.
