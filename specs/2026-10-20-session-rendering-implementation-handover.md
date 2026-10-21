@@ -4,8 +4,9 @@ Rendering, complete reasoning copy, persisted geometry hints, and range
 geometry are implemented and accepted. SPR-T4 completes on 2026-10-21:
 a fresh 16-run sample passes the amended TG-AC4 rule, and the owner
 selection and four-setting PTY matrix pass. Commit `2f2de081610` contains
-the TG-2 runtime. Startup runtime acceptance, series integration, recovery,
-clean-checkout checks, real providers, the separate 33 ms paint gate, the
+the TG-2 runtime. Both startup children pass synthetic acceptance on
+2026-10-22. Series integration, recovery, clean-checkout checks, real
+providers, the post-turn `/quit` diagnostic, the separate 33 ms paint gate, the
 SPR-T3 spacer state, and historical fallback causes remain unverified.
 Two baseline continuity failures and a setup drain delay keep unverified
 causes. SPR-T2, SPR-T2-COPY, SPR-T3, and SPR-T4 are complete; the full
@@ -28,8 +29,9 @@ The [rendering index](2026-10-20-session-rendering-spec.md),
 [copy child](2026-10-20-session-reasoning-copy-spec.md) are IMPLEMENTED, with
 complete implementation and passed synthetic acceptance. Geometry hints are
 IMPLEMENTED under SPR-T3. The geometry index and range child remain APPROVED.
-Startup index and both children are APPROVED after review pass 16. Startup
-implementation remains not started. The recovery section records geometry
+Startup index and both children are IMPLEMENTED after review pass 16 and
+explicit implementation authorization. Their synthetic acceptance passes;
+SPR-T6 retains series integration. The recovery section records geometry
 continuation separately from the rendering commit.
 
 ## Implemented owners
@@ -655,3 +657,60 @@ change, and no tests run. The document check preserves all 14 original named
 tests, finds each criterion in one child, and checks local link targets and
 whitespace. Skill and memory writes are skipped: the split and review record
 contain the new facts, with no reusable skill change or fact absent from git.
+
+
+## Startup implementation and acceptance, 2026-10-22
+
+The user authorizes both approved startup children on 2026-10-21 and the
+third owner selection under WR-009. SPR-T5-EXIT and SPR-T5 are complete.
+The startup index and both children are IMPLEMENTED with complete code and
+passed synthetic acceptance. The full series remains partial under SPR-T6.
+The [startup report](session-presentation-verification/startup/SUMMARY.md)
+and [sanitized evidence](session-presentation-verification/startup/verified.json)
+own exact procedures, source hashes, versions, limits, results, and exclusions.
+
+The CLI now shares one background discovery job and gates chat before
+credentials, archive input, and agent construction. Pending sends retain
+prompt and attachments. Interrupt and session-replacement paths cancel the
+wait; queued actions preserve it. Reloads serialize, and failed reloads
+post no success hint. Retirement releases waiters and refuses late UI state.
+Only final CLI cleanup closes tracked, unregistered MCP tasks and refuses
+new admission. Ordinary reload keeps its existing shutdown behavior.
+
+The initial owner baseline has 339 passed and 12 failures. The first final
+selection adds three cache-worker failures and one attribute-owner guard
+failure. The repairs preserve zero-argument refresh workers and declare the
+CLI owner without raising guard limits. All six focused repairs pass.
+The approved final renewal records **654 passed, the same 12 baseline
+failures, zero errors, and zero skips across 14 serial files**. All 31 startup
+cases and 248 invariant cases pass. Source hashes match; memory events stay
+zero. The full default suite stays excluded under the targeted Textual rule.
+
+Both original-dispatch comparisons miss the 30-second readiness deadline
+while the handshake stays held, then paint after release. All four renewed
+candidate native cases pass at 80×24 and 160×48, with local readiness at
+2.870–2.994 s. Saved history, typing, clearing, scrolling, resize, held exit,
+and exactly one released provider-stub request pass. The final SDK stdio
+case closes its child and grandchild in 2.113 s, preserves the control
+process, and leaves no open session or running MCP loop.
+
+The canonical skill records gate APIs, deferred echo admission, cache worker
+compatibility, and complete provider stubs. Relative links, compilation,
+whitespace, and shared skill links pass. New-file Ruff checks pass; four
+pre-existing CLI encoding findings remain. Existing pass-only catches are
+recorded and remain unchanged. Memory updates are skipped because tracked
+owners contain the new facts. No dependency, concept, gateway, schema,
+branch, or remote service change occurs.
+
+Recover by reverting the complete startup change. No data migration occurs.
+Raw XML, logs, terminal bytes, cell captures, scratch profiles, and old
+unrelated evidence remain local. The commit contains runtime, tests,
+harnesses, sanitized evidence, tracking, and skill notes. No task process
+remains and no push occurs.
+
+SPR-T6 is next: integration, clean-checkout checks, recovery, real providers,
+and the post-turn `/quit` stale-stream diagnostic remain unverified. The
+native send cases use Ctrl+C; passing held `/quit` and Ctrl+C checks do not
+explain that diagnostic. Earlier geometry exclusions, fallback causes,
+SLL improvement, and the separate 33 ms paint gate retain their owners and
+thresholds. SPR-T4-MIX4 remains a separate optimization task.

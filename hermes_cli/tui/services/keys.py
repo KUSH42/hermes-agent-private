@@ -250,6 +250,10 @@ class KeyDispatchService(AppService):
 
         # --- ctrl+shift+c: dedicated agent interrupt ---
         if key == "ctrl+shift+c":
+            gate = getattr(self.app.cli, "_tool_readiness", None)  # il-gal-exempt: HermesCLI owns readiness outside tui
+            if self.app.agent_running and gate is not None and gate.cancel_wait():
+                event.prevent_default()
+                return
             if self.app.agent_running and hasattr(self.app.cli, "agent") and self.app.cli.agent:
                 now = _time.monotonic()
                 last = getattr(self.app, "_last_interrupt_time", 0.0)
@@ -332,6 +336,10 @@ class KeyDispatchService(AppService):
                 event.prevent_default()
                 return
 
+            gate = getattr(self.app.cli, "_tool_readiness", None)  # il-gal-exempt: HermesCLI owns readiness outside tui
+            if self.app.agent_running and gate is not None and gate.cancel_wait():
+                event.prevent_default()
+                return
             if self.app.agent_running and hasattr(self.app.cli, "agent") and self.app.cli.agent:
                 self.app._interrupt_source = "esc"
                 self.app.cli.agent.interrupt()

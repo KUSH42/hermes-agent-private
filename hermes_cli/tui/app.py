@@ -393,6 +393,7 @@ class HermesApp(App):
     # Persistent error message shown in StatusBar until cleared.
     # repaint=False: StatusBar registers its own watch() in on_mount.
     status_error: reactive[str] = reactive("", repaint=False)
+    tool_readiness: reactive[str] = reactive("")
 
     # Highlighted completion candidate — drives PreviewPanel via watch_highlighted_candidate.
     # Uses reactive(None) (no type param) to avoid import cycle at class-definition time.
@@ -1239,6 +1240,9 @@ class HermesApp(App):
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     async def on_unmount(self) -> None:
+        gate = getattr(getattr(self, "cli", None), "_tool_readiness", None)  # il-gal-exempt: HermesCLI owns readiness outside tui
+        if gate is not None:
+            gate.retire()
         from hermes_cli.tui.app_utils import shutdown_lag_logger, log_app_failure
         # APP-L3: gate any late resize timer arming before the sweep below.
         self._unmounting = True
@@ -1344,6 +1348,9 @@ class HermesApp(App):
     def _run_startup(self) -> None:
         """Run the caller-supplied startup function off the event loop."""
         try:
+            gate = getattr(getattr(self, "cli", None), "_tool_readiness", None)  # il-gal-exempt: HermesCLI owns readiness outside tui
+            if gate is not None:
+                gate.attach(self)
             if not self._svc_transcript.preflight():
                 return
             if self._startup_fn is not None:

@@ -1,8 +1,8 @@
 # MCP exit cleanup for pending discovery
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-21
 **Branch base:** `dev`
 **Source revision:** `b1c9d77fd76`
@@ -141,11 +141,15 @@ discovery. Review approval does not authorize implementation.
 
 ## Verification evidence
 
-No runtime changes or acceptance checks exist for this child.
+Synthetic acceptance passes on 2026-10-22. The
+[startup report](session-presentation-verification/startup/SUMMARY.md)
+owns exact source hashes, commands, versions, limits, timings, and exclusions.
+The pre-change real-SDK case leaves two synthetic processes alive. The final
+case closes both, preserves the control process, and returns in 2.113 s.
 
 | Criterion | Result | Revision and environment | Procedure and evidence | Missing check |
 | --- | --- | --- | --- | --- |
-| SU-AC3 | unverified | Not implemented | Synthetic pending connection, stdio process group, timeout, and admission races | Runtime implementation and before/after evidence |
+| SU-AC3 | passed | Candidate based on `6485677acd1`; Linux and recorded Python/MCP versions | Real SDK stdio before/after; pending HTTP and stdio cancellation; final admission refusal; close-error and timeout logging; unchanged reload checks. [Evidence](session-presentation-verification/startup/verified.json). | Signal exits and over-deadline no-survivor claims retain the criterion's exclusions. Integrated recovery remains SPR-T6. |
 
 ## Rollout and recovery
 

@@ -1661,8 +1661,22 @@ class MCPServerTask:
 
     async def start(self, config: dict):
         """Create the background Task and wait until ready (or failed)."""
-        self._task = asyncio.ensure_future(self.run(config))
+        with _lock:
+            if _final_shutdown:
+                raise RuntimeError(_MCP_EXIT_ERROR)
+            self._task = asyncio.ensure_future(self.run(config))
+            _starting_servers.add(self)
+
+        def finished(task):
+            with _lock:
+                _starting_servers.discard(self)
+            self._ready.set()
+
+        self._task.add_done_callback(finished)
         await self._ready.wait()
+        with _lock:
+            if _final_shutdown:
+                raise RuntimeError(_MCP_EXIT_ERROR)
         if self._error:
             raise self._error
 
@@ -1708,6 +1722,9 @@ class MCPServerTask:
 # ---------------------------------------------------------------------------
 
 _servers: Dict[str, MCPServerTask] = {}
+_starting_servers: set[MCPServerTask] = set()
+_final_shutdown = False
+_MCP_EXIT_ERROR = "MCP connections are closed for process exit"
 
 # Circuit breaker: consecutive error counts per server.  After
 # _CIRCUIT_BREAKER_THRESHOLD consecutive failures, the handler returns
@@ -2082,7 +2099,7 @@ _mcp_loop: Optional[asyncio.AbstractEventLoop] = None
 _mcp_thread: Optional[threading.Thread] = None
 
 # Protects _mcp_loop, _mcp_thread, _servers, _parallel_safe_servers,
-# _mcp_tool_server_names, and _stdio_pids.
+# _mcp_tool_server_names, _stdio_pids, _starting_servers, and _final_shutdown.
 _lock = threading.Lock()
 
 # PIDs of stdio MCP server subprocesses.  Tracked so we can force-kill
@@ -2144,6 +2161,8 @@ def _ensure_mcp_loop():
     """Start the background event loop thread if not already running."""
     global _mcp_loop, _mcp_thread
     with _lock:
+        if _final_shutdown:
+            raise RuntimeError(_MCP_EXIT_ERROR)
         if _mcp_loop is not None and _mcp_loop.is_running():
             return
         _mcp_loop = asyncio.new_event_loop()
@@ -3169,7 +3188,10 @@ async def _discover_and_register_server(name: str, config: dict) -> List[str]:
         timeout=connect_timeout,
     )
     with _lock:
+        if _final_shutdown:
+            raise RuntimeError(_MCP_EXIT_ERROR)
         _servers[name] = server
+        _starting_servers.discard(server)
 
     registered_names = _register_server_tools(name, server, config)
     server._registered_tool_names = list(registered_names)
@@ -3349,6 +3371,17 @@ def is_mcp_tool_parallel_safe(tool_name: str) -> bool:
         return bool(server_name and server_name in _parallel_safe_servers)
 
 
+def get_mcp_readiness() -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Return enabled configured names and those without a connected session."""
+    configured = _load_mcp_config()
+    enabled = tuple(name for name, config in configured.items()
+                    if _parse_boolish(config.get("enabled", True), default=True))
+    with _lock:
+        failed = tuple(name for name in enabled
+                       if name not in _servers or _servers[name].session is None)
+    return enabled, failed
+
+
 def get_mcp_status() -> List[dict]:
     """Return status of all configured MCP servers for banner display.
 
@@ -3455,27 +3488,39 @@ def probe_mcp_server_tools() -> Dict[str, List[tuple]]:
     return result
 
 
-def shutdown_mcp_servers():
+def shutdown_mcp_servers(final: bool = False):
     """Close all MCP server connections and stop the background loop.
 
     Each server Task is signalled to exit its ``async with`` block so that
     the anyio cancel-scope cleanup happens in the same Task that opened it.
     All servers are shut down in parallel via ``asyncio.gather``.
     """
+    global _final_shutdown
     with _lock:
+        if final:
+            _final_shutdown = True
         servers_snapshot = list(_servers.values())
+        starting_snapshot = list(_starting_servers) if final else []
 
     # Fast path: nothing to shut down.
-    if not servers_snapshot:
+    if not servers_snapshot and not starting_snapshot:
         _stop_mcp_loop()
         return
 
     async def _shutdown():
+        pending = [(server, server._task) for server in starting_snapshot
+                   if server._task is not None]
+        for _, task in pending:
+            task.cancel()
+        closing = [(server, asyncio.create_task(server.shutdown()))
+                   for server in servers_snapshot]
+        closing.extend(pending)
+        close_tasks.update(closing)
         results = await asyncio.gather(
-            *(server.shutdown() for server in servers_snapshot),
+            *(task for _, task in closing),
             return_exceptions=True,
         )
-        for server, result in zip(servers_snapshot, results):
+        for (server, _), result in zip(closing, results):
             if isinstance(result, Exception):
                 logger.error(
                     "Error closing MCP server '%s': %s", server.name, result,
@@ -3486,6 +3531,7 @@ def shutdown_mcp_servers():
 
     with _lock:
         loop = _mcp_loop
+    close_tasks = {}
     if loop is not None and loop.is_running():
         from agent.async_utils import safe_schedule_threadsafe
         future = safe_schedule_threadsafe(
@@ -3497,7 +3543,15 @@ def shutdown_mcp_servers():
             try:
                 future.result(timeout=15)
             except Exception as exc:
-                logger.warning("Error during MCP shutdown: %s", exc, exc_info=True)
+                if final:
+                    unfinished = [server.name for server in
+                                  servers_snapshot + starting_snapshot
+                                  if server not in close_tasks or
+                                  not close_tasks[server].done()]
+                    logger.warning("Error during MCP shutdown; unclosed servers=%s: %s",
+                                   ", ".join(unfinished), exc, exc_info=True)
+                else:
+                    logger.warning("Error during MCP shutdown: %s", exc, exc_info=True)
 
     _stop_mcp_loop()
 

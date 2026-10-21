@@ -1346,6 +1346,19 @@ def _pin_kanban_board_env() -> None:
         pass
 
 
+def _defer_mcp_discovery(args):
+    """Defer handshakes only for the supported interactive Textual path."""
+    if (getattr(args, "command", None) not in (None, "chat") or
+            any(getattr(args, name, None) for name in ("oneshot", "query", "image")) or
+            getattr(args, "tui", False) or os.environ.get("HERMES_TUI") == "1"):
+        return False
+    try:
+        import textual  # noqa: F401
+    except ImportError:
+        return False  # The prompt_toolkit fallback retains eager discovery.
+    return True
+
+
 def cmd_chat(args):
     """Run interactive chat CLI."""
     use_tui = getattr(args, "tui", False) or os.environ.get("HERMES_TUI") == "1"
@@ -1497,6 +1510,8 @@ def cmd_chat(args):
         "ignore_user_config": getattr(args, "ignore_user_config", False),
     }
     # Filter out None values
+    if getattr(args, "defer_mcp_discovery", False):
+        kwargs["defer_mcp_discovery"] = True
     kwargs = {k: v for k, v in kwargs.items() if v is not None}
 
     try:
@@ -13149,6 +13164,7 @@ Examples:
         "mcp": ("mcp_action", {"serve"}),
     }
     _sub_attr, _sub_set = _AGENT_SUBCOMMANDS.get(args.command, (None, None))
+    args.defer_mcp_discovery = _defer_mcp_discovery(args)
     if args.command in _AGENT_COMMANDS or (
         _sub_attr and getattr(args, _sub_attr, None) in _sub_set
     ):
@@ -13169,7 +13185,8 @@ Examples:
             # via the same lazy import path (#16856).
             from tools.mcp_tool import discover_mcp_tools
 
-            discover_mcp_tools()
+            if not args.defer_mcp_discovery:
+                discover_mcp_tools()
         except Exception:
             logger.debug(
                 "MCP tool discovery failed at CLI startup",

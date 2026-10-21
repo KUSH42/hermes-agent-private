@@ -301,6 +301,9 @@ class SessionsService(AppService):
         import sys as _sys
         if session_id == self.app._session_active_id or not self._sessions_enabled:
             return
+        gate = getattr(self.app.cli, "_tool_readiness", None)  # il-gal-exempt: HermesCLI owns readiness outside tui
+        if gate is not None:
+            gate.cancel_wait()
         try:
             if self.app._session_mgr:
                 idx = self.app._session_mgr.index
@@ -668,6 +671,9 @@ class SessionsService(AppService):
         cli = self.app.cli
         try:
             if hasattr(cli, "_handle_resume_command"):
+                gate = getattr(cli, "_tool_readiness", None)  # il-gal-exempt: HermesCLI owns readiness outside tui
+                if gate is not None:
+                    gate.cancel_wait()
                 # _handle_resume_command notifies the TUI itself (clear panel,
                 # banner, recap). A second handle_session_resume here would wipe
                 # the recap and also fire when the resume failed.

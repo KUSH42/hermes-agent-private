@@ -736,6 +736,7 @@ class StatusBar(FrameRefreshMixin, PulseMixin, Widget):
         # which always fires before we need to re-render.
         # status_error: triggers repaint when a persistent error is set/cleared
         self.watch(app, "status_error", self._on_status_change)
+        self.watch(app, "tool_readiness", self._on_status_change)
         # S0-D: suppress pulse during streaming; S0-E: dim bars during streaming
         self.watch(app, "status_streaming", self._on_streaming_change)
         self.watch(app, "status_streaming", self._on_streaming_dim)
@@ -866,6 +867,10 @@ class StatusBar(FrameRefreshMixin, PulseMixin, Widget):
             if _model_early:
                 err_text.append(_model_early, style="dim")
             return err_text
+
+        tool_readiness = getattr(app, "tool_readiness", "")
+        if tool_readiness:
+            return Text(tool_readiness)
 
         browse = getattr(app, "browse_mode", False)
         browse_idx = getattr(app, "browse_index", 0)

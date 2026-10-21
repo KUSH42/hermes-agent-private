@@ -2194,3 +2194,42 @@ with partial implementation; C2 remains separate. See
   race with a producer synchronized to the first ownership-binding callback.
   Tests reuse the GPR archive fixture; finish calls before cold unload.
   Import a fixture under an alias, then assign its pytest name to avoid F811.
+## Startup readiness and pending MCP exit
+
+`HermesCLI._tool_readiness` owns the process-local `ToolReadiness` gate.
+`snapshot()` returns state, failed enabled-server names, and the chat-wait flag.
+`start()` shares initial discovery or one failed-job replacement.
+`wait_for_turn()` holds the caller's prompt and attachments before credentials,
+user persistence, and agent construction. `cancel_wait()` drops that turn.
+`reload()` serializes all existing reload entries. `retire()` releases waits
+at the start of `HermesApp.on_unmount`, before Textual joins workers.
+
+Use `tools.mcp_tool.get_mcp_readiness()` for enabled and failed names. An empty
+successful tool list remains ready. The status bar watches `tool_readiness`;
+the gate clears only its own `status_error`. Pending banner builds bypass
+cached MCP status. A pending cache refresh omits `mcp_status` while keeping
+other fields. Eager and management dispatch retain their existing boundaries.
+Keep the default refresh thread's argument tuple empty: existing wrappers
+accept no arguments. Pass the skip argument only for a pending refresh.
+Failed reloads return `False`, so the Textual command posts no success hint.
+
+`echo_user_message` starts archive admission. Defer the echo while tools wait,
+then call the existing `TranscriptService.wait_ui()` before credentials or
+agent construction. Otherwise `_reset_stream_state` can bind the turn thread
+before the archive turn exists. Native evidence checks zero early archive
+turns, later dispatch, and native exit. Provider stubs must implement
+`interrupt()`: archive close calls it even after the stub turn returns.
+
+`shutdown_mcp_servers(final=True)` is exclusive to `cli._run_cleanup`.
+`MCPServerTask.start` joins `_starting_servers` under `_lock`; registration or
+task completion removes it under that lock. Final cleanup closes admission,
+cancels pending transport tasks, and awaits their SDK teardown with registered
+shutdowns. Keep the existing 15-second wait, 5-second loop join, and 2-second
+orphan wait. Reload keeps the default `final=False` behavior.
+
+Synthetic lifecycle tests live in `tests/hermes_cli/test_startup_readiness.py`.
+The native harness uses the public executable, scratch profiles, a real SDK
+stdio handshake, saved source, and a provider stub. Observe readiness only
+after source rows paint. Virtual history can change painted source while
+`scroll_y` stays zero; compare source rows as well as scroll displacement.
+See `specs/session-presentation-verification/startup/` for evidence and limits.

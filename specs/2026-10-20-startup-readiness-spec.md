@@ -1,8 +1,8 @@
 # Startup readiness review index
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-20
 **Branch base:** `dev`
 **Source revision:** `b1c9d77fd76`
@@ -14,7 +14,8 @@
 This index owns links, review history, unresolved findings, and implementation
 order. The children own requirements and acceptance. The split responds to
 repeated SU-3 exit-cleanup findings in passes 11–15. It preserves the existing
-review count and starts no implementation.
+review count. The user authorizes both implementations on 2026-10-21;
+synthetic acceptance passes on 2026-10-22.
 
 | Child | Scope and criteria | Dependencies |
 | --- | --- | --- |
@@ -48,16 +49,21 @@ implementation authorization and approval of its owning child.
 
 ## Verification evidence
 
-Both children remain unimplemented and acceptance remains unverified. Their
-evidence tables own each criterion's result. The earlier 59-test startup
-baseline proves neither child. No tests run during this spec-only split.
+Both children are implemented and pass synthetic acceptance. Their evidence
+tables own each criterion's result. The
+[startup report](session-presentation-verification/startup/SUMMARY.md)
+records before/after connection teardown, original-dispatch baselines,
+four candidate native cases, and the approved final owner renewal.
+The broader series remains partial under SPR-T6. Real providers, clean
+checkout, recovery, and the post-turn `/quit` diagnostic remain unverified.
 
 ## Review result and allowance
 
 Pass 16 finds zero HIGH, MEDIUM, and LOW issues in the split, pass-15 fixes,
 and shared contracts. No unresolved findings remain. The startup index and
-both children are APPROVED; implementation remains not started and acceptance
-remains unverified. The loop stops after one pass of the user's continuation.
+both children become APPROVED at that pass. Pass 16 supplies no runtime
+evidence; the later implementation evidence appears above. The review loop
+stops after one pass of the user's continuation.
 
 The user requests the split and continued review on 2026-10-21. Passes 16–20
 share one five-pass allowance; the split resets no counter. The scoped

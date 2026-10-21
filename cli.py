@@ -1048,7 +1048,7 @@ def _run_cleanup():
             logger.error("Browser cleanup failed", exc_info=True)
         try:
             from tools.mcp_tool import shutdown_mcp_servers
-            shutdown_mcp_servers()
+            shutdown_mcp_servers(final=True)
         except (Exception, KeyboardInterrupt):
             logger.error("MCP server shutdown failed", exc_info=True)
         # Close cached auxiliary LLM clients (sync + async) so that
@@ -3034,6 +3034,7 @@ class HermesCLI:
         checkpoints: bool = False,
         pass_session_id: bool = False,
         ignore_rules: bool = False,
+        defer_mcp_discovery: bool = False,
     ):
         """
         Initialize the Hermes CLI.
@@ -3053,6 +3054,8 @@ class HermesCLI:
         # Initialize Rich console
         self.console = Console()
         self.config = CLI_CONFIG
+        from hermes_cli.tool_readiness import ToolReadiness
+        self._tool_readiness = ToolReadiness(defer_mcp_discovery)
         self.compact = compact if compact is not None else CLI_CONFIG["display"].get("compact", False)
         # tool_progress: "off", "new", "all", "verbose" (from config.yaml display section)
         # YAML 1.1 parses bare `off` as boolean False — normalise to string.
@@ -5808,6 +5811,7 @@ class HermesCLI:
             print_logo=True,
             hero_renderable=hero_renderable,
             logo_placeholder=logo_text or "",
+            tool_readiness=getattr(self, "_tool_readiness", None),
         )
         logger.info("RENDER-BANNER: build_welcome +%.0fms", (time.monotonic() - _bw_t0) * 1000)
         _ex_t0 = time.monotonic()
@@ -10883,6 +10887,10 @@ class HermesCLI:
         When it completes, prints the result to the CLI without modifying
         the active session's conversation history.
         """
+        gate = getattr(self, "_tool_readiness", None)
+        if gate is not None and gate.deferred and gate.snapshot()[0] in ("pending", "failed"):
+            _cprint("Cannot start background task: tools are not ready")
+            return
         parts = cmd.strip().split(maxsplit=1)
         if len(parts) < 2 or not parts[1].strip():
             _cprint("  Usage: /background <prompt>")
@@ -12215,6 +12223,9 @@ class HermesCLI:
         known state.  When a change is detected, triggers _reload_mcp() and
         informs the user so they know the tool list has been refreshed.
         """
+        gate = getattr(self, "_tool_readiness", None)
+        if gate is not None and gate.deferred and gate.snapshot()[0] == "pending":
+            return
         import yaml as _yaml
 
         CONFIG_WATCH_INTERVAL = 5.0  # seconds between config.yaml stat() calls
@@ -12397,6 +12408,13 @@ class HermesCLI:
             self._reload_mcp()
 
     def _reload_mcp(self):
+        """Serialize deferred discovery and preserve the existing reload entry."""
+        gate = getattr(self, "_tool_readiness", None)
+        if gate is not None and gate.deferred:
+            return gate.reload(self._reload_mcp_now)
+        return self._reload_mcp_now()
+
+    def _reload_mcp_now(self):
         """Reload MCP servers: disconnect all, re-read config.yaml, reconnect.
 
         After reconnecting, refreshes the agent's tool list so the model
@@ -12477,9 +12495,12 @@ class HermesCLI:
                     pass  # Best-effort
 
             _cprint(f"  ✅ Agent updated — {len(self.agent.tools if self.agent else [])} tool(s) available")
+            return True
 
         except Exception as e:
+            logger.exception("MCP reload failed")
             _cprint(f"  ❌ MCP reload failed: {e}")
+            return False
 
     def _reload_skills(self) -> None:
         """Reload skills: rescan ~/.hermes/skills/ and queue a note for the
@@ -14702,7 +14723,7 @@ class HermesCLI:
             except Exception:
                 pass
 
-    def chat(self, message, images: list = None) -> Optional[str]:
+    def chat(self, message, images: list = None, *, _user_echo=None) -> Optional[str]:
         """
         Send a message to the agent and get a response.
         
@@ -14730,6 +14751,14 @@ class HermesCLI:
         # this to True. Early returns (credential refresh failure, etc.)
         # leave it False, which is correct — those aren't user interrupts.
         self._last_turn_interrupted = False
+
+        gate = getattr(self, "_tool_readiness", None)
+        if gate is not None and not gate.wait_for_turn():
+            return None
+        if _user_echo is not None:
+            _user_echo()
+            if _hermes_app is not None:
+                _hermes_app._svc_transcript.wait_ui()
 
         # Refresh provider credentials if needed (handles key rotation transparently)
         if not self._ensure_runtime_credentials():
@@ -17558,12 +17587,20 @@ class HermesCLI:
 
                     # Echo user message
                     _n_images = len(submit_images) if submit_images else 0
+                    _deferred_echo = None
                     if _tui_app is not None:
                         try:
-                            _tui_app.call_from_thread(
+                            from functools import partial
+                            from hermes_cli.tui.services._thread_utils import safe_call_from_thread
+                            _echo = partial(
+                                safe_call_from_thread, _tui_app,
                                 _tui_app.echo_user_message, _display_text, _n_images,
-                                submitted_text=user_input, attachments=submit_images,
-                            )
+                                submitted_text=user_input, attachments=submit_images)
+                            _gate = getattr(self, "_tool_readiness", None)
+                            if _gate is not None and _gate.deferred and _gate.snapshot()[0] in ("pending", "failed"):
+                                _deferred_echo = _echo
+                            else:
+                                _echo()
                         except Exception:
                             logger.exception("Textual user echo failed")
                     else:
@@ -17622,7 +17659,11 @@ class HermesCLI:
 
                     _chat_error: bool = False
                     try:
-                        self.chat(user_input, images=submit_images or None)
+                        if _deferred_echo is None:
+                            self.chat(user_input, images=submit_images or None)
+                        else:
+                            self.chat(user_input, images=submit_images or None,
+                                      _user_echo=_deferred_echo)
                     except Exception:
                         _chat_error = True
                         if _tui_app is not None:
@@ -17835,12 +17876,15 @@ class HermesCLI:
         except ImportError:
             _tui_app = None
 
+        gate = getattr(self, "_tool_readiness", None)
+        if gate is not None:
+            gate.start()
         try:
             if _tui_app is not None:
                 _install_tui_file_log()
                 self._start_prelaunch_banner_worker()
                 from hermes_cli.tui._banner_data_cache import schedule_refresh as _schedule_banner_refresh
-                _schedule_banner_refresh()  # refreshes cache for next startup; daemon, off critical path
+                _schedule_banner_refresh(skip_mcp_status=gate is not None and gate.snapshot()[0] == "pending")
                 # Textual path — _hermes_app is already set above; Textual owns the loop
                 _tui_run_started = True
                 _tui_app.run()
@@ -17848,6 +17892,12 @@ class HermesCLI:
                     logger.error("TUI exited with return_code=%s", _tui_app.return_code)
             else:
                 # Fallback: prompt_toolkit Application (Textual not installed)
+                if gate is not None and gate.deferred:
+                    if not gate.wait_until_settled():
+                        return
+                    if gate.snapshot()[0] == "failed":
+                        logger.debug("MCP discovery failed before prompt_toolkit fallback")
+                    gate.deferred = False
                 with patch_stdout():
                     def _pt_pre_run():
                         # app.run() makes a fresh loop via asyncio.run(), so the
@@ -18078,6 +18128,7 @@ def main(
     worktree_session_id: str = None,
     ignore_user_config: bool = False,
     ignore_rules: bool = False,
+    defer_mcp_discovery: bool = False,
 ):
     """
     Hermes Agent CLI - Interactive AI Assistant
@@ -18206,6 +18257,7 @@ def main(
         checkpoints=checkpoints,
         pass_session_id=pass_session_id,
         ignore_rules=ignore_rules,
+        defer_mcp_discovery=defer_mcp_discovery,
     )
 
     if parsed_skills:

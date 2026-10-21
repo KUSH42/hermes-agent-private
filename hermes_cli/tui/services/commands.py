@@ -857,6 +857,9 @@ class CommandsService(AppService):
                 p.styles.animate("opacity", value=0.0, duration=0.3)
             await asyncio.sleep(0.35)
             try:
+                gate = getattr(app.cli, "_tool_readiness", None)  # il-gal-exempt: HermesCLI owns readiness outside tui
+                if gate is not None:
+                    gate.cancel_wait()
                 await asyncio.to_thread(app.cli.new_session, silent=True)
             except Exception:
                 _log.exception("Clear session reset failed")
@@ -1172,7 +1175,8 @@ class CommandsService(AppService):
 
         def _do_reload() -> None:
             try:
-                reload_fn()
+                if reload_fn() is False or getattr(app, "_unmounting", False):
+                    return
                 from tools import mcp_tool as _mt
                 with _mt._lock:
                     new_count = len(_mt._servers)

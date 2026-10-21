@@ -70,6 +70,15 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-21: Interactive Textual dispatch defers MCP discovery through
+  `HermesCLI._tool_readiness` (`hermes_cli/tool_readiness.py`). Its condition
+  releases chat only after the shared daemon job settles; retirement releases
+  chat and reload waits without joining discovery. Pending user echoes must
+  wait too: `echo_user_message` persists archive input, and its deferred echo
+  needs `TranscriptService.wait_ui()` before stream readers bind. Final MCP
+  teardown tracks unregistered tasks and refuses admission under the same
+  lock. See [startup readiness](references/entrypoint-history.md#startup-readiness-and-pending-mcp-exit).
+
 - 2026-10-21: Reasoning replacements must apply the existing
   `TranscriptWindowController._order_children(region)` before publication.
   That helper also assigns paragraph gaps. Waiting until the final pass

@@ -836,7 +836,8 @@ def build_welcome_banner(console: Console, model: str, cwd: str,
                          hero_text: str = "",
                          hero_renderable=None,
                          bg_color: str = "",
-                         logo_placeholder: str = ""):
+                         logo_placeholder: str = "",
+                         tool_readiness=None):
     """Build and print a welcome banner with caduceus on left and info on right.
 
     Args:
@@ -937,7 +938,10 @@ def build_welcome_banner(console: Console, model: str, cwd: str,
 
     # BL-3: hoist MCP and skills computation; build summary as the FIRST line
     _mcp_t0 = time.monotonic()
-    if _cached is not None:
+    if tool_readiness is not None and tool_readiness.snapshot()[0] == "pending":
+        mcp_status = [{"name": name, "transport": "", "connected": False,
+                       "connecting": True} for name in tool_readiness.enabled]
+    elif _cached is not None:
         mcp_status = _cached.get("mcp_status") or []
         logger.info("BUILD-BANNER: mcp_status CACHE HIT")
     else:
@@ -1040,7 +1044,9 @@ def build_welcome_banner(console: Console, model: str, cwd: str,
         right_lines.extend(_section_break(dim))
         right_lines.append(f"[bold {accent}]MCP Servers[/]")
         for srv in mcp_status:
-            if srv["connected"]:
+            if srv.get("connecting"):
+                right_lines.append(f"[dim {dim}]{srv['name']} — connecting[/]")
+            elif srv["connected"]:
                 right_lines.append(
                     f"[dim {dim}]{srv['name']}[/] [{text}]({srv['transport']})[/] "
                     f"[dim {dim}]—[/] [{text}]{srv['tools']} tool(s)[/]"

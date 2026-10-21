@@ -1,8 +1,8 @@
 # Local startup readiness and discovery gating
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-20
 **Branch base:** `dev`
 **Source revision:** `eff10328413`; line references rechecked at `56e56b4323c`
@@ -359,14 +359,19 @@ geometry after review and explicit implementation authorization.
 
 ## Verification evidence
 
-All proposed behavior remains unverified. The source and observed log explain
-one startup stall; the existing 59-test baseline does not prove this child.
+Synthetic acceptance passes on 2026-10-22. The
+[startup report](session-presentation-verification/startup/SUMMARY.md)
+owns commands, source hashes, resource limits, environment, and exclusions.
+Both original-dispatch cases miss the 30-second held-handshake deadline.
+All four candidate native cases pass; local readiness takes 2.870–2.994 s.
+The renewed owner selection has 654 passed, 12 unchanged baseline failures,
+zero errors, and zero skips. All 31 startup cases and 248 invariant cases pass.
 
 | Criterion | Result | Revision and environment | Procedure and evidence | Missing check |
 | --- | --- | --- | --- | --- |
-| SU-AC1 | unverified | Not implemented | Controlled stalled-handshake PTY launch and local input | Causal before/after proof |
-| SU-AC2 | unverified | Not implemented | First-send, final schema, partial setup, cancellation, and session guards | Shared readiness implementation |
-| SU-AC4 | unverified | Not implemented | Reload ordering, app retirement, and other entry points | Lifecycle and dispatch regression checks |
+| SU-AC1 | passed | Candidate based on `6485677acd1`; Linux, xterm-256color, both sizes | Original-dispatch held-handshake comparison; native saved history, typing, clearing, scrolling, resize, and exit. [Evidence](session-presentation-verification/startup/verified.json). | Whole-launch improvement, real providers, and clean-checkout acceptance remain outside this check. |
+| SU-AC2 | passed | Same candidate and recorded environment | Shared discovery; retained prompt and attachments; no early echo, credentials, or schema; one provider-stub request; partial results; five cancel paths; queued actions; shared retry. [Evidence](session-presentation-verification/startup/verified.json). | Real provider lifecycle remains SPR-T6. |
+| SU-AC4 | passed | Same candidate and recorded environment | Reload serialization; watcher deferral; retired callbacks and waiters; eager query, image, oneshot, and dispatch-selection spies; management consent boundary; native exit. [Evidence](session-presentation-verification/startup/verified.json). | Twelve baseline widget failures remain. A post-turn `/quit` diagnostic has an unverified stale-stream cause; SPR-T6 owns it. |
 
 Use the existing SLL-1 harness milestones and record local readiness,
 discovery completion, queued-send release, and first provider-call stub

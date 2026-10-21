@@ -115,7 +115,7 @@ def load_banner_data() -> dict | None:
 
 def save_banner_data(
     unavailable_toolsets: list,
-    mcp_status: list,
+    mcp_status: list | None,
     skills_by_category: dict,
 ) -> None:
     if is_cache_disabled():
@@ -130,9 +130,10 @@ def save_banner_data(
             "_ts": time.time(),
             "_mtime_sig": _mtime_fingerprint(),  # BDC-1: mtime invalidation
             "unavailable_toolsets": unavailable_toolsets,
-            "mcp_status": mcp_status,
             "skills_by_category": skills_by_category,
         }
+        if mcp_status is not None:
+            payload["mcp_status"] = mcp_status
         tmp.write_text(json.dumps(payload), encoding="utf-8")
         tmp.replace(final)
     except Exception:
@@ -166,7 +167,7 @@ def gc_banner_data_cache() -> None:
         _log.debug("gc_banner_data_cache failed", exc_info=True)
 
 
-def _do_refresh() -> None:
+def _do_refresh(skip_mcp_status=False) -> None:
     _completed = False
     try:
         try:
@@ -180,7 +181,7 @@ def _do_refresh() -> None:
             return
         try:
             from tools.mcp_tool import get_mcp_status
-            mcp_status = get_mcp_status()
+            mcp_status = None if skip_mcp_status else get_mcp_status()
         except Exception:
             # EH-OK: MCP status is cosmetic; cache write continues with empty list
             _log.debug("_do_refresh: get_mcp_status failed", exc_info=True)
@@ -205,7 +206,7 @@ def _do_refresh() -> None:
             _refresh_started.clear()  # allow retry
 
 
-def schedule_refresh() -> None:
+def schedule_refresh(skip_mcp_status=False) -> None:
     """Start a daemon thread to refresh the banner data cache.
 
     Idempotent within a process: second call is a no-op.
@@ -215,6 +216,7 @@ def schedule_refresh() -> None:
     _refresh_started.set()
     t = threading.Thread(
         target=_do_refresh,
+        args=(True,) if skip_mcp_status else (),
         daemon=True,
         name="hermes-banner-data-refresh",
     )
