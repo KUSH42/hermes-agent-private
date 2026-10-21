@@ -610,6 +610,11 @@ A single review pass of the [startup spec](2026-10-20-startup-readiness-spec.md#
 finds 4 HIGH, 3 MEDIUM, and 1 LOW issue; all are fixed in the spec. The
 spec now gates `/background`, defines the four discovery states, covers all
 three `_reload_mcp` entries, and bounds pending discovery at exit. Startup
-stays DRAFT. Next: a fresh-reviewer loop or another single pass to reach
-zero issues, then SPR-T5 implementation after explicit authorization.
-SPR-T4-MIX4 still needs WR-009 approval.
+stays DRAFT.
+
+The user requests a review loop. Passes 2–4 use fresh reviewers and find
+13, 14, and 10 issues; all are fixed. Pass 3 exceeds pass 1, so pass 4
+covers the last diff and shared contracts. The user stops the loop after
+pass 4. Startup stays DRAFT without a zero-issue pass, so SPR-T5 cannot
+start. Next: a user decision on further passes or approval. SPR-T4-MIX4
+still needs WR-009 approval.
