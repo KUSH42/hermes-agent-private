@@ -4,8 +4,10 @@ from __future__ import annotations
 import asyncio
 from collections import OrderedDict
 from contextlib import contextmanager
+from dataclasses import replace
 import inspect
 import logging
+import sqlite3
 import time
 import weakref
 
@@ -14,7 +16,8 @@ from textual.widgets import Button, Static
 from textual.strip import Strip
 
 from .anchor import LogicalAnchor, resolve_anchor, row_offsets, segment_position, source_offset_at
-from .geometry import GeometryProfile, GeometryHintKey
+from .geometry import (GeometryProfile, GeometryHintKey, GeometrySlot,
+                       GeometryBlock, GeometryTable)
 from .policy import encoded_size, PREVIEW_CONSUMED_RANGES
 from .resources import HISTORY_UNAVAILABLE_TEXT, ARCHIVE_PREPARING_TEXT, CapacityError, CAPACITY_TEXT
 from .store import (SegmentCursor, Page, TranscriptStore, display_order_key,
@@ -23,6 +26,7 @@ from .copy import _worker
 from .live import resolve_body
 
 _log = logging.getLogger(__name__)
+READ_DECODE_FACTOR = 3
 
 
 class RangeSpacer(Static):
@@ -42,7 +46,9 @@ class RangeSpacer(Static):
         self.aggregate_height = max(1, int(rows)) if start is not None else 0
         self.failed = failed
         self.styles.height = self.aggregate_height
-        self.update(HISTORY_UNAVAILABLE_TEXT if failed else "")
+        content = HISTORY_UNAVAILABLE_TEXT if failed else ""
+        if self.content != content:
+            self.update(content)
 
     def render_line(self, y):
         if y == 0 and self.failed:
@@ -127,8 +133,14 @@ class TranscriptWindowController:
         self._retirement_lock = asyncio.Lock()
         self._retirement_task = None
         self._preparing_entries = set()
-        self.height_pages = OrderedDict()
         self.height_reservations = {}
+        self.slot_table = self._slot_current = None
+        self._slot_evicted = False
+        self._slot_serial = self._slot_input_serial = 0
+        self._slot_published_serial = 0
+        self._slot_worker_task = None
+        self._slot_only = False
+        self._slot_owner_generation = None
         self.geometry_known = OrderedDict()
         self.geometry_queue = OrderedDict()
         self._geometry_queue_serial = 0
@@ -203,6 +215,7 @@ class TranscriptWindowController:
             return
         self._controls_reservation = self.ledger.reserve("history-controls", widgets=4)
         await self.panel.mount(self.earlier, self.top, self.bottom, self.later, before=self.panel._live_anchor())
+        self.panel.watch(self.panel.vertical_scrollbar, 'grabbed', self._slot_drag_changed, init=False)
         self._ready = True
         if self.task is not asyncio.current_task():
             self.schedule()
@@ -687,13 +700,17 @@ class TranscriptWindowController:
     def schedule(self):
         if self.closed:
             return
+        self._slot_only = False
         self.pending = True
         if self.task is None or self.task.done():
             self.task = asyncio.create_task(self._run())
+            self.task.add_done_callback(self._slot_after_reconcile)
 
     async def _run(self):
         try:
             while self.pending and not self.closed:
+                slot_only = self._slot_only
+                self._slot_only = False
                 self.pending = False
                 if not self._ready:
                     await self.start()
@@ -701,7 +718,10 @@ class TranscriptWindowController:
                 if self._shielded_cleanups:
                     # A disposal from a canceled pass must end before this pass reads the tree.
                     await asyncio.gather(*self._shielded_cleanups, return_exceptions=True)
-                await self.reconcile()
+                if slot_only:
+                    await self._reconcile_slot_inputs()
+                else:
+                    await self.reconcile()
                 from ..perf import record_frame_metric
                 record_frame_metric('reconciliation_ms', (time.monotonic() - started) * 1000)
         except asyncio.CancelledError:
@@ -718,16 +738,16 @@ class TranscriptWindowController:
 
     async def _read(self, call, *args, metadata=0):
         """Cancellation holds capacity until the thread releases its result."""
-        limit = min(self.policy.read_page_bytes, max(0, self.ledger.available_bytes - self.policy.descriptor_metadata_bytes) // 3)
+        limit = min(self.policy.read_page_bytes, max(0, self.ledger.available_bytes - self.policy.descriptor_metadata_bytes) // READ_DECODE_FACTOR)
         while limit < self.policy.descriptor_metadata_bytes and await self._release_optional():
-            limit = min(self.policy.read_page_bytes, max(0, self.ledger.available_bytes - self.policy.descriptor_metadata_bytes) // 3)
+            limit = min(self.policy.read_page_bytes, max(0, self.ledger.available_bytes - self.policy.descriptor_metadata_bytes) // READ_DECODE_FACTOR)
         if limit < self.policy.descriptor_metadata_bytes:
             raise CapacityError(CAPACITY_TEXT)
-        reservation = self.ledger.reserve("history-read", limit * 3, metadata=metadata)
+        reservation = self.ledger.reserve("history-read", limit * READ_DECODE_FACTOR, metadata=metadata)
         worker = asyncio.create_task(asyncio.to_thread(call, *args, limit))
         try:
             result = await asyncio.shield(worker)
-            retained = sum(encoded_size(record) for record in result.records) * 3
+            retained = sum(encoded_size(record) for record in result.records) * READ_DECODE_FACTOR
             reservation.resize(min(reservation.payload_bytes, retained))
             return result, reservation
         except asyncio.CancelledError:
@@ -1150,8 +1170,8 @@ class TranscriptWindowController:
     def _page_limit(self):
         # One index page must hold the overscan rows. An entry has one row or more.
         rows = max(1, self.panel.size.height) * (1 + 2 * self.policy.overscan_viewports)
-        # The descriptor page, the height page, and the view bodies each charge one metadata entry
-        # for each entry. The fourth share is for cached views, cold turns, and bounded reads.
+        # Retain the existing four-share headroom for descriptors, bodies, cached views,
+        # cold turns, and bounded reads. Slot geometry charges payload rather than metadata.
         return min(max(self.policy.page_entries, rows + 1), max(1, self.policy.metadata_cache_entries // 4))
 
     def _follows_reader(self):
@@ -1183,7 +1203,7 @@ class TranscriptWindowController:
                 reached = rows
                 break
             reached, entries, sequence = max(reached, distance), entries + 1, candidate.descriptor["entry_seq"]
-        average = max(1, self._extent["logical_rows"] // max(1, self._extent["entries"])) if self._extent else 1
+        average = self._average_rows()
         return max(0, sequence - 1 - max(0, rows - reached) // average), "forward", reader
 
     def _shell_bound(self, view):
@@ -1253,6 +1273,7 @@ class TranscriptWindowController:
                          and (not request_valid or request_valid()))
         geometry_profile = GeometryProfile.from_panel(self.panel)
         geometry_epoch = self._geometry_epoch
+        geometry_table = None
         self._checkpoint_follow = (getattr(self.panel, "_follow_generation", None)
                                    if getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned" else None)
         anchor = self.anchor if self._requested_anchor else self.capture_anchor()
@@ -1336,6 +1357,9 @@ class TranscriptWindowController:
                 if self._extent_reservation is None:
                     self._extent_reservation = self.ledger.reserve("history-extent", self.policy.descriptor_metadata_bytes, metadata=1)
                 self._extent = page.extent if indexed else await asyncio.to_thread(store.history_extent)
+            if indexed:
+                self._sync_slot_table(page.token, geometry_profile, descriptors)
+                geometry_table = self._slot_current
             # A live shell can disappear while a projection waits for a frame.
             # Detached bodies must reload even when their revision is unchanged.
             for entry_id in tuple(self.views):
@@ -1572,15 +1596,6 @@ class TranscriptWindowController:
                     self._release_painted_tail_for_view(view)
                     await hold(view)
                     retained_rows += rows + 1
-                    key = (entry_id, revision, self.panel.size.width,
-                           getattr(self.panel.app, "theme", None), collapsed,
-                           str(view.view_state.density))
-                    if key not in self.height_reservations:
-                        while len(self.height_pages) >= entries_limit:
-                            expired, _value = self.height_pages.popitem(last=False)
-                            self.height_reservations.pop(expired).release()
-                        self.height_reservations[key] = self.ledger.reserve("history-height", encoded_size(key) + 32, metadata=1)
-                    self.height_pages[key] = (max(1, rows), descriptor["entry_seq"])
                 finally:
                     if body_charge is not None:
                         body_charge.release()
@@ -1629,20 +1644,26 @@ class TranscriptWindowController:
             paged = [view for entry_id, view in self.views.items() if entry_id in self._ranged] or list(self.views.values())
             for view in self.views.values():
                 self._release_painted_tail_for_view(view)
+            if (anchor is None and self._slot_current is not None
+                    and (self.slot_table is not self._slot_current or self._slot_current.pending)
+                    and getattr(self.panel.scroll_state, 'value', self.panel.scroll_state) != 'pinned'):
+                # A user can unpin while this pass waits. Capture before changing estimates.
+                anchor, user_rows = self.capture_anchor(store=False), self._user_scroll_rows
+                self._reading_anchor = (anchor, valid, user_rows)
+            self._apply_slot_inputs()
             if paged:
                 first, last = paged[0], paged[-1]
                 first_seq = self._extent["first_seq"] if self._extent else 1
                 last_seq = self._extent["last_seq"] if self._extent else last.descriptor["entry_seq"]
-                average_rows = max(1, self._extent["logical_rows"] // max(1, self._extent["entries"])) if self._extent else 1
                 self.top.set_range(first_seq if first.descriptor["entry_seq"] > first_seq else None, first.descriptor["entry_seq"] - 1,
-                                   max(0, first.descriptor["entry_seq"] - first_seq) * average_rows, failed=self._failed)
+                                   self._slot_range_rows(first_seq, first.descriptor["entry_seq"] - 1), failed=self._failed)
                 # A page that ends at the newest entry has no later page. A later entry there has no
                 # published revision yet.
                 live_window = ((page_cursor is None and page_direction == "backward")
                                or (page_direction == "forward" and not page.has_more
                                    and (newest_first or not budget_dropped)))
                 self.bottom.set_range(last.descriptor["entry_seq"] + 1 if last.descriptor["entry_seq"] < last_seq and not live_window else None,
-                                      last_seq, max(0, last_seq - last.descriptor["entry_seq"]) * average_rows)
+                                      last_seq, self._slot_range_rows(last.descriptor["entry_seq"] + 1, last_seq))
                 self.earlier.disabled = (first.descriptor["entry_seq"] <= first_seq
                                          and (not first.segments or first.segments[0]["segment_seq"] == 0))
                 self.later.disabled = ((live_window or last.descriptor["entry_seq"] >= last_seq)
@@ -1680,6 +1701,10 @@ class TranscriptWindowController:
                 return
             self._measure_geometry(geometry_profile,
                                    lambda: valid() and geometry_epoch == self._geometry_epoch)
+            if (geometry_table is not None and geometry_epoch == self._geometry_epoch
+                    and self._slot_valid(geometry_table)):
+                self._slot_published_serial = geometry_table.serial
+            self._start_slot_worker()
             if self._requested_anchor:
                 # A seek mounts its target alone. Fill the rest of its index page around the anchor.
                 self.schedule()
@@ -1718,8 +1743,344 @@ class TranscriptWindowController:
                 finally:
                     self._reading_anchor = None
 
+    def _average_rows(self):
+        return max(1, self._extent['logical_rows'] // max(1, self._extent['entries'])) if self._extent else 1
+
+    def _slot_valid(self, table):
+        return (not self.closed and table is self._slot_current
+                and self._slot_owner_generation == self.service.generation
+                and table.session_id == self.service.store.session_id
+                and table.profile_key == GeometryProfile.from_panel(self.panel).key)
+
+    def _drop_slot_inputs(self, table):
+        for serial in table.pending:
+            self.height_reservations.pop(('input', table.serial, serial)).release()
+        table.pending.clear()
+
+    def _release_slot_blocks(self, table):
+        for index in table.blocks:
+            charge = self.height_reservations.pop(('block', table.serial, index), None)
+            if charge is not None:
+                charge.release()
+
+    def _sync_slot_table(self, token, profile, descriptors):
+        """Invalidate at the trigger; the old applied table survives until pass end."""
+        table = self._slot_current
+        end = self._extent['last_seq'] or 0
+        if (table is None or self._slot_owner_generation != self.service.generation
+                or (table.session_id, table.generation, table.profile_key)
+                != (token[0], token[1], profile.key)):
+            if table is not None:
+                self._drop_slot_inputs(table)
+            self._slot_serial += 1
+            table = GeometryTable(token[0], token[1], profile.key, self._slot_serial,
+                                  self.policy.page_entries, end, self._average_rows(), token)
+            self._slot_current = table
+            self._slot_owner_generation = self.service.generation
+        elif table.token != token or table.end != end:
+            table.token = token
+            first = max(1, end - self.policy.page_entries + 1)
+            for index in range(table.block_index(first), table.block_index(max(1, end)) + 1):
+                self._queue_slot_input(table, index, 'extent', end)
+        for descriptor in descriptors:
+            # TG-1 gives unpublished entries no hint key; keep their sampled average.
+            if descriptor['current_revision'] == 0:
+                continue
+            index = table.block_index(descriptor['entry_seq'])
+            block = table.blocks.get(index)
+            if block is None or block.state in ('unprepared', 'refused'):
+                continue
+            key = GeometryHintKey.from_descriptor(descriptor, profile.key,
+                self.local_collapse.get(self.entry_key(descriptor),
+                    bool(descriptor['metadata'].get('user_collapse_override'))))
+            previous = next((slot for slot in block.slots if slot.sequence == descriptor['entry_seq']), None)
+            # Earlier revision changes retain their estimate until the generation changes.
+            pending = table.latest_input(index, 'collapse', descriptor['entry_seq'])
+            collapsed = pending[1].collapsed if pending is not None else previous.key.collapsed if previous is not None else key.collapsed
+            if previous is not None and collapsed != key.collapsed:
+                self._queue_slot_input(table, index, 'collapse', (previous.sequence, key))
+            if descriptor['kind'] == 'reasoning':
+                self.geometry_root_changed(self.reasoning.choice_key(descriptor),
+                                           self.reasoning.effective(descriptor))
+
+    def _queue_slot_input(self, table, index, kind, value):
+        if not self._slot_valid(table):
+            return False
+        identity = value[0] if kind in ('measurement', 'collapse', 'root') else None
+        if table.latest_input(index, kind, identity) == value:
+            return True
+        payload = value.payload if kind == 'block' else value
+        if kind in ('measurement', 'collapse'):
+            payload = (value[0], value[1].values, *value[2:])
+        try:
+            charge = self.ledger.reserve('history-geometry-input', encoded_size((index, kind, payload)), metadata=0)
+        except CapacityError:
+            _log.debug('Geometry input refused at resident capacity', exc_info=True)
+            if kind == 'root' and index in table.blocks:
+                block = table.blocks[index]
+                if block.state != 'refused':
+                    table.blocks[index] = replace(block, state='stale')
+            return False
+        self._slot_input_serial += 1
+        serial = self._slot_input_serial
+        table.pending[serial] = (index, kind, value)
+        self.height_reservations[('input', table.serial, serial)] = charge
+        low, high = index * table.page_entries + 1, (index + 1) * table.page_entries
+        if kind in ('measurement', 'collapse'):
+            low = high = value[0]
+        if kind == 'root':
+            block = table.latest_input(index, 'block') or table.blocks.get(index, GeometryBlock())
+            sequences = [slot.sequence for slot in block.slots if slot.root == value[0]]
+        else:
+            sequences = range(low, high + 1)
+        if any(spacer.start is not None and any(spacer.start <= sequence <= spacer.end for sequence in sequences)
+               for spacer in (self.top, self.bottom)):
+            self._schedule_slot_pass()
+        return True
+
+    def geometry_root_changed(self, root, collapsed):
+        """Queue collapse values; spacer geometry changes only at pass end."""
+        table = self._slot_current
+        if table is None:
+            return
+        blocks = dict(table.blocks)
+        blocks.update({index: value for index, kind, value in table.pending.values() if kind == 'block'})
+        for index, block in blocks.items():
+            pending = table.latest_input(index, 'root', root)
+            if (block.state not in ('unprepared', 'refused') and root in block.roots
+                    and (pending is not None and pending[1] != collapsed or pending is None
+                         and any(slot.root == root and slot.root_collapsed != collapsed for slot in block.slots))):
+                self._queue_slot_input(table, index, 'root', (root, collapsed))
+
+    def _apply_slot_inputs(self):
+        table = self._slot_current
+        if table is None or not self._slot_valid(table):
+            return
+        self._slot_evicted = False
+        if self.slot_table is not table:
+            if self.slot_table is not None:
+                self._release_slot_blocks(self.slot_table)
+            self.slot_table = table
+        if self.panel.vertical_scrollbar.grabbed is not None:
+            return
+        if not table.pending:
+            return
+        table.average_rows = self._average_rows()
+        for serial, (index, kind, value) in tuple(table.pending.items()):
+            old = table.blocks.get(index, GeometryBlock())
+            block = old
+            if kind == 'block':
+                block = value
+            elif kind == 'extent':
+                table.end = max(table.end, value)
+                block = replace(old, state='stale' if old.state in ('prepared', 'stale', 'held') else old.state)
+            elif kind == 'root':
+                root, collapsed = value
+                block = replace(old, slots=tuple(replace(slot, root_collapsed=collapsed)
+                    if slot.root == root else slot for slot in old.slots))
+            elif kind == 'collapse':
+                sequence, key = value
+                block = replace(old, state='stale', slots=tuple(replace(slot, key=key, hint=None)
+                    if slot.sequence == sequence else slot for slot in old.slots))
+            elif kind == 'measurement':
+                sequence, key, pair = value
+                block = replace(old, slots=tuple(replace(slot, hint=pair)
+                    if slot.sequence == sequence and slot.key == key else slot for slot in old.slots))
+            charge_key = ('block', table.serial, index)
+            try:
+                charge = self.ledger.reserve('history-geometry-block', encoded_size(block.payload), metadata=0)
+            except CapacityError:
+                _log.debug('Geometry block retains its charged values at resident capacity', exc_info=True)
+                table.blocks[index] = replace(old, state='held')
+            else:
+                previous = self.height_reservations.pop(charge_key, None)
+                self.height_reservations[charge_key] = charge
+                table.blocks[index] = block
+                if previous is not None:
+                    previous.release()
+            finally:
+                table.pending.pop(serial)
+                self.height_reservations.pop(('input', table.serial, serial)).release()
+
+    def _slot_drag_changed(self, old, new):
+        if old is not None and new is None and self._ready:
+            self._schedule_slot_pass()
+
+    def _schedule_slot_pass(self):
+        slot_only = not self.pending or self._slot_only
+        self.schedule()
+        self._slot_only = slot_only
+
+    def _clear_slot_tables(self, *, rebuild=False):
+        previous = self._slot_current
+        for table in (self._slot_current, self.slot_table):
+            if table is not None:
+                self._drop_slot_inputs(table)
+                self._release_slot_blocks(table)
+        self._slot_current = self.slot_table = None
+        if rebuild and previous is not None:
+            self._sync_slot_table(previous.token, GeometryProfile.from_panel(self.panel), [])
+            self.slot_table = self._slot_current
+            self._slot_evicted = True
+
+    def _slot_range_rows(self, start, end):
+        if self.slot_table is not None:
+            return self.slot_table.range_rows(start, end)
+        return max(0, end - start + 1) * self._average_rows()
+
+    async def _reconcile_slot_inputs(self):
+        """Correct the applied spacers without reading or advancing the selected page."""
+        table = self._slot_current
+        if (table is None or not self._slot_valid(table) or not self.panel.is_attached
+                or self.panel.vertical_scrollbar.grabbed is not None):
+            return
+        panel, profile = self.panel, GeometryProfile.from_panel(self.panel)
+        generation, request = self.service.generation, self.request_id
+        navigation, screen = self._navigation_id, panel.screen
+        valid = lambda: (self._slot_valid(table) and generation == self.service.generation
+            and request == self.request_id and navigation == self._navigation_id
+            and panel.is_attached and panel.history_window is self and panel.screen is screen
+            and screen.is_current and (not self._navigation_guard or self._navigation_guard()))
+        anchor, user_rows = self.capture_anchor(store=False), self._user_scroll_rows
+        follow = (getattr(panel, '_follow_generation', None)
+                  if getattr(panel.scroll_state, 'value', panel.scroll_state) == 'pinned' else None)
+        self._reading_anchor = (anchor, valid, user_rows)
+        try:
+            before = (self.top.aggregate_height, self.bottom.aggregate_height)
+            self._apply_slot_inputs()
+            for spacer in (self.top, self.bottom):
+                spacer.set_range(spacer.start, spacer.end,
+                                 self._slot_range_rows(spacer.start, spacer.end), failed=spacer.failed)
+            if before != (self.top.aggregate_height, self.bottom.aggregate_height):
+                for widget in (self.top, self.bottom, panel):
+                    widget.refresh(layout=True)
+                    widget._check_refresh()
+                await self.restore_anchor(anchor, request_valid=valid, user_rows=user_rows, follow=follow)
+            if valid():
+                self._measure_geometry(profile, valid)
+                self._start_slot_worker()
+        finally:
+            self._reading_anchor = None
+
+    def _start_slot_worker(self):
+        if (not self.closed and self._ready and self.views and self._slot_current is self.slot_table
+                and self.slot_table is not None
+                and self._slot_published_serial == self.slot_table.serial
+                and (self.task is None or self.task.done())
+                and (self._slot_worker_task is None or self._slot_worker_task.done())):
+            self._slot_worker_task = asyncio.create_task(self._prepare_slot_blocks(self.slot_table))
+
+    def _slot_after_reconcile(self, task):
+        if task is self.task and not task.cancelled() and task.exception() is None:
+            self._start_slot_worker()
+
+    async def _slot_read(self, call, limit):
+        """Optional reads never evict a visible owner to obtain capacity."""
+        charge = self.ledger.reserve('history-geometry-read', limit * READ_DECODE_FACTOR, metadata=0)
+        try:
+            return await _worker(call)
+        finally:
+            charge.release()
+
+    async def _prepare_slot_blocks(self, table):
+        store = self.service.store
+        try:
+            while self._slot_valid(table):
+                end = self._extent['last_seq'] or 0
+                edges = (self.top.end or 1, self.bottom.start or end)
+                index = table.pick(edges, end)
+                if index is None:
+                    return
+                try:
+                    block = await self._prepare_slot_block(table, index, store)
+                    if block is None or not self._slot_valid(table):
+                        return
+                    if not self._queue_slot_input(table, index, 'block', block):
+                        self._refuse_slot_block(table, index)
+                        return
+                except (ArchivePreparing, StaleArchiveRead):  # il-ex-1-exempt: Optional preparation retries at the next pass end.
+                    # A receipt or unavailable archive restarts optional work at the next pass end.
+                    return
+                except CapacityError:
+                    _log.debug('Optional geometry preparation reached capacity', exc_info=True)
+                    self._refuse_slot_block(table, index)
+                    return
+                except sqlite3.DatabaseError:
+                    _log.warning('Optional geometry preparation database failure', exc_info=True)
+                    self._refuse_slot_block(table, index)
+                    return
+                await asyncio.sleep(0)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            _log.exception('Optional geometry preparation failed')
+        finally:
+            if self._slot_worker_task is asyncio.current_task():
+                self._slot_worker_task = None
+            if table is not self._slot_current:
+                self._start_slot_worker()
+
+    def _refuse_slot_block(self, table, index):
+        """Stop retries now; retain applied geometry until a charged input can change it."""
+        table.refused.add(index)
+        old = table.blocks.get(index)
+        if old is None:
+            # Unprepared and refused blocks have the same applied average estimate.
+            table.blocks[index] = GeometryBlock(state='refused')
+        else:
+            self._queue_slot_input(table, index, 'block', replace(old, state='refused'))
+
+    async def _prepare_slot_block(self, table, index, store):
+        token, descriptors = table.token, []
+        cursor = index * table.page_entries
+        end = min(cursor + table.page_entries, self._extent['last_seq'] or 0)
+        while cursor < end:
+            def read():
+                current = store.read_token()
+                if current != token:
+                    raise StaleArchiveRead('Geometry descriptor token changed')
+                return store.page_entries(table.session_id, cursor, 'forward',
+                    end - cursor, self.policy.read_page_bytes, token=current)
+            page = await self._slot_read(read, self.policy.read_page_bytes)
+            if not self._slot_valid(table) or table.token != token:
+                return None
+            if page.status != 'ok' or not page.records or page.cursor <= cursor:
+                return None
+            # Slots without a published hint key keep the table's average (TG-2).
+            descriptors.extend(item for item in page.records if item['current_revision'] != 0)
+            cursor = page.cursor
+        keys = [GeometryHintKey.from_descriptor(item, table.profile_key,
+                    self.local_collapse.get(self.entry_key(item),
+                        bool(item['metadata'].get('user_collapse_override')))) for item in descriptors]
+        result = await self._slot_read(lambda: store.read_geometry_hints(keys, self.policy.read_page_bytes),
+                                       self.policy.read_page_bytes)
+        if not self._slot_valid(table) or table.token != token:
+            return None
+        self._record_geometry_hints(result)
+        hints = {hint.key: (hint.rows, hint.logical_rows) for hint in result.hints}
+        roots, slots = {}, []
+        for item, key in zip(descriptors, keys):
+            root_key = None
+            if item['metadata'].get('channel') == 'reasoning':
+                root_id = item['entry_id'] if item['kind'] == 'reasoning' else item.get('parent_entry_id')
+                if root_id is not None:
+                    identity = (item['source_session_id'], root_id)
+                    if identity not in roots:
+                        root = await self._slot_read(lambda: store.lookup_entry(table.session_id,
+                            root_id, source_session_id=identity[0], token=token), self.policy.descriptor_metadata_bytes)
+                        if not self._slot_valid(table) or table.token != token:
+                            return None
+                        roots[identity] = root
+                    root = roots[identity]
+                    if self.reasoning.valid_root(root, item):
+                        root_key = identity
+            collapsed = root_key is not None and self.reasoning.effective(roots[root_key])
+            slots.append(GeometrySlot(item['entry_seq'], key, item['logical_rows'],
+                                      root_key, collapsed, hints.get(key)))
+        return GeometryBlock(tuple(slots), 'prepared')
+
     def _measure_geometry(self, profile, valid):
-        """Read the final layout once; hints never request another layout or change spacers."""
+        """Read final layout; optional slot inputs wait for a later pass end."""
         if not valid() or self.closed or GeometryProfile.from_panel(self.panel) != profile:
             return
         for view in self.views.values():
@@ -1733,8 +2094,18 @@ class TranscriptWindowController:
             key = GeometryHintKey.from_descriptor(selected, profile.key, view.collapsed)
             if GeometryHintKey.from_descriptor(view.descriptor, profile.key, view.collapsed) != key:
                 continue
-            self._queue_geometry_hint(key, (view.size.height,
-                sum(segment['logical_rows'] for segment in view.segments)))
+            pair = (view.size.height, sum(segment['logical_rows'] for segment in view.segments))
+            self._queue_geometry_hint(key, pair)
+            table = self._slot_current
+            if table is not None:
+                index = table.block_index(selected['entry_seq'])
+                block = table.blocks.get(index)
+                if block is not None and block.state in ('prepared', 'stale', 'held'):
+                    slot = next((slot for slot in block.slots if slot.sequence == selected['entry_seq']), None)
+                    pending = table.latest_input(index, 'measurement', selected['entry_seq'])
+                    previous = pending[2] if pending is not None else slot.hint if slot is not None else None
+                    if slot is not None and slot.key == key and previous != pair:
+                        self._queue_slot_input(table, index, 'measurement', (slot.sequence, key, pair))
 
     def _forget_geometry_known(self, key):
         self.geometry_known.pop(key, None)
@@ -2146,6 +2517,7 @@ class TranscriptWindowController:
     async def evict_caches(self):
         """Release resident target pages for a cold bounded-read measurement."""
         self._clear_geometry_hints()
+        self._clear_slot_tables(rebuild=True)
         for key, view in tuple(self.cached_views.items()):
             await self._dispose(view, self.cached_reservations.pop(key))
         self.cached_views.clear()
@@ -2154,7 +2526,6 @@ class TranscriptWindowController:
         for charge in self.height_reservations.values():
             charge.release()
         self.height_reservations.clear()
-        self.height_pages.clear()
 
     async def prune_offscreen(self):
         """Detach acknowledged archived shells without touching live producers."""
@@ -2581,6 +2952,8 @@ class TranscriptWindowController:
         distance = self.panel.content_region.y - spacer.region.y
         if distance <= 0 or distance >= spacer.aggregate_height:
             return direction
+        if self.slot_table is not None and not self._slot_evicted:
+            return ('sequence', self.slot_table.sequence_at(spacer.start, spacer.end, distance))
         ratio = distance / spacer.aggregate_height
         sequence = spacer.start + int(ratio * (spacer.end - spacer.start))
         return ("sequence", sequence)
@@ -2620,6 +2993,7 @@ class TranscriptWindowController:
     def close(self):
         self.closed = True
         self._clear_geometry_hints()
+        self._clear_slot_tables()
         self.reasoning.close()
         if self.pending_retirements and (self._retirement_task is None or self._retirement_task.done()):
             self._retirement_task = asyncio.create_task(self.retire_pending())
@@ -2668,7 +3042,6 @@ class TranscriptWindowController:
         for charge in self.cold_reservations.values():
             charge.release()
         self.cold_reservations.clear()
-        self.height_pages.clear()
         for charge in self.height_reservations.values():
             charge.release()
         self.height_reservations.clear()

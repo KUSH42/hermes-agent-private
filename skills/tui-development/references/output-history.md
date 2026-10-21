@@ -533,7 +533,8 @@ reads, caps, and writes. `TranscriptStore.read_geometry_hints` returns typed
 `GeometryHints`: valid pairs and corrupt keys within the supplied byte limit.
 `_record_geometry_hints` records accepted results. Its caller must check read
 identity and lifecycle before recording; the SPR-T4 caller is not implemented
-at the SPR-T3 stopping point. Spacers still use their earlier estimates.
+at the SPR-T3 stopping point. The range continuation adds that caller and
+replaces the earlier spacer estimates.
 
 `TranscriptWindowController._measure_geometry` reads the final existing
 layout after `restore_anchor`. It skips invalid passes, changed profiles,
@@ -560,6 +561,67 @@ reopen the seeded fixture before taking a full-table equality snapshot.
 The geometry tests keep source, revisions, receipts, and selections in that
 snapshot. A fixture that omits the backfill reports an unrelated source
 change during its reopen check.
+
+## Slot ranges and corrections
+
+`GeometryTable` owns applied block sums and weighted position lookup.
+`TranscriptWindowController.slot_table` retains the applied table while
+`_slot_current` identifies incoming work. Replacement drops pending input
+charges immediately; the pass-end swap releases old block charges. Cache
+eviction swaps immediately and uses linear scrollbar mapping until pass end.
+
+`_prepare_slot_blocks` reads descriptor pages, persisted hints, and distinct
+root metadata. `ReasoningRegions.valid_root` owns the shared root rejection
+rule. Preparation reads no body and evicts no optional view for capacity.
+Read charges stay outside `height_reservations`; pending and block charges
+stay inside it. A refused stale read cannot change an applied range between
+paint checkpoints. A held block retains its values and charge until a
+stale-marking input permits preparation again.
+
+The real scrollbar's `grabbed` reactive defers inputs through native drag
+release. Pass-end application shares existing anchor restoration and follow
+guards. `_measure_geometry` feeds both persisted hints and eligible block
+inputs; an unprepared block receives only the persisted write.
+
+A full pass that starts pinned has no reading anchor. If the user unpins
+while a store read waits, capture the displayed anchor and current user-row
+counter before applying pending estimates. Otherwise the new spacer height
+moves the reader without source compensation. The ordinary restore owner
+still handles later user deltas.
+
+TG-1 excludes unpublished revision-0 entries from hint keys. Preparation
+keeps those slots without stored inputs, so TG-2's sampled average applies
+until publication. Foreground collapse comparison also skips those keys.
+
+`_reconcile_slot_inputs` retains the selected page and request. A slot
+correction must not run page selection: an extra full pass can refill the
+tail or undo an explicit return to live. `_slot_only` merges correction
+requests while a normal request takes priority. `GeometryTable.latest_input`
+compares the last pending value for one slot or root; comparing any earlier
+matching value loses a rapid reversal. Optional reads also check the
+service generation before recording a result.
+
+`_slot_published_serial` gates preparation after the table's first paint.
+Cold eviction can leave old views attached while a worker returns. Their
+presence does not publish a replacement table. A pass can mark only its own
+captured table and geometry epoch as painted; an old pass cannot qualify a
+table created during its restoration.
+
+`_slot_after_reconcile` starts preparation after the foreground task ends.
+Starting inside a pass can compete with later passes already queued in that
+task. `_start_slot_worker` therefore requires that task to be absent or done,
+as well as the table's matching publication serial.
+
+Textual 8.2.8 `Static.update` requests layout even for unchanged content.
+`RangeSpacer.set_range` compares its current content before updating it.
+The comparison must use actual content, because preparation and failure
+paths can set a status message without changing `RangeSpacer.failed`.
+
+Detached tests supply `_vertical_scrollbar` before applying inputs. The lazy
+property starts a widget and needs an active app. Native and headless resize
+checks wait for delivered paint before asserting a changed width profile.
+Real resume opens a capture and writes an empty receipt; compare source and
+revision records separately when testing source equality across that path.
 
 ## Changelog
 
@@ -617,6 +679,14 @@ change during its reopen check.
 
 - 2026-10-21: Record the pre-removal source-marker check and trailing
   scrollbar parsing rule for capacity-removal diagnostics.
+
+- 2026-10-21: Record correction-only scheduling, per-slot admission, rapid
+  input reversal, cancellation-fixture isolation, table-bound publication,
+  foreground-task priority, unchanged-content layout checks, mid-pass unpin,
+  and unpublished-slot estimates (SPR-T4).
+
+- 2026-10-20: Record slot-table ownership, preparation charges, drag release,
+  shared root validation, and real-resume fixture behavior (SPR-T4).
 
 - 2026-10-20: Record persisted hint identities, bounded writes, pending
   worker charges, measurement guards, and reopen fixture setup (SPR-T3).

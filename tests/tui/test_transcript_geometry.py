@@ -2,8 +2,17 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager, ExitStack
+from contextvars import ContextVar
 from dataclasses import replace
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
 import sqlite3
+import subprocess
+import sys
 import threading
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -13,7 +22,8 @@ import pytest_asyncio
 
 from hermes_state import SessionDB
 from hermes_cli.tui.transcript import geometry
-from hermes_cli.tui.transcript.geometry import GeometryHint, GeometryHintKey, GeometryHints, GeometryProfile
+from hermes_cli.tui.transcript.geometry import (GeometryHint, GeometryHintKey, GeometryHints,
+                                               GeometryProfile, GeometrySlot, GeometryBlock)
 from hermes_cli.tui.transcript.policy import POLICY
 from hermes_cli.tui.transcript.resources import CapacityError, ResidentLedger
 from hermes_cli.tui.transcript.store import TranscriptStore
@@ -408,3 +418,733 @@ class TestGeometryHints:
         finally:
             window.close()
             assert window.ledger.payload_bytes == window.ledger.metadata == 0
+
+
+def slot_window(store, monkeypatch):
+    """Exercise charged inputs without creating a second layout or navigation owner."""
+    window = cache_window(store, monkeypatch, page_entries=4)
+    window.panel._vertical_scrollbar = SimpleNamespace(grabbed=None)
+    monkeypatch.setattr(window, 'schedule', Mock())
+    window._extent = dict(first_seq=1, last_seq=8, entries=8, logical_rows=32)
+    window._sync_slot_table((store.session_id, 1, 1), GeometryProfile.from_panel(window.panel), [])
+    window._apply_slot_inputs()
+    return window
+
+
+def example_slots(table):
+    keys = [GeometryHintKey(table.session_id, str(index), 1, table.profile_key, False)
+            for index in range(1, 5)]
+    return (GeometrySlot(1, keys[0], 2, hint=(10, 2)),
+            GeometrySlot(2, keys[1], 3, hint=(7, 2)),
+            GeometrySlot(3, keys[2], 6, (table.session_id, 'root'), True, (8, 6)),
+            GeometrySlot(4, keys[3], 4))
+
+
+def seed_range_archive(store, count):
+    """Use one mixed generator at both archive sizes; source text remains synthetic."""
+    pending, operation = [], 0
+    for sequence in range(1, count + 1):
+        text = (f'Synthetic source {sequence:05d}\n' if sequence % 4 else
+                f'Synthetic wrapped source {sequence:05d} ' + 'wide words ' * 80 + '\n')
+        records = batch(text, str(sequence), f'source-{sequence}', f'segment-{sequence}')
+        if sequence % 8 == 1:
+            records[0]['kind'] = 'reasoning'
+            records[-1]['metadata'].update(channel='reasoning', projection_kind='prose')
+        elif sequence % 8 == 2:
+            records[0]['parent_entry_id'] = str(sequence - 1)
+            records[-1]['metadata'].update(channel='reasoning', projection_kind='prose')
+        elif sequence % 8 == 3:
+            records[0]['kind'] = 'code'
+            records[-1]['segments'][0]['continuation'] = dict(language='python')
+        elif sequence % 8 == 4:
+            records[-1]['metadata']['formatting_fallback'] = 'plain-text'
+            records[-1]['segments'][0]['continuation'] = dict(formatting_fallback='plain-text')
+        pending.extend(records)
+        if sequence % 32 == 0 or sequence == count:
+            operation += 1
+            store.append_batch('synthetic-capture', operation, pending)
+            pending = []
+    return operation
+
+
+async def settle_slots(window):
+    """Let optional work finish, then apply inputs through real reconciliation."""
+    for _index in range(20):
+        if window.task is not None:
+            await window.task
+        if window._slot_worker_task is not None:
+            await window._slot_worker_task
+        if window.slot_table is not None and not window.slot_table.pending:
+            return
+        window.schedule()
+    raise AssertionError('Geometry inputs did not settle')
+
+
+def range_source_state(db):
+    """Resume opens a capture; compare source and revisions separately from its empty receipt."""
+    return {key: value for key, value in source_state(db).items()
+            if key not in ('ui_receipts', 'ui_source_selections')}
+
+
+@asynccontextmanager
+async def mounted_range(tmp_path, monkeypatch):
+    """Hold the actual hint writer while mounted navigation and corrections compete."""
+    from tests.tui.test_transcript_rollout import make_app, ready
+    monkeypatch.setenv('HERMES_REDUCED_MOTION', '1')
+    monkeypatch.setenv('HERMES_HOME', str(tmp_path / 'home'))
+    db, store = make_store(tmp_path)
+    seed_range_archive(store, 160)
+    app = make_app(db, store.session_id)
+    release, entered = threading.Event(), threading.Event()
+    try:
+        async with app.run_test(size=(80, 24)) as pilot:
+            await ready(app)
+            window = app._output_panel.history_window
+            assert await window.seek_sequence(80)
+            await settle_slots(window)
+            await drain_hints(window)
+            panel = window.panel
+            panel._scroll_by_user(-1, animate=False)
+            await pilot.pause()
+            await settle_slots(window)
+            write = window.service.store.write_geometry_hints
+            def held(changes):
+                entered.set()
+                assert release.wait(10), 'Hint writer was not released'
+                return write(changes)
+            monkeypatch.setattr(window.service.store, 'write_geometry_hints', held)
+            view = next(iter(window.views.values()))
+            key = GeometryHintKey.from_descriptor(view.descriptor,
+                GeometryProfile.from_panel(panel).key, view.collapsed)
+            window._queue_geometry_hint(key, (view.size.height + 1, 1))
+            assert await asyncio.to_thread(entered.wait, 2)
+            try:
+                yield SimpleNamespace(app=app, pilot=pilot, window=window,
+                                      panel=panel, db=db, store=window.service.store,
+                                      service=window.service)
+            finally:
+                release.set()
+                window.close()
+                if window._slot_worker_task is not None:
+                    await window._slot_worker_task
+                await drain_hints(window)
+    finally:
+        release.set()
+        db.close()
+
+
+def queue_range_correction(window):
+    table = window.slot_table
+    slot = table.blocks[0].slots[0]
+    assert window._queue_slot_input(table, 0, 'measurement',
+                                   (slot.sequence, slot.key, (slot.rows + 100, slot.logical_rows)))
+    return table
+
+
+async def resize_range(ctx):
+    from tests.tui.test_transcript_frame_continuity import FrameRecorder
+    recorder = FrameRecorder(ctx, 'geometry-resize')
+    try:
+        recorder.expect_resize((160, 48))
+        await ctx.pilot.resize_terminal(160, 48)
+        await recorder.resize_painted.wait()
+        if ctx.window.task is not None:
+            await ctx.window.task
+    finally:
+        recorder.close()
+
+
+async def resume_slot_probe(path, session):
+    """A new process observes body calls, hint hits, SQL, and the estimate oracle."""
+    from tests.tui.test_transcript_rollout import make_app, ready
+    db = SessionDB(Path(path))
+    app = make_app(db, session)
+    stored = {tuple(row) for row in db._conn.execute(
+        'SELECT session_id,entry_id,revision,profile_key,collapsed FROM ui_geometry_hints_v1')}
+    counts = dict(body=0, descriptors=0, hints=0, roots=0, exact_unmounted=0, layout_matches=0)
+    sql = []
+    db._conn.set_trace_callback(sql.append)
+    body = TranscriptStore.read_segments
+    preparation = TranscriptWindowController._prepare_slot_block
+    preparing = ContextVar('geometry_preparation', default=False)
+    async def prepare(owner, *args, **kwargs):
+        token = preparing.set(True)
+        try:
+            return await preparation(owner, *args, **kwargs)
+        finally:
+            preparing.reset(token)
+    def read_body(owner, *args, **kwargs):
+        assert not preparing.get(), 'Geometry preparation reads an unmounted body'
+        counts['body'] += 1
+        return body(owner, *args, **kwargs)
+    def counted(function, name):
+        def read(owner, *args, **kwargs):
+            if preparing.get():
+                counts[name] += 1
+            return function(owner, *args, **kwargs)
+        return read
+    from unittest.mock import patch
+    try:
+        with ExitStack() as patches:
+            patches.enter_context(patch.object(TranscriptStore, 'read_segments', read_body))
+            patches.enter_context(patch.object(TranscriptWindowController, '_prepare_slot_block', prepare))
+            for method, name in (('page_entries', 'descriptors'), ('read_geometry_hints', 'hints'), ('lookup_entry', 'roots')):
+                patches.enter_context(patch.object(TranscriptStore, method, counted(getattr(TranscriptStore, method), name)))
+            async with app.run_test(size=(80, 24)):
+                await ready(app)
+                window = app._output_panel.history_window
+                await settle_slots(window)
+                await drain_hints(window)
+                table = window.slot_table
+                assert table is not None and table.blocks
+                for block in table.blocks.values():
+                    assert block.state == 'prepared'
+                    for slot in block.slots:
+                        if slot.root_collapsed:
+                            expected = 0
+                        elif slot.hint is None:
+                            expected = max(1, slot.logical_rows) + 1
+                        else:
+                            rows, logical = slot.hint
+                            expected = rows if logical in (0, slot.logical_rows) else (
+                                rows * slot.logical_rows + logical - 1) // logical
+                            if (slot.key.entry_id not in window.views and logical == slot.logical_rows
+                                    and slot.key.values in stored):
+                                counts['exact_unmounted'] += 1
+                        assert slot.rows == expected
+                        view = window.views.get(slot.key.entry_id)
+                        if (view is not None and view.display and not slot.root_collapsed
+                                and slot.hint is not None and slot.hint[1] == slot.logical_rows
+                                and slot.logical_rows == sum(item['logical_rows'] for item in view.segments)):
+                            assert view.size.height == slot.rows
+                            counts['layout_matches'] += 1
+                before = counts['body']
+                await window._prepare_slot_blocks(table)
+                assert counts['body'] == before
+                counts.update(slots=sum(len(block.slots) for block in table.blocks.values()),
+                              total=table.range_rows(1, table.end),
+                              source=hashlib.sha256(json.dumps(range_source_state(db), sort_keys=True,
+                                                               default=str).encode()).hexdigest())
+                report = dict(counts)
+                report['phases'] = dict(resume=dict(counts, sql_statements=len(sql)))
+                body_before, sql_before = counts['body'], len(sql)
+                assert await window.seek_sequence(1)
+                await settle_slots(window)
+                assert window.views
+                report['phases']['browse'] = dict(body=counts['body'] - body_before, sql_statements=len(sql) - sql_before)
+                window.close()
+                if window._slot_worker_task is not None:
+                    await window._slot_worker_task
+                await drain_hints(window)
+    finally:
+        db.close()
+    return report
+
+
+class TestRangeCorrection:
+    @pytest.mark.asyncio
+    async def test_unpublished_slot_keeps_average_without_an_invalid_hint_key(self, tmp_path, monkeypatch):
+        """An unpublished entry must not abort preparation or foreground reconciliation."""
+        db, store = make_store(tmp_path)
+        operation = seed_range_archive(store, 2)
+        store.append_batch('synthetic-capture', operation + 1,
+                           [dict(record='entry', entry_id='unpublished', kind='prose')])
+        window = slot_window(store, monkeypatch)
+        try:
+            window._extent = store.history_extent()
+            profile = GeometryProfile.from_panel(window.panel)
+            window._sync_slot_table(store.read_token(), profile, [])
+            window._apply_slot_inputs()
+            table = window.slot_table
+            block = await window._prepare_slot_block(table, 0, store)
+            assert [slot.sequence for slot in block.slots] == [1, 2]
+            assert window._queue_slot_input(table, 0, 'block', block)
+            window._apply_slot_inputs()
+            assert table.range_rows(1, 3) == block.total + table.average_rows
+            pending = store.lookup_entry(store.session_id, 'unpublished')
+            assert pending['current_revision'] == 0
+            window._sync_slot_table(store.read_token(), profile, [pending])
+            store.append_batch('synthetic-capture', operation + 2,
+                               batch('Synthetic published output', 'unpublished',
+                                     'published-source', 'published-segment')[1:])
+            window._extent = store.history_extent()
+            window._sync_slot_table(store.read_token(), profile, [])
+            window._apply_slot_inputs()
+            published = await window._prepare_slot_block(table, 0, store)
+            assert [slot.sequence for slot in published.slots] == [1, 2, 3]
+            assert published.slots[-1].key.revision == 1
+        finally:
+            window.close()
+            assert window.ledger.payload_bytes == window.ledger.metadata == 0
+            db.close()
+
+    @pytest.mark.asyncio
+    async def test_unpin_during_pass_keeps_source_when_estimates_change(self, tmp_path, monkeypatch):
+        """A pass that starts pinned must capture the reader before applying late estimates."""
+        async with mounted_range(tmp_path, monkeypatch) as ctx:
+            window, panel = ctx.window, ctx.panel
+            await ctx.service.return_to_live()
+            await settle_slots(window)
+            await ctx.pilot.pause(.05)
+            assert panel.scroll_state.value == 'pinned'
+            entered, release = threading.Event(), threading.Event()
+            original = ctx.store.history_extent
+            def held(*args, **kwargs):
+                entered.set()
+                assert release.wait(5), 'Foreground extent read was not released'
+                return original(*args, **kwargs)
+            with monkeypatch.context() as patch:
+                patch.setattr(ctx.store, 'history_extent', held)
+                window.schedule()
+                try:
+                    assert await asyncio.to_thread(entered.wait, 2)
+                    panel._scroll_by_user(panel.scroll_y - 6, animate=False)
+                    await ctx.pilot.pause(.05)
+                    before = window.capture_anchor(store=False)
+                    assert before is not None and panel.scroll_state.value == 'anchored'
+                    queue_range_correction(window)
+                finally:
+                    release.set()
+                await window.task
+            await settle_slots(window)
+            after = window.capture_anchor(store=False)
+            assert after == before
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('event_kind', ['wheel', 'keyboard', 'scrollbar'])
+    async def test_delayed_geometry_preserves_every_painted_source_row(self, tmp_path, monkeypatch, event_kind):
+        """Every eligible paint must retain the source row plus accepted user movement."""
+        from textual import events
+        from textual.scrollbar import ScrollTo
+        from tests.tui.test_transcript_frame_continuity import FrameRecorder
+        async with mounted_range(tmp_path, monkeypatch) as ctx:
+            window, panel = ctx.window, ctx.panel
+            recorder = FrameRecorder(ctx, 'range-' + event_kind)
+            try:
+                visible = [strip.text for strip in ctx.app.screen._compositor.render_strips()]
+                markers = [(row, re.search(r'Synthetic (?:wrapped )?source \d+', text))
+                           for row, text in enumerate(visible)]
+                markers = [(row, match[0]) for row, match in markers if match]
+                assert markers, visible
+                row, marker = markers[len(markers) // 2]
+                recorder.watch_marker(marker, row)
+                rows = window._user_scroll_rows
+                scroll = panel.scroll_y
+                queue_range_correction(window)
+                if event_kind == 'wheel':
+                    panel.post_message(events.MouseScrollDown(panel, 1, 1, 0, 1, 0, False, False, False))
+                elif event_kind == 'keyboard':
+                    panel.focus()
+                    await ctx.pilot.press('down')
+                else:
+                    panel.vertical_scrollbar.post_message(ScrollTo(y=panel.scroll_y + 1, animate=False))
+                await ctx.pilot.pause(.1)
+                await settle_slots(window)
+                await ctx.pilot.pause(.05)
+                assert recorder.frames
+                for frame in recorder.frames:
+                    event = recorder.events[frame['event_sequence']]
+                    # Textual paints at integer scroll offsets during smooth keyboard movement.
+                    expected = row - (round(scroll + event['user_rows'] - rows) - round(scroll))
+                    if panel.content_region.y <= expected < panel.content_region.bottom:
+                        assert [index for index, text in enumerate(frame['rows']) if marker in text] == [expected], (
+                            event_kind, marker, expected, frame)
+            finally:
+                recorder.close()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('pinned', [False, True], ids=['reading', 'pinned'])
+    async def test_geometry_corrections_preserve_reading_and_pinned_follow(self, tmp_path, monkeypatch, pinned):
+        """Appending output during delayed corrections must retain focus and the pane's follow contract."""
+        async with mounted_range(tmp_path, monkeypatch) as ctx:
+            window, panel = ctx.window, ctx.panel
+            if pinned:
+                await ctx.service.return_to_live()
+                await settle_slots(window)
+                await ctx.pilot.pause(.05)
+            before = panel.scroll_state
+            anchor = window.capture_anchor(store=False)
+            focused = ctx.app.focused
+            queue_range_correction(window)
+            ctx.service.begin_turn('Synthetic appended question')
+            ctx.service.write_assistant('Synthetic appended output\n')
+            ctx.service.flush_assistant()
+            from tests.tui.test_transcript_panel_integration import settle
+            await settle(ctx)
+            await settle_slots(window)
+            assert ctx.app.focused is focused
+            assert panel.scroll_state == before
+            if pinned:
+                assert window.at_live_edge and panel.scroll_y == panel.max_scroll_y
+            else:
+                assert window.capture_anchor(store=False) == anchor
+
+    @pytest.mark.asyncio
+    async def test_region_titles_and_gaps_stay_outside_range_totals(self, tmp_path, monkeypatch):
+        """Unloaded entry totals must exclude reasoning-region chrome even when a page starts inside a run."""
+        async with mounted_range(tmp_path, monkeypatch) as ctx:
+            table = ctx.window.slot_table
+            expected = sum(slot.rows for block in table.blocks.values() for slot in block.slots)
+            assert table.range_rows(1, 160) == expected
+            assert ctx.window.reasoning.regions
+            assert await ctx.window.seek_sequence(82)
+            await settle_slots(ctx.window)
+            assert ctx.window.slot_table.range_rows(1, 160) == expected
+
+    @pytest.mark.asyncio
+    async def test_reconcile_keeps_source_and_extent_on_unchanged_reasoning_page(self, tmp_path, monkeypatch):
+        """A pass without page or geometry inputs must leave source, scroll offset, and extent unchanged."""
+        async with mounted_range(tmp_path, monkeypatch) as ctx:
+            window, panel = ctx.window, ctx.panel
+            await settle_slots(window)
+            before = (tuple(window.page_entry_ids), window.capture_anchor(store=False),
+                      panel.scroll_y, panel.virtual_size.height)
+            updated = Mock(wraps=window.top.update)
+            monkeypatch.setattr(window.top, 'update', updated)
+            for _number in range(3):
+                await window.reconcile()
+                await ctx.pilot.pause(.05)
+                assert (tuple(window.page_entry_ids), window.capture_anchor(store=False),
+                        panel.scroll_y, panel.virtual_size.height) == before
+            updated.assert_not_called()
+            window.top.update('Synthetic previous status')
+            window.top.set_range(window.top.start, window.top.end, window.top.aggregate_height)
+            assert window.top.content == ''
+            queue_range_correction(window)
+            await window.task
+            await ctx.pilot.pause(.05)
+            assert (tuple(window.page_entry_ids), window.capture_anchor(store=False)) == before[:2]
+            assert panel.virtual_size.height != before[3]
+            restore, replaced = window.restore_anchor, False
+            async def replace_after_paint(*args, **kwargs):
+                nonlocal replaced
+                result = await restore(*args, **kwargs)
+                if not replaced:
+                    replaced = True
+                    window._clear_slot_tables(rebuild=True)
+                return result
+            monkeypatch.setattr(window, 'restore_anchor', replace_after_paint)
+            await window.reconcile()
+            assert replaced
+            assert window._slot_published_serial != window._slot_current.serial
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('moving', [False, True], ids=['stationary', 'moving'])
+    async def test_scrollbar_drag_defers_pending_inputs_until_release(self, tmp_path, monkeypatch, moving):
+        """Drag corrections must preserve the release source instead of reapplying the pointer fraction."""
+        from textual.geometry import Offset
+        from textual.scrollbar import ScrollTo
+        async with mounted_range(tmp_path, monkeypatch) as ctx:
+            window, panel = ctx.window, ctx.panel
+            scrollbar = panel.vertical_scrollbar
+            scrollbar.grabbed = Offset(0, 0)
+            await ctx.pilot.pause(.01)
+            before = window.slot_table.range_rows(1, 32)
+            average = window.slot_table.average_rows
+            table = queue_range_correction(window)
+            if moving:
+                scrollbar.post_message(ScrollTo(y=panel.scroll_y + 1, animate=False))
+            await ctx.pilot.pause(.05)
+            if window.task is not None:
+                await window.task
+            assert table.pending and table.range_rows(1, 32) == before
+            assert table.average_rows == average
+            anchor = window.capture_anchor(store=False)
+            focus = ctx.app.focused
+            scrollbar.grabbed = None
+            await ctx.pilot.pause(.05)
+            await settle_slots(window)
+            assert window.capture_anchor(store=False) == anchor
+            assert ctx.app.focused is focus
+            assert table.range_rows(1, 32) != before and not table.pending
+
+    @pytest.mark.asyncio
+    async def test_resize_during_drag_rebuilds_for_new_width(self, tmp_path, monkeypatch):
+        """A width change must invalidate pending old-width inputs while a drag stays active."""
+        from textual.geometry import Offset
+        async with mounted_range(tmp_path, monkeypatch) as ctx:
+            window, panel = ctx.window, ctx.panel
+            old = queue_range_correction(window)
+            panel.vertical_scrollbar.grabbed = Offset(0, 0)
+            anchor = window.capture_anchor(store=False)
+            await resize_range(ctx)
+            assert window._slot_current is not old, (ctx.app.size, panel.size, GeometryProfile.from_panel(panel))
+            assert not old.pending
+            assert window.slot_table.profile_key == GeometryProfile.from_panel(panel).key
+            if window._slot_worker_task is not None:
+                await window._slot_worker_task
+            assert window.slot_table.pending
+            panel.vertical_scrollbar.grabbed = None
+            await ctx.pilot.pause(.05)
+            await settle_slots(window)
+            after = window.capture_anchor(store=False)
+            assert after.entry_id == anchor.entry_id
+            assert after.source_id == anchor.source_id
+            assert ctx.app.focused is not None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('case', ['session', 'seek', 'profile'])
+    async def test_late_geometry_cannot_publish(self, tmp_path, monkeypatch, case):
+        """Late optional reads must not replace current navigation or record stale-profile hints."""
+        async with mounted_range(tmp_path, monkeypatch) as ctx:
+            window = ctx.window
+            table = window.slot_table
+            entered, release = threading.Event(), threading.Event()
+            original = ctx.store.read_geometry_hints
+            recorded = Mock(wraps=window._record_geometry_hints)
+            def held(*args):
+                entered.set()
+                assert release.wait(5), 'Hint read was not released'
+                return original(*args)
+            monkeypatch.setattr(ctx.store, 'read_geometry_hints', held)
+            monkeypatch.setattr(window, '_record_geometry_hints', recorded)
+            pending = asyncio.create_task(window._prepare_slot_block(table, 0, ctx.store))
+            try:
+                assert await asyncio.to_thread(entered.wait, 2)
+                if case == 'session':
+                    window.close()
+                elif case == 'seek':
+                    window._begin_navigation()
+                    request, navigation = window.request_id, window._navigation_id
+                else:
+                    await resize_range(ctx)
+                release.set()
+                result = await pending
+                if case == 'seek':
+                    assert (window.request_id, window._navigation_id) == (request, navigation)
+                else:
+                    assert result is None
+                    recorded.assert_not_called()
+            finally:
+                release.set()
+                await pending
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('count', [100, 10_000, None], ids=['100', '10000', 'no-hints'])
+    async def test_resume_reuses_exact_hints_without_unmounted_body_reads(self, tmp_path, monkeypatch, count):
+        """Fresh resume must reuse unmounted hints without loading or wrapping their bodies."""
+        monkeypatch.setenv('HERMES_REDUCED_MOTION', '1')
+        monkeypatch.setenv('HERMES_HOME', str(tmp_path / 'home'))
+        db, store = make_store(tmp_path)
+        size = count or 100
+        seed_range_archive(store, size)
+        before = range_source_state(db)
+        app = WindowApp()
+        try:
+            async with app.run_test(size=(80, 24)):
+                window, _service = await setup_window(app, store)
+                for sequence in (1, size // 2, size):
+                    assert await window.seek_sequence(sequence)
+                    await settle_slots(window)
+                    await drain_hints(window)
+                if count is None:
+                    db._conn.execute('DELETE FROM ui_geometry_hints_v1')
+                    db._conn.commit()
+                    window._clear_geometry_hints()
+                    window._clear_slot_tables(rebuild=True)
+                    descriptor = next(view.descriptor for view in window.views.values()
+                                      if not view.collapsed and view.display)
+                    sequence = descriptor['entry_seq']
+                    entered, release = threading.Event(), threading.Event()
+                    write = store.write_geometry_hints
+                    def held(changes):
+                        entered.set()
+                        assert release.wait(5), 'No-hints measurement was not released'
+                        return write(changes)
+                    with monkeypatch.context() as patch:
+                        patch.setattr(store, 'write_geometry_hints', held)
+                        patch.setattr(window, 'schedule', Mock())
+                        patch.setattr(window, '_start_slot_worker', lambda: None)
+                        window._measure_geometry(GeometryProfile.from_panel(window.panel), lambda: True)
+                        try:
+                            assert await asyncio.to_thread(entered.wait, 2)
+                            await window._drop(window.entry_key(descriptor))
+                            block = await window._prepare_slot_block(window.slot_table,
+                                window.slot_table.block_index(sequence), store)
+                            slot = next(slot for slot in block.slots if slot.sequence == sequence)
+                            assert slot.hint is None and not slot.root_collapsed
+                            assert slot.rows == max(1, slot.logical_rows) + 1
+                        finally:
+                            release.set()
+                            await drain_hints(window)
+                window.close()
+                if window._slot_worker_task is not None:
+                    await window._slot_worker_task
+                await drain_hints(window)
+            assert range_source_state(db) == before
+            if count is None:
+                db._conn.execute('DELETE FROM ui_geometry_hints_v1')
+                db._conn.commit()
+            path, session = str(db.db_path), store.session_id
+            db.close()
+            output = tmp_path / 'resumed.json'
+            script = ('import asyncio,json,sys; from pathlib import Path; '
+                      'from tests.tui.test_transcript_geometry import resume_slot_probe; '
+                      'Path(sys.argv[3]).write_text(json.dumps(asyncio.run('
+                      'resume_slot_probe(sys.argv[1],sys.argv[2]))))')
+            result = await asyncio.to_thread(subprocess.run,
+                [sys.executable, '-c', script, path, session, str(output)],
+                capture_output=True, text=True, env=dict(os.environ))
+            assert result.returncode == 0, result.stderr
+            observed = json.loads(output.read_text())
+            assert observed['slots'] == size
+            assert observed['descriptors'] > 0 and observed['hints'] > 0
+            if count is not None:
+                assert observed['exact_unmounted'] > 0
+                assert observed['layout_matches'] > 0
+            directory = os.environ.get('SPR_RANGE_WORK_DIR')
+            if directory:
+                destination = Path(directory)
+                destination.mkdir(parents=True, exist_ok=True)
+                (destination / f'resume-{count or "no-hints"}.json').write_text(json.dumps(observed, indent=2) + '\n')
+            reopened = SessionDB(Path(path))
+            try:
+                assert range_source_state(reopened) == before
+            finally:
+                reopened.close()
+        finally:
+            db.close()
+
+    @pytest.mark.parametrize('case', ['prepared', 'unprepared', 'mixed', 'collapse', 'held'])
+    def test_slot_table_totals_match_oracle(self, seeded, monkeypatch, case):
+        """Mixed ranges must retain stored estimates, zero collapsed children, and charged held values."""
+        _db, store = seeded
+        window = slot_window(store, monkeypatch)
+        table = window.slot_table
+        try:
+            if case == 'unprepared':
+                assert table.range_rows(1, 8) == 32
+                return
+            slots = example_slots(table)
+            assert window._queue_slot_input(table, 0, 'block', GeometryBlock(slots, 'prepared'))
+            window._apply_slot_inputs()
+            assert table.range_rows(1, 4) == 26
+            assert table.range_rows(2, 3) == 11
+            assert table.range_rows(1, 8) == 42
+            if case == 'prepared':
+                window.top.set_range(1, 2, 21)
+                window.schedule.reset_mock()
+                window._queue_slot_input(table, 0, 'measurement', (4, slots[3].key, (5, 4)))
+                window.schedule.assert_not_called()
+                window._queue_slot_input(table, 0, 'measurement', (1, slots[0].key, (100, 2)))
+                window.schedule.assert_called_once()
+                window._queue_slot_input(table, 0, 'measurement', (1, slots[0].key, (200, 2)))
+                window._queue_slot_input(table, 0, 'measurement', (1, slots[0].key, (100, 2)))
+                window._apply_slot_inputs()
+                assert table.range_rows(1, 4) == 116
+            elif case == 'mixed':
+                table.blocks[1] = GeometryBlock(state='refused')
+                assert table.range_rows(3, 8) == 21
+            elif case == 'collapse':
+                lookup = Mock(side_effect=AssertionError('root collapse must not read'))
+                monkeypatch.setattr(store, 'lookup_entry', lookup)
+                window.geometry_root_changed((table.session_id, 'root'), False)
+                assert table.range_rows(1, 4) == 26
+                window.geometry_root_changed((table.session_id, 'root'), True)
+                window._apply_slot_inputs()
+                assert table.range_rows(1, 4) == 26
+                window.geometry_root_changed((table.session_id, 'root'), False)
+                window._apply_slot_inputs()
+                assert table.range_rows(1, 4) == 34
+                key = replace(slots[3].key, collapsed=True)
+                window._queue_slot_input(table, 0, 'collapse', (4, key))
+                window._apply_slot_inputs()
+                assert table.blocks[0].state == 'stale'
+                assert table.blocks[0].slots[-1].key == key
+                lookup.assert_not_called()
+            elif case == 'held':
+                original = window.height_reservations[('block', table.serial, 0)]
+                window._queue_slot_input(table, 0, 'measurement', (1, slots[0].key, (100, 2)))
+                reserve = window.ledger.reserve
+                def refuse(owner, *args, **kwargs):
+                    if owner == 'history-geometry-block':
+                        raise CapacityError('synthetic block refusal')
+                    return reserve(owner, *args, **kwargs)
+                with monkeypatch.context() as patch:
+                    patch.setattr(window.ledger, 'reserve', refuse)
+                    window._apply_slot_inputs()
+                assert table.blocks[0].state == 'held'
+                assert table.range_rows(1, 4) == 26
+                assert window.height_reservations[('block', table.serial, 0)] is original
+                assert table.pick((1,), 4) is None
+                assert not table.pending
+                window._queue_slot_input(table, 0, 'extent', 8)
+                window._apply_slot_inputs()
+                assert table.blocks[0].state == 'stale'
+                assert table.pick((1,), 4) == 0
+        finally:
+            window.close()
+            assert window.ledger.payload_bytes == window.ledger.metadata == 0
+
+    def test_spacer_target_maps_through_slot_estimates(self, seeded, monkeypatch):
+        """Scrollbar seeks must select the height-weighted slot and skip zero-height children."""
+        _db, store = seeded
+        window = slot_window(store, monkeypatch)
+        table = window.slot_table
+        try:
+            window._queue_slot_input(table, 0, 'block', GeometryBlock(example_slots(table), 'prepared'))
+            window._apply_slot_inputs()
+            assert [table.sequence_at(1, 4, row) for row in (0, 9, 10, 20, 21, 25)] == [1, 1, 2, 2, 4, 4]
+            assert table.sequence_at(1, 8, 30) == 6
+            window.top.set_range(1, 8, table.range_rows(1, 8))
+            from textual.geometry import Region
+            monkeypatch.setattr(type(window.panel), 'content_region', property(lambda _: Region(0, 21, 80, 24)))
+            assert window._spacer_target(window.top, 'backward') == ('sequence', 4)
+        finally:
+            window.close()
+
+    @pytest.mark.asyncio
+    async def test_slot_table_preparation_reads_descriptor_pages_only(self, tmp_path, monkeypatch):
+        """Optional preparation must reserve before SQL and never read an unmounted body."""
+        db, store = make_store(tmp_path)
+        seed_range_archive(store, 10_000)
+        window = slot_window(store, monkeypatch)
+        table = window.slot_table
+        window.policy = store.policy = replace(window.policy, page_entries=32)
+        table.page_entries, table.end = 32, 10_000
+        table.token = store.read_token()
+        window._extent = store.history_extent()
+        reads = []
+        read_page = store.page_entries
+        def traced(*args, **kwargs):
+            reads.append(args[1])
+            return read_page(*args, **kwargs)
+        monkeypatch.setattr(store, 'page_entries', traced)
+        monkeypatch.setattr(store, 'read_segments', Mock(side_effect=AssertionError('unmounted body read')))
+        try:
+            # Retiring views do not prove that this replacement table has a painted viewport.
+            window._ready = True
+            window.views['retiring'] = object()
+            try:
+                window._start_slot_worker()
+                assert window._slot_worker_task is None
+                window._slot_published_serial = table.serial
+                window.task = asyncio.create_task(asyncio.sleep(0))
+                window._start_slot_worker()
+                assert window._slot_worker_task is None
+                await window.task
+            finally:
+                window.views.clear()
+                window._ready = False
+            reserve = window.ledger.reserve
+            def refuse(owner, *args, **kwargs):
+                if owner == 'history-geometry-read':
+                    raise CapacityError('synthetic read refusal')
+                return reserve(owner, *args, **kwargs)
+            with monkeypatch.context() as patch:
+                patch.setattr(window.ledger, 'reserve', refuse)
+                await window._prepare_slot_blocks(table)
+            assert reads == [] and table.blocks[0].state == 'refused'
+            table.blocks.clear()
+            table.refused.clear()
+            table.side = 0
+            await window._prepare_slot_blocks(table)
+            assert len(reads) == 313
+            assert reads[:2] == [0, 9984]
+            window._apply_slot_inputs()
+            slot = table.blocks[0].slots[0]
+            assert slot.rows == max(1, slot.logical_rows) + 1
+        finally:
+            window.close()
+            assert window.ledger.payload_bytes == window.ledger.metadata == 0
+            db.close()

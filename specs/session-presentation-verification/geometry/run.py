@@ -24,8 +24,9 @@ SOURCES = (
 
 
 def hashes():
+    paths = set(SOURCES) | {target.split('::')[0] for target in sys.argv[2:]}
     return {name: hashlib.sha256((REPO / name).read_bytes()).hexdigest()
-            for name in SOURCES if (REPO / name).exists()}
+            for name in sorted(paths) if (REPO / name).is_file()}
 
 
 def timestamp():
@@ -47,7 +48,8 @@ def main():
                       'nice': 15, 'io': 'idle'}, limits
     out = ROOT / sys.argv[1]
     out.mkdir(exist_ok=False)
-    env = dict(os.environ, HERMES_TEST_WORKERS='1')
+    env = dict(os.environ, HERMES_TEST_WORKERS='1', TVV_TRACE_DIR=str(out / 'frames'),
+               SPR_RANGE_WORK_DIR=str(out / 'work'))
     env.pop('HERMES_TEST_TIMEOUT_SECONDS', None)
     record = dict(started_at=timestamp(), limits=limits, source_hashes=hashes(),
                   environment=dict(python=sys.version, platform=platform.platform(),

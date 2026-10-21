@@ -411,14 +411,20 @@ async def test_region_copy_excludes_later_bytes_and_keeps_its_export_target(tmp_
 
 @pytest.mark.asyncio
 async def test_retired_reasoning_lookup_releases_its_reservation(mounted, monkeypatch):
+    """A cancelled region lookup must retain its charge until that worker returns."""
+    from contextvars import ContextVar
+    from tests.tui.test_transcript_geometry import settle_slots, drain_hints
     ctx = mounted
+    await settle_slots(ctx.window)
+    await drain_hints(ctx.window)
+    region_read = ContextVar('region_read', default=False)
     original_page, original_lookup = ctx.service.store.page_entries, ctx.service.store.lookup_entry
     entered, release = threading.Event(), threading.Event()
     def page(*args, **kwargs):
         result = original_page(*args, **kwargs)
         return replace(result, records=tuple(row for row in result.records if row['entry_id'] != ctx.root))
     def lookup(session, entry, **kwargs):
-        if entry == ctx.root:
+        if entry == ctx.root and region_read.get():
             entered.set()
             assert release.wait(5)
         return original_lookup(session, entry, **kwargs)
@@ -426,7 +432,13 @@ async def test_retired_reasoning_lookup_releases_its_reservation(mounted, monkey
     monkeypatch.setattr(ctx.service.store, 'lookup_entry', lookup)
     before = {entry: view for entry, view in ctx.window.views.items() if ctx.window._visible(view)}
     old_regions = dict(ctx.window.reasoning.regions)
-    pending = asyncio.create_task(ctx.window.reconcile())
+    async def reconcile_region():
+        token = region_read.set(True)
+        try:
+            await ctx.window.reconcile()
+        finally:
+            region_read.reset(token)
+    pending = asyncio.create_task(reconcile_region())
     try:
         assert await asyncio.to_thread(entered.wait, 3)
         charged = ctx.service.ledger.payload_bytes

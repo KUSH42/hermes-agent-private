@@ -35,6 +35,14 @@ class ReasoningRegions:
         return self.window.local_collapse.get(self.choice_key(root),
             bool(root['metadata'].get('user_collapse_override')))
 
+    @staticmethod
+    def valid_root(root, descriptor):
+        """SR-1: a run root must belong to the selected capture and format."""
+        return (root is not None and root['kind'] == 'reasoning'
+                and root['metadata'].get('channel') == 'reasoning'
+                and root['format_version'] <= FORMAT_VERSION
+                and root['capture_id'] == descriptor['capture_id'])
+
     def toggle(self, region):
         window, service, root = self.window, self.window.service, region.root
         if (window.closed or region.generation != service.generation or root is None
@@ -54,6 +62,7 @@ class ReasoningRegions:
                 return
         collapsed = not region.collapsed
         window.local_collapse[key] = collapsed
+        window.geometry_root_changed(key, collapsed)
         self.activated = region.key
         for current in self.regions.values():
             if current.root is not None and self.choice_key(current.root) == key:
@@ -64,6 +73,7 @@ class ReasoningRegions:
 
     def rollback(self, key, collapsed):
         self.window.local_collapse.pop(key, None)
+        self.window.geometry_root_changed(key, collapsed)
         for region in self.regions.values():
             if region.root is not None and self.choice_key(region.root) == key:
                 region.set_collapsed(collapsed)
@@ -116,10 +126,7 @@ class ReasoningRegions:
                     if not valid():
                         return []
                     root = page.records[0] if page.records else None
-                if (root is not None and (root['kind'] != 'reasoning'
-                        or root['metadata'].get('channel') != 'reasoning'
-                        or root['format_version'] > FORMAT_VERSION
-                        or root['capture_id'] != descriptor['capture_id'])):
+                if root is not None and not self.valid_root(root, descriptor):
                     root = None
                 roots[identity] = root
             root = roots[identity]

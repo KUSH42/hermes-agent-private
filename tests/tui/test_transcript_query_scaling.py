@@ -354,6 +354,7 @@ async def test_preparation_cancellation_keeps_the_viewport_and_worker_reservatio
     import threading
     from tests.tui.test_transcript_navigation import environment
     from tests.tui.test_transcript_window import WindowApp
+    from tests.tui.test_transcript_geometry import settle_slots, drain_hints
     db,store = make_store(tmp_path)
     seed(store,40)
     app = WindowApp()
@@ -361,6 +362,8 @@ async def test_preparation_cancellation_keeps_the_viewport_and_worker_reservatio
         service,window = await environment(app,store)
         if window.task is not None:
             await window.task
+        await settle_slots(window)
+        await drain_hints(window)
         before = dict(window.views)
         store.prepare(rebuild=True)
         started,release = threading.Event(),threading.Event()

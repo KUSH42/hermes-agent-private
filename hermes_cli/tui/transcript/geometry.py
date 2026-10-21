@@ -1,7 +1,7 @@
 """Disposable entry geometry identities; source positions remain archive-owned."""
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 import hashlib
 
 from .policy import canonical_json, encoded_size
@@ -83,3 +83,131 @@ class GeometryHints:
     def byte_size(self):
         return encoded_size(dict(hints=[hint.payload for hint in self.hints],
                                  corrupt=[key.values for key in self.corrupt]))
+
+
+@dataclass(frozen=True)
+class GeometrySlot:
+    """Stored descriptor inputs; estimates never read a body or a moving cache."""
+
+    sequence: int
+    key: GeometryHintKey
+    logical_rows: int
+    root: tuple | None = None
+    root_collapsed: bool = False
+    hint: tuple[int, int] | None = None
+
+    @property
+    def rows(self):
+        if self.root is not None and self.root_collapsed:
+            return 0
+        if self.hint is None:
+            return max(1, self.logical_rows) + 1
+        rows, logical_rows = self.hint
+        if logical_rows == self.logical_rows or logical_rows == 0:
+            return rows
+        return (rows * self.logical_rows + logical_rows - 1) // logical_rows
+
+    @property
+    def payload(self):
+        return (self.sequence, self.key.values, self.logical_rows,
+                self.root, self.root_collapsed, self.hint)
+
+
+@dataclass(frozen=True)
+class GeometryBlock:
+    """An applied block retains its own values when preparation becomes stale."""
+
+    slots: tuple[GeometrySlot, ...] = ()
+    state: str = 'unprepared'
+    total: int = field(init=False)
+    roots: frozenset = field(init=False)
+
+    def __post_init__(self):
+        object.__setattr__(self, 'total', sum(slot.rows for slot in self.slots))
+        object.__setattr__(self, 'roots', frozenset(slot.root for slot in self.slots
+                                                  if slot.root is not None))
+
+    @property
+    def payload(self):
+        return (self.state, tuple(slot.payload for slot in self.slots),
+                self.total, sorted(self.roots))
+
+    def range_rows(self, start, end, average_rows):
+        if self.state in ('unprepared', 'refused'):
+            return (end - start + 1) * average_rows
+        if self.slots and start <= self.slots[0].sequence and end >= self.slots[-1].sequence:
+            return self.total + (end - start + 1 - len(self.slots)) * average_rows
+        slots = [slot for slot in self.slots if start <= slot.sequence <= end]
+        return sum(slot.rows for slot in slots) + (end - start + 1 - len(slots)) * average_rows
+
+
+@dataclass
+class GeometryTable:
+    """Applied range geometry, separate from queued inputs and table replacement."""
+
+    session_id: str
+    generation: int
+    profile_key: str
+    serial: int
+    page_entries: int
+    end: int
+    average_rows: int
+    token: tuple
+    blocks: dict[int, GeometryBlock] = field(default_factory=dict)
+    pending: dict = field(default_factory=dict)
+    refused: set = field(default_factory=set)
+    side: int = 0
+
+    def block_index(self, sequence):
+        return (sequence - 1) // self.page_entries
+
+    def latest_input(self, index, kind, identity=None):
+        for old_index, old_kind, value in reversed(tuple(self.pending.values())):
+            if (old_index == index and old_kind == kind
+                    and (identity is None or value[0] == identity)):
+                return value
+        return None
+
+    def range_rows(self, start, end):
+        if start is None or end is None or end < start:
+            return 0
+        total = 0
+        for index in range(self.block_index(start), self.block_index(end) + 1):
+            low = max(start, index * self.page_entries + 1)
+            high = min(end, (index + 1) * self.page_entries)
+            block = self.blocks.get(index)
+            total += (block.range_rows(low, high, self.average_rows) if block is not None
+                      else (high - low + 1) * self.average_rows)
+        return total
+
+    def sequence_at(self, start, end, distance):
+        """Map through the same applied sums that set the spacer height."""
+        for index in range(self.block_index(start), self.block_index(end) + 1):
+            low = max(start, index * self.page_entries + 1)
+            high = min(end, (index + 1) * self.page_entries)
+            rows = self.range_rows(low, high)
+            if distance >= rows:
+                distance -= rows
+                continue
+            block = self.blocks.get(index)
+            if block is None or block.state in ('unprepared', 'refused'):
+                return min(high, low + int(distance // self.average_rows))
+            slots = {slot.sequence: slot.rows for slot in block.slots}
+            for sequence in range(low, high + 1):
+                rows = slots.get(sequence, self.average_rows)
+                if distance < rows:
+                    return sequence
+                distance -= rows
+        return end
+
+    def pick(self, edges, end):
+        """Alternate nearest spacer edges; pending results cannot be read twice."""
+        waiting = {index for index, kind, _value in self.pending.values() if kind == 'block'}
+        candidates = [index for index in range((end + self.page_entries - 1) // self.page_entries)
+                      if index not in waiting and index not in self.refused and (index not in self.blocks
+                          or self.blocks[index].state in ('unprepared', 'stale'))]
+        if not candidates:
+            return None
+        edge = edges[self.side % len(edges)] if edges else end
+        self.side += 1
+        return min(candidates, key=lambda index: (abs(index - self.block_index(max(1, edge))), index))

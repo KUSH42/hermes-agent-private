@@ -780,6 +780,14 @@ async def test_history_workloads_meet_local_latency_targets(
                 workspace.release()
                 workspace = None
             window.close()
+            for task in (window.task, getattr(window, '_slot_worker_task', None),
+                         window._geometry_writer_task):
+                if task is not None:
+                    try:
+                        await task
+                    except asyncio.CancelledError:
+                        # Close cancels reconciliation; its worker acknowledgment releases the charge.
+                        pass
             assert service.ledger.payload_bytes == 0
     except BaseException as error:
         benchmark_error = type(error).__name__

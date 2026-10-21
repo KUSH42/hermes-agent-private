@@ -160,6 +160,41 @@ Quick facts for TUI work:
   compositor maps and compare an independent expected source row. See the
   capacity-removal notes in [output history](references/output-history.md).
 
+- 2026-10-21: A full pass can start pinned and receive a user unpin while a
+  store read waits. Before applying pending estimates, capture the displayed
+  anchor and current user-row counter if the pass has no anchor. Keep
+  unpublished revision-0 entries outside hint keys and stored slot inputs;
+  their missing-value estimate stays at the sampled average until publish.
+  Passing test counts can hide logged preparation errors; inspect owner logs.
+
+- 2026-10-21: `_reconcile_slot_inputs` corrects spacers through existing
+  restoration without reading or advancing a descriptor page. `_slot_only`
+  coalesces those passes; a normal request takes priority. Schedule from the
+  affected slot, not its whole block. `GeometryTable.latest_input` compares
+  the latest value per slot or root so a rapid reversal can supersede an
+  older queued value. Cancellation fixtures must isolate their caller and
+  settle optional reads and writes before whole-ledger snapshots.
+  Cold eviction can leave retiring views attached while a worker returns.
+  `_slot_published_serial` must match the replacement table before its
+  preparation starts; `views` being nonempty does not prove publication.
+  Bind that publication to the pass's table and geometry epoch. Start
+  preparation from `_slot_after_reconcile`, after the foreground task ends.
+  `RangeSpacer.set_range` skips unchanged `Static.update` calls, because
+  Textual 8.2.8 requests layout even when content stays equal.
+  Benchmark shutdown awaits all owned workers after measurement before
+  asserting a zero ledger.
+
+- 2026-10-20: Range geometry uses `GeometryTable`, `GeometryBlock`, and
+  `GeometrySlot` in `transcript/geometry.py`. `slot_table` holds applied
+  values; `_slot_current` invalidates late work before a pass-end swap.
+  Preparation reads descriptors, hints, and shared `ReasoningRegions.valid_root`
+  metadata only. `height_reservations` owns input and block charges; read
+  charges remain with their worker. Watch the real scrollbar's `grabbed`
+  reactive to defer inputs until release. Detached table tests must supply
+  `_vertical_scrollbar`, because its lazy property starts a Textual widget.
+  Resize tests wait for the delivered resize paint before checking profiles.
+  See the [range contract](../../specs/2026-10-20-transcript-geometry-range-spec.md).
+
 - 2026-10-20: Unchanged-page probes must separate automatic page refill from
   source drift. Record selected page IDs, spacer totals, scroll offset,
   virtual height, and the source anchor before each pass. Idle
