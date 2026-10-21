@@ -1322,3 +1322,181 @@ Deployment and durable data remain unchanged. The commit includes the
 analyzer, its result, tracking documents, and new skill notes only. Inherited
 runtime, test, and skill changes remain outside the commit. No branch
 switch, push, or task process remains.
+
+## Timer-state continuation, 2026-10-21
+
+This diagnostic extends the scalar observer with screen-timer state and
+layout and paint callers. TG-AC4 remains failed; instrumented results do
+not renew acceptance. Motion M-9 and THQ-D14/THQ-D16 retain ownership.
+SPR-T4-TIMER1 through SPR-T4-TIMER3 in the
+[series index](../../../2026-10-20-session-presentation-index.md)
+own the continuation from `20fa5e73dcb`.
+
+### Method and offline guards
+
+The [timer sampler](timer_state.py) copies timer identity, active state,
+task completion, future completion, `_run` line, count, wait time, nominal
+deadline, and the actual sleep handle deadline. The observer retains no
+timer objects or frame chains in its buffers. `_run.next_timer` is stored
+in milliseconds relative to the probe origin; `wait_time` stays in seconds.
+A pending sleep and a completed future awaiting task resumption are
+separate states. A deadline that passes while a callback runs does not
+prove that the future completed or that the timer can deliver a paint.
+
+The [offline check](verify_timer_state.py) uses the installed Textual
+8.2.8 `Timer._run` with a controlled sleep future. Sleeping, ready, paused,
+and completed states pass before mounting. Timer and caller fields
+round-trip through the shared scalar schema; retention and overflow
+rejection also pass. The sampler preserves both deadlines because Textual
+subtracts 0.5 ms before awaiting `asyncio.sleep` on this host.
+
+The first candidate and baseline pair passes 400 movements, with zero
+failures, errors, or skips. However, the nearest Hermes caller is the
+`_HermesScreen._refresh_layout` forwarding method. That field does not
+identify the window caller. A new offline guard fails on that selection,
+then passes after the sampler skips the forwarding method. A second guard
+checks queued-call dispatch through `textual.message_pump`. The corrected
+pair repeats only because these fields are incomplete; no test flake or
+acceptance retry occurs. The [first result](timer.json) and
+[first trace archive](timer-traces.json.gz) retain the initial pair.
+Its observer-source snapshots and full raw files remain local.
+
+The corrected schema reserves 379 MiB of scalar storage. Pipeline capacity
+stays 524,288 rows. Work-span capacity increases from 65,536 to 131,072 rows
+because the preceding scalar run leaves only 804 free slots. Paint
+capacity stays 65,536 rows. Every buffer and bounded string table must
+report zero overflow. Dictionary expansion and JSON writing occur after
+measurement and observer teardown; their memory cost remains outside the
+scalar reservation.
+
+### Commands and environment
+
+Use the same candidate runner, comparison snapshot, test node, plugin,
+and launcher described in the bounded observer section. Replace each
+output directory with `timer-final-candidate` or `timer-final-baseline`.
+Keep `PYTEST_PLUGINS=gap_probe`, `SPR_GAP_PIPELINE=1`,
+`PYTHONPATH=<probe-directory>:<selected-source-root>`, and
+`SPR_GAP_PROBE_OUT=<fresh-output>/probe.json`. The canonical wrapper runs
+one worker serially with the unchanged 600-second timeout. No benchmark
+assertion or performance threshold changes.
+
+Each service verifies two CPUs, 6 GiB RAM, zero swap, Nice=15, and idle I/O
+before pytest. Live service reads confirm those limits. The host has 28
+logical CPUs and 12,677 MiB available RAM before the first launch; host
+swap use is 7,392 MiB. Zero cgroup swap prevents added test-process swap.
+These limits do not prove desktop responsiveness. The command tool tracks
+waiting services because the Hermes background-terminal tool is unavailable.
+No shell backgrounding occurs.
+
+The baseline's imported geometry, regions, and window modules resolve to
+its three separate runtime files. Runtime source hashes match the failed
+renewal snapshots. The candidate and baseline use identical observer and
+benchmark bytes within each pair. Before/after runtime hashes must match.
+Run the [result analyzer](timer_analyze.py) after the corrected pair:
+
+```bash
+nice -n 15 ionice -c 3 venv/bin/python specs/session-presentation-verification/geometry/range/timer_analyze.py timer-final
+```
+
+The analyzer requires the retained local raw inputs. A clean checkout
+cannot repeat it without those files. It verifies test counts, effective
+limits, source hashes, benchmark max/p99/dropped-frame equality, paint
+callback coverage, timer identity, caller fields, and zero buffer overflow.
+The compressed archive retains whole callbacks intersecting the twenty
+largest gaps, all work spans, and all paints. Archive round-trip and raw
+input hashes preserve the evidence boundary. Callback partitions reuse
+`boundary_analyze.interval_partition` so nested work counts once.
+
+### Corrected results and causal limits
+
+Both corrected cases pass: 400 movements, zero failures, errors, or skips.
+The earlier pair also passes 400 movements. Every recorded paint has a
+containing callback, caller, and one identified screen timer. Max, p99,
+and dropped-frame aggregates exactly match the benchmark. Runtime hashes
+match before and after each run; memory events and CPU throttling stay
+zero. The [corrected result](timer-final.json) records exact values and
+hashes. The [corrected archive](timer-final-traces.json.gz) retains selected
+callbacks, work spans, and paints.
+
+| Measurement | Candidate | Baseline |
+| --- | --- | --- |
+| p95, cycles 0 / 1, ms | 312.859 / 306.776 | 290.093 / 273.469 |
+| Largest gap, cycles 0 / 1, ms | 33.191 / 38.386 | 32.919 / 43.000 |
+| Retained pipeline rows | 300,095 | 289,572 |
+| Retained work spans | 67,810 | 62,765 |
+| Retained paints | 6,738 | 6,249 |
+| Dropped rows or labels | 0 | 0 |
+
+The candidate's largest gap occurs at movement 155 in cycle 1. Callback
+363305 lasts 23.787016 ms. The screen timer starts active with a pending
+sleep future. Its actual sleep deadline lies 0.826172 ms after callback
+entry. At 1.610028 ms, the full layout pauses that same timer. The future
+still reports pending at callback exit. The two layout callers are
+`window.py:851` (`scroll=False`, 17.111118 ms) and `window.py:860`
+(`scroll=True`, 4.197193 ms), both in `_geometry_update`. No screen tick
+or timer update runs inside that callback. The endpoint paint runs through
+`textual.message_pump:on_callback`, with batch depth one.
+
+This distinguishes a due sleep from a completed future awaiting task
+resumption. A separate retained candidate interval at movement 152 starts
+with `waiter_done=True`; its endpoint comes directly from layout during
+`_on_timer_update`. Another paint path calls `_on_timer_update` directly
+from the window's `_paint_pending`. These samples distinguish queued,
+timer-task, and direct update paths without inferring them from deadlines.
+
+The baseline's largest gap occurs at movement 162 in cycle 1. Callback
+369514 lasts 27.269081 ms. Its sleep deadline is already due by 0.053211 ms
+at entry, but its future remains pending. The full layout pauses the timer
+0.628664 ms after entry. Both layouts come from the baseline's
+`_geometry_update`, at lines 831 and 840. The endpoint also uses queued
+callback dispatch with batch depth one. Thus this observed path exists in
+both runtime snapshots; it does not isolate a TG-2 regression.
+
+The exclusive partitions for the largest intervals are:
+
+| Contribution, ms | Candidate | Baseline |
+| --- | --- | --- |
+| Generation-2 collection | 0.000 | 11.722 |
+| Layout excluding generation-2 collection | 23.240 | 15.590 |
+| Callback time excluding both rows above | 12.120 | 12.803 |
+| Time outside callbacks | 3.026 | 2.885 |
+| Total gap | 38.386 | 43.000 |
+
+The window source confirms that full layout precedes anchor compensation
+and the scroll layout in one geometry transaction. The capacity-removal
+repair depends on that compensation before paint. These observations do
+not establish a safe yield inside the pair. Samples do not retain every
+future transition, and the observer changes execution and allocation cost.
+They cannot explain the historical TG-AC4 excess or renew its comparison.
+The corrected candidate being below this instrumented baseline changes no
+acceptance result.
+
+The next bounded action is an offline owner review of the retained
+`_geometry_update` call sites and queued publication under THQ-D14/THQ-D16.
+Identify a safe scheduling change that preserves source compensation before
+paint and verify its fit with the existing paint-checkpoint requirements.
+Further mounted tracing is not required to identify this observed path.
+No runtime repair, concept amendment, or new acceptance run follows here.
+
+### Verification and hygiene
+
+The offline timer and caller guards, scalar-retention checks, Ruff, and
+compilation pass. The first forwarding-only caller guard fails before its
+repair; its corrected isolated check passes before the second pair.
+Baseline/final runtime suites and a changed functional test do not apply:
+this continuation changes diagnostic tooling only. Full repository and
+full TUI suites, acceptance renewal, PTY, providers, startup, integration,
+and recovery do not run. Earlier acceptance gates retain their state.
+
+All 142 local links across five Markdown files, archive and raw hashes,
+observer provenance, exact timer/caller claims, privacy, whitespace, and
+shared skill links pass. All four services exit; no task process remains.
+The canonical TUI skill and output-history reference record reusable
+readiness and caller-selection details. Project, feedback, user, and
+reference memory writes are skipped because tracked source, evidence, and
+skill notes own the facts; no stale memory is identified. No dependency or
+error-handling policy changes. The changed diagnostic files contain no
+unexplained silent catches. Deployment and durable data remain unchanged.
+The commit includes diagnostic code, sanitized evidence, tracking, and new
+skill notes only. Inherited runtime, test, runner, and skill edits remain
+outside the commit. No branch switch or push occurs.

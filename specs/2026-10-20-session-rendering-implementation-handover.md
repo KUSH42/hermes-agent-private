@@ -344,3 +344,43 @@ mounted pair; it does not support a runtime repair. No mounted run occurs.
 TG-AC4 remains failed. PTY renewal, startup, integration, recovery, and
 earlier exclusions remain unverified. SPR-T4-BOUND2 records evidence and
 hygiene; inherited runtime changes remain outside its commit.
+
+## Timer-state continuation
+
+SPR-T4-TIMER1 and SPR-T4-TIMER2 pass. The observer identifies the screen
+update timer, its sleep future, layout callers, and compositor dispatch.
+Offline guards pass sleeping, ready, paused, and completed states. The
+first mounted pair passes 400 movements but identifies only a forwarding
+layout caller. An added guard reproduces that defect and passes after
+repair. The corrected pair passes another 400 movements with zero failures,
+errors, or skips. Source hashes, benchmark aggregates, timer identity,
+callback coverage, and archive checks pass; overflow, memory events, and
+CPU throttling stay zero. Resource limits and timeouts stay unchanged.
+
+The [timer report](session-presentation-verification/geometry/range/SUMMARY.md#timer-state-continuation-2026-10-21)
+owns commands, hashes, both pairs, the observer repair, and causal limits.
+The corrected candidate's largest gap is 38.385773019399494 ms; baseline
+is 43.0003140354529 ms. Both contain `_geometry_update` full and scroll
+layouts in one callback. The timer's sleep becomes due while its future
+remains pending; full layout pauses that timer before callback delivery.
+The endpoint paint uses queued `message_pump:on_callback` dispatch, with
+batch depth one. Other retained intervals distinguish ready timer tasks
+and direct update calls. This path exists in both runtime snapshots and
+does not isolate a TG-2 regression.
+
+Next: inspect those retained geometry and queued-publication boundaries
+under THQ-D14/THQ-D16 and the paint-checkpoint owner before choosing a
+repair. Preserve source compensation before paint; the trace does not
+establish a safe yield inside the layout pair. Another mounted trace is
+not required to identify this path. TG-AC4 remains failed. Runtime repair,
+PTY renewal, startup, integration, recovery, clean-checkout runtime checks,
+providers, and earlier exclusions remain unverified. Inherited edits stay
+outside this continuation's commit; no runtime repair follows here.
+
+SPR-T4-TIMER3 completes evidence and hygiene. The report, handover, and
+index pass 142 local link checks; Ruff, compilation, privacy, whitespace,
+archive and raw hashes, exact timer/caller claims, and skill links pass.
+All four diagnostic services exit. New skill notes record reusable timer
+and caller details. Memory writes are skipped because tracked owners
+contain the facts. The commit excludes inherited runtime, test, runner,
+and skill edits. No branch switch or push occurs.

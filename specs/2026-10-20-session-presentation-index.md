@@ -273,6 +273,20 @@ Full suites, mounted runs, acceptance renewal, PTY, deployment, and recovery
 remain outside this analysis. Existing source hashes identify the recorded
 runtime; offline evidence does not prove current runtime acceptance.
 
+### Timer-state continuation, 2026-10-21
+
+This continuation extends the bounded observer under motion M-9 and
+THQ-D14/THQ-D16. It identifies the screen timer, its suspended state,
+layout callers, and compositor callers. TG-AC4 remains failed. Diagnostic
+timings do not renew acceptance. Runtime owners, assertions, and thresholds
+remain unchanged.
+
+| Task | Owner | Dependency | Bounded change | State | Verification and expected result |
+| --- | --- | --- | --- | --- | --- |
+| SPR-T4-TIMER1 | TG-AC4; M-9; THQ-D14/THQ-D16 | SPR-T4-BOUND2 and current continuation | Extend scalar snapshots with timer identity, active/waiter/sleep/deadline state, layout call sites and scroll arguments, and paint callers | complete | The installed Textual 8.2.8 timer passes sleeping, ready, paused, and completed task checks. Caller and timer fields round-trip; retention and overflow checks, Ruff, and compilation pass. Buffers retain scalar values only. |
+| SPR-T4-TIMER2 | TG-AC4; SPR-T4 | SPR-T4-TIMER1 passes | Run one candidate and one baseline diagnostic with identical observer bytes | complete | The initial pair passes 400 movements but stops caller selection at a forwarding method. The corrected pair passes another 400 movements, zero failures, errors, or skips. Hashes, aggregates, callback coverage, timer identity, and caller fields pass; buffer overflow, memory events, and CPU throttling stay zero. The 600-second timeout and verified resource limits stay unchanged. |
+| SPR-T4-TIMER3 | TG-AC4; SPR-T4 | SPR-T4-TIMER2 | Record timer and caller evidence, causal limits, next action, and hygiene | complete | The [timer report](session-presentation-verification/geometry/range/SUMMARY.md#timer-state-continuation-2026-10-21) records both pairs and the offline caller repair. Corrected maxima are 38.386 / 43.000 ms; both snapshots show the same geometry and queued-paint path. Archive, raw/source hashes, aggregates, overflow, resource, privacy, Ruff, compilation, 142 local links, whitespace, and skill links pass. Historical causation and a safe repair remain unverified. Acceptance stays failed; the commit excludes inherited edits. |
+
 ## Integration and acceptance
 
 Rendering and persisted-hint acceptance pass. Range geometry fails

@@ -70,6 +70,14 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-21: Screen-timer diagnostics must distinguish a pending sleep
+  future from a completed future awaiting task resumption. Sample timer
+  identity, active state, `_run` locals, and the actual sleep handle deadline;
+  a due deadline alone does not prove readiness. Layout caller selection
+  must pass the `_HermesScreen._refresh_layout` forwarding method. Preserve
+  the Textual dispatch method for queued compositor calls. Offline checks
+  use the installed timer with a controlled future and synthetic call stacks.
+
 - 2026-10-21: Relate paint gaps to callback boundaries, not layout durations
   alone. Two layouts in one callback cannot admit a timer between them;
   a brief batch release does not yield. A prior deadline plus its interval

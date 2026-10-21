@@ -84,17 +84,31 @@ def observer_buffers():
         ('kind', 's'), ('label', 's'), ('start_ms', 'f'), ('end_ms', 'f'),
         ('cpu_ms', 'f'), ('cycle', 'i'), ('movement', 'i'), ('handle', 'i'),
         ('scheduled_ms', 'f'), ('deadline_ms', 'f'), ('interval_ms', 'f'),
-        ('skip', 'b'), ('active_before', 'b'), ('active_after', 'b'))]
+        ('skip', 'b'), ('active_before', 'b'), ('active_after', 'b'),
+        ('timer_id', 'i'), ('scroll_arg', 'b'))]
+    timer_fields = (
+        ('identity', 'i'), ('active', 'b'), ('task_done', 'b'),
+        ('waiter_present', 'b'), ('waiter_done', 'b'), ('waiter_cancelled', 'b'),
+        ('leaf', 's'), ('leaf_line', 'i'), ('run_line', 'i'),
+        ('next_timer', 'f'), ('wait_time', 'f'), ('count', 'i'),
+        ('sleep_when_ms', 'f'), ('sleep_cancelled', 'b'))
+    caller_fields = (('site', 's'), ('line', 'i'), ('owner', 's'), ('owner_line', 'i'),
+                     ('dispatch', 's'), ('dispatch_line', 'i'))
     for prefix in ('before', 'after', 'screen'):
         pipeline.extend((prefix + '.' + name, kind) for name, kind in (
             ('batch', 'i'), ('layout', 'b'), ('scroll', 'b'), ('repaint', 'b'),
             ('dirty', 'i'), ('callbacks', 'i')))
+        pipeline.extend((prefix + '.timer.' + name, kind) for name, kind in timer_fields)
+    pipeline.extend(('caller.' + name, kind) for name, kind in caller_fields)
     for prefix in ('resumed', 'suspended'):
         pipeline.extend((prefix + '.' + name, kind) for name, kind in (
             ('frame', 's'), ('line', 'i'), ('depth', 'i'), ('ticker_deadline_ms', 'f')))
     return dict(
         pipeline=ScalarRows(pipeline, 524288),
         spans=ScalarRows((('kind', 's'), ('start_ms', 'f'), ('end_ms', 'f'),
-                          ('cpu_ms', 'f'), ('asynchronous', 'b'), ('handle', 'i')), 65536),
+                          ('cpu_ms', 'f'), ('asynchronous', 'b'), ('handle', 'i')), 131072),
         paints=ScalarRows((('cycle', 'i'), ('movement', 'i'), ('at_ms', 'f'),
-                           ('gap_ms', 'f'), ('handle', 'i')), 65536))
+                           ('gap_ms', 'f'), ('handle', 'i'))
+                          + tuple(('caller.' + name, kind) for name, kind in caller_fields)
+                          + tuple(('screen.timer.' + name, kind) for name, kind in timer_fields)
+                          + (('screen.batch', 'i'),), 65536))

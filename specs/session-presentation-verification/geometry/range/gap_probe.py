@@ -14,6 +14,7 @@ import time
 from unittest.mock import patch
 
 from scalar_trace import observer_buffers
+from timer_state import caller_snapshot, timer_snapshot
 
 
 def pytest_runtest_call(item):
@@ -35,7 +36,8 @@ def pytest_runtest_call(item):
             return {}
         return dict(batch=state['app']._batch_count, layout=screen._layout_required,
                     scroll=screen._scroll_required, repaint=screen._repaint_required,
-                    dirty=len(screen._dirty_widgets), callbacks=len(screen._callbacks))
+                    dirty=len(screen._dirty_widgets), callbacks=len(screen._callbacks),
+                    timer=timer_snapshot(screen._update_timer, base))
 
     def event(kind, started, cycle, **detail):
         if pipeline is not None and (cycle is not None or phase() is not None):
@@ -92,6 +94,7 @@ def pytest_runtest_call(item):
 
         @wraps(original)
         def painted():
+            caller = caller_snapshot()
             cycle = phase()
             gaps = cells['frame_gaps'].cell_contents
             count = len(gaps[cycle]) if cycle is not None else 0
@@ -103,7 +106,8 @@ def pytest_runtest_call(item):
                 gap = gaps[cycle][-1] if len(gaps[cycle]) > count else None
                 paints.append(dict(cycle=cycle, movement=state['movement'],
                                    at_ms=(stamp - base) * 1000, gap_ms=gap,
-                                   handle=state['handle']))
+                                   handle=state['handle'], caller=caller,
+                                   screen=snapshot()))
             return result
 
         stack.enter_context(patch.object(screen, '_compositor_refresh', painted))
@@ -127,7 +131,20 @@ def pytest_runtest_call(item):
         if function is not None:
             stack.enter_context(patch.object(window, name, synchronous(function, name)))
     stack.enter_context(patch.object(module, 'encoded_size', synchronous(module.encoded_size, 'encoded-size')))
-    stack.enter_context(patch.object(Screen, '_refresh_layout', synchronous(Screen._refresh_layout, 'layout')))
+    original_layout = Screen._refresh_layout
+
+    @wraps(original_layout)
+    def layout(screen, size=None, scroll=False):
+        started, cpu, cycle = time.monotonic(), time.thread_time(), phase()
+        caller, before = caller_snapshot(), snapshot()
+        try:
+            return original_layout(screen, size, scroll)
+        finally:
+            record('layout', started, cpu)
+            event('layout-call', started, cycle, caller=caller, scroll_arg=scroll,
+                  before=before, after=snapshot())
+
+    stack.enter_context(patch.object(Screen, '_refresh_layout', layout))
 
     if pipeline is not None:
         from functools import partial
@@ -194,6 +211,7 @@ def pytest_runtest_call(item):
                 return await original_tick(timer, next_timer=next_timer, count=count)
             finally:
                 event('timer', started, cycle, label=callback_name(timer._callback),
+                      timer_id=id(timer),
                       deadline_ms=(next_timer - base) * 1000,
                       interval_ms=timer._interval * 1000, skip=timer._skip,
                       before=before, after=snapshot())
@@ -210,6 +228,7 @@ def pytest_runtest_call(item):
                     return _original(timer, *args, **kwargs)
                 finally:
                     event('timer-' + _name, started, cycle,
+                          timer_id=id(timer),
                           label=callback_name(timer._callback), active_before=active,
                           active_after=timer._active.is_set(), screen=snapshot())
 

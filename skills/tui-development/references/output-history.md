@@ -563,6 +563,18 @@ change during its reopen check.
 
 ## Changelog
 
+- 2026-10-21: The range timer observer copies `_run` line, count, wait time,
+  deadline, sleep-handle deadline, and task-waiter state into scalar buffers.
+  `waiter_done=True` distinguishes a ready task from a pending sleep at the
+  sample boundary. These samples do not record every future transition.
+  The installed timer's sleep deadline precedes its nominal deadline because
+  Textual subtracts 0.5 ms before awaiting `asyncio.sleep`. Preserve both.
+  Skip the forwarding `frame_screen._refresh_layout` when selecting the
+  owning layout caller, but retain the immediate caller separately. Queued
+  paints also need the `textual.message_pump` dispatch method; `_invoke`
+  alone does not identify the delivery path. The offline caller guard fails
+  with forwarding-only selection before the diagnostic pair repeats.
+
 - 2026-10-21: The range boundary analyzer compares retained largest-gap
   events with full raw probes, then partitions time without counting nested
   layout and collection twice. Consecutive layouts in one callback block
