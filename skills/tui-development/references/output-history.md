@@ -544,6 +544,9 @@ change during its reopen check.
 
 ## Changelog
 
+- 2026-10-21: Record the pre-removal source-marker check and trailing
+  scrollbar parsing rule for capacity-removal diagnostics.
+
 - 2026-10-20: Record persisted hint identities, bounded writes, pending
   worker charges, measurement guards, and reopen fixture setup (SPR-T3).
 
@@ -656,3 +659,13 @@ one paint. The next layout corrects that map. The historical failing trace
 has a different eligible set, so this mechanism alone does not explain that
 assertion failure. Keep exact source-byte checks and require an expected-row
 check independent of the geometry under test before claiming a repair.
+
+For the single synthetic code body, freeze the last painted source marker
+before notice removal. Derive each expected row from retained source order
+and the change in scroll offset. Require unchanged source identity, revision,
+follow generation, navigation, and terminal dimensions. Verify that the
+notice follows the code body. Do not read post-removal body geometry to
+choose expected rows. Parse a marker independently of trailing scrollbar
+glyphs; full-row string equality can reject correctly painted source text.
+`source_row_probe.py` performs these checks after the scenario returns,
+using the existing frame and capacity-removal artifacts.

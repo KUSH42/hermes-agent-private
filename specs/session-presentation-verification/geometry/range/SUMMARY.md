@@ -431,6 +431,108 @@ source, and skill history own the facts; no stale memory is identified.
 The continuation's four-document check validates 77 local file links.
 Whitespace and shared skill links pass. The diagnostic service is inactive.
 
+## Independent source-row check
+
+The continuation prepares SPR-T4-CAP2 without a mounted test or runtime
+repair. The earlier failed assertion remains unexplained. All prior
+acceptance states and the WR-009 stop remain in force.
+
+The [source-row observer](source_row_probe.py) reads the retained boundary,
+frame, and source files. It takes the last source marker from the actual
+pre-removal paint, then uses source order and scroll displacement to derive
+expected rows. It reads no post-removal body region, clip, or eligible set
+to choose those rows. The source must contain consecutive, unwrapped
+synthetic code lines. Source identity, revision, follow generation,
+navigation, and panel geometry must stay equal. The notice must follow the
+code body. A failed premise prevents a passing result.
+
+In frame 127, `print(122)` appears at row 13 with scroll 116. Its document
+row is therefore 129. After the scroll clamps to 113, that marker belongs
+at row 16. Consecutive source lines put `print(106)` at row 0. These expected
+rows do not depend on the stale body map in frame 128.
+
+| Retained frame | Expected source rows | Result |
+| --- | --- | --- |
+| 128, first paint after removal | `print(106)` through `print(122)`, rows 0–16 | Three absent markers; the other 14 markers sit three rows too high |
+| 129 | Same 17 markers and rows | Every marker appears once at its expected row |
+| 130 | Same 17 markers and rows | Every marker appears once at its expected row |
+
+The [offline result](source-rows-retained.json) records the expected rows,
+actual rows, and SHA-256 hashes of all three inputs. The boundary and frame
+hashes match the diagnostic record above. The source has 123 code lines;
+accepted and projected byte counters both match its 1,253 retained bytes.
+The existing mounted test still owns its complete expected-byte assertion.
+This offline check establishes a coverage gap in the passing diagnostic.
+It does not identify why the historical failure has a different eligible set.
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 venv/bin/python \
+  specs/session-presentation-verification/geometry/range/source_row_probe.py \
+  specs/session-presentation-verification/geometry/range-capacity-removal-diagnostic \
+  --output specs/session-presentation-verification/geometry/range/source-rows-retained.json
+```
+
+Exit 1 is the expected result for these retained stale-paint inputs. This
+command reads saved evidence; it starts no app, pytest case, provider, or
+systemd service. The first draft misreads the trailing scrollbar glyph as
+source text. Marker parsing corrects that error before the retained result;
+both corrected paints then pass. The check compares marker positions and
+duplicates as well as missing markers.
+
+### Prepared mounted check
+
+The existing capacity observer accepts `--source-rows`. That option adds
+the independent check after the original scenario returns and its source
+dump finishes. It adds no observer work during the scenario. The existing
+capacity observer still adds the observation cost recorded above. An
+original scenario failure remains the reported failure; the independent
+check does not replace it. A passing original scenario with delayed source
+rows fails the new check. No visible clearing or an empty expected set
+cannot count as passing evidence.
+
+The prepared command targets the same single effects-enabled 80×24 delay
+case. It uses a fresh directory, `range-capacity-source-rows`, and the
+existing verified runner. One CPU, 2 GiB RAM, zero swap, Nice=15, idle I/O,
+one worker, the 12-second scenario wait, and the 30-second test timeout
+remain unchanged. The runner hashes both observer files and the existing
+owners. The command remains unrun pending WR-009 approval.
+
+```bash
+systemd-run --user --wait --pipe --collect \
+  --unit=hermes-capacity-source-rows \
+  -p "WorkingDirectory=$PWD" \
+  -p CPUQuota=100% -p MemoryMax=2G -p MemorySwapMax=0 \
+  nice -n 15 ionice -c 3 "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/geometry/range/capacity_probe.py \
+  --source-rows
+```
+
+The expected unchanged-runtime result is a failure at the first paint if
+the recorded mechanism recurs. A passing retry alone cannot explain the
+earlier failure. No runtime repair, owner renewal, timing run, PTY check,
+startup work, or recovery run follows from this prepared command.
+
+Source inspection places `clear_capacity()` after `restore_anchor()` at
+`transcript/window.py:1717–1719`. The service hides the notice without a
+geometry transaction. In Textual 8.2.8, `Screen._refresh_layout` calls full
+reflow before `Widget._size_updated` clamps scroll, then paints before a
+visible reflow corrects the map. This ordering agrees with the saved trace.
+The bounded repair candidate routes clearing through
+`TranscriptWindowController._geometry_update`, which already batches full
+layout, guarded follow or anchor restoration, and visible reflow. This is
+a proposed repair; no runtime file changes in this continuation.
+The owner contracts remain [output-history B](../../../../docs/output-history-b.md#owners-and-behavior),
+[output mount order](../../../../docs/reference_output_panel_mount_order.md),
+and [TVF-AC1/TVF-AC2](../../../2026-10-18-tvv-pinned-follow-spec.md#acceptance-criteria).
+
+Host Ruff, syntax parsing, relative links, whitespace, and shared skill-link
+checks verify the prepared artifacts. No baseline, isolated pytest run,
+final owner selection, or full suite runs under the existing stop. Skill
+notes record the independent source-row method and scrollbar parsing.
+Project, feedback, user, and reference memory writes are skipped: source,
+specs, evidence, and skill history own these facts. No stale memory is
+identified. No dependency, concept, archive, or remote service changes.
+
 ## Environment, recovery, and hygiene
 
 Owner checks verify one CPU, 2 GiB RAM, zero swap, Nice=15, idle I/O, one

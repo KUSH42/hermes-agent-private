@@ -145,6 +145,17 @@ No second test run or runtime repair follows this diagnostic. Skill history
 records the stale-geometry check; memory additions are skipped because the
 report and source history own the new facts.
 
+### Independent source-row investigation, 2026-10-21
+
+The continuation prepares an independent source-row check from retained
+evidence. It runs no mounted test and changes no runtime owner. The
+[range report](session-presentation-verification/geometry/range/SUMMARY.md)
+owns the procedure and results. The earlier failure remains unexplained.
+
+| Task | Owner | Dependency | Bounded change | State | Verification and expected result |
+| --- | --- | --- | --- | --- | --- |
+| SPR-T4-CAP2 | TG-AC4; TVF-AC1; SPR-T4 | SPR-T4-CAP1 | Derive expected rows from retained source order, a pre-removal painted marker, and scroll displacement; prepare one unchanged-runtime mounted check | in-progress | Offline evidence finds three absent source markers and 14 displaced markers in frame 128; all 17 expected rows pass in frames 129 and 130. The [independent check](session-presentation-verification/geometry/range/SUMMARY.md#independent-source-row-check) and single-node mounted command are prepared. The mounted run needs WR-009 approval and retains the existing source-byte assertion and timeouts. No runtime repair or owner renewal is authorized by this task. |
+
 ## Integration and acceptance
 
 Rendering and persisted-hint acceptance pass; range geometry and startup

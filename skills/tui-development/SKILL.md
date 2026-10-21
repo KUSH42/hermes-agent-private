@@ -70,6 +70,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-21: A notice-removal source-row check can freeze a pre-removal
+  painted marker, then derive rows from retained source order and scroll
+  displacement. Parse source markers separately from trailing scrollbar
+  glyphs. Run artifact checks after the mounted scenario to preserve its
+  observation schedule; see the capacity-removal output-history notes.
+
 - 2026-10-21: Capacity-notice removal can clamp scroll after full reflow,
   leaving the first paint on the previous body map. A per-paint eligibility
   check can pass when that check uses the same stale geometry. Observe raw

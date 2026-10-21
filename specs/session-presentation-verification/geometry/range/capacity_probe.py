@@ -14,6 +14,9 @@ from unittest.mock import patch
 import pytest
 
 
+BOUNDARY_FILE = "capacity-removal.json"
+
+
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_call(item):
     recorder_type = item.module.FrameRecorder
@@ -163,7 +166,7 @@ def pytest_runtest_call(item):
                     first_code=next((re.search(r"print\(\d+\)", row)[0]
                                      for row in frame["rows"] if re.search(r"print\(\d+\)", row)), None))
                     for frame in bad], records=records)
-            path = recorder.path.parent.parent / "capacity-removal.json"
+            path = recorder.path.parent.parent / BOUNDARY_FILE
             path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
             print("CAPACITY_DIAGNOSTIC " + json.dumps({key: value for key, value in result.items()
                                                      if key != "records"}), flush=True)
@@ -175,18 +178,24 @@ def pytest_runtest_call(item):
 
 
 @contextmanager
-def plugin_environment():
+def plugin_environment(*plugins):
     """Load this observer only in the single canonical-wrapper child process."""
     parent = str(Path(__file__).resolve().parent)
     changes = dict(PYTHONPATH=parent + os.pathsep + os.environ.get("PYTHONPATH", ""),
                    PYTEST_PLUGINS=",".join(filter(None, (
-                       os.environ.get("PYTEST_PLUGINS"), "capacity_probe"))),
+                       os.environ.get("PYTEST_PLUGINS"), "capacity_probe", *plugins))),
                    PYTHONDONTWRITEBYTECODE="1")
     with patch.dict(os.environ, changes):
         yield
 
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source-rows", action="store_true",
+                        help="Check expected source rows after the mounted case returns")
+    arguments = parser.parse_args()
     runner_path = Path(__file__).resolve().parents[1] / "run.py"
     spec = importlib.util.spec_from_file_location("geometry_evidence_runner", runner_path)
     runner = importlib.util.module_from_spec(spec)
@@ -197,8 +206,13 @@ if __name__ == "__main__":
         *(f"venv/lib/python3.11/site-packages/textual/{name}.py"
           for name in ("widget", "screen", "_compositor")),
     )
-    sys.argv = [str(runner_path), "range-capacity-removal-diagnostic",
+    if arguments.source_rows:
+        runner.SOURCES += (str(Path(__file__).with_name("source_row_probe.py")
+                               .resolve().relative_to(runner.REPO)),)
+    output = ("range-capacity-source-rows" if arguments.source_rows
+              else "range-capacity-removal-diagnostic")
+    sys.argv = [str(runner_path), output,
                 "tests/tui/test_transcript_frame_continuity.py::"
                 "test_investigation_flows_retain_painted_frame_traces[True-size0-delays]"]
-    with plugin_environment():
+    with plugin_environment(*("source_row_probe",) if arguments.source_rows else ()):
         sys.exit(runner.main())

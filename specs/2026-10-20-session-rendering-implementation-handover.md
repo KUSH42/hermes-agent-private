@@ -160,3 +160,25 @@ TUI skill and output-history reference record the reusable APIs and gotchas.
 Memory writes are skipped because source, specs, evidence, and skill history
 own all new facts. Existing silent rollback and unrelated cancellation catches
 remain outside scope. No concept document changes.
+
+## Independent source-row continuation
+
+SPR-T4-CAP2 prepares a source-row check and analyzes the retained diagnostic.
+The [range report](session-presentation-verification/geometry/range/SUMMARY.md#independent-source-row-check)
+owns its procedure, result, source hashes, and prepared mounted command.
+The check derives rows from retained source order, the actual pre-removal
+paint, and scroll displacement. It does not use post-removal body geometry
+to choose expected rows. Frame 128 omits `print(106)` through `print(108)`
+and places 14 later markers three rows too high. Frames 129 and 130 place
+all 17 expected source markers correctly. This result exposes the passing
+diagnostic's coverage gap; the historical failed assertion remains unexplained.
+
+The mounted check is ready through `capacity_probe.py --source-rows`.
+It runs the existing single node with its assertions, source-byte check,
+timeouts, and resource limits, then checks the retained output. It remains
+unrun pending WR-009 approval. The continuation changes no runtime owner;
+the earlier runtime changes remain uncommitted. All prior acceptance gates
+retain their state. The proposed repair reuses the controller's geometry
+transaction for notice removal; it remains unapplied. Startup and owner
+renewal do not run. Skill notes record the method and scrollbar parsing;
+memory writes are skipped because tracked evidence owns the facts.

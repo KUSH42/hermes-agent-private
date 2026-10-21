@@ -1,0 +1,149 @@
+{
+  "input_hashes": {
+    "specs/session-presentation-verification/geometry/range-capacity-removal-diagnostic/capacity-removal.json": "d36633b6ed27f30f857c06a572692478ee953e060925ab2db861c02e3e391f4f",
+    "specs/session-presentation-verification/geometry/range-capacity-removal-diagnostic/frames/delays-80-True.jsonl": "a22a5193ed80ec1f5231ed7e048121751c397b722f4b33e7eacb8ac5a35d1c14",
+    "specs/session-presentation-verification/geometry/range-capacity-removal-diagnostic/frames/delays-80-True.sources.json": "2135b47ef1ca53e9869cde071c1ee5b6d78fc7276c4d57e5af4780117c3fd86c"
+  },
+  "baseline_frame": 127,
+  "anchor": "print(122)",
+  "source_rows": 123,
+  "passed": false,
+  "checks": [
+    {
+      "frame": 128,
+      "expected_count": 17,
+      "wrong": [
+        {
+          "marker": "print(106)",
+          "row": 0,
+          "actual": []
+        },
+        {
+          "marker": "print(107)",
+          "row": 1,
+          "actual": []
+        },
+        {
+          "marker": "print(108)",
+          "row": 2,
+          "actual": []
+        },
+        {
+          "marker": "print(109)",
+          "row": 3,
+          "actual": [
+            0
+          ]
+        },
+        {
+          "marker": "print(110)",
+          "row": 4,
+          "actual": [
+            1
+          ]
+        },
+        {
+          "marker": "print(111)",
+          "row": 5,
+          "actual": [
+            2
+          ]
+        },
+        {
+          "marker": "print(112)",
+          "row": 6,
+          "actual": [
+            3
+          ]
+        },
+        {
+          "marker": "print(113)",
+          "row": 7,
+          "actual": [
+            4
+          ]
+        },
+        {
+          "marker": "print(114)",
+          "row": 8,
+          "actual": [
+            5
+          ]
+        },
+        {
+          "marker": "print(115)",
+          "row": 9,
+          "actual": [
+            6
+          ]
+        },
+        {
+          "marker": "print(116)",
+          "row": 10,
+          "actual": [
+            7
+          ]
+        },
+        {
+          "marker": "print(117)",
+          "row": 11,
+          "actual": [
+            8
+          ]
+        },
+        {
+          "marker": "print(118)",
+          "row": 12,
+          "actual": [
+            9
+          ]
+        },
+        {
+          "marker": "print(119)",
+          "row": 13,
+          "actual": [
+            10
+          ]
+        },
+        {
+          "marker": "print(120)",
+          "row": 14,
+          "actual": [
+            11
+          ]
+        },
+        {
+          "marker": "print(121)",
+          "row": 15,
+          "actual": [
+            12
+          ]
+        },
+        {
+          "marker": "print(122)",
+          "row": 16,
+          "actual": [
+            13
+          ]
+        }
+      ],
+      "missing": [
+        "print(106)",
+        "print(107)",
+        "print(108)"
+      ]
+    },
+    {
+      "frame": 129,
+      "expected_count": 17,
+      "wrong": [],
+      "missing": []
+    },
+    {
+      "frame": 130,
+      "expected_count": 17,
+      "wrong": [],
+      "missing": []
+    }
+  ]
+}
