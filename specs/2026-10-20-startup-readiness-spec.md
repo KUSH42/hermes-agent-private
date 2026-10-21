@@ -188,13 +188,16 @@ Each `/reload-mcp` and each replacement job maps to one action:
 
 | Gate state at request | Action | Next gate state |
 | --- | --- | --- |
-| `pending` | Wait for the current job, then apply the settled-state row below; if retirement ends the wait, return without `_reload_mcp` or a replacement job | — |
+| `pending` | Wait for the current job, then apply the settled-state row below; if retirement ends the wait, return without `_reload_mcp`, a replacement job, or a status message | — |
 | `ready` or `ready_with_failures` | Run `_reload_mcp` once with the entry's existing confirmation | Recomputed from the function above |
 | `failed` | Run one replacement job with `discover_mcp_tools()`, not `_reload_mcp`; repeated requests share it | `pending`, then the job table |
 
 Before an agent-tool schema is built, the requesting thread waits for that
-shared job. The only waiting path is the chat turn's `_init_agent` call
-(`cli.py:14749`), including a model-route change that resets the agent.
+shared job. The only agent-schema path that waits is the chat turn's
+`_init_agent` call (`cli.py:14749`), including a model-route change that
+resets the agent; `/reload-mcp` waits as the reload table states. Every
+job, initial or replacement, runs on its own daemon thread; a requester
+never runs a job on its own thread.
 `/background` builds `AIAgent` with `enabled_toolsets` directly
 (`cli.py:10917`); while the gate is `pending` or `failed`, it prints
 **Cannot start background task: tools are not ready** before its credential
@@ -245,7 +248,9 @@ request. The reload table above owns retry. No new control is
 added. An empty but successful configured tool list is `ready`, not a
 failure.
 
-Tool readiness is process-local. App retirement ends every gate wait,
+Tool readiness is process-local. App retirement is the start of
+`HermesApp.on_unmount` (`hermes_cli/tui/app.py:1241`), before `App.run`
+returns and joins Textual's thread workers. Retirement ends every gate wait,
 including a Textual `/reload-mcp` worker's wait (`commands.py:1190`). The
 cancel event or retirement ends a chat turn's wait without dispatch; the
 composer is not refilled. Existing serialized turn
@@ -313,8 +318,8 @@ initialization does not authorize an automatic reload on every agent
 construction.
 
 Use `shutdown_mcp_servers` on exit. The UI must stop publishing startup
-callbacks immediately after retirement. Exit does not wait for the job's
-daemon thread to settle. `tools/mcp_tool.py` owns the shutdown change;
+callbacks immediately after app retirement (SU-2). Exit does not wait for
+a job's daemon thread to settle. `tools/mcp_tool.py` owns the shutdown change;
 `_run_cleanup` in `cli.py` owns its one call change.
 
 `shutdown_mcp_servers` gains `final: bool = False`. Only the `_run_cleanup`
@@ -325,7 +330,8 @@ Calls with `final=False` keep today's behavior: `_reload_mcp`
 
 - `tools/mcp_tool.py` keeps a set of tracked `MCPServerTask` objects. A
   task joins it at `start` (`tools/mcp_tool.py:1662`) and leaves it when it
-  enters `_servers` or its `_task` ends.
+  enters `_servers` or its `_task` ends. Every change to the set holds
+  `_lock`.
 - Under `_lock`, the `final=True` call sets an exit flag and snapshots
   `_servers` and the tracked set. Under the same lock, `start` and
   `_ensure_mcp_loop` check the flag and raise `RuntimeError` instead of
@@ -370,10 +376,11 @@ provider call, credential write, or Runpod action.
 or fail the initial job. Require ordered, nonoverlapping operations and the
 existing reload cache behavior. Close while pending, without a signal, and
 require no callback into the retired app. If `_shutdown` finishes inside
-the 15 s wait, then when the `final=True` call returns, no connection of the
-pending job is open (no-open-connection claim). A stdio child that keeps
-running after stdin closes is gone with its process group, which the
-unchanged SDK teardown terminates (no-surviving-child claim). In every
+the 15 s wait, then when the `final=True` call returns, both claims hold:
+no connection of the pending job is open (no-open-connection claim), and a
+stdio child that keeps running after stdin closes is gone with its process
+group, which the unchanged SDK teardown terminates (no-surviving-child
+claim). In every
 case the call takes at most 23 s: the existing 15 s, 5 s, and 2 s waits
 plus 1 s tolerance. A leaked owned worker is a non-daemon thread or Textual
 worker that keeps the process alive after exit. Dispatch query, image,
@@ -468,3 +475,4 @@ authorize implementation or external service changes.
 | 12 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts; pass 2 of the continuation | 2 / 4 / 1 | All fixed by restructuring the exit rule: every new step applies only to `final=True`, one `_lock` orders the exit flag, snapshot, `start`, and `_ensure_mcp_loop`, the unprovable job-settle claim is replaced by no publication and no wait for the daemon job thread, signal exits keep their existing limits, SU-AC3 checks at the call's return with a stated tolerance, and the stdio test needs a grandchild so it fails before the change. Count rose from pass 10 (4); later passes stay scoped. Status stays DRAFT. |
 | 13 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts; pass 3 of the continuation | 1 / 3 / 1 | All fixed: the stdio test child ignores stdin close so the SDK group kill applies, and SU-AC3 limits its process claim to that case; the before-change proof runs today's call; tracking and `_servers` transfer share the flag's `_lock` section; SU-AC3 applies only when `_shutdown` finishes inside 15 s, with the OSV check named as a known timeout cause; the duplicate no-publication bullet is removed. Count fell from pass 11 (8). Status stays DRAFT. |
 | 14 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts; pass 4 of the continuation | 1 / 2 / 4 | All fixed: retirement ends every gate wait, including the Textual `/reload-mcp` worker, which then takes no action; SU-AC3 names its two conditional claims and keeps the 23 s bound unconditional; tracked tasks are cancelled first and awaited with registered shutdowns in one gather; line reference; one term for tracked tasks; non-zombie check and pre-change evidence run. Count equals pass 12 (7); later passes stay scoped. Status stays DRAFT. |
+| 15 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts; pass 5 of the continuation | 1 / 3 / 1 | All fixed, not re-reviewed: app retirement is defined as the start of `HermesApp.on_unmount`, before Textual joins thread workers; the waiting-path sentence names `/reload-mcp`; every job runs on its own daemon thread; a reload ended by retirement publishes no status; SU-AC3 joins both claims under one condition and every tracked-set change holds `_lock`. The 5-pass continuation ends without a zero-issue pass; status stays DRAFT. |

@@ -620,5 +620,14 @@ reviewers and find 7, 7, 3, 4, 6, and 4 issues; all are fixed. Most later
 findings concern the SU-3 shutdown rule, which pass 9 restructures. The
 initial 10-pass allowance ends without a zero-issue pass, and the pass-10
 fixes are not re-reviewed. Startup stays DRAFT, so SPR-T5 cannot start.
-Next: a user decision on up to 5 more passes. SPR-T4-MIX4 still needs
-WR-009 approval.
+
+The user requests a continuation. Passes 11–15 use scoped fresh reviewers
+and find 8, 7, 5, 7, and 5 issues; all are fixed. Every pass centres on
+the SU-3 exit-cleanup rule. Pass 12 restructures it: only the
+`final=True` exit call changes behavior, under one `_lock` order. Pass 15
+defines app retirement as the start of `HermesApp.on_unmount`. The
+continuation ends without a zero-issue pass, and the pass-15 fixes are not
+re-reviewed. Startup stays DRAFT; the spec is 476 lines. Next: a user
+decision on another 5-pass continuation, or a split of the SU-3
+exit-cleanup rule into a child spec. SPR-T4-MIX4 still needs WR-009
+approval.
