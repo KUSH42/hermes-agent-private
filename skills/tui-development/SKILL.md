@@ -70,6 +70,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-21: For paint-gap attribution, observe the benchmark's installed
+  compositor callback and read its gap values rather than starting a second
+  paint clock. Check max, p99, and dropped-frame aggregates for equality.
+  Exclude worker-thread collections and use clipped synchronous-span unions;
+  asynchronous pass duration includes waits and cannot prove a loop block.
+
 - 2026-10-21: The TG-AC3 scroll-baseline probe requires `SPR_SCROLL_OUT`.
   Set a fresh observation directory in its launcher before starting pytest.
   A baseline snapshot must verify imported runtime paths as well as hashes;

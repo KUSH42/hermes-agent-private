@@ -210,6 +210,20 @@ baseline stays historical; SPR-T4-RENEW-BASE supplies the current comparison.
 The failed final gap check limits SPR-T4-RENEW3 to evidence and tracking.
 No range runtime commit, PTY renewal, or further mounted check follows.
 
+### Gap attribution continuation, 2026-10-21
+
+The user requests continuation from this index and the handover. The failed
+TG-AC4 comparison remains the acceptance result. Retained measurements have
+aggregate paint gaps but no interval timestamps or work attribution. This
+continuation records one instrumented candidate case and one baseline case
+from the existing comparison snapshot. It changes no runtime, assertions,
+timeouts, or thresholds. Instrumented results cannot renew acceptance.
+
+| Task | Owner | Dependency | Bounded change | State | Verification and expected result |
+| --- | --- | --- | --- | --- | --- |
+| SPR-T4-GAP1 | TG-AC4; SPR-T4 | SPR-T4-RENEW2 failed comparison and current continuation | Attribute measured paint intervals to synchronous layout, geometry work, garbage collection, and asynchronous pass spans in one candidate and one baseline case | complete | Both cases pass: 400 movements, zero failures, errors, or skips. Probe max, p99, and dropped-frame counts exactly match the benchmark. Each run has generation-2 collection in 15 of its 20 largest gaps. Source hashes match; memory events stay zero. The [range report](session-presentation-verification/geometry/range/SUMMARY.md#gap-attribution-continuation-2026-10-21) records limits and causal limits. |
+| SPR-T4-GAP2 | TG-AC4; SPR-T4 | SPR-T4-GAP1 | Record findings, next bounded action, and evidence without changing acceptance | complete | Sanitized measurements and complete probe traces pass archive, raw-hash, resource, result, and privacy checks. Seven added links, Ruff, whitespace, and skill links pass. Both services exit. The failed comparison and every open acceptance gate remain unchanged; inherited runtime edits remain outside this evidence commit. |
+
 ## Integration and acceptance
 
 Rendering and persisted-hint acceptance pass. Range geometry fails

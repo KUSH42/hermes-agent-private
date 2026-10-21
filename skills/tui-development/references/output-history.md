@@ -544,6 +544,12 @@ change during its reopen check.
 
 ## Changelog
 
+- 2026-10-21: `range/gap_probe.py` reads the resource benchmark's installed
+  paint callback closure (`measuring`, `last`, `frame_gaps`) without changing
+  those cells. Require exact max, p99, and dropped-frame agreement. Record
+  event-loop thread collections separately from worker collections, and
+  distinguish overlapping asynchronous passes from synchronous work.
+
 - 2026-10-21: Set `SPR_SCROLL_OUT` for the TG-AC3 scroll-baseline probe.
   Check baseline imports before measuring a source snapshot; retain the
   same benchmark test and fixtures in the baseline and candidate. Record

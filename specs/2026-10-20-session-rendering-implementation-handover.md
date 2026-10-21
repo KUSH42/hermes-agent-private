@@ -2,7 +2,8 @@
 
 Rendering and complete reasoning copy are implemented and accepted on
 2026-10-20. Persisted geometry hints pass TG-AC1. Range geometry acceptance
-fails TG-AC4; PTY renewal remains unverified. Startup,
+fails TG-AC4; paired diagnostics leave the historical excess unexplained.
+PTY renewal remains unverified. Startup,
 earlier paint gates, clean-checkout checks, real providers, historical fallback
 causes, the SPR-T3 spacer state, and recovery remain unverified.
 SPR-T2, SPR-T2-COPY, and SPR-T3 are complete; the full series remains partial.
@@ -246,3 +247,25 @@ integration, recovery, and the range commit remain pending. Range acceptance
 fails; implementation stays partial. The inherited range runtime stays
 uncommitted. This continuation commits evidence and tracking only. No runtime
 edit, test change, branch switch, or provider request occurs in this renewal.
+
+## Gap attribution continuation
+
+SPR-T4-GAP1 completes one instrumented candidate case and one baseline case.
+Both pass all 200 movements, with zero failures, errors, or skips. The probe's
+maximum gaps, p99 gaps, and dropped-frame counts match the benchmark exactly.
+Source hashes match within each run; memory events and CPU throttling stay
+zero. The [range report](session-presentation-verification/geometry/range/SUMMARY.md#gap-attribution-continuation-2026-10-21)
+owns measurements, source hashes, limits, commands, and causal limits.
+
+Generation-2 garbage collection overlaps 15 of each run's 20 largest gaps.
+Candidate slot-input application stays below 0.200 ms. Neither result proves
+the cause of the historical 0.2155679976567626 ms excess or excludes indirect
+TG-2 costs. Instrumented maxima cannot renew TG-AC4. The next bounded check
+records callback boundaries, frame deadlines, and batch depth under the
+shared paint-pipeline owner before proposing a runtime change.
+
+The failed acceptance result, blocked PTY renewal, DRAFT startup, and pending
+integration retain their states. No production or test source changes,
+runtime retry, or concept amendment follows these diagnostics. This
+continuation commits diagnostic evidence and tracking only; inherited
+runtime changes remain outside its boundary.

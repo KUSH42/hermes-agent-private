@@ -798,6 +798,104 @@ No stale matching memory entry is found. Seven Markdown files pass 120
 local file-link checks; the new report anchor, JSON records, whitespace, and
 shared skill links pass. No concept or error-handling block changes. Existing cancellation handling retains its earlier scope.
 
+## Gap attribution continuation, 2026-10-21
+
+SPR-T4-GAP1 records two passing instrumented cases. The earlier failed
+TG-AC4 comparison remains the acceptance result. These traces identify work
+inside new paint intervals; they cannot explain the historical
+0.2155679976567626 ms excess or renew acceptance.
+
+The user requests continuation from the series index and handover. The
+index owns SPR-T4-GAP1 and SPR-T4-GAP2. No production or test source changes.
+No branch switch, provider request, concept amendment, or dependency change
+occurs. The baseline retains the committed notice repair and excludes TG-2.
+A fresh import check verifies its three runtime module paths and the absence
+of the slot table and preparation worker. Both source sets match the failed
+renewal's recorded hashes.
+
+The [probe](gap_probe.py) observes the benchmark's installed paint callback.
+It reads the callback's `measuring`, `last`, and `frame_gaps` closure cells;
+it changes none of them. Recorded gap maxima, p99 values, and dropped-frame
+counts exactly match the benchmark for both cycles of both runs. Each case
+completes all 200 movements, with zero failures, errors, or skips. Both use
+the same probe and benchmark bytes. Ruff and import checks pass before the
+first run; no probe edits occur between runs.
+
+Synchronous spans record wall time and event-loop thread CPU time.
+Asynchronous pass spans include waits and other tasks, so they do not prove
+an event-loop block. Collection callbacks from worker threads are excluded.
+Interval coverage uses the union of clipped synchronous spans; nested
+collection and layout times must not be added. Spans shorter than 0.25 ms
+stay in aggregate statistics; collection spans retain every duration.
+
+| Diagnostic | Cycle p95 values, ms | Cycle maximum gaps, ms | Layout calls | Generation-2 collections |
+| --- | --- | --- | --- | --- |
+| Candidate | 250.206 / 240.578 | 34.548 / 39.461 | 4,370 | 401 |
+| Baseline without TG-2 | 240.801 / 223.234 | 34.640 / 36.638 | 3,804 | 363 |
+
+The candidate's largest interval occurs at movement 198. Its
+39.46060701855458 ms gap overlaps a 20.723 ms layout, including a
+12.531 ms generation-2 collection, and a 3.371 ms layout. The synchronous
+union covers 25.904 ms; 13.556 ms remains outside the timed units. These
+numbers do not identify all work or waits in that interval.
+
+The baseline's largest interval occurs at movement 103. Its
+36.63798898924142 ms gap overlaps a 23.831 ms paint, including a
+14.072 ms generation-2 collection. The synchronous union covers 23.952 ms;
+12.686 ms remains outside the timed units. In each run, 15 of the 20 largest
+intervals overlap generation-2 collection. Candidate slot-input application
+stays below 0.200 ms in both foreground and correction passes. No recorded
+slot-input span reaches the 0.25 ms trace threshold. These observations do
+not exclude indirect allocation or scheduling costs from TG-2.
+
+The candidate performs 566 more layouts and 38 more generation-2
+collections in this pair. The different traces do not establish the cause
+of those differences. Instrumentation changes allocation and execution
+time; one pair cannot estimate its overhead. Do not compare these diagnostic
+maxima against the uninstrumented acceptance baseline.
+
+The [sanitized record](gap-attribution.json) owns exact measurements,
+commands, effective limits, hashes, and checked results. The
+[trace archive](gap-attribution-traces.json.gz) retains both probe records,
+benchmark samples, sanitized runner records, and raw-input hashes. Raw XML,
+logs, and uncompressed traces remain in `gap-attribution-candidate/` and
+`gap-attribution-baseline/`.
+
+Each run uses the existing bounded timing runner and canonical test wrapper:
+the candidate uses `specs/transcript-paint-checkpoints-verification/run.py`;
+the baseline uses the existing snapshot's `comparison_run.py`. Launch with
+`systemd-run --user --wait --pipe --collect`, `CPUQuota=200%`,
+`MemoryMax=6G`, `MemorySwapMax=0`, `nice -n 15`, and `ionice -c 3`.
+Set `PYTEST_PLUGINS=gap_probe`, the probe directory and selected source root
+in `PYTHONPATH`, and `SPR_GAP_PROBE_OUT` to a fresh output directory's
+`probe.json`. Pass that fresh directory and the unchanged node
+`tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]`
+to the runner. The runner verifies effective limits before pytest starts.
+Live checks confirm both services and their Nice=15 test processes.
+Files execute serially with one worker and the existing 600-second timeout.
+Source hashes stay equal within each run; memory events and CPU throttling
+stay zero. Both services exit successfully.
+
+The next bounded investigation belongs with the shared paint pipeline:
+THQ-D14/THQ-D16 in the [query-scaling spec](../../../2026-10-18-transcript-query-scaling-spec.md)
+and M-9 in `docs/motion-concept.md`. Record callback boundaries, frame
+deadlines, and batch depth around collection and layout before proposing a
+shared runtime change. Preserve TG-AC4's existing comparison. These results
+do not support a specific slot-table repair or a change to collection policy.
+PTY renewal, startup, integration, recovery, and all earlier exclusions stay
+unverified. No further mounted check or acceptance retry follows this pair.
+Full-suite and added-test checks do not apply to this diagnostic-only work.
+
+The archive equals both raw probe records; input and probe hashes pass.
+Sanitized records pass the path and email scan. Seven added local links,
+Ruff 0.15.4, whitespace, and shared skill links pass. The canonical TUI skill
+and output-history reference record callback observation and span-accounting
+rules. Project, feedback, user, and reference memory writes are skipped:
+the report and skill own the new facts and reusable pattern. No matching
+stale memory entry appears. No error-handling block changes; inherited
+runtime catches remain outside this continuation. Recovery consists of
+reverting this evidence commit; no runtime rollback or rollout applies.
+
 ## Environment, recovery, and hygiene
 
 This section records the earlier pre-renewal checks. The range-renewal
