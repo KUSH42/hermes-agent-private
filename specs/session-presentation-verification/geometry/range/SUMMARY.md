@@ -1754,3 +1754,114 @@ All ten task services exit. The evidence records all run results, including
 the baseline Ruff skip and every failed diagnostic. No final runtime-suite
 pass, source-row acceptance, latency renewal, or production readiness is
 claimed.
+
+## Reading extent repair, 2026-10-21
+
+The bounded repair passes both permanent source-row regressions and all eleven
+publication diagnostics. Final owner verification records 458 passed, four
+unchanged failures, zero errors, and zero skips. TG-AC4 retains its failed
+timing result. PTY renewal, startup, integration, recovery, real
+providers, and clean-checkout checks remain unverified.
+
+### Cause and bounded change
+
+SPR-T4-EXTENT1 follows the removed publication candidate. The explicit
+source-only cases run at 80×24 and 160×48. The new
+[extent probe](extent_probe.py) records cached compositor geometry before and
+after region replacement, full layout, source restoration, and scroll layout.
+It adds no layout calls, waits, or runtime changes. The first diagnostic fails
+because the probe accesses an incorrect anchor field. Removing that unused
+field permits both known source-row failures to reproduce. The first attempt
+provides no causal evidence.
+
+Both corrected cases retain 22 entries and 24 equal source segments. The old
+region measures 45 rows; the replacement's first full layout measures 26.
+The maximum scroll offset falls from 31 to 12 at 80×24 and from seven to zero
+at 160×48. The first published marker moves from row one to seven and from
+row seven to ten, respectively. The final transaction restores 45 rows and
+the original source positions.
+
+`TranscriptWindowController._order_children` owns paragraph spacing as well
+as sibling order. Its final-pass call adds 19 paragraph gaps. Staged regions
+previously reached publication without that call. The repair calls the same
+helper after all staged children mount, while the region remains hidden.
+It duplicates no spacing rules and adds no layout to either transaction.
+
+The repair also restores the two existing `_paint_checkpoint` calls from the
+removed candidate: after hidden staging and before commit, then after
+reasoning reconciliation and before the next slice. Existing request and
+pin checks follow the first checkpoint. TPC-1/TPC-2 and THQ-D14 retain their
+full-layout, compensation, scroll-layout, and final-transaction contracts.
+Motion M-9 retains its frame owner. No concept amendment is required.
+
+### Verification and limits
+
+The unchanged-runtime five-file owner baseline records **455 passed, five
+failed, zero errors, and zero skips**. Two frame-continuity failures and two
+exception invariants match the handover. The additional geometry-ledger
+release failure leaves 786,432 bytes reserved during shutdown; its one
+isolated unchanged-runtime rerun passes. No baseline failure is changed.
+Ruff is available on the service PATH, so its invariant does not skip.
+
+The new permanent regression,
+`test_reasoning_replacement_keeps_reading_source_at_each_paint`, fails at both
+sizes before repair and passes at both sizes after repair. It observes every
+compositor call across replacement and requires the marked source row to
+remain fixed on the unchanged selected page. The separate eleven-case
+publication diagnostic passes reading, source-only, pinned, requested-target,
+request invalidation, late interaction pin, and cancellation checks.
+The diagnostic also checks exact source bytes and reservation ownership.
+
+The final six-file owner selection records **458 passed, four unchanged
+failures, zero errors, and zero skips**. Both frame-continuity failures and
+both exception invariants retain their baseline assertions. All 47 geometry
+cases pass; the separate ledger failure does not repeat. No new failure
+appears. All six logs contain zero optional-preparation errors. The frame
+file logs four git-poll teardown errors both before and after repair, each
+reporting a missing `_svc_transcript` attribute. Those errors remain outside
+this repair; no shared cause with the frame failures is established.
+
+The [sanitized record](extent.json) owns commands, hashes, limits, results,
+and exclusions. The [trace archive](extent-traces.tar.gz) contains two
+corrected extent traces and eight passing publication traces. Member hashes
+match the raw observations. Source hashes match before and after each
+completed run; memory events remain zero. The corrected diagnostic retains
+expected failures rather than treating diagnosis as passed acceptance.
+
+All checks use the existing geometry runner and `scripts/run_tests.sh`.
+Systemd enforces one CPU, 2 GiB RAM, zero swap, Nice=15, and idle I/O before
+serial execution. The 30-second per-test timeout remains unchanged.
+The host reports 28 logical CPUs and 12,070 MiB available RAM before final
+verification, with 8,340 MiB swap already in use. Test limits prevent added
+test swap pressure; no desktop responsiveness claim follows.
+
+Raw evidence directories use the `range-extent-` prefix. The whole repository
+and whole TUI suites remain excluded under the targeted TUI workflow. No
+timing or PTY acceptance is renewed by these source-row checks. Earlier
+scheduling evidence is stale for the changed runtime. No dependency,
+database, provider, deployment, concept, branch, or remote change occurs.
+
+### Hygiene and commit boundary
+
+The canonical TUI skill records early paragraph-spacing ownership and both
+publication boundaries. Project, feedback, user, and reference memory writes
+are skipped: source, contracts, and tracked evidence contain the new facts.
+No lasting user correction or stale memory is identified. No dependency or
+error-handling block changes. The inherited optional-preparation catch keeps
+its retry comment and continues to fail the two exemption-tag invariants.
+
+The repair commit includes only this continuation's runtime hunks, permanent
+regression, probe, evidence, tracking, and skill changes. Inherited geometry,
+tests, runner, and earlier skill changes remain outside it. Verification uses
+the combined working tree; clean-checkout acceptance remains unverified.
+No branch switch or push occurs. Rollout and durable-data recovery do not
+apply because no deployment or stored-data change occurs.
+
+Final checks pass Ruff, whitespace, 170 local file links, the new report
+anchor, skill links, archive and raw hashes, trace privacy, and source-row
+consistency. All six task services exit. Memory-event counters remain zero.
+No additional test run follows the final owner selection.
+
+Next: refresh the comparison snapshot to retain both committed notice and
+publication repairs while excluding TG-2. Renew the affected baseline and
+candidate evidence under the existing owners before any PTY renewal.

@@ -317,6 +317,19 @@ continuation baseline; candidate results do not renew earlier acceptance.
 | SPR-T4-PUBFIX2 | TPC-AC1–AC4; TG-AC3 | SPR-T4-PUBFIX1 | Add the existing checkpoint before reasoning commit and before the following slice, preserving validation and geometry transactions | blocked | Candidate: seven passed, four reading-source failures, zero errors or skips. Both reading sizes publish displaced source rows; the inherited runtime does too. Candidate removed; both runtime files equal their inherited bytes. Next: explain intermediate extent reduction before choosing a safe publication repair. |
 | SPR-T4-PUBFIX3 | TG-AC4; SPR-T4 | SPR-T4-PUBFIX2 safety result | Record the stopped candidate, verification limits, handover, and skill hygiene | complete | The [record](session-presentation-verification/geometry/range/publication-mounted.json) preserves all attempts and the paired source-only observations. Timing, PTY, and another owner selection do not run after reading safety fails. TG-AC4 stays failed; all earlier exclusions remain open. |
 
+### Reading extent investigation, 2026-10-21
+
+This continuation follows SPR-T4-PUBFIX2's removed candidate. TPC-2 owns
+source-row preservation; TPC-1 and THQ-D14 retain both geometry transactions.
+The current request authorizes a bounded diagnosis and a repair only if the
+existing contracts cover it. No timing or PTY renewal precedes reading safety.
+
+| Task | Owner | Dependency | Bounded change | State | Verification and expected result |
+| --- | --- | --- | --- | --- | --- |
+| SPR-T4-EXTENT1 | TPC-AC2; TG-AC3 | SPR-T4-PUBFIX2; current continuation | Trace old and staged body extents, anchor resolution, and layout bounds in the two existing source-only cases | complete | Both corrected diagnostic cases reproduce the known failure. Region height falls from 45 to 26 rows with equal segments, then returns to 45. The existing `_order_children` adds 19 paragraph gaps only in the final transaction. See [extent evidence](session-presentation-verification/geometry/range/extent.json). The first probe fails on an incorrect anchor field; it supplies no causal evidence. |
+| SPR-T4-EXTENT2 | TPC-AC1–AC4; TG-AC3 | SPR-T4-EXTENT1 | Apply `_order_children` to hidden staged regions before commit; reuse the two publication checkpoints outside existing transactions | complete | Both permanent regressions fail before repair and pass after repair. All eleven publication diagnostics pass. Final owner selection: 458 passed, four unchanged failures, zero errors or skips; matching hashes and zero memory events. The baseline geometry-ledger failure does not repeat; its cause stays unverified. Four identical git-poll teardown errors occur before and after repair. See the [extent report](session-presentation-verification/geometry/range/SUMMARY.md#reading-extent-repair-2026-10-21). |
+| SPR-T4-EXTENT3 | SPR-T4 | SPR-T4-EXTENT2 result | Record evidence, exclusions, handover, and skill hygiene; commit only this continuation | complete | Source and archive hashes, resource limits, 170 local file links, Ruff, whitespace, privacy, source-row traces, and skill links pass. Memory writes are skipped because tracked owners contain the facts. The selective commit excludes inherited edits. TG-AC4 remains failed until separate renewal. |
+
 ## Integration and acceptance
 
 Rendering and persisted-hint acceptance pass. Range geometry fails

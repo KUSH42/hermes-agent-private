@@ -647,17 +647,26 @@ change during its reopen check.
 
 ## Paint checkpoints and requested seeks
 
-The proposed reasoning checkpoints run after hidden staging and after
+Reasoning-region staging must run the existing `_order_children(region)`
+before its first visible geometry transaction. The helper owns paragraph
+spacing as well as sibling order. The extent probe finds 22 entries and 24
+equal segments in both regions, but the replacement initially measures 26
+rows instead of 45 because 19 paragraph gaps are absent. The final pass adds
+the gaps and restores the source row after displaced frames already paint.
+Do not duplicate spacing rules or add another layout to the final transaction.
+
+The reasoning checkpoints run after hidden staging and after
 reasoning reconciliation returns. Replacement-pin checks must follow the
-first yield; the second boundary precedes the next paint slice. The mounted
-candidate services both boundaries but fails reading source-row checks.
-Its runtime patch is removed. Do not treat compensated layout alone as
-proof that the first paint preserves the source row: intermediate scroll
-bounds can shrink and clamp the reader before final reconciliation.
+first yield; the second boundary precedes the next paint slice. The initial
+two-call candidate fails reading safety and is removed. Applying paragraph
+spacing during staging permits both checkpoints to pass the mounted checks.
+Compensated layout alone does not prove source-row safety: intermediate
+scroll bounds can shrink and clamp the reader before final reconciliation.
 `specs/session-presentation-verification/geometry/range/publication_regression.py`
 contains explicit diagnostic tests for ordering, reading rows, pinned follow,
-requested targets, and invalidation. These failing probes stay outside the
-default test discovery pattern. The range report owns their results.
+requested targets, and invalidation. These probes stay outside default test
+discovery. `tests/tui/test_reasoning_publication.py` permanently checks both
+reading-source sizes. The range report owns the results and open timing gate.
 
 `TranscriptWindowController._paint_pending` has the only explicit screen
 update call site. It checks current request and attachment ownership, the

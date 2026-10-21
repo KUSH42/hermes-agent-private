@@ -7,9 +7,10 @@ PTY renewal remains unverified. Startup,
 earlier paint gates, clean-checkout checks, real providers, historical fallback
 causes, the SPR-T3 spacer state, and recovery remain unverified.
 SPR-T2, SPR-T2-COPY, and SPR-T3 are complete; the full series remains partial.
-Mounted probes confirm missing reasoning-publication checkpoints and a separate
-reading-source publication fault. The checkpoint candidate fails reading safety
-and is removed. No latency renewal follows that failed safety check.
+The reading extent repair restores source-row safety in both permanent
+regressions and all eleven publication diagnostics. Final owner verification
+records 458 passed, four unchanged failures, and zero skips. Timing and PTY
+evidence remain unrenewed.
 
 ## Authorization and scope
 
@@ -457,3 +458,42 @@ SPR-T4-PUBFIX3 records the stopped candidate and the verification limits.
 The commit contains diagnostic evidence, tracking, and new skill notes only.
 It excludes inherited runtime, tests, runner, and older skill edits. No
 dependency, stored archive, concept, branch, or remote change occurs.
+
+## Reading extent repair, 2026-10-21
+
+SPR-T4-EXTENT1 identifies the intermediate extent loss. Both corrected
+source-only probes retain 22 entries and 24 equal source segments, but the
+replacement measures 26 rows instead of 45. Nineteen paragraph gaps appear
+only when the final pass calls `_order_children`. The smaller first layout
+clamps scroll and publishes displaced source before final restoration.
+The first trace attempt fails on an incorrect anchor field and provides no
+causal evidence. No source bytes or saved projections change.
+
+The repair calls the existing `_order_children(region)` while the staged
+region remains hidden. It then restores the two existing checkpoints before
+commit and before the next slice. Both geometry transactions and THQ-D14's
+final transaction retain their layout counts and contain no new yield.
+Request and interaction-pin checks follow the precommit yield.
+
+Both permanent regression cases fail before repair and pass after repair.
+All eleven explicit publication cases pass, including reading source rows,
+pinned follow, requested targets, invalidation, late pins, and cancellation.
+The [extent report](session-presentation-verification/geometry/range/SUMMARY.md#reading-extent-repair-2026-10-21),
+[sanitized record](session-presentation-verification/geometry/range/extent.json),
+and [trace archive](session-presentation-verification/geometry/range/extent-traces.tar.gz)
+own the procedure, source hashes, observations, and exclusions.
+
+The owner baseline records 455 passed, five failed, and zero skips. Four
+failures match the previous handover. The additional geometry-ledger release
+failure passes one isolated unchanged-runtime rerun; its cause stays
+unverified. Final owner verification records 458 passed, four unchanged
+failures, zero errors, and zero skips. Source hashes match; memory events
+remain zero. The four git-poll teardown errors also match the baseline.
+Runtime changes make prior scheduling and timing evidence stale. TG-AC4
+retains its failed result until separate renewal. Startup remains DRAFT;
+integration and recovery remain open.
+
+Next: refresh the pre-TG-2 comparison snapshot with the committed notice and
+publication repairs, then renew the affected baseline and candidate checks.
+Keep all thresholds and assertions unchanged. Renew PTY evidence only after
+the preceding safety and timing gates pass. The series index owns that work.

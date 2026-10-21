@@ -1365,6 +1365,8 @@ class TranscriptWindowController:
             if indexed and not await self.reasoning.reconcile(descriptors, page.token, valid,
                     backward=newest_first, row_budget=needed_rows):
                 return
+            if indexed and (not valid() or not await self._paint_checkpoint()):
+                return
             # Views mounted in this pass have no layout yet; the region pass owns their row estimate.
             retained_rows = self.reasoning.rows if indexed else 0
             budget_dropped = indexed and self.reasoning.budget_dropped

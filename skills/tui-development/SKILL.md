@@ -70,6 +70,13 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-21: Reasoning replacements must apply the existing
+  `TranscriptWindowController._order_children(region)` before publication.
+  That helper also assigns paragraph gaps. Waiting until the final pass
+  lets identical staged bodies lose 19 rows, clamp the reader's scroll,
+  and publish displaced source before final restoration. Observe actual
+  compositor frames and compare source rows at both terminal sizes.
+
 - 2026-10-21: Mounted reasoning-publication regressions can mark pending
   repaint after hidden staging and after reconciliation returns. Observe
   actual compositor calls before commit and before the next paint slice;

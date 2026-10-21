@@ -260,6 +260,8 @@ class ReasoningRegions:
                 region.entries[window.entry_key(descriptor)] = (view, (widgets, body_charge))
                 await region.mount(view)
                 view.display = not region.collapsed
+            # Paragraph spacing must be present in the first published layout.
+            window._order_children(region)
             return region, remaining
         except BaseException:
             await window._shield(window._dispose(region, tuple(region.owned)))
@@ -301,6 +303,8 @@ class ReasoningRegions:
                 region.signature = signature
                 desired[group['key']] = region
             replaced = [region for key, region in self.regions.items() if desired.get(key) is not region]
+            if not valid() or not await window._paint_checkpoint():
+                return False
             if any(window.service.pinned(region) and region.key != self.activated for region in replaced):
                 raise CapacityError('Reasoning interaction pins the current page')
             if not valid():
