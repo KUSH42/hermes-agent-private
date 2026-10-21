@@ -117,6 +117,15 @@ Source hashes match, and memory events stay zero. The range report owns
 failure details; raw evidence stays in
 `session-presentation-verification/geometry/range-approval-verification/`.
 
+Read-only continuation identifies one mismatched paint during layout, after
+reconciliation ends. The capacity notice disappears, and the scroll maximum
+drops by three rows. The following paint restores all eligible code rows.
+The earlier paint-checkpoint report records the same node and assertion
+failing before range geometry; a shared cause remains unverified. The
+[saved-frame diagnosis](session-presentation-verification/geometry/range/SUMMARY.md#saved-frame-diagnosis)
+records the evidence and next check. SPR-T4 remains in progress. Further
+test runs require WR-009 approval; no runtime change follows this inspection.
+
 ## Integration and acceptance
 
 Rendering and persisted-hint acceptance pass; range geometry and startup

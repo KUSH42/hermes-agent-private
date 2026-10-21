@@ -252,6 +252,60 @@ systemd-run --user --wait --pipe --collect \
   tests/tui/test_transcript_resources.py::test_config_policy_import_keeps_cli_startup_free_of_tui_cycles
 ```
 
+## Saved-frame diagnosis
+
+Read-only inspection on 2026-10-21 identifies one mismatched frame among
+141 frames and 1,388 events. The cause remains unverified. The
+[diagnostic extract](delayed-paint-diagnosis.json) retains adjacent frames,
+ordered events, input hashes, and source checks. No test or application runs.
+The window and frame-test hashes match the third selection.
+
+| Frame | Event | Scroll / maximum | Virtual rows | First code row | Missing eligible code |
+| --- | --- | --- | --- | --- | --- |
+| 137 | 1368 | 117 / 117 | 136 | `print(109)` | None |
+| 138 | 1371 | 114 / 114 | 133 | `print(109)` | `print(106)`, `print(107)`, `print(108)` |
+| 139 | 1378 | 114 / 114 | 133 | `print(106)` | None |
+
+Frame 138 occurs between `layout-measurement-begin` at event 1370 and
+`layout-measurement-end` at event 1372. Reconciliation ends at event 1369.
+The capacity notice disappears at frame 138. The mounted view identity,
+revision 125, and revealed source bytes stay equal across these frames.
+The trace records no tail or pending retirement. The retained source has
+all three missing markers; accepted and projected byte counts both equal
+1,253. These observations establish a transient composition mismatch and
+retained source bytes. They do not establish its cause.
+
+The leading hypothesis concerns capacity-notice removal. In
+`window.py::reconcile`, `clear_capacity()` follows the compensated layout
+and final paint wait. `TranscriptService.clear_capacity()` hides the
+control without a geometry transaction. These calls also exist in `HEAD`.
+Textual 8.2.8 builds the layout map before `_size_updated()` clamps scroll
+through `_scroll_update()`. A later layout can therefore change the scroll
+offset during that layout. The trace does not record the clearing caller,
+control geometry, clamp stack, or batch count. It cannot distinguish that
+path from compositor invalidation or recorder geometry-read effects.
+
+The [earlier paint-checkpoint report](../../../transcript-paint-checkpoints-verification/SUMMARY.md#failure-investigation-continuation)
+records this same node and assertion failing before range geometry. Its
+passing retries leave the cause open. This history prevents treating the
+third selection's new failure as proof of a new range defect; a common
+cause also remains unverified.
+
+The next diagnostic checks the capacity-removal boundary in a controlled
+mounted case. Observe the clearing caller, batch count, scroll clamp, and
+compositor geometry at the first subsequent paint. Keep the eligible-row
+assertion, source-byte checks, resource limits, and timeouts unchanged.
+A passing retry alone cannot establish the cause. Obtain WR-009 approval
+before any test run; no repair or renewal is claimed here.
+
+The continuation checks pass: retained SHA-256 input and source hashes,
+adjacent-frame mismatch counts of zero, three, and zero, 33 local file
+links, whitespace, and shared skill links. These checks do not renew runtime
+acceptance. Skill and memory writes are skipped because this inspection
+establishes no reusable repair or fact outside the recorded evidence.
+The test baseline, isolated retry, and final selection do not run under
+the WR-009 stop. The existing runtime changes remain uncommitted.
+
 ## Environment, recovery, and hygiene
 
 Owner checks verify one CPU, 2 GiB RAM, zero swap, Nice=15, idle I/O, one
