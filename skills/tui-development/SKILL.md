@@ -70,6 +70,17 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-21: Mounted reasoning-publication regressions can mark pending
+  repaint after hidden staging and after reconciliation returns. Observe
+  actual compositor calls before commit and before the next paint slice;
+  timer attempts do not prove either boundary. Schedule request, pin, or
+  cancellation changes with `call_soon` to exercise the checkpoint yield.
+  Keep old reservations charged and require staged reservations to release.
+  The two-call checkpoint candidate fails reading rows: intermediate extent
+  shrinkage clamps scroll before final reconciliation restores the row.
+  Independent source-only probes fail on inherited runtime too. Keep this
+  candidate unapplied; see the range publication diagnostics and report.
+
 - 2026-10-21: Textual queues compositor callbacks from layout inside a
   batch; callback dispatch reads the current map without a batch guard.
   Releasing a batch does not service paint before a caller opens another

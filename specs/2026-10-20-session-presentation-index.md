@@ -301,6 +301,22 @@ belongs to this assessment.
 | SPR-T4-PUB1 | TG-AC4; TPC-1/TPC-2; THQ-D14/THQ-D16 | SPR-T4-TIMER3 and current continuation | Inspect retained geometry callers and Textual queued compositor publication; identify a compatible scheduling boundary or a concrete contract blocker | complete | Raw provenance and source-boundary checks pass. Both snapshots record 400 queued compositor calls in a later slice. Controlled installed-Textual checks and seven guards pass. The [publication report](session-presentation-verification/geometry/range/SUMMARY.md#geometry-publication-boundary-assessment-2026-10-21) recommends existing checkpoints before reasoning commit and before the next slice; mounted safety and latency remain unverified. |
 | SPR-T4-PUB2 | TG-AC4; SPR-T4 | SPR-T4-PUB1 | Record the bounded repair recommendation, verification limits, and hygiene | complete | The report, handover, and offline result record source hashes, the next mounted regressions, and the bounded repair. Offline checks, seven guards, Ruff, compilation, 153 local links, whitespace, and skill links pass. Memory writes are skipped because tracked owners contain the facts. TG-AC4 stays failed; inherited edits remain outside this task. |
 
+### Reasoning publication repair, 2026-10-21
+
+This continuation tests the bounded recommendation from SPR-T4-PUB1.
+[TPC-1/TPC-2](2026-10-20-transcript-paint-checkpoints-spec.md) own paint
+service, source compensation, and request validation. Motion M-9 and
+THQ-D14 retain the frame owner and indivisible final transaction. Historical
+TG-AC4 evidence stays failed until renewed. The candidate fails mounted
+reading-source safety and is removed. The retained runtime matches the
+continuation baseline; candidate results do not renew earlier acceptance.
+
+| Task | Owner | Dependency | Bounded change | State | Verification and expected result |
+| --- | --- | --- | --- | --- | --- |
+| SPR-T4-PUBFIX1 | TPC-AC1–AC4; TG-AC3 | SPR-T4-PUB2; current continuation | Record the unchanged-runtime owner baseline and reproduce missing reasoning publication checkpoints in mounted regressions | complete | Baseline: 455 passed, four failed, one Ruff-path skip. The final eleven-case explicit diagnostic fails before repair, including two source-only cases independent of missing paint service. See the [mounted report](session-presentation-verification/geometry/range/SUMMARY.md#mounted-publication-safety-blocker-2026-10-21). |
+| SPR-T4-PUBFIX2 | TPC-AC1–AC4; TG-AC3 | SPR-T4-PUBFIX1 | Add the existing checkpoint before reasoning commit and before the following slice, preserving validation and geometry transactions | blocked | Candidate: seven passed, four reading-source failures, zero errors or skips. Both reading sizes publish displaced source rows; the inherited runtime does too. Candidate removed; both runtime files equal their inherited bytes. Next: explain intermediate extent reduction before choosing a safe publication repair. |
+| SPR-T4-PUBFIX3 | TG-AC4; SPR-T4 | SPR-T4-PUBFIX2 safety result | Record the stopped candidate, verification limits, handover, and skill hygiene | complete | The [record](session-presentation-verification/geometry/range/publication-mounted.json) preserves all attempts and the paired source-only observations. Timing, PTY, and another owner selection do not run after reading safety fails. TG-AC4 stays failed; all earlier exclusions remain open. |
+
 ## Integration and acceptance
 
 Rendering and persisted-hint acceptance pass. Range geometry fails

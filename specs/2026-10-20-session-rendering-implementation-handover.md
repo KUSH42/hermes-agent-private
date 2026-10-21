@@ -7,8 +7,9 @@ PTY renewal remains unverified. Startup,
 earlier paint gates, clean-checkout checks, real providers, historical fallback
 causes, the SPR-T3 spacer state, and recovery remain unverified.
 SPR-T2, SPR-T2-COPY, and SPR-T3 are complete; the full series remains partial.
-The latest offline assessment identifies missing reasoning-publication
-checkpoints. Its proposed scheduling repair remains unimplemented and unverified.
+Mounted probes confirm missing reasoning-publication checkpoints and a separate
+reading-source publication fault. The checkpoint candidate fails reading safety
+and is removed. No latency renewal follows that failed safety check.
 
 ## Authorization and scope
 
@@ -419,3 +420,40 @@ compilation, whitespace, and shared skill links pass. New canonical skill
 notes record the queue behavior. Memory writes are skipped because tracked
 owners contain the facts. No task service starts. The commit excludes all
 inherited edits; no branch switch or push occurs.
+
+## Mounted publication safety blocker, 2026-10-21
+
+SPR-T4-PUBFIX1 records 455 passed, four failed, and one skipped across five
+unchanged-runtime owner files. Two frame failures match the existing baseline.
+Two invariants reject the inherited optional-preparation catch at
+`window.py:1999`, which lacks their exemption tag. The service PATH lacks
+Ruff; the standalone Ruff check passes. No baseline failure is repaired here.
+
+Eleven explicit diagnostic cases separate paint ordering from reading-source
+safety. The final inherited-runtime run fails all eleven. The source-only
+cases fail independently of the absent checkpoints: intermediate publication
+shrinks scroll bounds and moves the displayed source row. Final reconciliation
+restores the row. A shared cause with the two existing frame failures remains
+unverified.
+
+The two-call checkpoint candidate passes pinned follow, requested targets,
+request invalidation, late interaction pins, and cancellation. Its reading
+source-row checks fail, so SPR-T4-PUBFIX2 is blocked. The candidate patch stays
+as evidence; both runtime files are restored to their inherited bytes.
+The [mounted report](session-presentation-verification/geometry/range/SUMMARY.md#mounted-publication-safety-blocker-2026-10-21)
+and [diagnostic tests](session-presentation-verification/geometry/range/publication_regression.py)
+own the results and exact reproduction. These probes require an explicit
+pytest path and do not join default test discovery.
+
+Next: explain the temporary scroll-extent reduction and source-row clamp
+inside reasoning publication before changing scheduling. Preserve the
+full-layout/compensation/scroll-layout transaction and THQ-D14's final
+transaction. A repair that requires changing either contract needs the
+owning spec updated first. Do not renew latency or PTY evidence while the
+reading safety check fails. TG-AC4 stays failed; startup, integration,
+recovery, providers, clean-checkout checks, and earlier exclusions stay open.
+
+SPR-T4-PUBFIX3 records the stopped candidate and the verification limits.
+The commit contains diagnostic evidence, tracking, and new skill notes only.
+It excludes inherited runtime, tests, runner, and older skill edits. No
+dependency, stored archive, concept, branch, or remote change occurs.

@@ -1,0 +1,22 @@
+--- a/hermes_cli/tui/transcript/window.py
++++ b/hermes_cli/tui/transcript/window.py
+@@ -1388,6 +1388,8 @@
+             ordered = roots + [item for item in ordered if item["kind"] != "reasoning"]
+             if indexed and not await self.reasoning.reconcile(descriptors, page.token, valid,
+                     backward=newest_first, row_budget=needed_rows):
++                return
++            if indexed and (not valid() or not await self._paint_checkpoint()):
+                 return
+             # Views mounted in this pass have no layout yet; the region pass owns their row estimate.
+             retained_rows = self.reasoning.rows if indexed else 0
+--- a/hermes_cli/tui/transcript/regions.py
++++ b/hermes_cli/tui/transcript/regions.py
+@@ -308,6 +308,8 @@
+                 region.signature = signature
+                 desired[group['key']] = region
+             replaced = [region for key, region in self.regions.items() if desired.get(key) is not region]
++            if not valid() or not await window._paint_checkpoint():
++                return False
+             if any(window.service.pinned(region) and region.key != self.activated for region in replaced):
+                 raise CapacityError('Reasoning interaction pins the current page')
+             if not valid():

@@ -1623,3 +1623,134 @@ identified. No dependency or exception handler changes. No task service
 starts. The commit includes only this checker, its sanitized result, these
 records, and the new skill notes. Inherited runtime, test, runner, and older
 skill changes remain outside the commit. No branch switch or push occurs.
+
+## Mounted publication safety blocker, 2026-10-21
+
+The mounted checkpoint candidate fails reading-source safety and is removed.
+Both runtime files equal their inherited bytes. TG-AC4 remains failed.
+Timing, PTY, startup, integration, recovery, real providers, clean-checkout
+verification, and earlier exclusions remain unverified. A passing checkpoint
+ordering check does not prove source-row safety.
+
+### Scope and procedure
+
+SPR-T4-PUBFIX1 follows the offline publication recommendation above.
+[TPC-1/TPC-2](../../../2026-10-20-transcript-paint-checkpoints-spec.md)
+own paint service and source compensation. Motion M-9 and THQ-D14 retain
+their frame and final-transaction contracts. No concept changes occur.
+
+The source revision is `ed6a8a811eb`, with the inherited TG-2 working edits.
+The existing geometry runner executes five owner files serially: session
+rendering, transcript window, geometry, frame continuity, and invariants.
+The unit verifies one CPU, 2 GiB RAM, zero swap, Nice=15, idle I/O, and one
+test worker before starting. Functional tests retain their 30-second timeout.
+The host reports 28 logical CPUs, 11 GiB available RAM, and 7.4 GiB swap in
+use before the run. The cgroup prevents test swap use; this does not prove
+desktop responsiveness.
+
+The baseline records **455 passed, four failed, and one skipped**. Two frame
+failures match the earlier baseline. Two invariants reject the inherited
+`window.py:1999` optional-preparation catch because it lacks their exemption
+tag. Its comment explains the retry behavior; this task leaves it unchanged.
+The Ruff invariant skips because the service PATH lacks the installed Ruff
+executable. Standalone Ruff passes; no package is installed.
+
+[The explicit diagnostic](publication_regression.py) observes actual compositor
+entry after hidden staging, before commit, and after reasoning reconciliation,
+before the next slice. It checks reading, pinned follow, and cold requested
+targets at 80×24 and 160×48. Three further cases change request identity,
+interaction pins, or cancellation with `call_soon` at the checkpoint yield.
+Old reservations must remain charged; discarded staged charges must release.
+
+The initial nine cases fail before repair. The candidate adds only the two
+existing checkpoint calls, as [the saved patch](publication-candidate.patch)
+records. Seven individual cases pass. Reading cases fail and trigger bounded
+fixture and trace checks; the [sanitized record](publication-mounted.json)
+preserves every attempt and its source hashes. The initial reading fixture
+permits competing optional correction passes. The final fixture isolates
+one reconciliation caller, uses 20 reasoning fragments that fit its selected
+page, matches source text without gutter glyphs, and asserts unchanged page
+IDs. Pinned and target fixtures retain 300 fragments. Source-only cases
+check actual published frames independently of checkpoint ordering.
+
+The identical final eleven-case diagnostic runs once per runtime snapshot:
+
+| Snapshot | Passed | Failed | Errors | Skips |
+| --- | --- | --- | --- | --- |
+| Inherited runtime | 0 | 11 | 0 | 0 |
+| Two-call checkpoint candidate | 7 | 4 | 0 | 0 |
+
+All four candidate failures are the two reading sizes under ordering-plus-row
+and source-only checks. Pinned follow, requested-target publication, request
+invalidation, late pins, and cancellation pass. The eight observation files
+per snapshot retain phase, scroll bounds, source rows, and compositor calls.
+Source hashes remain equal within every run; the final snapshots differ only
+in `regions.py` and `window.py`. Both final runs have zero memory events.
+
+### Observed source-row fault
+
+Both snapshots publish the same displaced rows in the source-only cases:
+
+| Terminal | Expected source row | Published source row | Published scroll / maximum |
+| --- | --- | --- | --- |
+| 80×24 | 1 | 7 | 12 / 12 |
+| 160×48 | 7 | 10 | 0 / 0 |
+
+The candidate services the added paint boundaries, but the first published
+reading frames already have reduced scroll bounds. Later final reconciliation
+restores the original row. The inherited runtime also paints those displaced
+rows during retirement. Thus the source-only result does not depend on a
+missing post-reconciliation checkpoint. The exact cause of the temporary
+extent reduction, and a shared cause with the two baseline frame failures,
+remain unverified. These results do not justify another timing observer.
+
+Next: relate staged and retained body heights, spacer bounds, source-anchor
+resolution, and the first full/scroll layouts across region commit and
+retirement. Identify the first change that makes the captured source row
+unreachable. Preserve both geometry transactions and the final THQ-D14 block.
+If a repair needs a changed transaction contract, update its owning spec
+before implementation. Restore source-row safety before latency renewal.
+
+### Reproduction and retained state
+
+Run the explicit diagnostic through the existing resource-limited launcher:
+
+```bash
+systemd-run --user --unit=hermes-publication-reproduction \
+  --property=CPUQuota=100% --property=MemoryMax=2G \
+  --property=MemorySwapMax=0 --property=Nice=15 \
+  --property=IOSchedulingClass=idle \
+  --working-directory="$PWD" "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/geometry/run.py \
+  range-publication-reproduction \
+  specs/session-presentation-verification/geometry/range/publication_regression.py
+```
+
+Use a new unit and output directory for each run. The inherited runtime is
+expected to fail all eleven diagnostic cases. `reading-source-size0` and
+`reading-source-size1` isolate the source-row fault; other cases establish
+the missing scheduling boundary. The diagnostic filename does not match
+default test discovery. No skip or xfail hides these results.
+
+The candidate patch is evidence and remains unapplied. Byte equality against
+the saved inherited files verifies its removal. No final owner selection or
+latency gate follows failed reading safety. The retained runtime equals the
+owner baseline; the retained changes affect diagnostic tooling and records.
+The whole repository and TUI directory suites remain excluded under the
+targeted TUI rule. No PTY, provider, deployment, or durable-data check runs.
+
+The canonical TUI skill records the new probe method and the safety blocker.
+Project, feedback, user, and reference memory writes are skipped because
+tracked source, contracts, evidence, and skill notes own these facts. No
+lasting user correction or stale memory is identified. No dependency or
+error-handling block changes. The commit includes only the explicit probe,
+candidate patch, sanitized evidence, tracking, and new skill notes. All
+inherited runtime, tests, runner, and earlier skill edits stay outside it.
+
+Ruff, source compilation, 162 local file links, the new report anchor,
+privacy scans, whitespace, and shared skill links pass. The first compilation
+check uses an incorrect relative source path; the corrected check passes.
+All ten task services exit. The evidence records all run results, including
+the baseline Ruff skip and every failed diagnostic. No final runtime-suite
+pass, source-row acceptance, latency renewal, or production readiness is
+claimed.

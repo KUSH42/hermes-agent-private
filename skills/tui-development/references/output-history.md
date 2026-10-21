@@ -647,6 +647,18 @@ change during its reopen check.
 
 ## Paint checkpoints and requested seeks
 
+The proposed reasoning checkpoints run after hidden staging and after
+reasoning reconciliation returns. Replacement-pin checks must follow the
+first yield; the second boundary precedes the next paint slice. The mounted
+candidate services both boundaries but fails reading source-row checks.
+Its runtime patch is removed. Do not treat compensated layout alone as
+proof that the first paint preserves the source row: intermediate scroll
+bounds can shrink and clamp the reader before final reconciliation.
+`specs/session-presentation-verification/geometry/range/publication_regression.py`
+contains explicit diagnostic tests for ordering, reading rows, pinned follow,
+requested targets, and invalidation. These failing probes stay outside the
+default test discovery pattern. The range report owns their results.
+
 `TranscriptWindowController._paint_pending` has the only explicit screen
 update call site. It checks current request and attachment ownership, the
 active screen, zero app batches, and absent layout, scroll, or recomposition
