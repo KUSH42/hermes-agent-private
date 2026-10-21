@@ -269,3 +269,28 @@ integration retain their states. No production or test source changes,
 runtime retry, or concept amendment follows these diagnostics. This
 continuation commits diagnostic evidence and tracking only; inherited
 runtime changes remain outside its boundary.
+
+## Paint-pipeline continuation
+
+SPR-T4-PIPE1 completes one candidate case and one baseline case with callback,
+timer-deadline, and batch observation. Both pass all 400 movements, with zero
+failures, errors, or skips. Every paint has a containing callback, and max,
+p99, and dropped-frame aggregates equal the benchmark. Source hashes match;
+memory events and CPU throttling stay zero. The
+[pipeline report](session-presentation-verification/geometry/range/SUMMARY.md#paint-pipeline-continuation-2026-10-21)
+owns commands, measurements, raw hashes, and the selected-window archive.
+
+The observer retains 251,311 candidate and 245,060 baseline callback records.
+Generation-2 collection overlaps all twenty largest gaps in each run. The
+candidate's largest 344.215 ms gap contains 334.568 ms of collection; the
+baseline's 328.835 ms gap contains 315.293 ms. These runs have substantially
+larger gaps than the lighter probe. Observer retention is a likely cause,
+but this pair does not isolate observer overhead from run variation.
+It cannot explain the historical 0.2155679976567626 ms acceptance excess.
+
+The next bounded diagnostic must use bounded scalar storage before another
+mounted run. Preserve existing clock, timer, collection, and geometry owners.
+No runtime repair follows these traces. Range acceptance remains failed;
+PTY renewal, startup, integration, recovery, and earlier exclusions remain
+unverified. This continuation commits diagnostic evidence and new skill
+notes only. Inherited runtime changes remain uncommitted.

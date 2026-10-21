@@ -931,3 +931,124 @@ no new implementation rule or lasting cause is established.
 The current six-document check validates 131 local file links. Whitespace
 and shared skill links pass. The test service is inactive. No additional
 test runs follow the failed renewal under WR-009.
+
+## Paint-pipeline continuation, 2026-10-21
+
+Both instrumented cases pass all 400 movements, with zero failures, errors,
+or skips. The original TG-AC4 comparison remains failed. Historical gap
+causation, PTY renewal, startup, integration, recovery, and earlier excluded
+acceptance remain unverified. These traces support no runtime repair.
+
+The user requests continuation from the handover and series index at
+`07894b26cb1`. The index owns SPR-T4-PIPE1 and SPR-T4-PIPE2. Shared ownership
+stays with `docs/motion-concept.md`, M-9, THQ-D14/THQ-D16 in the
+[query-scaling spec](../../../2026-10-18-transcript-query-scaling-spec.md),
+and the existing [timer plan](../../../2026-10-20-transcript-timer-paint-plan.md).
+No concept, runtime, test, collection-policy, or dependency change occurs.
+
+### Method and verified boundaries
+
+The [existing probe](gap_probe.py) enables pipeline observation only with
+`SPR_GAP_PIPELINE=1`. It wraps `asyncio.Handle._run`, `Timer._tick`, timer
+pause/resume, batch entry/exit, and the screen update callback. It records
+monotonic deadlines, event-loop thread CPU time, callback resume/suspend
+points, and existing dirty flags. It reads no widget geometry. The observer
+saves the app while Textual's context is active, then reads that saved app
+outside each callback's context. Original callbacks, deadlines, and return
+values remain unchanged. Wrappers add execution and allocation costs.
+
+The candidate and baseline use identical probe and benchmark bytes. The
+baseline snapshot retains the notice-removal repair and excludes TG-2.
+Its three runtime imports resolve to snapshot paths and match the recorded
+baseline hashes; the slot preparation method is absent. Both source sets
+match the failed renewal. The probe also records the benchmark's own paint
+timestamps. Max, p99, and dropped-frame aggregates match exactly for both
+cycles of both cases. Every paint has one recorded containing callback.
+
+Each run uses its earlier runner and the canonical test wrapper. Set
+`PYTEST_PLUGINS=gap_probe`, `SPR_GAP_PIPELINE=1`, the probe directory and
+selected source root in `PYTHONPATH`, and `SPR_GAP_PROBE_OUT` to the fresh
+output directory's `probe.json`. Pass that output directory and
+`tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]`
+to the runner. The candidate runner remains
+`specs/transcript-paint-checkpoints-verification/run.py`; the snapshot uses
+`comparison_run.py`. The [sanitized record](pipeline.json) and
+[trace archive](pipeline-traces.json.gz) retain expanded pytest commands,
+source hashes, resource evidence, benchmark samples, and raw-input hashes.
+
+Both transient services verify `CPUQuota=200%`, `MemoryMax=6G`,
+`MemorySwapMax=0`, Nice=15, idle I/O, and one serial worker before pytest.
+The benchmark keeps its existing 600-second timeout and assertions. Live
+checks confirm each active service and Nice=15 test process. Both services
+exit successfully; memory events and CPU throttling stay zero. The available
+host memory before launch is 13,249 MiB; used host swap is 7,404 MiB, and the
+host exposes 28 logical CPUs. Zero cgroup swap prevents these processes
+from adding swap use. These checks do not prove desktop responsiveness.
+The Hermes background-terminal tool is unavailable; the command tool tracks
+each waiting `systemd-run --wait --pipe` process. No shell backgrounding runs.
+
+### Results and causal limits
+
+The observer records the following instrumented measurements. Each cycle
+contains 100 movements. Nested collection, layout, batch, and callback
+spans overlap and must not be added.
+
+| Run | Cycle p95, ms | Cycle maximum gaps, ms | Callback records | Maximum outer batch, ms |
+| --- | --- | --- | --- | --- |
+| Candidate | 375.479 / 515.795 | 172.675 / 344.215 | 251,311 | 338.236 |
+| Baseline | 356.998 / 496.012 | 176.535 / 328.835 | 245,060 | 332.958 |
+
+Candidate movement 199 has the largest 344.2148519679904 ms gap. Callback
+spans cover 344.143 ms, with 0.072 ms outside them. A 334.568 ms generation-2
+collection overlaps a 337.930 ms layout and a 338.236 ms outer batch. The
+longest callback resumes from `_paint_checkpoint` and suspends in
+`restore_anchor`. Its 341.920 ms duration and 341.763 ms thread CPU time
+record active work rather than a comparable wait. One screen timer update
+inside the gap runs with zero batch depth and no dirty flags.
+
+Baseline movement 192 has the largest 328.83491698885337 ms gap. Callback
+spans cover 328.821 ms, with 0.014 ms outside them. Generation-2 collection
+occupies 315.293 ms. The longest callback takes 321.741 ms wall time and
+321.694 ms thread CPU time. Its screen timer update is called within
+reconciliation, not from a separate timer-task callback. Generation-2
+collection overlaps all twenty largest gaps in each run.
+
+The raw candidate trace is 259 MiB as displayed by `ls -lh`; the baseline
+trace is 252 MiB. These runs retain a large new observer graph. Compared
+with the lighter probe's 39.461/36.638 ms maxima, this pair's maxima are
+344.215/328.835 ms. Inference: retained callback dictionaries and frame
+chains increase later collection costs. Different processes and host state
+prevent this pair from isolating the exact observer overhead. These traces
+cannot identify the cause of the historical 0.2155679976567626 ms excess,
+establish a production batch violation, or justify a collection-policy fix.
+Timer deadlines can also predate a paused timer's resume; deadline lateness
+alone cannot establish event-loop blocking.
+
+The next bounded check must replace retained per-callback object graphs
+with bounded scalar storage before another mounted run. Keep benchmark
+timestamp equality and callback coverage checks. Record buffer capacity,
+overflow, and selected-window retention; reject missing coverage. Preserve
+timer behavior, collection policy, runtime owners, assertions, and thresholds.
+No acceptance retry or runtime repair follows this diagnostic pair.
+
+### Evidence and hygiene
+
+The compressed archive keeps all original work spans and paints, plus
+pipeline events intersecting each run's twenty largest intervals. It does
+not contain every callback event. Full raw probes remain local in
+`pipeline-candidate/` and `pipeline-baseline/`, alongside XML, logs, and
+benchmark output. Their recorded hashes preserve that boundary. The archive
+round-trip, raw-input hashes, source hashes, result counts, resource records,
+paint aggregates, and callback coverage pass validation.
+
+The full repository suite and full TUI suite do not run: this work changes
+only diagnostic instrumentation and documents, and project rules require
+targeted TUI checks. No functional test is added or changed, so a separate
+new-test run does not apply. Ruff, compilation, whitespace, privacy, and
+shared skill links pass. All 119 local links pass across five Markdown files.
+New skill notes record callback context and observer-retention limits.
+Project, feedback, user, and reference memory writes are skipped because
+tracked source, evidence, and skill history own the new facts. No stale
+memory is identified. No deployment, archive migration, or recovery action
+runs; runtime and durable data are unchanged. The evidence commit excludes
+all inherited runtime, test, and skill edits. No push or branch switch occurs.

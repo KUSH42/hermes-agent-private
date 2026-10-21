@@ -224,6 +224,19 @@ timeouts, or thresholds. Instrumented results cannot renew acceptance.
 | SPR-T4-GAP1 | TG-AC4; SPR-T4 | SPR-T4-RENEW2 failed comparison and current continuation | Attribute measured paint intervals to synchronous layout, geometry work, garbage collection, and asynchronous pass spans in one candidate and one baseline case | complete | Both cases pass: 400 movements, zero failures, errors, or skips. Probe max, p99, and dropped-frame counts exactly match the benchmark. Each run has generation-2 collection in 15 of its 20 largest gaps. Source hashes match; memory events stay zero. The [range report](session-presentation-verification/geometry/range/SUMMARY.md#gap-attribution-continuation-2026-10-21) records limits and causal limits. |
 | SPR-T4-GAP2 | TG-AC4; SPR-T4 | SPR-T4-GAP1 | Record findings, next bounded action, and evidence without changing acceptance | complete | Sanitized measurements and complete probe traces pass archive, raw-hash, resource, result, and privacy checks. Seven added links, Ruff, whitespace, and skill links pass. Both services exit. The failed comparison and every open acceptance gate remain unchanged; inherited runtime edits remain outside this evidence commit. |
 
+### Paint-pipeline continuation, 2026-10-21
+
+The user requests continuation from this index and the handover. This scope
+records callback boundaries, timer deadlines, and batch depth under
+`docs/motion-concept.md`, M-9, and the existing THQ-D14/THQ-D16 owners.
+It changes diagnostic instrumentation only. The failed TG-AC4 comparison
+remains the acceptance result; traced timings cannot renew that comparison.
+
+| Task | Owner | Dependency | Bounded change | State | Verification and expected result |
+| --- | --- | --- | --- | --- | --- |
+| SPR-T4-PIPE1 | TG-AC4; M-9; THQ-D14/THQ-D16 | SPR-T4-GAP2 and current continuation | Observe event-loop callbacks, screen timer deadlines, batch transitions, layout, collection, and paints in one candidate and one baseline case | complete | Both cases pass all 400 movements, zero failures, errors, or skips. Every paint has a containing callback; max, p99, and dropped-frame aggregates equal the benchmark. Source hashes match; memory events and CPU throttling stay zero. Observer retention limits causal use: collection overlaps all twenty largest gaps in both runs. |
+| SPR-T4-PIPE2 | TG-AC4; SPR-T4 | SPR-T4-PIPE1 | Record causal findings, remaining uncertainty, evidence, and the next bounded action | complete | The [pipeline report](session-presentation-verification/geometry/range/SUMMARY.md#paint-pipeline-continuation-2026-10-21) records callback coverage and observer limits. Raw hashes, the selected-window archive, privacy checks, 119 local links, Ruff, compilation, whitespace, and skill links pass. All three services exit. The evidence commit excludes inherited edits. A bounded scalar observer must precede further causal tracing; runtime repair and acceptance renewal remain unsupported. |
+
 ## Integration and acceptance
 
 Rendering and persisted-hint acceptance pass. Range geometry fails

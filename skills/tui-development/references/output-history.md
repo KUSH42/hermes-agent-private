@@ -144,6 +144,15 @@ on cancellation, failure, and session change.
 
 ## Performance checks
 
+Callback probes around `asyncio.Handle._run` execute outside the callback's
+Textual context. Save the app when attaching the screen observer, then read
+batch depth from that saved app. Record each timer's pause/resume state and
+the sleep handle's `_when` alongside `Timer._tick(next_timer=...)`. A paused
+timer can retain an old deadline; its tick lateness alone does not measure
+event-loop blocking. Retaining dictionaries for every callback builds an
+observer heap that changes collection costs. Use bounded scalar storage
+before treating callback and collection traces as causal runtime evidence.
+
 The opt-in workload matrix uses real page-control and scroll events, two cycles
 of 100 movements, and painted-frame completion. Fixtures include 10,000 turns,
 32 MiB tool and assistant bodies, and active bash output. Keep fixture creation

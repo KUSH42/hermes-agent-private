@@ -1,4 +1,5 @@
 """Attribute benchmark paint gaps; instrumented results cannot prove acceptance."""
+import asyncio
 from contextlib import ExitStack
 from contextvars import ContextVar
 from datetime import datetime, timezone
@@ -22,7 +23,23 @@ def pytest_runtest_call(item):
     owner = ContextVar('gap_owner', default='textual')
     base = time.monotonic()
     loop_thread = threading.get_ident()
-    state = dict(movement=0, cells=None, screen=None)
+    state = dict(movement=0, cells=None, screen=None, handle=None)
+    pipeline = [] if os.environ.get('SPR_GAP_PIPELINE') == '1' else None
+
+    def snapshot():
+        screen = state['screen']
+        if screen is None:
+            return {}
+        return dict(batch=state['app']._batch_count, layout=screen._layout_required,
+                    scroll=screen._scroll_required, repaint=screen._repaint_required,
+                    dirty=len(screen._dirty_widgets), callbacks=len(screen._callbacks))
+
+    def event(kind, started, cycle, **detail):
+        if pipeline is not None and (cycle is not None or phase() is not None):
+            pipeline.append(dict(kind=kind, start_ms=(started - base) * 1000,
+                                 end_ms=(time.monotonic() - base) * 1000,
+                                 cycle=cycle, movement=state['movement'],
+                                 handle=state['handle'], **detail))
 
     def phase():
         cells = state['cells']
@@ -40,7 +57,7 @@ def pytest_runtest_call(item):
             spans.append(dict(kind=key, start_ms=(started - base) * 1000,
                               end_ms=(ended - base) * 1000,
                               cpu_ms=(time.thread_time() - cpu) * 1000,
-                              asynchronous=asynchronous))
+                              asynchronous=asynchronous, handle=state['handle']))
 
     def synchronous(function, name):
         @wraps(function)
@@ -68,7 +85,7 @@ def pytest_runtest_call(item):
         original = screen._compositor_refresh
         cells = dict(zip(original.__code__.co_freevars, original.__closure__))
         assert {'measuring', 'frame_gaps', 'last'} <= cells.keys(), cells.keys()
-        state.update(cells=cells, screen=screen)
+        state.update(cells=cells, screen=screen, app=screen.app)
 
         @wraps(original)
         def painted():
@@ -82,7 +99,8 @@ def pytest_runtest_call(item):
                 stamp = cells['last'].cell_contents[0]
                 gap = gaps[cycle][-1] if len(gaps[cycle]) > count else None
                 paints.append(dict(cycle=cycle, movement=state['movement'],
-                                   at_ms=(stamp - base) * 1000, gap_ms=gap))
+                                   at_ms=(stamp - base) * 1000, gap_ms=gap,
+                                   handle=state['handle']))
             return result
 
         stack.enter_context(patch.object(screen, '_compositor_refresh', painted))
@@ -108,6 +126,104 @@ def pytest_runtest_call(item):
     stack.enter_context(patch.object(module, 'encoded_size', synchronous(module.encoded_size, 'encoded-size')))
     stack.enter_context(patch.object(Screen, '_refresh_layout', synchronous(Screen._refresh_layout, 'layout')))
 
+    if pipeline is not None:
+        from functools import partial
+        from textual import _time
+        from textual.app import App
+        from textual.timer import Timer
+
+        assert _time.get_time is time.monotonic
+
+        def callback_name(callback):
+            while isinstance(callback, partial):
+                callback = callback.func
+            return getattr(callback, '__qualname__', type(callback).__name__)
+
+        def task_position(callback):
+            task = getattr(callback, '__self__', None)
+            coroutine = task.get_coro() if isinstance(task, asyncio.Task) else None
+            frames = []
+            deadline = None
+            while coroutine is not None:
+                frame = getattr(coroutine, 'cr_frame', None)
+                if frame is None:
+                    frame = getattr(coroutine, 'gi_frame', None)
+                if frame is not None:
+                    frames.append(f'{frame.f_code.co_name}:{frame.f_lineno}')
+                    if frame.f_code.co_name == 'frame_ticker':
+                        deadline = frame.f_locals.get('deadline')
+                coroutine = getattr(coroutine, 'cr_await', None) or getattr(coroutine, 'gi_yieldfrom', None)
+            return dict(frames=frames, ticker_deadline_ms=(deadline - base) * 1000
+                        if deadline is not None else None)
+
+        original_handle = asyncio.Handle._run
+        handle_serial = 0
+
+        @wraps(original_handle)
+        def handle_run(handle):
+            nonlocal handle_serial
+            cycle, started, cpu = phase(), time.monotonic(), time.thread_time()
+            handle_serial += 1
+            state['handle'] = handle_serial
+            before = snapshot() if cycle is not None else None
+            position = task_position(handle._callback) if cycle is not None else None
+            try:
+                return original_handle(handle)
+            finally:
+                if cycle is not None or phase() is not None:
+                    event('handle', started, cycle, label=callback_name(handle._callback),
+                          cpu_ms=(time.thread_time() - cpu) * 1000, before=before,
+                          after=snapshot(), resumed=position, suspended=task_position(handle._callback),
+                          scheduled_ms=(handle._when - base) * 1000
+                          if isinstance(handle, asyncio.TimerHandle) else None)
+                state['handle'] = None
+
+        stack.enter_context(patch.object(asyncio.Handle, '_run', handle_run))
+        original_tick = Timer._tick
+
+        @wraps(original_tick)
+        async def timer_tick(timer, *, next_timer, count):
+            started, cycle = time.monotonic(), phase()
+            before = snapshot()
+            try:
+                return await original_tick(timer, next_timer=next_timer, count=count)
+            finally:
+                event('timer', started, cycle, label=callback_name(timer._callback),
+                      deadline_ms=(next_timer - base) * 1000,
+                      interval_ms=timer._interval * 1000, skip=timer._skip,
+                      before=before, after=snapshot())
+
+        stack.enter_context(patch.object(Timer, '_tick', timer_tick))
+
+        for name in ('resume', 'pause'):
+            original = getattr(Timer, name)
+
+            def timer_state(timer, *args, _original=original, _name=name, **kwargs):
+                started, cycle = time.monotonic(), phase()
+                active = timer._active.is_set()
+                try:
+                    return _original(timer, *args, **kwargs)
+                finally:
+                    event('timer-' + _name, started, cycle,
+                          label=callback_name(timer._callback), active_before=active,
+                          active_after=timer._active.is_set(), screen=snapshot())
+
+            stack.enter_context(patch.object(Timer, name, timer_state))
+
+        for cls, name in ((App, '_begin_batch'), (App, '_end_batch'),
+                          (Screen, '_on_timer_update')):
+            original = getattr(cls, name)
+
+            def boundary(instance, *args, _original=original, _name=name, **kwargs):
+                started, cycle = time.monotonic(), phase()
+                before = snapshot()
+                try:
+                    return _original(instance, *args, **kwargs)
+                finally:
+                    event(_name, started, cycle, before=before, after=snapshot())
+
+            stack.enter_context(patch.object(cls, name, boundary))
+
     def collection(event, info):
         if threading.get_ident() != loop_thread:
             return
@@ -119,11 +235,11 @@ def pytest_runtest_call(item):
             record('gc-' + str(generation), started, cpu, label=label)
 
     gc.callbacks.append(collection)
-    item._gap_attribution = (stack, collection, spans, paints, stats, state, module)
+    item._gap_attribution = (stack, collection, spans, paints, stats, state, module, pipeline)
 
 
 def pytest_runtest_teardown(item):
-    stack, collection, spans, paints, stats, state, module = item._gap_attribution
+    stack, collection, spans, paints, stats, state, module, pipeline = item._gap_attribution
     gc.callbacks.remove(collection)
     stack.close()
     largest = []
@@ -143,7 +259,7 @@ def pytest_runtest_teardown(item):
     result = dict(diagnostic_only=True,
                   recorded_at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
                   movements=state['movement'], paints=paints, spans=spans, stats=stats,
-                  largest=largest,
+                  largest=largest, pipeline=pipeline,
                   probe_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                   window_sha256=hashlib.sha256(Path(module.__file__).read_bytes()).hexdigest(),
                   benchmark_sha256=hashlib.sha256(Path(item.module.__file__).read_bytes()).hexdigest())

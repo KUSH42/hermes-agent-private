@@ -70,6 +70,13 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-21: Callback/deadline tracing must bound retained objects before
+  using collection times for causal claims. Full per-callback dictionaries
+  create a large observer heap. When wrapping `asyncio.Handle._run`, save
+  the app during an active Textual context; use that saved app for batch
+  state outside the callback context. Record pause/resume state with timer
+  deadlines; an old deadline alone does not prove event-loop blocking.
+
 - 2026-10-21: For paint-gap attribution, observe the benchmark's installed
   compositor callback and read its gap values rather than starting a second
   paint clock. Check max, p99, and dropped-frame aggregates for equality.
