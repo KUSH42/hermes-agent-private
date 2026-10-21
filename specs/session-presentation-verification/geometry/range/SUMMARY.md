@@ -1963,3 +1963,63 @@ before another acceptance renewal. Use the existing bounded diagnostic
 owners; do not change the workload, maximum comparison, or paint threshold.
 The historical failed comparisons remain evidence. More uninstrumented
 repetitions cannot identify the cause. SPR-T4 stays in progress.
+
+## Interleaved gap diagnostic, 2026-10-21
+
+SPR-T4-MIX1 tests whether the post-publication TG-AC4 excess is a real shift
+or run-order noise. The user selects this WR-009 diagnostic on 2026-10-21.
+It cannot renew TG-AC4, whose protocol is three baseline then three
+candidate runs. It does not identify a cause.
+
+### Method
+
+Sixteen fresh-process runs use the existing gap target, runners, snapshot,
+and limits: eight baseline and eight candidate cases in `BCCB` order four
+times. This order cancels linear drift between phases. Each run uses two
+CPUs, 6 GiB RAM, zero swap, Nice=15, idle I/O, and the 600-second timeout.
+The baseline is the post-publication snapshot at `11379ac4493`, TG-2 absent.
+The candidate is the current tree; all six module hashes match the
+[post-publication record](post-publication.json) before the first run.
+No runtime, test, workload, assertion, or threshold changes. The
+[sanitized record](interleaved.json) owns per-run values, hashes, resources,
+and the analysis. Raw directories use the local `interleaved-` prefix.
+
+### Result
+
+All sixteen runs pass p95 checks with zero failures, errors, or skips.
+Source hashes match before and after each run. Memory events, CPU
+throttling, and dropped frames stay zero. One-sided p-values below come
+from exact permutation tests over the sixteen run values.
+
+| Measure | Baseline | Candidate | Difference | p |
+| --- | --- | --- | --- | --- |
+| Run maximum gap, mean ms | 32.489 | 34.601 | +2.111 | 0.052 |
+| Run maximum gap, median ms | 32.118 | 34.896 | +2.778 | 0.058 |
+| Largest of eight runs, ms | 38.348 | 36.658 | −1.690 | — |
+| Cycle p99 gap, mean ms | 21.025 | 21.150 | +0.126 | — |
+| CPU time per run, mean s | 55.59 | 61.63 | +10.9% | 0.0002 |
+
+Facts: the candidate uses more CPU in every BCCB block. Its run maxima
+are about 2–3 ms higher at the edge of the 0.05 significance level. The p99
+gap does not change. With the literal largest-value rule, this sample
+passes: the baseline's 38.348 ms exceeds the candidate's 36.658 ms.
+
+Inference: the TG-2 changes add CPU work that lengthens the largest gaps
+by a small amount. The literal TG-AC4 rule cannot detect that shift
+reliably. If both phases had the same gap distribution, the candidate's
+largest value would still exceed the baseline's in about half of all
+comparisons. The 0.216 ms capacity-repair excess has a mean difference of
+−0.19 ms (p = 0.55); that excess was noise.
+
+Unknown: which TG-2 path uses the extra CPU. CPU time covers the whole
+pytest process, including setup outside measured movements.
+
+### Next action
+
+Two decisions belong to the user. First, TG-AC4 needs a rule that can
+separate a regression from run noise, such as interleaved runs compared
+by median with an absolute ceiling. Changing the approved range spec
+requires its review rules. Second, attribute the CPU difference with a
+deterministic CPU profile of both phases instead of more gap tracing. CPU
+totals vary less than gap maxima. TG-AC4 stays failed; owner and PTY
+renewal, startup, integration, and recovery retain their open states.

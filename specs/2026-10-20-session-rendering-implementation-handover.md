@@ -3,7 +3,9 @@
 Rendering and complete reasoning copy are implemented and accepted on
 2026-10-20. Persisted geometry hints pass TG-AC1. Range geometry acceptance
 fails TG-AC4 after publication repair; the renewed excess has no verified cause.
-PTY renewal remains unverified. Startup,
+PTY renewal remains unverified. An interleaved diagnostic finds +10.9% CPU
+and about +2 ms run maxima; the literal gate cannot separate that from noise.
+Startup,
 earlier paint gates, clean-checkout checks, real providers, historical fallback
 causes, the SPR-T3 spacer state, and recovery remain unverified.
 SPR-T2, SPR-T2-COPY, and SPR-T3 are complete; the full series remains partial.
@@ -534,3 +536,22 @@ The commit includes sanitized evidence and tracking only; inherited runtime,
 tests, runner, and skill edits remain outside it. Skill and memory writes
 are skipped because existing owners cover the procedure and new measurements.
 No concept, dependency, data, branch, or remote change occurs.
+
+## Interleaved gap diagnostic, 2026-10-21
+
+SPR-T4-MIX1 runs eight baseline and eight candidate gap cases in `BCCB`
+order. All sixteen pass p95 with zero failures, errors, or skips; hashes
+match, and memory events and throttling stay zero. The candidate uses 10.9%
+more CPU per run (p = 0.0002). Its run maxima are about 2 ms higher
+(p = 0.052); p99 gaps do not change. The literal largest-value rule passes
+this sample, so that rule cannot separate a real shift from noise. The
+[interleaved report](session-presentation-verification/geometry/range/SUMMARY.md#interleaved-gap-diagnostic-2026-10-21)
+and [sanitized record](session-presentation-verification/geometry/range/interleaved.json)
+own exact values.
+
+TG-AC4 stays failed; this diagnostic cannot renew it. Next, SPR-T4-MIX2
+needs two user decisions: a noise-robust TG-AC4 rule through range-spec
+review, and WR-009 approval for CPU profiling of both phases. Owner and PTY
+renewal, startup, integration, and recovery keep their open states. The
+commit includes evidence and tracking only; inherited runtime, tests,
+runner, and skill edits remain outside it.
