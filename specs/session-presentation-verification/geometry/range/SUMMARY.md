@@ -1,28 +1,24 @@
 # Range geometry implementation evidence
 
-The approved third owner selection fails: **343 passed, three failed,
-zero errors, and zero skips**. Two failures match baseline. The new
-failure is the delayed-paint case with effects on at 80×24; its cause stays
-unverified. SPR-T4 stays in progress, and runtime changes stay uncommitted.
-
-The approved single capacity-removal diagnostic passes once. It confirms
-stale geometry through the first paint after a three-row scroll clamp.
-It does not reproduce the earlier eligible-row assertion failure or renew
-acceptance. The controlled diagnostic below owns that distinction.
-
-The approved source-row diagnostic fails once as expected. Frame 104 omits
-three source markers and displaces 14 markers by three rows. Frames 105
-and 106 pass. The original scenario and source-byte assertion pass; its
-eligible-row check misses the delayed reveal. The historical assertion's
-different eligible set remains unexplained. No runtime repair follows.
-
-All 47 geometry cases, the repaired scroll integration case, all 31 query
-scaling cases, and the startup-cycle import check pass in this selection.
-Four renewed native-terminal settings and three timing runs pass. Startup,
-series integration, earlier paint gates, real providers, clean-checkout
-checks, historical fallback causes, the SPR-T3 spacer state, recovery,
-the extra 100×32 resize gap, and full suites remain unverified.
+The renewed TG-AC4 gap comparison fails: the candidate maximum is
+**39.8439799901098 ms**, above the renewed baseline's
+**39.62841199245304 ms**. The excess is 0.2155679976567626 ms.
+SPR-T4 remains in progress; range acceptance fails. The gap's cause,
+PTY renewal, startup, series integration, earlier paint gates, real providers,
+clean-checkout checks, historical fallback causes, the SPR-T3 spacer state,
+recovery, and the extra 100×32 resize remain unverified.
 The separate 33 ms gate remains open.
+
+The renewed owner selection records **344 passed, two unchanged baseline
+failures, zero errors, and zero skips**. The earlier delayed-paint node
+passes. All six timing cases pass p95 checks, but the aggregate gap check
+fails. Source hashes match and memory events stay zero. Runtime renewal
+stops under WR-009. The inherited range changes stay uncommitted.
+
+SPR-T4-CAP3 retains its earlier independent source-row repair evidence.
+The historical assertion's different eligible set and logged teardown
+failures remain unexplained. Earlier PTY and timing sections below are
+historical; the renewal section owns the current candidate's evidence.
 
 ## Scope and owners
 
@@ -703,7 +699,109 @@ unrun. Revert this repair's commit to remove that bounded change; keep
 archive data and inherited range changes. Recovery is untested. No push,
 provider request, deployment, dependency change, or data migration occurs.
 
+## Range renewal after capacity repair, 2026-10-21
+
+The user requests continuation from the handover and series index.
+SPR-T4-RENEW1 finishes with **344 passed, two unchanged baseline failures,
+zero errors, and zero skips**. The previously failing effects-enabled
+80×24 delayed-paint node passes. All nine targets finish; source hashes
+match before and after, match the candidate, and memory events stay zero.
+The [renewal record](renewal.json) owns per-file counts, failure names,
+commands, environment, hashes, and the baseline snapshot manifest. Raw
+owner evidence stays in `../range-capacity-renewal-20261021/`.
+
+The two failures remain `test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]`
+and `test_reasoning_region_commit_preserves_children_controls_and_live_tool`.
+Passing frame cases also log the previously recorded stale-read and missing
+`HermesApp._svc_transcript` teardown messages. Their causes stay unverified.
+No optional-preparation failure or invalid-hint-key message appears.
+No test changes in this continuation, so an added-test isolated run does not
+apply. The whole repository and whole TUI suites remain excluded.
+
+TG-AC3 requires both pre-code checks again because the committed notice
+repair changes another runtime path. A separate source snapshot at
+`999c9875c606a3b3dcdbf15be87e72e43e822cb3` supplies committed `geometry.py`,
+`regions.py`, and `window.py`. Other source and test files link to the
+candidate. Those three runtime modules are the complete runtime difference
+between this baseline and the candidate. The snapshot retains the notice
+repair and excludes TG-2. A fresh import check verifies those module paths,
+their hashes, the absent slot table and preparation worker, and present
+notice compensation. No branch, checkout, or production edit occurs.
+
+The existing bounded timing runner is copied into the snapshot. Its only
+change sets `REPO = ROOT` for that location. Its commands, environment,
+assertions, timeouts, and resource checks stay unchanged. The candidate
+uses the original runner. Both phases use the same benchmark test and
+fixtures; the inherited benchmark cleanup runs after measurement.
+
+The first scroll-baseline launcher omits the probe's required
+`SPR_SCROLL_OUT`. All four cases fail with `KeyError: 'SPR_SCROLL_OUT'`
+before saving observations. The corrected launcher sets a fresh output
+directory and passes all four cases with zero errors or skips. It changes
+no source or assertion. Raw attempts stay in `renewal-baseline-scroll/`
+and `renewal-baseline-scroll-corrected/`.
+
+The corrected observations contain ten unchanged-page passes with equal
+scroll offsets and virtual heights. All twelve passes retain equal source
+anchors. The full-app 160×48 case changes pages in two passes; those passes
+stay outside unchanged-page evidence. One passing case logs a
+`WidgetError` while moving the bottom spacer; its cause remains unverified.
+The unchanged-page jump does not reproduce. Baseline source hashes match
+before and after; memory events stay zero.
+
+Three baseline gap cases and three candidate gap cases finish serially
+in fresh Python processes. All six pass p95 checks with zero failures,
+errors, or skips. Each uses two CPUs, 6 GiB RAM, zero swap, Nice=15,
+idle I/O, and the existing 600-second benchmark timeout. Every source hash
+matches within its phase; memory events stay zero. A live check confirms
+that the candidate runner and pytest process share the constrained cgroup.
+
+The [full traces](renewal-traces.json.gz) retain scroll observations, timing
+samples, and accounting records. Their decoded payload matches the saved
+records. The [six-run record](renewal-gap-batch.json) retains raw-precision metrics,
+commands, source hashes, and resource evidence. The paired runtime differs
+only in `geometry.py`, `regions.py`, and `window.py`; both phases use the
+same benchmark test and shared fixture hashes. The baseline driver changes
+only its repository-root path. The old 43.09423398808576 ms baseline stays
+historical because TG-AC3 requires the renewed baseline after notice repair.
+
+| Phase | Run | Cycle p95 values, ms | Largest paint gap, ms |
+| --- | --- | --- | --- |
+| Baseline | 1 | 253.449 / 208.667 | 36.120 |
+| Baseline | 2 | 232.336 / 241.391 | 39.470 |
+| Baseline | 3 | 227.821 / 237.235 | 39.628 |
+| Candidate | 1 | 247.422 / 228.678 | 34.857 |
+| Candidate | 2 | 263.059 / 255.779 | 39.249 |
+| Candidate | 3 | 253.262 / 251.195 | 39.844 |
+
+The aggregate check fails: 39.8439799901098 ms exceeds
+39.62841199245304 ms by 0.2155679976567626 ms. The cause stays unverified.
+No timeout, workload, assertion, or acceptance rule changes. The independent
+33 ms paint gate also stays open. This result does not renew TG-AC4.
+
+WR-009 stops further runtime checks after this failed final gate. The
+four-setting PTY renewal does not run. SPR-T4-RENEW2 is blocked; SPR-T4 and
+its runtime remain incomplete and uncommitted. This continuation commits
+only evidence, tracking updates, and its new skill notes. Startup, recovery,
+providers, clean-checkout behavior, and all other series exclusions retain
+their open states. A new authorized diagnostic must identify the gap's cause
+before another renewal; this continuation runs no extra timing or owner
+selection.
+
+Ruff 0.15.4 passes the three runtime owners, geometry tests, and geometry
+runner. The venv has no Ruff executable; the existing executable on PATH
+supplies this check. No dependency is installed or changed. No production
+or test source changes in this continuation. The canonical skill records
+`SPR_SCROLL_OUT` and snapshot import checks. Memory writes are skipped:
+source, specifications, evidence, and skill history own the new facts.
+No stale matching memory entry is found. Seven Markdown files pass 120
+local file-link checks; the new report anchor, JSON records, whitespace, and
+shared skill links pass. No concept or error-handling block changes. Existing cancellation handling retains its earlier scope.
+
 ## Environment, recovery, and hygiene
+
+This section records the earlier pre-renewal checks. The range-renewal
+section above owns the current result and stopping point.
 
 Owner checks verify one CPU, 2 GiB RAM, zero swap, Nice=15, idle I/O, one
 worker, and serial files before pytest. The 30-second timeout stays fixed.

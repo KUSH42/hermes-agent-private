@@ -544,6 +544,11 @@ change during its reopen check.
 
 ## Changelog
 
+- 2026-10-21: Set `SPR_SCROLL_OUT` for the TG-AC3 scroll-baseline probe.
+  Check baseline imports before measuring a source snapshot; retain the
+  same benchmark test and fixtures in the baseline and candidate. Record
+  p95 results separately from TG-AC4's paired gap comparison.
+
 - 2026-10-21: Wrap reconcile-end `clear_capacity()` in the controller's
   `_geometry_update(panel)`. The source-row regression changes from three
   absent rows and 14 displaced rows to all 17 expected rows in the first

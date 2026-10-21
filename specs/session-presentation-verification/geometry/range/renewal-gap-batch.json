@@ -1,0 +1,615 @@
+{
+  "started_at": "2026-10-21T10:36:31.842238Z",
+  "runs": [
+    {
+      "stage": "baseline",
+      "number": 1,
+      "location": "renewal-baseline-gap-1",
+      "command": [
+        "systemd-run",
+        "--user",
+        "--wait",
+        "--pipe",
+        "--collect",
+        "-p",
+        "WorkingDirectory=<repo>/.handoff/spr-t4-renewal-20261021/baseline",
+        "-p",
+        "CPUQuota=200%",
+        "-p",
+        "MemoryMax=6G",
+        "-p",
+        "MemorySwapMax=0",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "<repo>/venv/bin/python",
+        "<repo>/.handoff/spr-t4-renewal-20261021/baseline/comparison_run.py",
+        "<repo>/specs/session-presentation-verification/geometry/range/renewal-baseline-gap-1",
+        "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+      ],
+      "returncode": 0,
+      "runner": {
+        "revision": "999c9875c606a3b3dcdbf15be87e72e43e822cb3",
+        "limits": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "started_at": "2026-10-21T10:36:31.892803Z",
+        "runs": [
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "--tb=short",
+              "-q",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=<repo>/specs/session-presentation-verification/geometry/range/renewal-baseline-gap-1/0.xml",
+              "--timeout=600",
+              "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+            ],
+            "returncode": 0
+          }
+        ],
+        "test_environment": {
+          "HERMES_TEST_WORKERS": "1",
+          "HERMES_TEST_TIMEOUT_SECONDS": "600",
+          "HERMES_HISTORY_BENCHMARK": "1"
+        },
+        "source_hashes_before": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "0337823678c8af63c968ed6efda21a7f8eab27add097ee566b8fb952e03b189e",
+          "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        },
+        "ended_at": "2026-10-21T10:37:29.653903Z",
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "cpu_stat": "usage_usec 55367417\nuser_usec 54446947\nsystem_usec 920469\ncore_sched.force_idle_usec 0\nnr_periods 578\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+        "hashes": {
+          "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4"
+        },
+        "source_hashes_after": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "0337823678c8af63c968ed6efda21a7f8eab27add097ee566b8fb952e03b189e",
+          "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        }
+      },
+      "core_source_hashes": {
+        "hermes_cli/tui/transcript/geometry.py": "5c0106d68cd83dc2bc195c7edab38abaf796ed55e857afe7cb4af666f338a59d",
+        "hermes_cli/tui/transcript/regions.py": "eee41dbb2286df496d79f291dc62feeb336a83c9de8d46d030720320a5f78ffd",
+        "hermes_cli/tui/transcript/window.py": "0337823678c8af63c968ed6efda21a7f8eab27add097ee566b8fb952e03b189e"
+      },
+      "p95_ms": [
+        253.4488829842303,
+        208.66657700389624
+      ],
+      "frame_gap_max_ms": [
+        33.402903005480766,
+        36.119704018346965
+      ],
+      "acceptance_complete": true,
+      "error": null,
+      "raw_metric_sha256": "cde77b9e22f094db614901ee5bbc869b5ac4f25f5d443bdbd2629bf3f7c958dd"
+    },
+    {
+      "stage": "baseline",
+      "number": 2,
+      "location": "renewal-baseline-gap-2",
+      "command": [
+        "systemd-run",
+        "--user",
+        "--wait",
+        "--pipe",
+        "--collect",
+        "-p",
+        "WorkingDirectory=<repo>/.handoff/spr-t4-renewal-20261021/baseline",
+        "-p",
+        "CPUQuota=200%",
+        "-p",
+        "MemoryMax=6G",
+        "-p",
+        "MemorySwapMax=0",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "<repo>/venv/bin/python",
+        "<repo>/.handoff/spr-t4-renewal-20261021/baseline/comparison_run.py",
+        "<repo>/specs/session-presentation-verification/geometry/range/renewal-baseline-gap-2",
+        "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+      ],
+      "returncode": 0,
+      "runner": {
+        "revision": "999c9875c606a3b3dcdbf15be87e72e43e822cb3",
+        "limits": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "started_at": "2026-10-21T10:37:29.699894Z",
+        "runs": [
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "--tb=short",
+              "-q",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=<repo>/specs/session-presentation-verification/geometry/range/renewal-baseline-gap-2/0.xml",
+              "--timeout=600",
+              "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+            ],
+            "returncode": 0
+          }
+        ],
+        "test_environment": {
+          "HERMES_TEST_WORKERS": "1",
+          "HERMES_TEST_TIMEOUT_SECONDS": "600",
+          "HERMES_HISTORY_BENCHMARK": "1"
+        },
+        "source_hashes_before": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "0337823678c8af63c968ed6efda21a7f8eab27add097ee566b8fb952e03b189e",
+          "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        },
+        "ended_at": "2026-10-21T10:38:29.200233Z",
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "cpu_stat": "usage_usec 57217218\nuser_usec 56194409\nsystem_usec 1022808\ncore_sched.force_idle_usec 0\nnr_periods 596\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+        "hashes": {
+          "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4"
+        },
+        "source_hashes_after": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "0337823678c8af63c968ed6efda21a7f8eab27add097ee566b8fb952e03b189e",
+          "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        }
+      },
+      "core_source_hashes": {
+        "hermes_cli/tui/transcript/geometry.py": "5c0106d68cd83dc2bc195c7edab38abaf796ed55e857afe7cb4af666f338a59d",
+        "hermes_cli/tui/transcript/regions.py": "eee41dbb2286df496d79f291dc62feeb336a83c9de8d46d030720320a5f78ffd",
+        "hermes_cli/tui/transcript/window.py": "0337823678c8af63c968ed6efda21a7f8eab27add097ee566b8fb952e03b189e"
+      },
+      "p95_ms": [
+        232.33620199607685,
+        241.39089399250224
+      ],
+      "frame_gap_max_ms": [
+        39.46986797382124,
+        36.63018098450266
+      ],
+      "acceptance_complete": true,
+      "error": null,
+      "raw_metric_sha256": "ec893c822ead991773950ead1da12eb7cf12afe1bd757fdb1c8bc43db0bb9673"
+    },
+    {
+      "stage": "baseline",
+      "number": 3,
+      "location": "renewal-baseline-gap-3",
+      "command": [
+        "systemd-run",
+        "--user",
+        "--wait",
+        "--pipe",
+        "--collect",
+        "-p",
+        "WorkingDirectory=<repo>/.handoff/spr-t4-renewal-20261021/baseline",
+        "-p",
+        "CPUQuota=200%",
+        "-p",
+        "MemoryMax=6G",
+        "-p",
+        "MemorySwapMax=0",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "<repo>/venv/bin/python",
+        "<repo>/.handoff/spr-t4-renewal-20261021/baseline/comparison_run.py",
+        "<repo>/specs/session-presentation-verification/geometry/range/renewal-baseline-gap-3",
+        "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+      ],
+      "returncode": 0,
+      "runner": {
+        "revision": "999c9875c606a3b3dcdbf15be87e72e43e822cb3",
+        "limits": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "started_at": "2026-10-21T10:38:29.262177Z",
+        "runs": [
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "--tb=short",
+              "-q",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=<repo>/specs/session-presentation-verification/geometry/range/renewal-baseline-gap-3/0.xml",
+              "--timeout=600",
+              "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+            ],
+            "returncode": 0
+          }
+        ],
+        "test_environment": {
+          "HERMES_TEST_WORKERS": "1",
+          "HERMES_TEST_TIMEOUT_SECONDS": "600",
+          "HERMES_HISTORY_BENCHMARK": "1"
+        },
+        "source_hashes_before": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "0337823678c8af63c968ed6efda21a7f8eab27add097ee566b8fb952e03b189e",
+          "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        },
+        "ended_at": "2026-10-21T10:39:27.026868Z",
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "cpu_stat": "usage_usec 55323018\nuser_usec 54333534\nsystem_usec 989483\ncore_sched.force_idle_usec 0\nnr_periods 579\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+        "hashes": {
+          "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4"
+        },
+        "source_hashes_after": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "0337823678c8af63c968ed6efda21a7f8eab27add097ee566b8fb952e03b189e",
+          "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        }
+      },
+      "core_source_hashes": {
+        "hermes_cli/tui/transcript/geometry.py": "5c0106d68cd83dc2bc195c7edab38abaf796ed55e857afe7cb4af666f338a59d",
+        "hermes_cli/tui/transcript/regions.py": "eee41dbb2286df496d79f291dc62feeb336a83c9de8d46d030720320a5f78ffd",
+        "hermes_cli/tui/transcript/window.py": "0337823678c8af63c968ed6efda21a7f8eab27add097ee566b8fb952e03b189e"
+      },
+      "p95_ms": [
+        227.82133700093254,
+        237.23535699537024
+      ],
+      "frame_gap_max_ms": [
+        38.847607997013256,
+        39.62841199245304
+      ],
+      "acceptance_complete": true,
+      "error": null,
+      "raw_metric_sha256": "2ebb0bedbe8a16040dc38467eed7bfc89a16a962627fb3bc1e76753ec23ac5b3"
+    },
+    {
+      "stage": "candidate",
+      "number": 1,
+      "location": "renewal-candidate-gap-1",
+      "command": [
+        "systemd-run",
+        "--user",
+        "--wait",
+        "--pipe",
+        "--collect",
+        "-p",
+        "WorkingDirectory=<repo>",
+        "-p",
+        "CPUQuota=200%",
+        "-p",
+        "MemoryMax=6G",
+        "-p",
+        "MemorySwapMax=0",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "<repo>/venv/bin/python",
+        "<repo>/specs/transcript-paint-checkpoints-verification/run.py",
+        "<repo>/specs/session-presentation-verification/geometry/range/renewal-candidate-gap-1",
+        "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+      ],
+      "returncode": 0,
+      "runner": {
+        "revision": "999c9875c606a3b3dcdbf15be87e72e43e822cb3",
+        "limits": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "started_at": "2026-10-21T10:39:27.074674Z",
+        "runs": [
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "--tb=short",
+              "-q",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=<repo>/specs/session-presentation-verification/geometry/range/renewal-candidate-gap-1/0.xml",
+              "--timeout=600",
+              "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+            ],
+            "returncode": 0
+          }
+        ],
+        "test_environment": {
+          "HERMES_TEST_WORKERS": "1",
+          "HERMES_TEST_TIMEOUT_SECONDS": "600",
+          "HERMES_HISTORY_BENCHMARK": "1"
+        },
+        "source_hashes_before": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "1d864e8932e1798c352444716ca39e73e7eb9235888fedf89e32e41649785967",
+          "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        },
+        "ended_at": "2026-10-21T10:40:29.069780Z",
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "cpu_stat": "usage_usec 61454276\nuser_usec 60293042\nsystem_usec 1161233\ncore_sched.force_idle_usec 0\nnr_periods 620\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+        "hashes": {
+          "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4"
+        },
+        "source_hashes_after": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "1d864e8932e1798c352444716ca39e73e7eb9235888fedf89e32e41649785967",
+          "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        }
+      },
+      "core_source_hashes": {
+        "hermes_cli/tui/transcript/geometry.py": "d647f5a9d29d95ce354cc28656e95144c64a583e8a97cc5fe40535f8f0fa85e6",
+        "hermes_cli/tui/transcript/regions.py": "cce05397182789782afac69dc42f0a1592b12110a4b00412c10981c1b44d7a0f",
+        "hermes_cli/tui/transcript/window.py": "1d864e8932e1798c352444716ca39e73e7eb9235888fedf89e32e41649785967"
+      },
+      "p95_ms": [
+        247.42170798708685,
+        228.67843200219795
+      ],
+      "frame_gap_max_ms": [
+        34.22108999802731,
+        34.85735898721032
+      ],
+      "acceptance_complete": true,
+      "error": null,
+      "raw_metric_sha256": "4d43e7a15c5a5d94691c250ea2fba6fcf1049e4f0f2396c37c2240e9bdcc4a9e"
+    },
+    {
+      "stage": "candidate",
+      "number": 2,
+      "location": "renewal-candidate-gap-2",
+      "command": [
+        "systemd-run",
+        "--user",
+        "--wait",
+        "--pipe",
+        "--collect",
+        "-p",
+        "WorkingDirectory=<repo>",
+        "-p",
+        "CPUQuota=200%",
+        "-p",
+        "MemoryMax=6G",
+        "-p",
+        "MemorySwapMax=0",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "<repo>/venv/bin/python",
+        "<repo>/specs/transcript-paint-checkpoints-verification/run.py",
+        "<repo>/specs/session-presentation-verification/geometry/range/renewal-candidate-gap-2",
+        "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+      ],
+      "returncode": 0,
+      "runner": {
+        "revision": "999c9875c606a3b3dcdbf15be87e72e43e822cb3",
+        "limits": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "started_at": "2026-10-21T10:40:29.135677Z",
+        "runs": [
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "--tb=short",
+              "-q",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=<repo>/specs/session-presentation-verification/geometry/range/renewal-candidate-gap-2/0.xml",
+              "--timeout=600",
+              "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+            ],
+            "returncode": 0
+          }
+        ],
+        "test_environment": {
+          "HERMES_TEST_WORKERS": "1",
+          "HERMES_TEST_TIMEOUT_SECONDS": "600",
+          "HERMES_HISTORY_BENCHMARK": "1"
+        },
+        "source_hashes_before": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "1d864e8932e1798c352444716ca39e73e7eb9235888fedf89e32e41649785967",
+          "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        },
+        "ended_at": "2026-10-21T10:41:32.667831Z",
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "cpu_stat": "usage_usec 63127578\nuser_usec 61956788\nsystem_usec 1170789\ncore_sched.force_idle_usec 0\nnr_periods 635\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+        "hashes": {
+          "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4"
+        },
+        "source_hashes_after": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "1d864e8932e1798c352444716ca39e73e7eb9235888fedf89e32e41649785967",
+          "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        }
+      },
+      "core_source_hashes": {
+        "hermes_cli/tui/transcript/geometry.py": "d647f5a9d29d95ce354cc28656e95144c64a583e8a97cc5fe40535f8f0fa85e6",
+        "hermes_cli/tui/transcript/regions.py": "cce05397182789782afac69dc42f0a1592b12110a4b00412c10981c1b44d7a0f",
+        "hermes_cli/tui/transcript/window.py": "1d864e8932e1798c352444716ca39e73e7eb9235888fedf89e32e41649785967"
+      },
+      "p95_ms": [
+        263.0587769963313,
+        255.77853599679656
+      ],
+      "frame_gap_max_ms": [
+        39.248815999599174,
+        36.2742849974893
+      ],
+      "acceptance_complete": true,
+      "error": null,
+      "raw_metric_sha256": "dbbf43773dcefe3a36ab7d731915522e0b0202a32df4e8629b51b0f0853f7d48"
+    },
+    {
+      "stage": "candidate",
+      "number": 3,
+      "location": "renewal-candidate-gap-3",
+      "command": [
+        "systemd-run",
+        "--user",
+        "--wait",
+        "--pipe",
+        "--collect",
+        "-p",
+        "WorkingDirectory=<repo>",
+        "-p",
+        "CPUQuota=200%",
+        "-p",
+        "MemoryMax=6G",
+        "-p",
+        "MemorySwapMax=0",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "<repo>/venv/bin/python",
+        "<repo>/specs/transcript-paint-checkpoints-verification/run.py",
+        "<repo>/specs/session-presentation-verification/geometry/range/renewal-candidate-gap-3",
+        "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+      ],
+      "returncode": 0,
+      "runner": {
+        "revision": "999c9875c606a3b3dcdbf15be87e72e43e822cb3",
+        "limits": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "started_at": "2026-10-21T10:41:32.725811Z",
+        "runs": [
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "--tb=short",
+              "-q",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=<repo>/specs/session-presentation-verification/geometry/range/renewal-candidate-gap-3/0.xml",
+              "--timeout=600",
+              "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+            ],
+            "returncode": 0
+          }
+        ],
+        "test_environment": {
+          "HERMES_TEST_WORKERS": "1",
+          "HERMES_TEST_TIMEOUT_SECONDS": "600",
+          "HERMES_HISTORY_BENCHMARK": "1"
+        },
+        "source_hashes_before": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "1d864e8932e1798c352444716ca39e73e7eb9235888fedf89e32e41649785967",
+          "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        },
+        "ended_at": "2026-10-21T10:42:37.117068Z",
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "cpu_stat": "usage_usec 63991940\nuser_usec 62906584\nsystem_usec 1085355\ncore_sched.force_idle_usec 0\nnr_periods 644\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+        "hashes": {
+          "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4"
+        },
+        "source_hashes_after": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "1d864e8932e1798c352444716ca39e73e7eb9235888fedf89e32e41649785967",
+          "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        }
+      },
+      "core_source_hashes": {
+        "hermes_cli/tui/transcript/geometry.py": "d647f5a9d29d95ce354cc28656e95144c64a583e8a97cc5fe40535f8f0fa85e6",
+        "hermes_cli/tui/transcript/regions.py": "cce05397182789782afac69dc42f0a1592b12110a4b00412c10981c1b44d7a0f",
+        "hermes_cli/tui/transcript/window.py": "1d864e8932e1798c352444716ca39e73e7eb9235888fedf89e32e41649785967"
+      },
+      "p95_ms": [
+        253.26229698839597,
+        251.19540299056098
+      ],
+      "frame_gap_max_ms": [
+        38.52684100274928,
+        39.8439799901098
+      ],
+      "acceptance_complete": true,
+      "error": null,
+      "raw_metric_sha256": "f04c523c57a12b29b448c26696d7ec3b2d26f40224c134dacfe54981d0dcaf85"
+    }
+  ],
+  "baseline_max_ms": 39.62841199245304,
+  "candidate_max_ms": 39.8439799901098,
+  "gap_comparison_passed": false,
+  "ended_at": "2026-10-21T10:42:37.124204Z"
+}

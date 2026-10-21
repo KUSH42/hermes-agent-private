@@ -2,7 +2,7 @@
 
 **Status:** DRAFT
 **Implementation:** partial
-**Acceptance:** partial
+**Acceptance:** failed
 **Date:** 2026-10-20
 **Branch base:** `dev`
 **Source revision:** `eff10328413`
@@ -103,7 +103,7 @@ starts after its child's approval and explicit implementation authorization.
 | SPR-T2 | Rendering presentation SR-AC1 through SR-AC3 | SPR-T1 rendering review | Repair replay grouping, controls, and fallback presentation | complete | Named mounted and PTY checks pass across captures and pages | Final selection: 562 passed across 12 serial files, zero failures, errors, or skips; matching source hashes and zero memory events. All four renewed PTY settings pass. Equal-ID source identity, focused reveal, inherited body paging, and code-first controls pass. See [verified report](session-presentation-verification/rendering/SUMMARY.md) and [handover](2026-10-20-session-rendering-implementation-handover.md). |
 | SPR-T2-COPY | Rendering copy RC-AC1 | SPR-T2 | Connect complete reasoning-source copy and frozen export through the existing snapshot owner | complete | Root-only and descendant-only actions copy exact selected source bytes; cutoffs and failure rules hold | Exact-byte snapshots, complete fences and unloaded fragments, frozen cutoffs and export, source-session separation, capacity, and cancellation pass in the final selection and four PTY settings. Evidence: [verified report](session-presentation-verification/rendering/SUMMARY.md). |
 | SPR-T3 | Geometry TG-AC1 | SPR-T2 | Implement the hints child's items, as the geometry index's Children table lists them | complete | TG-AC1 passes: stale inputs miss; caps and the error table hold | All 22 geometry cases pass. Renewed owner selection: 288 passed, two unchanged baseline failures, zero errors or skips; matching hashes and zero memory events. See the [report](session-presentation-verification/geometry/SUMMARY.md). Spacers retain existing estimates at this stopping point; their separate acceptance and recovery checks remain unverified. |
-| SPR-T4 | Geometry TG-AC2 through TG-AC4 | SPR-T3 | Add the slot table and its preparation worker; apply estimates to spacers, `_spacer_target`, and scrollbar drag | in-progress | Before TG-2 code, on the baseline revision: the TG-AC3 causal reproduction, which can stop this task, and the TG-AC4 gap baseline. Then TG-AC2 through TG-AC4 pass: unmounted exact hits avoid body reads; every eligible painted frame keeps its source | The approved third selection records 343 passed, three failed, zero errors, and zero skips. All 47 geometry cases and the repaired scroll integration case pass. Two failures match baseline; the new delayed-paint failure has an unverified cause. See the [range report](session-presentation-verification/geometry/range/SUMMARY.md). Four renewed PTY settings and three timing cases retain their passes; the maximum gap is 40.792421001242474 ms against 43.09423398808576 ms. SPR-T4-CAP3 verifies the bounded notice-removal repair; broader renewal remains pending. Inherited range runtime changes remain uncommitted; the separate 33 ms gate stays open. |
+| SPR-T4 | Geometry TG-AC2 through TG-AC4 | SPR-T3 | Add the slot table and its preparation worker; apply estimates to spacers, `_spacer_target`, and scrollbar drag | in-progress | Before TG-2 code, on the baseline revision: the TG-AC3 causal reproduction, which can stop this task, and the TG-AC4 gap baseline. Then TG-AC2 through TG-AC4 pass: unmounted exact hits avoid body reads; every eligible painted frame keeps its source | The renewed nine-target selection records 344 passed, two unchanged baseline failures, zero errors, and zero skips. All 47 geometry cases and the earlier delayed-paint node pass. TG-AC4 fails the renewed gap comparison; its cause stays unverified. PTY renewal does not run. See the [range report](session-presentation-verification/geometry/range/SUMMARY.md#range-renewal-after-capacity-repair-2026-10-21). Inherited runtime changes remain uncommitted; the separate 33 ms gate stays open. |
 | SPR-T5 | Startup SU-AC1 through SU-AC3 | SPR-T1 | Move network discovery off local launch; gate first turn once | pending | Held MCP fixture leaves local UI usable; no early provider call or lost prompt | Independently reviewable; do not wait for geometry |
 | SPR-T6 | All child criteria | SPR-T2, SPR-T2-COPY, SPR-T4, SPR-T5 | Verify integration and record handover | pending | Resume, resize, scrolling, pending discovery, and failure checks pass with explicit exclusions | Renew evidence affected by later changes |
 
@@ -182,10 +182,38 @@ The broader nine-target selection, timing, PTY, startup, and recovery checks
 remain outside this bounded repair. Earlier range evidence becomes stale
 for the changed controller; passing targeted checks alone cannot close SPR-T4.
 
+### Range renewal after capacity repair, 2026-10-21
+
+The user requests continuation from this index and the implementation
+handover. SPR-T4-CAP3 supplies the repaired controller and passing independent
+source-row check. This continuation renews the remaining SPR-T4 evidence on
+that candidate. It preserves the two recorded baseline failures and all
+assertions, timeouts, and performance thresholds. A new failed check stops
+renewal under WR-009. No runtime change is planned.
+
+| Task | Owner | Dependency | Bounded change | State | Verification and expected result |
+| --- | --- | --- | --- | --- | --- |
+| SPR-T4-RENEW1 | TG-AC2 through TG-AC4; SPR-T4 | SPR-T4-CAP3 | Renew the nine-target owner selection in a fresh evidence directory | complete | 344 passed, the same two baseline failures, zero errors, and zero skips. Source hashes match; memory events stay zero. The earlier delayed-paint node passes. Evidence: `range/renewal.json`. |
+| SPR-T4-RENEW-BASE | TG-AC3 and TG-AC4; SPR-T4 | SPR-T4-RENEW1 without new failures | Repeat the scroll reproduction and three gap cases without TG-2, retaining the committed notice repair | complete | The corrected scroll probe passes four cases: ten unchanged-page passes and twelve equal anchors. Three baseline timing cases pass. The range report owns the renewed maximum and the initial missing-output-setting failure. |
+| SPR-T4-RENEW2 | TG-AC4; SPR-T4 | SPR-T4-RENEW1 and SPR-T4-RENEW-BASE | Renew three fresh-process gap cases and the four-setting native PTY matrix | blocked | Six paired timing cases pass p95 checks, but the candidate maximum exceeds the renewed baseline. The range report owns exact values. PTY renewal does not run; WR-009 stops further checks. |
+| SPR-T4-RENEW3 | TG-AC2 through TG-AC4; SPR-T4 | SPR-T4-RENEW1 and the SPR-T4-RENEW2 failure | Record the failed gate, update criterion evidence and hygiene, and commit evidence only | complete | Criterion results, sanitized measurements, handover, and new skill notes are recorded. Seven Markdown files pass 120 local link checks; whitespace and skill links pass. Inherited runtime changes stay outside the evidence commit. |
+
+The [range report](session-presentation-verification/geometry/range/SUMMARY.md)
+owns commands, source hashes, results, and exclusions. Owner checks use one
+CPU and 2 GiB RAM. Timing and PTY checks use two CPUs and 6 GiB RAM. All
+checks use zero swap, Nice=15, idle I/O, and serial test execution. The whole
+repository and whole TUI suites remain excluded under the targeted TUI rule.
+Startup remains DRAFT; SPR-T5 and SPR-T6 retain their pending states.
+TG-AC3 requires both pre-code checks again because the committed notice
+repair changes another runtime path. The earlier 43.09423398808576 ms
+baseline stays historical; SPR-T4-RENEW-BASE supplies the current comparison.
+The failed final gap check limits SPR-T4-RENEW3 to evidence and tracking.
+No range runtime commit, PTY renewal, or further mounted check follows.
+
 ## Integration and acceptance
 
-Rendering and persisted-hint acceptance pass; range geometry and startup
-remain unverified. The
+Rendering and persisted-hint acceptance pass. Range geometry fails
+TG-AC4; startup remains unverified. The
 final series integration check uses
 a synthetic saved session with long reasoning, mixed prose and code, fallback
 segments, and an MCP server held pending. Browse and resize before discovery

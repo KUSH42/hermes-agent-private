@@ -2,7 +2,7 @@
 
 Rendering and complete reasoning copy are implemented and accepted on
 2026-10-20. Persisted geometry hints pass TG-AC1. Range geometry acceptance
-is partial. Startup,
+fails TG-AC4; PTY renewal remains unverified. Startup,
 earlier paint gates, clean-checkout checks, real providers, historical fallback
 causes, the SPR-T3 spacer state, and recovery remain unverified.
 SPR-T2, SPR-T2-COPY, and SPR-T3 are complete; the full series remains partial.
@@ -218,3 +218,31 @@ transaction, observer output option, sanitized evidence, tracking updates,
 and new skill notes. The inherited runtime and test changes remain
 uncommitted. No task process remains, and no push occurs. Memory writes are
 skipped because tracked evidence and skill history own the new facts.
+
+## Range renewal after capacity repair
+
+The current continuation renews the nine-target owner selection. It records
+344 passed, the same two baseline failures, zero errors, and zero skips.
+The earlier delayed-paint failure passes. Source hashes match the candidate
+before and after; memory events stay zero. The series index owns
+SPR-T4-RENEW1 through SPR-T4-RENEW3 and the separate baseline task.
+
+TG-AC3 requires repeating both pre-code checks after the committed notice
+repair. A separate source snapshot retains that repair and excludes TG-2.
+The corrected four-case scroll probe preserves all twelve source anchors;
+ten unchanged-page passes keep offset and height. The first launcher omits
+`SPR_SCROLL_OUT` and fails all four cases; the corrected launcher passes.
+One passing baseline case logs a `WidgetError`; its cause stays unverified.
+All three fresh baseline gap cases and all three candidate cases pass p95
+checks. TG-AC4's aggregate gap comparison fails: the candidate maximum is
+39.8439799901098 ms against 39.62841199245304 ms, an excess of
+0.2155679976567626 ms. Source hashes match; memory events stay zero.
+The cause remains unverified. WR-009 stops further runtime checks.
+The [range report](session-presentation-verification/geometry/range/SUMMARY.md#range-renewal-after-capacity-repair-2026-10-21)
+owns commands, hashes, failures, observations, and exclusions.
+
+PTY renewal does not run after the failed gap check. Startup, series
+integration, recovery, and the range commit remain pending. Range acceptance
+fails; implementation stays partial. The inherited range runtime stays
+uncommitted. This continuation commits evidence and tracking only. No runtime
+edit, test change, branch switch, or provider request occurs in this renewal.

@@ -70,6 +70,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-21: The TG-AC3 scroll-baseline probe requires `SPR_SCROLL_OUT`.
+  Set a fresh observation directory in its launcher before starting pytest.
+  A baseline snapshot must verify imported runtime paths as well as hashes;
+  linked test fixtures can otherwise conceal imports from the candidate.
+  Record benchmark p95 results and TG-AC4's paired gap result separately.
+
 - 2026-10-21: Reconcile-end capacity-notice clearing must use
   `TranscriptWindowController._geometry_update(panel)`. Full layout can
   clamp scroll after computing the body map; the transaction follows or

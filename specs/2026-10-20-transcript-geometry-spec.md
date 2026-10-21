@@ -2,7 +2,7 @@
 
 **Status:** APPROVED
 **Implementation:** partial
-**Acceptance:** partial
+**Acceptance:** failed
 **Date:** 2026-10-20
 **Branch base:** `dev`
 **Source revision:** `eff10328413`
@@ -74,12 +74,16 @@ records two unchanged baseline failures in the broader owner selection.
 SPR-T4 is in progress; its [pre-code baseline](session-presentation-verification/geometry/scroll-baseline/SUMMARY.md)
 records the scroll procedure and three gap runs. The
 [range report](session-presentation-verification/geometry/range/SUMMARY.md)
-records the approved third selection: 343 passed, three failed, zero errors,
-and zero skips. All 47 geometry cases and the repaired integration node
-pass. Two failures match baseline. The new delayed-paint failure has an
-unverified cause; stop further runs under WR-009. Current PTY and timing
-checks pass, but TG-AC2 through TG-AC4 retain partial acceptance until owner
-renewal. SPR-T6 remains pending.
+records the current renewal: 344 passed, two unchanged baseline failures,
+zero errors, and zero skips. All 47 geometry cases and the earlier
+delayed-paint node pass. TG-AC3 repeats its baseline after committed notice
+compensation. The corrected scroll probe and all six paired timing cases
+pass their assertions, but TG-AC4's aggregate gap comparison fails. The
+candidate maximum exceeds the renewed baseline; the range report owns exact
+values and raw evidence. The cause stays unverified. WR-009 stops further
+runtime checks. PTY renewal does not run; TG-AC3 stays partial, and TG-AC4
+fails. SPR-T4 and its runtime remain incomplete and uncommitted. SPR-T6
+remains pending.
 
 ## Evidence rules
 
