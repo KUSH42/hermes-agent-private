@@ -13,7 +13,7 @@
 **Test files:** proposed `tests/hermes_cli/test_startup_readiness.py`;
 existing `tests/hermes_cli/test_startup_plugin_gating.py` and
 `tests/tui/test_startup_prelaunch.py`.
-**Estimated tests:** 21 functional cases; the SU-1 paint test is the controlled PTY launch check.
+**Estimated tests:** 23 functional cases; the SU-1 paint test is the controlled PTY launch check.
 
 ## Summary
 
@@ -87,7 +87,10 @@ so the job also starts when the `HermesApp` import fails (`cli.py:17835–17836`
 The job therefore starts before `_start_prelaunch_banner_worker()` and the
 banner cache refresh (`cli.py:17840–17844`). In the `HermesApp`
 import-failure fallback, `HermesCLI.run` waits for the gate to settle before
-it starts prompt_toolkit, as eager discovery does today. The job calls the
+it starts prompt_toolkit. A `failed` result there logs at debug level and
+continues with the registered tools, as eager discovery does today
+(`hermes_cli/main.py:13172–13177`). SU-2's `failed`-state chat wait applies
+only while `HermesApp` runs. The job calls the
 existing `discover_mcp_tools()` once. Never await it from the event loop or
 block terminal takeover on its result. `HermesApp._run_startup` reads the
 gate state once; later state changes reach the app through
@@ -206,7 +209,8 @@ the wait and set the tool-wait cancel event before they act: `handle_clear_tui` 
 `new_session` (`commands.py:847`), `switch_to_session` before its index write
 (`sessions.py:299`), and `resume_session` before `_handle_resume_command`
 (`sessions.py:665`). If such an action then fails or changes nothing, the
-held prompt is still dropped; it remains in composer history. Opening an
+held prompt is still dropped; its text remains in composer history, and its
+attachments are dropped. Opening an
 overlay does not cancel. `/new` and its aliases queue behind the held prompt
 after confirmation (`commands.py:421–428`) and do not cancel. `/undo` and `/retry`
 keep their `agent_running` refusal (`commands.py:2099`, `:2151`) and do not
@@ -253,11 +257,11 @@ result and require zero dispatches and the retained chat wait. Cancel the
 wait with Esc, Ctrl+Shift+C, `/clear`, or a session resume before release
 and require zero dispatches and zero credential refreshes. Send-now, `/steer`,
 `/undo`, and confirmed `/new` during the wait must not cancel it. Any
-duplicate job, early schema snapshot, lost prompt outside the cancel points,
-or stale delivery fails. Verify with gated
+duplicate job, early schema snapshot, lost prompt outside the cancel keys
+and the three cancel actions, or stale delivery fails. Verify with gated
 worker fixtures, temporary storage, provider stubs, and mounted UI assertions.
 
-### Tests (9 cases)
+### Tests (10 cases)
 
 - `test_first_turn_waits_for_one_settled_tool_registry` — 1 case: the chat
   turn and `/reload-mcp` share one initial job; the turn gets the complete
@@ -266,9 +270,10 @@ worker fixtures, temporary storage, provider stubs, and mounted UI assertions.
   and attachments survive the wait without early storage or provider work.
 - `test_partial_discovery_shows_failures_and_uses_connected_tools` — 1 case: partial
   setup does not advertise failed tools or block local work.
-- `test_canceled_pending_send_never_dispatches_after_discovery` — 4 cases:
+- `test_canceled_pending_send_never_dispatches_after_discovery` — 5 cases:
   Esc and Ctrl+Shift+C without a constructed agent, `/clear` handled
-  directly, and `resume_session`.
+  directly, `switch_to_session`, and `resume_session` of the current session,
+  which changes nothing and still drops the prompt.
 - `test_queued_actions_do_not_cancel_tool_wait` — 1 case: send-now,
   `/steer`, `/undo`, and confirmed `/new` leave the held prompt to dispatch
   first.
@@ -309,7 +314,8 @@ existing 15 s close timeout. Close exceptions keep their `logger.error`
 record; the timeout's existing `logger.warning` record also names each
 server that did not close. No stdio child that a pending job started
 survives exit, including one started before its PID is recorded
-(`tools/mcp_tool.py:1303–1307`). HTTP and SSE connections that a pending job
+(`tools/mcp_tool.py:1303–1307`). The spawning connection identifies that
+child; shutdown takes no process-wide PID diff. HTTP and SSE connections that a pending job
 opened but did not register get no explicit close; process exit ends them. Do not
 terminate unrelated processes or remote resources. Unexpected worker failures
 log full tracebacks and publish the defined failure state while the UI is
@@ -335,13 +341,15 @@ with the unchanged baseline. Any overlap, late callback, leaked owned worker,
 surviving child, unreported cleanup failure, or changed noninteractive order fails. Record
 functional results and PTY shutdown evidence without real service calls.
 
-### Tests (7 cases)
+### Tests (8 cases)
 
 - `test_initial_discovery_and_reload_are_serialized` — 1 case: pending
   startup cannot overlap `_reload_mcp` or a watcher reload; each entry keeps
   its confirmation behavior.
 - `test_exit_retires_discovery_callbacks_within_existing_deadline` — 1 case:
   late worker results cannot target removed widgets or queue a turn.
+- `test_exit_reaps_unrecorded_stdio_child` — 1 case: exit between stdio
+  spawn and PID recording leaves no child and kills no unrelated process.
 - `test_noninteractive_discovery_order_remains_unchanged` — 4 cases: query,
   image, oneshot, and Ink keep eager tool readiness.
 - `test_management_dispatch_keeps_lazy_discovery_and_consent` — 1 case: inspection
@@ -404,3 +412,4 @@ authorize implementation or external service changes.
 | 4 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 4 / 5 / 1 | All fixed: gate `pending` at construction and job start before banner threads, `/background` refuses before credentials instead of waiting, directly handled session and history commands cancel the wait, one shutdown rule, cache keeps non-MCP fields, `tool_readiness` reactive and guarded `status_error` clear, `ready` gate without dispatch discovery, incomplete-cleanup definition, line reference. Loop stopped by the user after this pass; no zero-issue pass, so status stays DRAFT. |
 | 5 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 2 / 4 / 1 | All fixed: job starts before the `HermesApp` branch so a failed import cannot leave the gate pending without a job, `/undo` and `/retry` keep their refusal and do not cancel, named cancel points replace the command list, send-now and `/steer` queue without cancelling, Ctrl+Shift+C cancellation case, close rule for unregistered connections, no-server construction state moved out of the job table. User-requested continuation; status stays DRAFT. |
 | 6 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 1 / 5 / 1 | All fixed: `HermesApp` import-failure fallback waits for the gate before prompt_toolkit, cancel points drop the prompt even when the action fails (prompt stays in history), `/new` queues without cancelling, send-now and `/steer` concept difference recorded as a recommendation, SU-AC2 and tests cover resume cancel and non-cancelling actions, no surviving stdio child at exit, fallback naming. Status stays DRAFT. |
+| 7 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 1 / 1 / 1 | All fixed: import-failure fallback continues after a `failed` gate as eager discovery does, and the `failed` chat wait applies only under `HermesApp`; cancel test covers `switch_to_session` and a no-op resume; unrecorded stdio child identified by its connection, with a new SU-3 case; attachments and cancel-term wording. Status stays DRAFT. |
