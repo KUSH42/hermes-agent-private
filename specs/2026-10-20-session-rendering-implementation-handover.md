@@ -603,3 +603,13 @@ Next: SPR-T4-MIX4 (CPU profile; optimization only, needs WR-009 approval),
 startup review before SPR-T5, then SPR-T6 integration. The setup drain
 timeout occurs three times in this continuation, at one and two CPUs;
 investigate it if it recurs in SPR-T6.
+
+## Startup review, 2026-10-21
+
+A single review pass of the [startup spec](2026-10-20-startup-readiness-spec.md#review-record)
+finds 4 HIGH, 3 MEDIUM, and 1 LOW issue; all are fixed in the spec. The
+spec now gates `/background`, defines the four discovery states, covers all
+three `_reload_mcp` entries, and bounds pending discovery at exit. Startup
+stays DRAFT. Next: a fresh-reviewer loop or another single pass to reach
+zero issues, then SPR-T5 implementation after explicit authorization.
+SPR-T4-MIX4 still needs WR-009 approval.

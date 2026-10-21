@@ -5,7 +5,7 @@
 **Acceptance:** unverified
 **Date:** 2026-10-20
 **Branch base:** `dev`
-**Source revision:** `eff10328413`
+**Source revision:** `eff10328413`; line references rechecked at `56e56b4323c`
 **Concept owners:** `docs/composer-concept.md`, MODE and Keys by state;
 `docs/motion-concept.md`, BANNER, M-3, M-5, and D-10 (DRAFT);
 `docs/output-history-c.md`, Contract owners.
@@ -99,7 +99,7 @@ profile whose synthetic MCP handshake stays held until the harness releases
 it. At 80×24 and 160×48, require a painted composer, connection status, and
 usable saved-history viewport before handshake completion. Type and clear
 synthetic text, scroll, resize, and exit while held. Local readiness must occur
-within the existing launch harness's unchanged trial deadline; any dependency
+within the SLL-1 harness's unchanged 30-second trial deadline; any dependency
 on handshake release or dropped input fails. Record command, dispatch,
 milestones, terminal cells, and measured local/agent-ready times in PTY evidence.
 
@@ -126,18 +126,31 @@ empty registry or a second discovery attempt.
 
 Give `HermesCLI` one synchronized initial-discovery job and result for its
 process lifecycle. States are `pending`, `ready`, `ready_with_failures`, and
-`failed`. Pending includes connecting or waiting to begin; no configured
-servers transitions directly to ready. Existing MCP status supplies server
-results; the CLI must not copy retry or connection state machines.
+`failed`. Pending includes connecting or waiting to begin. The job result
+decides the next state:
 
-Before constructing the first agent's tool schema, wait for that shared job
-on the existing turn worker. The UI shows **Waiting for tools…** for a queued
-send while continuing local browsing. Preserve the exact queued prompt and
-attachments, and dispatch them once after readiness. No provider request,
-new user-message persistence, or partially constructed agent begins while
-initial registration remains pending. Gate every agent-construction path,
-including retries and model-route changes; do not infer readiness from
-`agent is None` or from the number of registered tools.
+| Job result | State |
+| --- | --- |
+| No enabled configured server | `ready`, without starting a job |
+| `discover_mcp_tools()` returns; every enabled configured server is in `_servers` | `ready` |
+| `discover_mcp_tools()` returns; one or more enabled configured servers are absent, including all of them | `ready_with_failures` |
+| `discover_mcp_tools()` raises, including the 120 s outer timeout in `register_mcp_servers` | `failed` |
+
+Existing MCP status supplies server results; the CLI must not copy retry or
+connection state machines.
+
+Before an agent-tool schema is built, the requesting thread waits for that
+shared job. The gated paths are the chat turn's `_init_agent` call
+(`cli.py:14749`), including retries and model-route changes, and
+`/background`, which builds `AIAgent` with `enabled_toolsets` directly
+(`cli.py:10917`). `/btw` passes no toolsets and does not wait. The chat turn
+waits on the `process_loop` turn thread (`cli.py:17466`). The UI shows
+**Waiting for tools…** for a queued send while continuing local browsing.
+Preserve the exact queued prompt and attachments, and dispatch them once
+after readiness. No provider request, new user-message persistence, or
+partially constructed agent begins while initial registration remains
+pending. Do not infer readiness from `agent is None` or from the number of
+registered tools.
 
 On ready, build the schema from the settled registry. On
 ready_with_failures, show **Some tools are unavailable** with failed server
@@ -147,9 +160,10 @@ failed server as available. This is the same partial-discovery outcome the
 eager path supports, with visible status.
 
 On failed, keep the queued input available and show **Tool setup failed ·
-Retry**. Send no provider request. Retry creates one replacement discovery
-job under the same gate; repeated clicks share it. An empty but successful
-configured tool list is not automatically a global failure.
+/reload-mcp to retry**. Send no provider request. In this state,
+`/reload-mcp` creates one replacement discovery job under the same gate;
+repeated commands share it. No new control is added. An empty but successful
+configured tool list is `ready`, not a failure.
 
 Tool readiness is process-local, while queued sends belong to a session and
 operation token. A session switch, canceled send, or exit invalidates queued
@@ -160,7 +174,8 @@ rules still govern concurrent sends.
 ### Acceptance criteria
 
 **SU-AC2:** With discovery held pending, submit one synthetic prompt and
-request concurrent agent construction through supported consumers. Verify
+request concurrent agent construction through the chat turn and
+`/background`. Verify
 one discovery, zero provider calls, and zero premature user-message writes.
 Release a ready or partial-success result and require one dispatched prompt
 with the final registry schema. Cancel the send or change sessions before
@@ -186,24 +201,32 @@ worker fixtures, temporary storage, provider stubs, and mounted UI assertions.
 ### Problem
 
 `discover_mcp_tools` is idempotent for connected servers but can retry missing
-servers on another call. Starting an independent startup job plus reload or
-agent initialization can therefore produce duplicate work. Worker callbacks
-can also arrive after the application closes.
+servers on another call. Three entries reach `HermesCLI._reload_mcp`
+(`cli.py:12399`): classic `/reload-mcp` through `_confirm_and_reload_mcp`,
+which confirms; Textual `/reload-mcp` through `handle_reload_mcp`
+(`hermes_cli/tui/services/commands.py:1162`), which does not confirm; and the
+config watcher `_check_config_mcp_changes`, which runs in `process_loop` and
+joins its reload thread for 30 s. Any of them can overlap a startup job.
+`shutdown_mcp_servers` closes only servers already in `_servers`, so a
+pending connection survives its snapshot. Worker callbacks can also arrive
+after the application closes.
 
 ### Fix
 
-Serialize initial discovery with the existing explicit reload operation.
-While initial discovery is pending, a reload request waits for it, then
-performs the existing authorized reload once. Retain the current reload
-confirmation behavior and schema-cache invalidation; background initialization
-does not authorize an automatic reload on every agent construction.
+Serialize initial discovery with `_reload_mcp`, so all three entries share
+one order. While initial discovery is pending, a reload waits for it, then
+runs once. Keep each entry's existing confirmation, schema-cache
+invalidation, and the watcher's 30 s join; background initialization does
+not authorize an automatic reload on every agent construction.
 
-Use the existing MCP shutdown owner on exit. The UI must stop publishing
-startup callbacks immediately after retirement. Await cleanup only within
-the existing shutdown deadline; report incomplete cleanup instead of extending
-that deadline or making the app wait for every network retry. Do not terminate
-unrelated processes or remote resources. Unexpected worker failures log full
-tracebacks and publish the defined failure state while the UI is active.
+Use `shutdown_mcp_servers` on exit, with its existing 15 s close wait and
+5 s loop-thread join. The UI must stop publishing startup callbacks
+immediately after retirement. A discovery job still pending at exit must
+register no server after cleanup starts and must not extend those waits.
+Report incomplete cleanup instead of waiting for network retries. Do not
+terminate unrelated processes or remote resources. Unexpected worker failures
+log full tracebacks and publish the defined failure state while the UI is
+active.
 
 Keep administrative startup's existing lazy discovery and consent boundaries.
 Test noninteractive dispatch with spies rather than live remote endpoints.
@@ -216,7 +239,9 @@ provider call, credential write, or Runpod action.
 **SU-AC3:** Hold initial discovery, request an authorized reload, then release
 or fail the initial job. Require ordered, nonoverlapping operations and the
 existing reload cache behavior. Close while pending and require no callback
-into the retired app and no cleanup beyond the existing deadline. Dispatch
+into the retired app, no server registered after cleanup starts, and no wait
+beyond the 15 s close and 5 s join. A leaked owned worker is a non-daemon
+thread or Textual worker that keeps the process alive after exit. Dispatch
 query, oneshot, and management fixtures and compare discovery/consent order
 with the unchanged baseline. Any overlap, late callback, leaked owned worker,
 unreported cleanup failure, or changed noninteractive order fails. Record
@@ -225,7 +250,7 @@ functional results and PTY shutdown evidence without real service calls.
 ### Tests (5 cases)
 
 - `test_initial_discovery_and_reload_are_serialized` — pending startup
-  cannot overlap reload or duplicate its confirmation.
+  cannot overlap `_reload_mcp`; each entry keeps its confirmation behavior.
 - `test_exit_retires_discovery_callbacks_within_existing_deadline` — late
   worker results cannot target removed widgets or queue a turn.
 - `test_noninteractive_discovery_order_remains_unchanged` — query and
@@ -279,3 +304,9 @@ and implemented.
 Follow the spec workflow. New readiness behavior after approval returns this
 child to DRAFT and invalidates affected lifecycle evidence. Approval does not
 authorize implementation or external service changes.
+
+## Review record
+
+| Pass | Date | Reviewer | HIGH / MEDIUM / LOW | Result |
+| --- | --- | --- | --- | --- |
+| 1 | 2026-10-21 | Single review, current session | 4 / 3 / 1 | All fixed: `/background` gate, state table, three reload entries, pending discovery at exit, named deadlines and turn thread, `/reload-mcp` retry, line-reference revision. Status stays DRAFT; approval needs a pass with zero issues. |
