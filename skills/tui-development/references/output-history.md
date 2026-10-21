@@ -640,3 +640,19 @@ requires corrected control evidence before acceptance. The continuation
 clears the override for functional tests; its corrected final selection still
 has an unexplained intermittent frame failure. A passing isolated retry does
 not establish a clean integration selection.
+
+
+## Capacity-removal diagnostics
+
+A passing eligible-row assertion can miss a delayed reveal when its eligible
+set uses the same stale body geometry as the paint. Trace notice clearing,
+batch count, full reflow, scroll validation, and the first subsequent paint.
+Read stored compositor maps directly to avoid adding lazy geometry lookups.
+Stack capture must disable source-line lookup to avoid extra source reads.
+
+The [controlled diagnostic](../../../specs/session-presentation-verification/geometry/range/SUMMARY.md#controlled-capacity-removal-diagnostic)
+records a full reflow at the old scroll, a later clamp, and a stale map through
+one paint. The next layout corrects that map. The historical failing trace
+has a different eligible set, so this mechanism alone does not explain that
+assertion failure. Keep exact source-byte checks and require an expected-row
+check independent of the geometry under test before claiming a repair.

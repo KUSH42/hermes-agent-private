@@ -126,6 +126,25 @@ failing before range geometry; a shared cause remains unverified. The
 records the evidence and next check. SPR-T4 remains in progress. Further
 test runs require WR-009 approval; no runtime change follows this inspection.
 
+### Approved capacity-removal diagnostic, 2026-10-21
+
+The user grants one controlled diagnostic under WR-009. It runs the existing
+effects-enabled 80×24 delay node once through the canonical wrapper. The
+30-second timeout, assertions, one CPU, 2 GiB RAM, zero swap, and priorities
+stay unchanged. Observation adds no waits or forced layout calls. This
+diagnostic does not authorize another owner selection or a runtime repair.
+
+| Task | Owner | Dependency | Bounded change | State | Verification and expected result |
+| --- | --- | --- | --- | --- | --- |
+| SPR-T4-CAP1 | TG-AC4; SPR-T4 | Saved-frame diagnosis and current approval | Trace capacity clearing, batch ownership, scroll clamps, and compositor maps in one mounted delay case | complete | One passed, zero failures, errors, or skips; 134 paints and one visible clearing. The trace confirms notice removal outside a batch, full reflow before a three-row scroll clamp, and stale geometry through the first subsequent paint. The unchanged eligibility check misses that delayed reveal. See the [controlled diagnostic](session-presentation-verification/geometry/range/SUMMARY.md#controlled-capacity-removal-diagnostic). The earlier assertion failure remains unexplained; acceptance does not renew. |
+
+Evidence uses the fresh `range-capacity-removal-diagnostic` directory.
+Source hashes match before and after; memory-event counters stay zero.
+The prior failed renewal and all open acceptance gates retain their state.
+No second test run or runtime repair follows this diagnostic. Skill history
+records the stale-geometry check; memory additions are skipped because the
+report and source history own the new facts.
+
 ## Integration and acceptance
 
 Rendering and persisted-hint acceptance pass; range geometry and startup

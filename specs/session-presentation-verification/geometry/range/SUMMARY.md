@@ -5,6 +5,11 @@ zero errors, and zero skips**. Two failures match baseline. The new
 failure is the delayed-paint case with effects on at 80×24; its cause stays
 unverified. SPR-T4 stays in progress, and runtime changes stay uncommitted.
 
+The approved single capacity-removal diagnostic passes once. It confirms
+stale geometry through the first paint after a three-row scroll clamp.
+It does not reproduce the earlier eligible-row assertion failure or renew
+acceptance. The controlled diagnostic below owns that distinction.
+
 All 47 geometry cases, the repaired scroll integration case, all 31 query
 scaling cases, and the startup-cycle import check pass in this selection.
 Four renewed native-terminal settings and three timing runs pass. Startup,
@@ -305,6 +310,126 @@ acceptance. Skill and memory writes are skipped because this inspection
 establishes no reusable repair or fact outside the recorded evidence.
 The test baseline, isolated retry, and final selection do not run under
 the WR-009 stop. The existing runtime changes remain uncommitted.
+
+## Controlled capacity-removal diagnostic
+
+The user approves one diagnostic on 2026-10-21, then approves reading four
+generated evidence files after the 25-file limit. SPR-T4-CAP1 finishes;
+SPR-T4 remains in progress. No runtime repair or second test run follows.
+
+The [observer](capacity_probe.py) loads as a pytest plugin around the existing
+`test_investigation_flows_retain_painted_frame_traces[True-size0-delays]`
+node. It retains the original assertions, exact source-byte check, 12-second
+scenario wait, and 30-second test timeout. It adds no waits, forced layouts,
+`widget.region` reads, or rendered-strip reads. Its map snapshots read
+the compositor's stored maps. Observation still adds CPU and memory work;
+this run cannot establish unchanged timing or explain the earlier failure.
+
+The existing [runner](../run.py) checks one CPU, 2 GiB RAM, zero swap,
+Nice=15, and idle I/O before the canonical wrapper starts pytest with one
+worker. The systemd preflight passes. The diagnostic service finishes with
+exit 0. Python remains 3.11.13; Textual remains 8.2.8. The run starts at
+`2026-10-21T09:32:38.272801Z` and ends at
+`2026-10-21T09:32:43.192080Z`, on `dd1fa9a83af` plus the existing dirty tree.
+
+```bash
+systemd-run --user --wait --pipe --collect \
+  --unit=hermes-capacity-removal-diagnostic \
+  -p "WorkingDirectory=$PWD" \
+  -p CPUQuota=100% -p MemoryMax=2G -p MemorySwapMax=0 \
+  nice -n 15 ionice -c 3 "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/geometry/range/capacity_probe.py
+```
+
+The output directory already exists. Preserve this run rather than reusing
+its name. The result is **one passed, zero failures, errors, or skips** in
+4.35 seconds. The recorder retains 134 paints and one visible notice
+clearing. All memory-event counters are zero. All 18 before/after source
+hashes match, including the observer, service, frame test, and Textual owners.
+
+### Observed clearing and layout sequence
+
+The recorded stack identifies `window.py:1719::reconcile` as the clearing
+caller. Every boundary in this table has `app._batch_count == 0`.
+
+| Observer sequence | Boundary | Scroll / maximum | Virtual rows | Historical-entry map |
+| --- | --- | --- | --- | --- |
+| 72 | Visible notice before clearing | 116 / 116 | 135 | Existing geometry |
+| 73 | Notice hidden | 116 / 116 | 135 | Existing geometry |
+| 74–75 | Full reflow | 116 / 116 | 135 in widget state | New panel map has 132 rows; body remains at y=-110, clip height 14 |
+| 76 | Scroll clamp in `_size_updated` → `_scroll_update` | Requested 116, clamped 113 / 113 | 132 | Body remains at y=-110, clip height 14 |
+| 77–78 | First subsequent paint, frame 128 | 113 / 113 | 132 | Body remains at y=-110, clip height 14 |
+| 79–82 | Next full reflow and paint, frame 129 | 113 / 113 | 132 | Body moves to y=-107, clip height 17 |
+
+The clamp stack passes through `Widget._scroll_update`, the panel's
+`_scroll_update`, `Widget._size_updated`, and `Screen._refresh_layout`.
+The raw full map stays equal across the first paint. Its visible map stays
+absent. This case therefore records stale geometry before and after the
+existing recorder reads frame geometry; it records no intervening visible
+reflow that corrects the first paint.
+
+### Assertion coverage and causal limits
+
+The unchanged assertion passes because its eligible set follows the stale
+body geometry. It checks 14 rows at frame 128, then 17 at frame 129.
+
+| Frame | Event sequence | First painted code | Eligible code count | Missing within the recorded eligible set |
+| --- | --- | --- | --- | --- |
+| 127 | 1300 | `print(109)` | 14 | None |
+| 128 | 1308 | `print(109)` | 14 | None |
+| 129 | 1311 | `print(106)` | 17 | None |
+
+The view identity, revision 125, and revealed-source map stay equal across
+these frames. Both retained-source counters equal 1,253 bytes. The stored
+assistant source equals the opening Python fence plus all 123 expected
+`print` lines. Source retention passes; the newly exposed rows appear one
+paint later.
+
+This run confirms the local notice-removal mechanism: full reflow uses
+the old scroll, `_size_updated` clamps the scroll afterward, and the first
+paint retains the old body map. It does not reproduce the historical
+assertion's three missing eligible rows. That trace marks `print(106)` through
+`print(108)` eligible, while this case's first-paint eligible set omits them.
+The reason for that difference, and the complete cause of the historical failure,
+remain unverified. A passing retry does not close the prior failure.
+
+The next bounded investigation needs an expected source-row check independent
+of the geometry being tested. It must cover the first paint after notice
+removal and retain exact source bytes. A repair must route notice removal
+through the existing geometry owner, then prove its first-paint behavior.
+Neither change runs under this diagnostic-only approval. The baseline,
+owner renewal, full suites, timing checks, PTY checks, and recovery checks
+do not run. All prior acceptance gates retain their state.
+
+### Retained evidence and checks
+
+The raw evidence stays local in
+[`range-capacity-removal-diagnostic`](../range-capacity-removal-diagnostic/).
+The following SHA-256 values bind the boundary evidence to this run.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| [Boundary trace](../range-capacity-removal-diagnostic/capacity-removal.json) | `d36633b6ed27f30f857c06a572692478ee953e060925ab2db861c02e3e391f4f` |
+| [Runner record](../range-capacity-removal-diagnostic/command.json) | `c0386ac1219b4ae5efdbbe79655d1941e777c7099ef900c43f7c187a14195e70` |
+| [Painted frames](../range-capacity-removal-diagnostic/frames/delays-80-True.jsonl) | `a22a5193ed80ec1f5231ed7e048121751c397b722f4b33e7eacb8ac5a35d1c14` |
+| [Retained sources](../range-capacity-removal-diagnostic/frames/delays-80-True.sources.json) | `2135b47ef1ca53e9869cde071c1ee5b6d78fc7276c4d57e5af4780117c3fd86c` |
+
+The observer hash is
+`b24819cde25de39b4f5da54dcd25dc8c05fcd2362d64ab256e09aa7d4049f4c1`.
+The frame-test hash remains
+`1abb459e4f000131a5e719773b32a4147088bdc5802a9bed20ea94d52ff3b27a`.
+The window hash remains
+`523a62fa9b493a5be547f09ebfe94400d0b66325b5e45661eca7e29c6cd02aca`.
+
+A read-only check of the four retained files verifies the boundary order,
+batch counts, stale and corrected maps, unchanged views and revelation,
+source-byte equality, result, and before/after hashes. It adds no test run.
+Host Ruff and Python syntax checks pass for the observer. Virtual-environment
+Ruff is absent; no dependency is installed. The canonical TUI skill records
+the reusable diagnostic rule. Memory writes are skipped because this report,
+source, and skill history own the facts; no stale memory is identified.
+The continuation's four-document check validates 77 local file links.
+Whitespace and shared skill links pass. The diagnostic service is inactive.
 
 ## Environment, recovery, and hygiene
 

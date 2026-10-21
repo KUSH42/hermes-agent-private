@@ -70,6 +70,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-21: Capacity-notice removal can clamp scroll after full reflow,
+  leaving the first paint on the previous body map. A per-paint eligibility
+  check can pass when that check uses the same stale geometry. Observe raw
+  compositor maps and compare an independent expected source row. See the
+  capacity-removal notes in [output history](references/output-history.md).
+
 - 2026-10-20: Unchanged-page probes must separate automatic page refill from
   source drift. Record selected page IDs, spacer totals, scroll offset,
   virtual height, and the source anchor before each pass. Idle
