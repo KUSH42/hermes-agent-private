@@ -259,7 +259,8 @@ dispatched chat prompt with the final registry schema. Release a failed
 result and require zero dispatches and the retained chat wait. Cancel the
 wait with each cancel key and each of the three cancel actions before
 release and require zero dispatches and zero credential refreshes. Send-now, `/steer`,
-`/undo`, and confirmed `/new` during the wait must not cancel it. Any
+`/undo`, confirmed `/new`, and a switch to the active session during the wait
+must not cancel it. Any
 duplicate job, early schema snapshot, lost prompt outside the cancel keys
 and the three cancel actions, or stale delivery fails. Verify with gated
 worker fixtures, temporary storage, provider stubs, and mounted UI assertions.
@@ -309,18 +310,25 @@ initialization does not authorize an automatic reload on every agent
 construction.
 
 Use `shutdown_mcp_servers` on exit. The UI must stop publishing startup
-callbacks immediately after retirement. `tools/mcp_tool.py` changes
-`shutdown_mcp_servers` so that a pending job registers no server after
-cleanup starts. The waits inside `shutdown_mcp_servers` and `_stop_mcp_loop`
-do not grow. Incomplete cleanup is a per-server close exception or the
-existing 15 s close timeout. Close exceptions keep their `logger.error`
-record; the timeout's existing `logger.warning` record also names each
-server that did not close. No stdio child that a pending job started
-survives exit, including one started before its PID is recorded
-(`tools/mcp_tool.py:1303–1307`). Shutdown cancels each pending connection
-task; the `stdio_client` context exit then ends its child. Shutdown takes no
-process-wide PID diff. HTTP and SSE connections that a pending job
-opened but did not register get no explicit close; process exit ends them. Do not
+callbacks immediately after retirement. `tools/mcp_tool.py` owns these
+shutdown changes:
+
+- It tracks each `MCPServerTask` whose `start` (`tools/mcp_tool.py:1662`)
+  has run but which is not yet in `_servers`.
+- A pending job registers no server after cleanup starts.
+- `shutdown_mcp_servers` adds the tracked tasks to its `_shutdown()` snapshot
+  and calls the existing `MCPServerTask.shutdown()` on each, for every
+  transport. It takes the fast path only when both sets are empty.
+- All closes run inside the existing 15 s `future.result` wait; the 5 s loop
+  join in `_stop_mcp_loop` is unchanged. No wait exceeds these bounds.
+- The `stdio_client` exit closes stdin, then terminates the child. Recorded
+  `_stdio_pids` entries still reach `_kill_orphaned_mcp_children`. Shutdown
+  takes no process-wide PID diff.
+
+Incomplete cleanup is a per-server close exception or the existing 15 s
+close timeout. Close exceptions keep their `logger.error` record; the
+timeout's existing `logger.warning` record also names each server that did
+not close. Do not
 terminate unrelated processes or remote resources. Unexpected worker failures
 log full tracebacks and publish the defined failure state while the UI is
 active.
@@ -336,9 +344,9 @@ provider call, credential write, or Runpod action.
 **SU-AC3:** Hold initial discovery, request an authorized reload, then release
 or fail the initial job. Require ordered, nonoverlapping operations and the
 existing reload cache behavior. Close while pending and require no callback
-into the retired app, no server registered after cleanup starts, and no wait
-beyond those already in `shutdown_mcp_servers` and `_stop_mcp_loop`, and no
-surviving stdio child of the pending job. A leaked owned worker is a non-daemon
+into the retired app, no server registered after cleanup starts, no wait
+beyond the existing 15 s and 5 s bounds, and no surviving stdio child of the
+pending job. A leaked owned worker is a non-daemon
 thread or Textual worker that keeps the process alive after exit. Dispatch
 query, image, oneshot, Ink, and management fixtures and compare discovery/consent order
 with the unchanged baseline. Any overlap, late callback, leaked owned worker,
@@ -352,8 +360,9 @@ functional results and PTY shutdown evidence without real service calls.
   its confirmation behavior.
 - `test_exit_retires_discovery_callbacks_within_existing_deadline` — 1 case:
   late worker results cannot target removed widgets or queue a turn.
-- `test_exit_reaps_unrecorded_stdio_child` — 1 case: exit during a stubbed
-  `stdio_client` entry leaves no child and kills no unrelated process.
+- `test_exit_closes_pending_stdio_connection` — 1 case: a real
+  `stdio_client` starts a synthetic child that never answers `initialize`;
+  exit leaves no child within 15 s and kills no unrelated process.
 - `test_noninteractive_discovery_order_remains_unchanged` — 4 cases: query,
   image, oneshot, and Ink keep eager tool readiness.
 - `test_management_dispatch_keeps_lazy_discovery_and_consent` — 1 case: inspection
@@ -418,3 +427,4 @@ authorize implementation or external service changes.
 | 6 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 1 / 5 / 1 | All fixed: `HermesApp` import-failure fallback waits for the gate before prompt_toolkit, cancel points drop the prompt even when the action fails (prompt stays in history), `/new` queues without cancelling, send-now and `/steer` concept difference recorded as a recommendation, SU-AC2 and tests cover resume cancel and non-cancelling actions, no surviving stdio child at exit, fallback naming. Status stays DRAFT. |
 | 7 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 1 / 1 / 1 | All fixed: import-failure fallback continues after a `failed` gate as eager discovery does, and the `failed` chat wait applies only under `HermesApp`; cancel test covers `switch_to_session` and a no-op resume; unrecorded stdio child identified by its connection, with a new SU-3 case; attachments and cancel-term wording. Status stays DRAFT. |
 | 8 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 1 / 2 / 1 | All fixed: import-failure fallback applies no SU-2 rule after its settle wait, early guards keep the wait and the no-op resume test is a direct call, pending connection tasks are cancelled so `stdio_client` exit ends the child, SU-AC2 names all cancel keys and actions. Status stays DRAFT. |
+| 9 | 2026-10-21 | Fresh reviewer, scoped to last diff and shared contracts | 2 / 3 / 1 | All fixed by restructuring the SU-3 shutdown rule: `tools/mcp_tool.py` tracks started but unregistered `MCPServerTask` objects and closes them through the existing `shutdown()` for every transport inside the existing 15 s wait; the unrecorded-child claim is removed; the test uses the real `stdio_client` with a synthetic child; SU-AC2 lists the active-session switch. Count rose from pass 7 (3); later passes stay scoped. Status stays DRAFT. |
