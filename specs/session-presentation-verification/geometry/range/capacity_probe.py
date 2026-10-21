@@ -195,6 +195,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-rows", action="store_true",
                         help="Check expected source rows after the mounted case returns")
+    parser.add_argument("--output", help="Write evidence to a fresh geometry subdirectory")
     arguments = parser.parse_args()
     runner_path = Path(__file__).resolve().parents[1] / "run.py"
     spec = importlib.util.spec_from_file_location("geometry_evidence_runner", runner_path)
@@ -209,8 +210,8 @@ if __name__ == "__main__":
     if arguments.source_rows:
         runner.SOURCES += (str(Path(__file__).with_name("source_row_probe.py")
                                .resolve().relative_to(runner.REPO)),)
-    output = ("range-capacity-source-rows" if arguments.source_rows
-              else "range-capacity-removal-diagnostic")
+    output = arguments.output or ("range-capacity-source-rows" if arguments.source_rows
+                                  else "range-capacity-removal-diagnostic")
     sys.argv = [str(runner_path), output,
                 "tests/tui/test_transcript_frame_continuity.py::"
                 "test_investigation_flows_retain_painted_frame_traces[True-size0-delays]"]

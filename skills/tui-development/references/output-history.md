@@ -544,6 +544,13 @@ change during its reopen check.
 
 ## Changelog
 
+- 2026-10-21: Wrap reconcile-end `clear_capacity()` in the controller's
+  `_geometry_update(panel)`. The source-row regression changes from three
+  absent rows and 14 displaced rows to all 17 expected rows in the first
+  paint. The existing transaction owns batching, follow validity, anchor
+  restoration, and the visible reflow after a scroll clamp. The observer's
+  `--output` option preserves earlier evidence in separate run directories.
+
 - 2026-10-21: Record separate original-scenario and independent source-row
   outcomes for the mounted capacity-removal diagnostic.
 

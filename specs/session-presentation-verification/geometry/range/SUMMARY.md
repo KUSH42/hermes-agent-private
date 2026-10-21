@@ -595,6 +595,114 @@ reports, anchors within those reports, whitespace, and skill links pass.
 All three raw input hashes match the sanitized record. These checks do not
 renew runtime acceptance. Memory indexes contain no matching stale entry.
 
+## Capacity-removal repair continuation, 2026-10-21
+
+The current continuation authorizes the bounded repair and targeted checks
+tracked by SPR-T4-CAP3 in the [series index](../../../2026-10-20-session-presentation-index.md#capacity-removal-repair-continuation-2026-10-21).
+The independent unchanged-runtime node fails before runtime edits. Its first
+paint omits `print(106)` through `print(108)` and places 14 later markers
+three rows too high. The next two paints pass all 17 expected source rows.
+The original scenario, including complete source bytes, passes before the
+independent check fails. Raw evidence is in `../range-capacity-repair-red/`.
+The runner verifies one CPU, 2 GiB RAM, zero swap, Nice=15, idle I/O, one
+worker, matching source hashes, and zero memory events.
+
+The observer's new `--output` argument selects a fresh evidence directory.
+It preserves the scenario, assertions, scheduling, and 30-second timeout.
+The three-file baseline finishes with 169 passed, two failed, zero errors,
+and zero skips. The failures are
+`test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]`
+and `test_reasoning_region_commit_preserves_children_controls_and_live_tool`.
+Both match the continuity baseline recorded before this repair. The window
+file passes 65 tests; the geometry file passes all 47 tests. Source hashes
+match within the run, and all memory-event counters stay zero. Raw evidence
+is in `../range-capacity-repair-baseline/`.
+
+The runtime repair wraps the reconcile-end `clear_capacity()` call in
+`TranscriptWindowController._geometry_update(self.panel)`. The existing
+transaction batches notice removal, full layout, guarded follow or anchor
+restoration, and visible reflow before paint. It adds no new geometry owner,
+follow rule, timer, timeout, dependency, or stored-data change.
+
+The isolated source-row regression then passes: all 17 expected markers
+appear once at the correct row in frames 127, 128, and 129. Frame 127 is
+the first paint after notice removal. The original scenario also passes,
+including its exact source-byte assertion. Source hashes match within the
+run, and memory events stay zero. Raw evidence is in
+`../range-capacity-repair-focused/`. Notice clearing moves from batch count
+zero to one. Before repair, a scroll clamp leads directly to paint. After
+repair, `reflow_visible` corrects the body map between the clamp and paint.
+
+The final three-file selection finishes with **169 passed, two unchanged
+failures, zero errors, and zero skips**. All 65 window and 47 geometry cases
+pass; the continuity file has 57 passed and the two baseline failures named
+above. The failed node IDs match exactly. Source hashes match within every
+run. Only `transcript/window.py` changes among baseline and final owner
+sources; its final hash also matches the isolated passing run. Every memory
+event counter stays zero. All test processes exit after verification.
+
+The [sanitized four-run record](capacity-repair.json) owns timestamps,
+environment, limits, per-file counts, failure IDs, source hashes, independent
+row results, and checked raw-input hashes. Raw final evidence remains local
+in `../range-capacity-repair-final/`. SPR-T4-CAP3 is complete as a bounded
+repair; the broader nine-target renewal remains unrun.
+
+The independent-node checks use fresh output directories. Run the command
+before the runtime edit with
+`range-capacity-repair-red`, then after the edit with
+`range-capacity-repair-focused`:
+
+```bash
+systemd-run --user --wait --pipe --collect \
+  -p "WorkingDirectory=$PWD" \
+  -p CPUQuota=100% -p MemoryMax=2G -p MemorySwapMax=0 \
+  nice -n 15 ionice -c 3 "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/geometry/range/capacity_probe.py \
+  --source-rows --output range-capacity-repair-focused
+```
+
+The owner checks also use fresh output directories.
+The unchanged-runtime run uses `range-capacity-repair-baseline`; the final
+run uses `range-capacity-repair-final`:
+
+```bash
+systemd-run --user --wait --pipe --collect \
+  -p "WorkingDirectory=$PWD" \
+  -p CPUQuota=100% -p MemoryMax=2G -p MemorySwapMax=0 \
+  nice -n 15 ionice -c 3 "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/geometry/run.py \
+  range-capacity-repair-final \
+  tests/tui/test_transcript_frame_continuity.py \
+  tests/tui/test_transcript_window.py \
+  tests/tui/test_transcript_geometry.py
+```
+
+The whole repository suite is excluded under the project's targeted TUI
+rule. The broader nine-target owner selection, PTY matrix, timing gates,
+startup, clean-checkout behavior, real providers, and recovery do not run.
+The controller edit makes earlier range PTY and timing evidence stale for
+this candidate. The historical renewal failure's different eligible set
+remains unexplained. The independent regression proves the specific
+notice-removal defect and its repair without resolving that historical set.
+SPR-T4 and the series retain partial acceptance.
+
+Ruff, syntax, relative report links, whitespace, and shared skill links pass.
+The canonical TUI skill and output-history reference record the reusable
+transaction and observer details. Project, feedback, user, and reference
+memory writes are skipped because source, specifications, evidence, and
+skill history own the new facts. No concept or error-handling block changes.
+Existing cancellation handling remains unchanged; `_replace_request` and
+cached fallback cancellation branches already log tracebacks at debug level.
+
+The repair commit includes only notice-removal compensation, its observer
+output option, sanitized evidence, tracking updates, and the new skill notes.
+The inherited range runtime, tests, runner changes, and earlier skill notes
+stay outside that commit. A snapshot comparison verifies that the only new
+runtime change wraps `clear_capacity()`. Clean-checkout verification remains
+unrun. Revert this repair's commit to remove that bounded change; keep
+archive data and inherited range changes. Recovery is untested. No push,
+provider request, deployment, dependency change, or data migration occurs.
+
 ## Environment, recovery, and hygiene
 
 Owner checks verify one CPU, 2 GiB RAM, zero swap, Nice=15, idle I/O, one
@@ -604,8 +712,9 @@ priority rules. The benchmark keeps its existing 600-second case timeout.
 The environment uses Python 3.11.13 and Textual 8.2.8. Resource limits do
 not establish desktop responsiveness or production readiness.
 
-Revert this continuation's commit to return to SPR-T3 estimates. The slot
-table is memory only; persisted hints remain disposable SPR-T3 cache data.
+Revert the range implementation's eventual commit to return to SPR-T3
+estimates. The slot table is memory only; persisted hints remain disposable
+SPR-T3 cache data.
 No remote rollout or durable source migration runs. Recovery stays untested.
 
 Ruff passes on changed runtime, the range tests, and evidence helpers.

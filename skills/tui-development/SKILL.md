@@ -70,6 +70,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-21: Reconcile-end capacity-notice clearing must use
+  `TranscriptWindowController._geometry_update(panel)`. Full layout can
+  clamp scroll after computing the body map; the transaction follows or
+  restores the anchor, then refreshes visible geometry before paint. The
+  independent source-row check detects the three-row stale-map failure.
+
 - 2026-10-21: Report original scenario assertions separately from an
   independent post-scenario source-row check. A mounted notice-removal
   case can pass its source-byte and eligible-row checks while the independent

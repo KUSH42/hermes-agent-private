@@ -189,3 +189,32 @@ reuses the controller's geometry transaction for notice removal; it remains
 unapplied and needs separate authorization. Startup and owner renewal do
 not run. Skill notes record separate original and independent check results;
 memory writes are skipped because tracked evidence owns the facts.
+
+## Capacity-removal repair continuation
+
+The user requests continuation from this handover and the series index on
+2026-10-21. SPR-T4-CAP3 in the index owns the bounded notice-removal repair
+and targeted checks. The fresh independent baseline reproduces three absent
+markers and 14 displaced markers in the first paint. The three-file owner
+baseline records 169 passed, two unchanged failures, and zero skips.
+
+The controller now clears the notice inside its existing `_geometry_update`
+transaction. The isolated independent regression passes all 17 expected
+source rows in the first paint and the next two paints. Exact source bytes
+also pass. The final three-file selection records 169 passed, the same two
+baseline failures, zero errors, and zero skips. All 65 window and 47 geometry
+cases pass. Source and raw-input hashes match; memory events stay zero. The
+[range report](session-presentation-verification/geometry/range/SUMMARY.md#capacity-removal-repair-continuation-2026-10-21)
+owns the procedure, limits, source hashes, and evidence directories.
+
+Earlier range PTY and timing evidence is stale for this controller change.
+The broader owner renewal, startup, recovery, and series integration remain
+unverified. The two baseline continuity failures and the historical failed
+assertion's different eligible set remain unresolved. Earlier inherited
+geometry changes stay outside this repair's commit boundary.
+
+SPR-T4-CAP3 is complete as a bounded repair. Its commit contains the notice
+transaction, observer output option, sanitized evidence, tracking updates,
+and new skill notes. The inherited runtime and test changes remain
+uncommitted. No task process remains, and no push occurs. Memory writes are
+skipped because tracked evidence and skill history own the new facts.

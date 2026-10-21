@@ -1691,7 +1691,8 @@ class TranscriptWindowController:
             self._ranged_edges = edges
             clear = getattr(self.service, "clear_capacity", None)
             if clear is not None and not self._failed and not self._capacity_hit and self.views:
-                clear()
+                with self._geometry_update(self.panel):
+                    clear()
         finally:
             try:
                 # A return or failure inside the loop must not leave the screen batched.
