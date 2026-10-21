@@ -13,18 +13,21 @@ import threading
 import time
 from unittest.mock import patch
 
+from scalar_trace import observer_buffers
+
 
 def pytest_runtest_call(item):
     from textual.screen import Screen
     from hermes_cli.tui.transcript import window as module
 
     window = module.TranscriptWindowController
-    stack, spans, paints, stats, collections = ExitStack(), [], [], {}, {}
+    buffers = observer_buffers()
+    stack, spans, paints, stats, collections = ExitStack(), buffers['spans'], buffers['paints'], {}, {}
     owner = ContextVar('gap_owner', default='textual')
     base = time.monotonic()
     loop_thread = threading.get_ident()
     state = dict(movement=0, cells=None, screen=None, handle=None)
-    pipeline = [] if os.environ.get('SPR_GAP_PIPELINE') == '1' else None
+    pipeline = buffers['pipeline'] if os.environ.get('SPR_GAP_PIPELINE') == '1' else None
 
     def snapshot():
         screen = state['screen']
@@ -142,18 +145,20 @@ def pytest_runtest_call(item):
         def task_position(callback):
             task = getattr(callback, '__self__', None)
             coroutine = task.get_coro() if isinstance(task, asyncio.Task) else None
-            frames = []
+            leaf, line, depth = None, None, 0
             deadline = None
             while coroutine is not None:
                 frame = getattr(coroutine, 'cr_frame', None)
                 if frame is None:
                     frame = getattr(coroutine, 'gi_frame', None)
                 if frame is not None:
-                    frames.append(f'{frame.f_code.co_name}:{frame.f_lineno}')
+                    leaf, line = frame.f_code.co_name, frame.f_lineno
+                    depth += 1
                     if frame.f_code.co_name == 'frame_ticker':
                         deadline = frame.f_locals.get('deadline')
                 coroutine = getattr(coroutine, 'cr_await', None) or getattr(coroutine, 'gi_yieldfrom', None)
-            return dict(frames=frames, ticker_deadline_ms=(deadline - base) * 1000
+            return dict(frame=leaf, line=line, depth=depth,
+                        ticker_deadline_ms=(deadline - base) * 1000
                         if deadline is not None else None)
 
         original_handle = asyncio.Handle._run
@@ -242,6 +247,13 @@ def pytest_runtest_teardown(item):
     stack, collection, spans, paints, stats, state, module, pipeline = item._gap_attribution
     gc.callbacks.remove(collection)
     stack.close()
+    buffers = dict(spans=spans, paints=paints)
+    if pipeline is not None:
+        buffers['pipeline'] = pipeline
+    retention = {name: rows.report() for name, rows in buffers.items()}
+    # Expand objects only after measurement and all observer callbacks end.
+    spans, paints = list(spans), list(paints)
+    pipeline = list(pipeline) if pipeline is not None else None
     largest = []
     for paint in sorted((row for row in paints if row['gap_ms'] is not None),
                         key=lambda row: row['gap_ms'], reverse=True)[:20]:
@@ -259,8 +271,10 @@ def pytest_runtest_teardown(item):
     result = dict(diagnostic_only=True,
                   recorded_at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
                   movements=state['movement'], paints=paints, spans=spans, stats=stats,
-                  largest=largest, pipeline=pipeline,
+                  largest=largest, pipeline=pipeline, retention=retention,
                   probe_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                   window_sha256=hashlib.sha256(Path(module.__file__).read_bytes()).hexdigest(),
                   benchmark_sha256=hashlib.sha256(Path(item.module.__file__).read_bytes()).hexdigest())
     Path(os.environ['SPR_GAP_PROBE_OUT']).write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
+    for rows in buffers.values():
+        rows.require_complete()

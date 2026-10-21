@@ -70,6 +70,13 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-21: Callback diagnostics can keep fixed scalar slots in untracked
+  bytearrays, then expand dictionaries after measurement and observer teardown.
+  Bound string tables as well as rows; reject row or label overflow before
+  accepting coverage. Keep coroutine leaf, line, and depth instead of retained
+  frame chains. Scalar storage limits retention, but callback execution still
+  changes timing. See the range probe's `scalar_trace.py` and offline check.
+
 - 2026-10-21: Callback/deadline tracing must bound retained objects before
   using collection times for causal claims. Full per-callback dictionaries
   create a large observer heap. When wrapping `asyncio.Handle._run`, save

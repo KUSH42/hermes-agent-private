@@ -1052,3 +1052,150 @@ tracked source, evidence, and skill history own the new facts. No stale
 memory is identified. No deployment, archive migration, or recovery action
 runs; runtime and durable data are unchanged. The evidence commit excludes
 all inherited runtime, test, and skill edits. No push or branch switch occurs.
+
+## Bounded observer continuation, 2026-10-21
+
+Both bounded diagnostic cases pass: 400 movements total, zero failures,
+errors, or skips. All buffers retain complete evidence without overflow.
+The historical TG-AC4 comparison remains failed. Historical causation, PTY
+renewal, startup, integration, recovery, and earlier exclusions stay
+unverified. These instrumented results do not renew acceptance.
+
+The user requests continuation from the handover and series index at
+`a2b8a6b25c4`. SPR-T4-SCALAR1 through SPR-T4-SCALAR3 in the
+[series index](../../../2026-10-20-session-presentation-index.md)
+own this diagnostic. `docs/motion-concept.md`, M-9, and THQ-D14/THQ-D16
+retain the shared paint-pipeline boundary. Runtime, benchmark assertions,
+timer behavior, collection policy, and dependencies stay unchanged.
+
+### Method and retention checks
+
+The [scalar buffer](scalar_trace.py) owns row schemas and fixed capacities
+for pipeline events, work spans, and paints. Numeric slots occupy untracked
+bytearrays. Bounded label tables store strings. Each buffer reports retained
+rows, bytes, labels, and overflow. Lost rows or labels reject completeness.
+The observer expands dictionaries only after measurement and callback
+teardown. Coroutine leaf, line, and depth replace retained frame chains;
+full-stack attribution is outside this trace's evidence.
+
+The [offline check](verify_scalar_trace.py) preserves nested values, nulls,
+booleans, and exact double-precision timestamps. Appending 20,000 rows does
+not create a retained object graph per row. Row overflow, label-table
+overflow, and excessive label length reject completeness. This check runs
+before either mounted case. Ruff and Python compilation also pass.
+
+Each process reserves 165.5 MiB of scalar storage before measurement.
+The observed row counts are:
+
+| Buffer | Capacity | Candidate retained | Baseline retained | Dropped rows or labels |
+| --- | --- | --- | --- | --- |
+| Pipeline | 524,288 | 293,623 | 282,838 | 0 / 0 |
+| Work spans | 65,536 | 64,732 | 59,619 | 0 / 0 |
+| Paints | 65,536 | 6,464 | 5,950 | 0 / 0 |
+
+The candidate work-span buffer has 804 free rows at teardown. This
+capacity proves completeness for these cases only. Larger workloads need
+a separate capacity decision before running. Scalar retention removes the
+growing observer graph; packing, snapshots, wrappers, and coroutine walks
+still add execution and allocation costs.
+
+### Commands and resource boundaries
+
+The candidate uses `specs/transcript-paint-checkpoints-verification/run.py`.
+The unchanged snapshot uses its existing `comparison_run.py`. Pass a fresh
+absolute output directory and the unchanged node
+`tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]`
+to each runner. Set `PYTEST_PLUGINS=gap_probe`, `SPR_GAP_PIPELINE=1`,
+`PYTHONPATH=<probe-directory>:<selected-source-root>`, and
+`SPR_GAP_PROBE_OUT=<fresh-output>/probe.json`. Both runners use the
+canonical wrapper, serial execution, and the existing 600-second timeout.
+The [sanitized record](scalar.json) retains expanded pytest commands,
+source hashes, resource evidence, timings, and raw-input hashes.
+
+Launch with `systemd-run --user --wait --pipe --collect`, an absolute
+runner path, the selected source directory as `WorkingDirectory`,
+`CPUQuota=200%`, `MemoryMax=6G`, and `MemorySwapMax=0`; run the child through
+`nice -n 15 ionice -c 3`. Each runner verifies effective limits before pytest.
+Live checks confirm active services and Nice=15 test processes. Memory
+events and CPU throttling stay zero; both services exit successfully.
+The initial candidate launcher uses a relative runner path from the home
+directory. Python exits 2 before pytest. The corrected launcher sets the
+working directory and uses an absolute runner path; no test retry occurs.
+
+Before launch, the host exposes 28 logical CPUs, 13,400 MiB available RAM,
+and 7,401 MiB used swap. Zero cgroup swap prevents these processes from
+adding swap use. These checks do not prove desktop responsiveness.
+The Hermes background-terminal tool is unavailable. The command tool
+tracks waiting services; no shell backgrounding occurs.
+
+Candidate and baseline runtime hashes match the failed renewal. Snapshot
+imports resolve to its three separate runtime files; slot preparation is
+absent there. Both cases use identical probe and benchmark bytes. Before
+and after source hashes match within each run.
+
+### Measurements and causal limits
+
+The [validator](scalar_analyze.py) checks exact benchmark max, p99, and
+dropped-frame aggregates. Every paint has a containing callback. The
+[archive](scalar-traces.json.gz) retains pipeline events intersecting each
+run's twenty largest intervals, plus all work spans and paints. Selected
+windows retain their endpoint callbacks. Full raw traces remain local in
+`scalar-candidate/` and `scalar-baseline/`; raw hashes preserve that boundary.
+
+| Run | Cycle p95, ms | Cycle maximum gaps, ms | Maximum outer batch, ms | Top twenty with generation-2 collection |
+| --- | --- | --- | --- | --- |
+| Candidate | 277.839 / 270.962 | 45.102 / 45.675 | 30.529 | 11 |
+| Baseline | 281.585 / 274.239 | 36.093 / 33.987 | 31.102 | 15 |
+
+No observed outer batch exceeds the benchmark's frame period. This checks
+the observed diagnostic spans only; it does not close M-9 acceptance.
+The prior dictionary observer's largest gaps are 344.215 and 328.835 ms.
+The bounded pair has much smaller gaps, which supports the observer-retention
+concern. Different processes, host state, and observer execution costs
+prevent a controlled estimate of that overhead.
+
+Candidate movement 198 has the largest 45.674768975004554 ms gap.
+Callbacks cover 43.211 ms, with 2.464 ms outside them. Layout spans cover
+28.161 ms. Two reconciliation layouts contribute 16.418 and 10.476 ms;
+generation-2 collection contributes zero. Smaller collections still occur.
+The two longest overlapping callbacks take 30.626 and 21.629 ms in full;
+these durations extend outside the gap and must not be added. No recorded
+timer-update boundary starts inside this interval.
+
+Baseline movement 9 has the largest 36.09256795607507 ms gap. Callback
+coverage is 33.856 ms; generation-2 collection overlaps 17.369 ms, and layout
+overlaps 22.200 ms. Nested spans overlap and must not be added.
+
+The candidate trace identifies consecutive reconciliation layouts as a
+remaining diagnostic target under THQ-D14/THQ-D16. It does not establish
+why a timer update does not occur within that interval, exclude indirect
+TG-2 costs, or explain the historical 0.2155679976567626 ms acceptance
+excess. The next bounded analysis must relate retained callback, batch,
+and deadline boundaries to those two layouts before proposing a runtime
+change. Missing timer identity limits causal claims about pause/resume
+events; labels alone do not identify individual timers. No further mounted
+run or runtime repair follows this pair.
+
+### Verification and hygiene
+
+Result counts, benchmark equality, source and raw hashes, resource records,
+buffer completeness, full-trace paint coverage, selected-window coverage,
+and archive round-trip checks pass. The failed TG-AC4 comparison remains
+the acceptance result; the diagnostic tasks do not close SPR-T4.
+
+Full repository and full TUI suites do not run because this task changes
+diagnostic instrumentation only. The project requires targeted TUI checks.
+No functional test changes, so a separate added-test run does not apply.
+The standalone offline check verifies the new buffer logic. No baseline
+runtime suite is required for unchanged production code; the prior pipeline
+pair remains historical evidence. Ruff, compilation, all 127 local links
+across five Markdown files, whitespace, privacy checks, and shared skill
+links pass. The initial link checker rejects a valid directory link;
+the corrected checker accepts existing file and directory targets.
+
+The canonical TUI skill records scalar retention, overflow, and attribution
+limits. Project, feedback, user, and reference memory writes are skipped:
+tracked code, evidence, and skill history own these facts. No stale memory
+is identified. Deployment, data migration, and recovery are outside this
+diagnostic; runtime and durable data stay unchanged. The commit excludes
+inherited runtime, test, and skill edits. No branch switch or push occurs.

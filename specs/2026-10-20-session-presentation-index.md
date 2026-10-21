@@ -237,6 +237,26 @@ remains the acceptance result; traced timings cannot renew that comparison.
 | SPR-T4-PIPE1 | TG-AC4; M-9; THQ-D14/THQ-D16 | SPR-T4-GAP2 and current continuation | Observe event-loop callbacks, screen timer deadlines, batch transitions, layout, collection, and paints in one candidate and one baseline case | complete | Both cases pass all 400 movements, zero failures, errors, or skips. Every paint has a containing callback; max, p99, and dropped-frame aggregates equal the benchmark. Source hashes match; memory events and CPU throttling stay zero. Observer retention limits causal use: collection overlaps all twenty largest gaps in both runs. |
 | SPR-T4-PIPE2 | TG-AC4; SPR-T4 | SPR-T4-PIPE1 | Record causal findings, remaining uncertainty, evidence, and the next bounded action | complete | The [pipeline report](session-presentation-verification/geometry/range/SUMMARY.md#paint-pipeline-continuation-2026-10-21) records callback coverage and observer limits. Raw hashes, the selected-window archive, privacy checks, 119 local links, Ruff, compilation, whitespace, and skill links pass. All three services exit. The evidence commit excludes inherited edits. A bounded scalar observer must precede further causal tracing; runtime repair and acceptance renewal remain unsupported. |
 
+### Bounded observer continuation, 2026-10-21
+
+This continuation replaces retained diagnostic object graphs with fixed-capacity
+scalar buffers before one candidate and one baseline case. M-9 and
+THQ-D14/THQ-D16 retain ownership. The failed TG-AC4 comparison remains the
+acceptance result. Runtime, collection policy, assertions, and thresholds stay
+unchanged. Traced timings cannot renew acceptance.
+
+| Task | Owner | Dependency | Bounded change | State | Verification and expected result |
+| --- | --- | --- | --- | --- | --- |
+| SPR-T4-SCALAR1 | TG-AC4; M-9; SPR-T4 | SPR-T4-PIPE2 and current continuation | Replace observer retention with fixed scalar buffers; check capacity, round-trip values, and overflow rejection without mounting | complete | Exact nested values, booleans, and nulls round-trip. A 20,000-row check adds no retained object graph; bytearrays are untracked. Capacity and long-label overflow reject completeness. Ruff and compilation pass. |
+| SPR-T4-SCALAR2 | TG-AC4; SPR-T4 | SPR-T4-SCALAR1 passes | Run one candidate and one baseline case with identical probe bytes and unchanged runtime snapshots | complete | Both cases pass all 400 movements, zero failures, errors, or skips. No buffer overflows; every paint has a containing callback; max, p99, and dropped-frame aggregates match exactly. Source hashes match; memory events and CPU throttling stay zero. |
+| SPR-T4-SCALAR3 | TG-AC4; SPR-T4 | SPR-T4-SCALAR2 | Record diagnostic limits, source hashes, selected-window evidence, and hygiene | complete | The [bounded observer report](session-presentation-verification/geometry/range/SUMMARY.md#bounded-observer-continuation-2026-10-21) records scalar capacity and attribution limits. Candidate and baseline maxima are 45.675 and 36.093 ms. All 127 local links, Ruff, compilation, whitespace, privacy, and skill links pass. Acceptance stays failed; consecutive reconciliation layouts need retained-boundary analysis before any runtime repair. |
+
+The range report owns commands, measurements, and exclusions. Both mounted
+cases use two CPUs, 6 GiB RAM, zero swap, Nice=15, idle I/O, and serial
+execution through the existing wrapper. Keep the benchmark's 600-second
+timeout. Full suites, acceptance renewal, PTY, deployment, and recovery stay
+outside this diagnostic scope.
+
 ## Integration and acceptance
 
 Rendering and persisted-hint acceptance pass. Range geometry fails

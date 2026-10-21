@@ -294,3 +294,31 @@ No runtime repair follows these traces. Range acceptance remains failed;
 PTY renewal, startup, integration, recovery, and earlier exclusions remain
 unverified. This continuation commits diagnostic evidence and new skill
 notes only. Inherited runtime changes remain uncommitted.
+
+## Bounded observer continuation
+
+SPR-T4-SCALAR1 and SPR-T4-SCALAR2 pass. Fixed scalar buffers replace the
+observer's growing event graphs. Offline checks verify exact values,
+bounded retention, and overflow rejection before mounting. One candidate
+and one baseline case pass all 400 movements, with zero failures, errors,
+or skips. No row or label overflows. Every paint has a containing callback;
+benchmark max, p99, and dropped-frame aggregates match exactly. Source
+hashes match; memory events and CPU throttling stay zero.
+
+The [bounded observer report](session-presentation-verification/geometry/range/SUMMARY.md#bounded-observer-continuation-2026-10-21)
+owns methods, commands, buffer limits, measurements, and exclusions.
+The candidate's largest gap is 45.674768975004554 ms; the baseline's is
+36.09256795607507 ms. Candidate movement 198 contains consecutive
+reconciliation layouts without generation-2 collection. Its trace does not
+establish why no timer update starts inside that interval. Timer labels
+also lack individual identity. Instrumented timings cannot explain the
+historical acceptance excess or renew TG-AC4.
+
+The next bounded analysis must relate retained callback, batch, and deadline
+boundaries to those layouts under THQ-D14/THQ-D16 before any runtime repair.
+The work-span buffer approaches capacity; these results do not establish
+capacity for larger workloads. No further mounted run follows this pair.
+Range acceptance remains failed. PTY renewal, startup, integration, recovery,
+and earlier exclusions stay unverified. SPR-T4-SCALAR3 completes evidence
+and hygiene: 127 local links, Ruff, compilation, whitespace, privacy, and
+skill links pass. Inherited runtime changes remain uncommitted.

@@ -153,6 +153,16 @@ event-loop blocking. Retaining dictionaries for every callback builds an
 observer heap that changes collection costs. Use bounded scalar storage
 before treating callback and collection traces as causal runtime evidence.
 
+The range diagnostic's `scalar_trace.py` owns fixed row schemas and capacities.
+It stores numeric slots in untracked bytearrays and bounds label count and
+length. Decode rows only after measurement and observer teardown. Record every
+buffer's capacity, retained rows, byte size, and overflow counters. Overflow
+rejects completeness even when the scenario passes. `verify_scalar_trace.py`
+checks exact nested values, nulls, booleans, bounded object retention, and
+overflow rejection without mounting Textual. Record coroutine leaf, line, and
+depth instead of frame chains; this drops full-stack attribution. Fixed
+retention does not remove execution overhead or establish acceptance timing.
+
 The opt-in workload matrix uses real page-control and scroll events, two cycles
 of 100 movements, and painted-frame completion. Fixtures include 10,000 turns,
 32 MiB tool and assistant bodies, and active bash output. Keep fixture creation
