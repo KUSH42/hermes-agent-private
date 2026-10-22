@@ -647,11 +647,22 @@ database-lock state cannot identify its owner. Successful drains write no
 artifact. Controlled checks cover success, held and failed writes, held
 callbacks, expired entry deadlines, and database-lock contention.
 An observed native run supplies diagnostic evidence, not timing acceptance.
-For SPR-T6-I6, both prior isolated repeats are used; another native repetition
-requires user direction under WR-009. See the
+For SPR-T6-I6, both prior isolated repeats and the one approved observed
+repetition are used. Further native work requires user direction under
+WR-009. The observed failure captures a live writer in SQLite commit and a
+navigation reader waiting for the database lock. An unexpired entry budget
+and a false failure flag distinguish this boundary from dispatch expiry
+or a latched writer failure. One sample cannot measure individual or
+cumulative commit latency, or attribute disk and scheduling cost. See the
+[observed report](../../../specs/session-presentation-verification/integration/SUMMARY.md#observed-writer-timeout-2026-10-22)
+and the historical
 [preparation report](../../../specs/session-presentation-verification/integration/SUMMARY.md#writer-observer-preparation-2026-10-22).
 
 ## Changelog
+
+- 2026-10-22: Record the approved observed timeout and distinguish a captured
+  commit boundary from an established latency cause. No repetition remains
+  authorized.
 
 - 2026-10-22: Add failure-only writer observation, controlled cases, return
   boundary locking, and deadline-dispatch caveats. See the section above.

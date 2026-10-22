@@ -1,0 +1,34 @@
+{
+  "revision": "22465c03194b5548753c0e56a6c5c7312e3f1db3",
+  "started_at": "2026-10-22T13:13:01.353830Z",
+  "resources": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "command": [
+    "specs/session-presentation-verification/geometry/range/pty_probe.py",
+    "specs/session-presentation-verification/integration/writer-observed",
+    "160x48-1",
+    "--observe-writer"
+  ],
+  "source_hashes": {
+    "specs/session-presentation-verification/integration/writer_observer.py": "c5e6f06bcd9d2d63f7a51fef37a3173a4371b752da87b48ed3458156aa79f7c6",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "2a7e26fc5a12da6001450fd743ccbb89bb5d747a62c3d7eea05191d8be896437",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359"
+  },
+  "memory_events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+  "runner_completed": false,
+  "error_type": "AssertionError",
+  "ended_at": "2026-10-22T13:13:10.500995Z",
+  "source_hashes_after": {
+    "specs/session-presentation-verification/integration/writer_observer.py": "c5e6f06bcd9d2d63f7a51fef37a3173a4371b752da87b48ed3458156aa79f7c6",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "2a7e26fc5a12da6001450fd743ccbb89bb5d747a62c3d7eea05191d8be896437",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359"
+  },
+  "memory_events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+}

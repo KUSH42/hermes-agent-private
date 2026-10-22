@@ -1,7 +1,9 @@
 # Session presentation integration, 2026-10-22
 
 Writer-observer preparation passes six controlled cases on 2026-10-22.
-The historical writer delay remains unverified; no native repetition runs.
+One approved native repetition captures the five-second drain failure.
+The writer is inside SQLite commit with 300 queued operations. Its
+underlying cost remains unverified; native and series acceptance do not pass.
 
 The continuation repairs command output after a completed turn and verifies
 startup recovery from tracked source. All 446 owner cases pass. The 12 native
@@ -371,3 +373,89 @@ deployment, or durable-data recovery runs. Revert this diagnostic commit
 to remove the observer and opt-in hook; archive data needs no recovery.
 Earlier accepted source and timing evidence remains attached to its recorded
 runtime. This preparation supplies no new native or performance acceptance.
+
+## Observed writer timeout, 2026-10-22
+
+SPR-T6-I6-RUN1 runs the one observed 160×48 effects-on case approved by the
+user after preparation. The native check **fails** before navigation. The
+snapshot criterion in SPR-T6-I6 passes; this result does not pass native,
+geometry, timing, or series acceptance. No second repetition runs.
+
+### Procedure and environment
+
+The run uses the prepared native command above at revision `22465c03194`.
+An inline Python wrapper calls the existing `limits()` before invoking the
+unchanged PTY script through `runpy.run_path`. It records UTC start and end
+times, hashes before and after, and memory-limit events, including on failure.
+The [run record](writer-observed-run.json) owns these values and arguments.
+
+The run starts at 2026-10-22T13:13:01.353830Z and ends at
+2026-10-22T13:13:10.500995Z. Effective limits are `cpu.max=200000 100000`,
+`memory.max=6442450944`, `memory.swap.max=0`, Nice 15, and idle I/O. All four
+source hashes match. Every memory-limit event remains zero. The service is
+inactive after exit. User profiles and production files remain unchanged.
+
+The child logs the original assertion at `geometry/range/pty_probe.py:92`:
+
+```python
+assert await asyncio.to_thread(window.service.writer.drain, time.monotonic() + 5)
+```
+
+The parent exits 1 with `AssertionError: Native child failed; inspect child.log`.
+The child failure record reports a 160×48 app, a 160×43 pane, and no resize
+delivery trace. Wheel, keyboard, drag, and resize checks do not run.
+
+### Captured boundary and interpretation
+
+The redacted [snapshot](writer-observed/160x48-1/writer-timeout.json) is captured
+at 2026-10-22T13:13:10.487428Z while the observer retains the writer condition.
+
+| Field | Observed value |
+| --- | --- |
+| Entry deadline budget | 4,999.942 ms |
+| Drain elapsed time | 5,000.009 ms |
+| Remaining deadline budget | −0.067 ms |
+| Submitted / committed operation | 2059 / 1759 |
+| Pending operations / bytes | 300 / 110,250 |
+| Pending head operation / bytes | 1760 / 371 |
+| Pending head receipt complete | false |
+| Writer alive / failed | true / false |
+| Accepting / stopping | true / false |
+| Database lock held | true |
+
+The writer stack ends at `hermes_state.py:1362`,
+`SessionDB._execute_write`, on `self._conn.commit()`. The navigation-reader
+stack ends at `agent/transcript_index.py:391`, `transcript_read_token`,
+on `with self._lock`. Source inspection establishes that the writer holds
+this lock through commit. The event-loop sample is in its selector wait.
+The snapshot shows a live writer committing queued work and a waiting reader;
+it does not show a writer callback stall or a latched failure at that instant.
+
+The entry budget rules out pre-entry deadline exhaustion for this run.
+One stack sample does not establish how long this individual commit takes,
+how long earlier commits take, or whether disk latency, CPU scheduling, or
+transaction volume explains the deadline. Thread samples are sequential.
+Earlier failed runs retain no equivalent snapshot, so their exact
+causes cannot be established from this run. Increasing the deadline or
+changing transaction behavior is not authorized by this diagnostic.
+
+### Evidence checks and stopping point
+
+The retained snapshot contains only counters, flags, durations, UTC time,
+and file/function/line stack locations. Raw child logs, terminal bytes,
+failure details, and the generated home remain local. The run record and
+redacted snapshot retain the diagnostic evidence. No new exception handler
+or dependency is introduced. The canonical skill records the interpretation.
+Project, feedback, user, and reference memory writes are skipped because
+tracked evidence and source contain the facts.
+
+Snapshot consistency, the redacted frame schema, all four current source
+hashes, all 152 local file link targets, whitespace, and shared skill links
+pass. Link checks validate file targets; the new observed-report and writer
+observation anchors also resolve. Historical anchors are not revalidated.
+
+Production code and pytest cases are unchanged. Baseline, isolated pytest,
+default-suite, and whole-TUI runs are skipped for this evidence-only task.
+No matrix rerun, provider request, deployment, or durable-data recovery runs.
+The approved repetition is consumed. Further runtime work needs new user
+direction; this task stops after recording and committing the evidence.

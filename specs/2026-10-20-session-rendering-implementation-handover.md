@@ -15,7 +15,9 @@ causes. SPR-T2, SPR-T2-COPY, SPR-T3, and SPR-T4 are complete; the full
 series remains partial. SPR-T6-I5 repairs the resize timer collision;
 all four native 100×32 checks pass on 2026-10-22.
 SPR-T6-I6-PREP verifies an opt-in writer observer with six controlled cases.
-The historical writer delay remains unverified; no native repetition runs.
+The approved observed repetition captures the writer inside SQLite commit
+at the five-second deadline, with 300 queued operations. Its underlying
+cost remains unverified; native acceptance fails before navigation.
 
 ## Authorization and scope
 
@@ -848,3 +850,34 @@ observer contract. Memory writes are skipped because source, evidence, and
 tracking contain the new facts. Next: request direction for one observed
 160×48 effects-on native repetition using the prepared command. A passing
 repetition without a failed snapshot cannot explain the historical delay.
+
+## Observed writer timeout, 2026-10-22
+
+SPR-T6-I6-RUN1 performs the one repetition approved by the user. The native
+160×48 effects-on case fails at the unchanged five-second writer-drain
+assertion. SPR-T6-I6 completes its snapshot criterion; native acceptance
+fails, and series acceptance remains partial. The
+[observed report](session-presentation-verification/integration/SUMMARY.md#observed-writer-timeout-2026-10-22),
+[run record](session-presentation-verification/integration/writer-observed-run.json),
+and [snapshot](session-presentation-verification/integration/writer-observed/160x48-1/writer-timeout.json)
+own procedures, source hashes, limits, and evidence.
+
+The failed boundary retains 300 pending operations and 110,250 queued bytes.
+Operation 1759 is committed; operation 1760 is the pending head. The writer
+is alive, accepting, and not failed or stopping. Its stack is inside
+`SessionDB._execute_write` at SQLite `commit()`, while a navigation reader
+waits for the database lock. The entry deadline budget is 4,999.942 ms;
+the drain spends 5,000.009 ms before returning false.
+
+This observation excludes an expired entry budget and a latched writer
+failure at the captured boundary. It does not measure cumulative commit
+cost, establish a five-second individual commit, or explain disk latency
+and scheduling. The stack samples are sequential. No production repair
+follows from this snapshot alone.
+
+Two CPUs, 6 GiB RAM, zero added swap, Nice 15, and idle I/O are verified
+before launch. Four source hashes match afterward; all memory-limit events
+remain zero. The service exits. No second repetition, matrix, pytest run,
+provider request, or production change occurs. The skill records the
+snapshot interpretation; memory writes are skipped because tracked owners
+contain the facts. Further runtime work requires new user direction.

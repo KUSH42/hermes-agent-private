@@ -70,6 +70,11 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-22: The approved native writer observation captures the failed
+  deadline during SQLite commit. See
+  [writer observation](references/output-history.md#failure-only-writer-observation)
+  for the limits of a single stack sample and the evidence link.
+
 - 2026-10-22: Failure-only archive-drain observation must retain state at
   the failed return, preserve deadlines, and omit source content. See
   [writer observation](references/output-history.md#failure-only-writer-observation)
