@@ -2233,3 +2233,27 @@ stdio handshake, saved source, and a provider stub. Observe readiness only
 after source rows paint. Virtual history can change painted source while
 `scroll_y` stays zero; compare source rows as well as scroll displacement.
 See `specs/session-presentation-verification/startup/` for evidence and limits.
+
+### Commands after a completed turn
+
+`TranscriptService.close_turn()` clears `turn_id`; the serialized CLI process
+reader retains its old `StreamIngress` binding. A following command echo
+through `_cprint` then fails with `StreamDeliveryError('stale')` before command
+dispatch. At the slash-command boundary, drain accepted capture work using
+`policy.shutdown_drain_ms`, then call `bind_turn()` before echoing the command.
+Only that reader gains the current identity. Late provider readers must keep
+their old identities and fail stale validation.
+
+The startup PTY probe's `--commands` option sends `/status` and `/quit` after
+the turn closes. It records input submissions, command dispatch, and rejected
+event identities. `/help` opens a local overlay, so it cannot prove CLI queue
+dispatch. Disable unrelated binary downloads in scratch launch fixtures with
+`TIRITH_ENABLED=false`. A clean Git tree snapshot can share the installed
+virtual environment; verify fresh import paths before claiming clean-source
+coverage, and report independent dependency installation separately.
+
+Sending a slash command and Enter in one PTY write can accept an old
+autocomplete choice before its refreshed options arrive. The observed draft
+becomes `/agents ` without submission. For a command-dispatch test, type the
+command, verify composer text, then send Ctrl+S through the native terminal.
+This tests the existing explicit-submit binding without changing completion.

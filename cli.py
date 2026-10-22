@@ -17552,6 +17552,15 @@ class HermesCLI:
                             )
 
                     if not _file_drop and isinstance(user_input, str) and _looks_like_slash_command(user_input):
+                        if _tui_app is not None and _tui_app._stream_ingress is not None:
+                            _ingress = _tui_app._stream_ingress
+                            # Commands reuse the process reader after its turn closes.
+                            # Drain that prefix before binding command output.
+                            if not _ingress.drain(time.monotonic() +
+                                    _ingress.transcript.policy.shutdown_drain_ms / 1000):
+                                from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+                                raise StreamDeliveryError("Prior stream prefix cannot drain for command")
+                            _ingress.bind_turn()
                         _cprint(f"\n⚙️  {user_input}")
                         if not self.process_command(user_input):
                             self._should_exit = True

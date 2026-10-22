@@ -1,0 +1,1285 @@
+{
+  "recorded_at": "2026-10-22T00:17:07.307719Z",
+  "base_commit": "aa7df028fd292dd3e564ae977faec6a66939409f",
+  "acceptance": "partial",
+  "approval": "The user approves the third seven-file owner renewal and native matrices under WR-009.",
+  "source_snapshots": {
+    "candidate": {
+      "tree_or_commit": "e9404e374f95246b5a3839b2ca611d078c1a6b5f",
+      "tracked_files": 9276,
+      "tracked_bytes_match_before": true,
+      "tracked_bytes_match_after": true
+    },
+    "recovery": {
+      "tree_or_commit": "6485677acd14fcf0910db8bf51fefccffd6c6ae3",
+      "tracked_files": 9270,
+      "tracked_bytes_match_before": true,
+      "tracked_bytes_match_after": true
+    },
+    "candidate-final": {
+      "tree_or_commit": "d4c8b76db14bedc19c5b33833dabd60c1350aa68",
+      "tracked_files": 9276,
+      "tracked_bytes_match_before": true,
+      "tracked_bytes_match_after": true
+    }
+  },
+  "selections": {
+    "baseline": {
+      "started_at": "2026-10-21T23:55:38.061879Z",
+      "ended_at": "2026-10-21T23:58:39.540925Z",
+      "counts": {
+        "tests": 445,
+        "passed": 445,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "rows": [
+        {
+          "target": "tests/hermes_cli/test_startup_readiness.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 31,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 31
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/tui/test_stream_ingress.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 19,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 19
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/tui/test_session_rendering.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 41,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 41
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/tui/test_transcript_geometry.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 47,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 47
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/tui/test_transcript_sessions.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 11,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 11
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/tui/test_invariants.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 248,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 248
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/cli/test_cli_init.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 48,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 48
+          },
+          "failures": []
+        }
+      ],
+      "environment": {
+        "python": "3.11.13 (main, Aug  8 2025, 17:07:28) [Clang 20.1.4 ]",
+        "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+        "mcp": "1.26.0",
+        "textual": "8.2.8"
+      },
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "cli.py": "00810ecb50a85a878b63a73846ec0bbcec29a21d0956696143a230b2dae0f458",
+        "hermes_cli/banner.py": "b5178a6da389eeb0cb0f0ec8a057e141f3a855d60a964d48507d274696599fe2",
+        "hermes_cli/main.py": "055371cf4330722eb48c479489334411d52e06436811fa21faad664a5c428c95",
+        "hermes_cli/tool_readiness.py": "6987a1e59cafc8563c328d1edec60efa6e849dfa14fc1e500ef8fcb66edafa24",
+        "hermes_cli/tui/_banner_data_cache.py": "ae7292e7cd673ed9f17337cc7c0b13e9b2df48f0f11cb2d8d556d40e274868a2",
+        "hermes_cli/tui/app.py": "c65518b050eaa5539da099f4907b3872f197aa125211ceebdbd1700f257bb1cb",
+        "hermes_cli/tui/services/commands.py": "d4ef2baf1ec282ac89a2286e2f6a7342001eadb5ed03905ed08e09e04c53cb58",
+        "hermes_cli/tui/services/keys.py": "d488c9ea1c84916718f9a3c5c3dd927fdee7e73b42430d33178b414801078029",
+        "hermes_cli/tui/services/sessions.py": "04b341c0bd0b22b01989d419e1dd1d470742b921a16e587b93abb9caee674756",
+        "hermes_cli/tui/widgets/status_bar.py": "52261a5fade6a320115b8eaf986b85390c8a786653a872b325870c06d4207f15",
+        "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95",
+        "specs/session-presentation-verification/startup/run.py": "c3254a955f310acee6eaa40ae96c934b91a18a196421b74098aaf2c203db3a3c",
+        "tests/cli/test_cli_init.py": "21db9421192826a8766009c779ad793d01784f9f0f43f82d6caa61461c4a33d9",
+        "tests/hermes_cli/test_startup_readiness.py": "320ad7c00cc086d54c1cf5baecbf59ad4e88a86e6cb0d40a19f7b990471fa5a2",
+        "tests/tui/test_invariants.py": "4adfdbd06b1e9fd2e3b8eae908a4849d25c1e7e685706a1aac40c65a27110c23",
+        "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+        "tests/tui/test_stream_ingress.py": "12affe89fdac35de26edbd3d4986b1829032d24cfabf8652a73a46f73d3a8b32",
+        "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+        "tests/tui/test_transcript_sessions.py": "0c943db2328fef1bfa04279bdaf5be60c60e192998a802ca32cd03a334b60728",
+        "tools/mcp_tool.py": "78e7a76184db5e8f41e9a2089d8d20d50f1806cc9b906710efce8841ea2c0c53"
+      },
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "regression-before": {
+      "started_at": "2026-10-21T23:58:56.794260Z",
+      "ended_at": "2026-10-21T23:59:02.565529Z",
+      "counts": {
+        "tests": 1,
+        "passed": 0,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "rows": [
+        {
+          "target": "tests/hermes_cli/test_startup_readiness.py::test_native_post_turn_commands_preserve_archive_output_and_exit",
+          "returncode": 1,
+          "counts": {
+            "tests": 1,
+            "failures": 1,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 0
+          },
+          "failures": [
+            "tests.hermes_cli.test_startup_readiness::test_native_post_turn_commands_preserve_archive_output_and_exit"
+          ]
+        }
+      ],
+      "environment": {
+        "python": "3.11.13 (main, Aug  8 2025, 17:07:28) [Clang 20.1.4 ]",
+        "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+        "mcp": "1.26.0",
+        "textual": "8.2.8"
+      },
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "cli.py": "00810ecb50a85a878b63a73846ec0bbcec29a21d0956696143a230b2dae0f458",
+        "hermes_cli/banner.py": "b5178a6da389eeb0cb0f0ec8a057e141f3a855d60a964d48507d274696599fe2",
+        "hermes_cli/main.py": "055371cf4330722eb48c479489334411d52e06436811fa21faad664a5c428c95",
+        "hermes_cli/tool_readiness.py": "6987a1e59cafc8563c328d1edec60efa6e849dfa14fc1e500ef8fcb66edafa24",
+        "hermes_cli/tui/_banner_data_cache.py": "ae7292e7cd673ed9f17337cc7c0b13e9b2df48f0f11cb2d8d556d40e274868a2",
+        "hermes_cli/tui/app.py": "c65518b050eaa5539da099f4907b3872f197aa125211ceebdbd1700f257bb1cb",
+        "hermes_cli/tui/services/commands.py": "d4ef2baf1ec282ac89a2286e2f6a7342001eadb5ed03905ed08e09e04c53cb58",
+        "hermes_cli/tui/services/keys.py": "d488c9ea1c84916718f9a3c5c3dd927fdee7e73b42430d33178b414801078029",
+        "hermes_cli/tui/services/sessions.py": "04b341c0bd0b22b01989d419e1dd1d470742b921a16e587b93abb9caee674756",
+        "hermes_cli/tui/widgets/status_bar.py": "52261a5fade6a320115b8eaf986b85390c8a786653a872b325870c06d4207f15",
+        "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95",
+        "specs/session-presentation-verification/startup/run.py": "c3254a955f310acee6eaa40ae96c934b91a18a196421b74098aaf2c203db3a3c",
+        "tests/hermes_cli/test_startup_readiness.py": "0bd483fb3bc5da9d8410c38f8a087fa130653cdbac030407c0f575df4230a2f5",
+        "tools/mcp_tool.py": "78e7a76184db5e8f41e9a2089d8d20d50f1806cc9b906710efce8841ea2c0c53"
+      },
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "regression-after": {
+      "started_at": "2026-10-21T23:59:33.772493Z",
+      "ended_at": "2026-10-22T00:00:05.560187Z",
+      "counts": {
+        "tests": 2,
+        "passed": 1,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "rows": [
+        {
+          "target": "tests/hermes_cli/test_startup_readiness.py::test_native_post_turn_commands_preserve_archive_output_and_exit",
+          "returncode": 1,
+          "counts": {
+            "tests": 1,
+            "failures": 1,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 0
+          },
+          "failures": [
+            "tests.hermes_cli.test_startup_readiness::test_native_post_turn_commands_preserve_archive_output_and_exit"
+          ]
+        },
+        {
+          "target": "tests/tui/test_stream_ingress.py::test_bound_reader_cannot_retag_late_content_for_the_child_capture",
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 1
+          },
+          "failures": []
+        }
+      ],
+      "environment": {
+        "python": "3.11.13 (main, Aug  8 2025, 17:07:28) [Clang 20.1.4 ]",
+        "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+        "mcp": "1.26.0",
+        "textual": "8.2.8"
+      },
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "cli.py": "80181cd8fd2f6db15ca5d04e37a5e3d75add8ef34d4a7ce879afd110fb55dbec",
+        "hermes_cli/banner.py": "b5178a6da389eeb0cb0f0ec8a057e141f3a855d60a964d48507d274696599fe2",
+        "hermes_cli/main.py": "055371cf4330722eb48c479489334411d52e06436811fa21faad664a5c428c95",
+        "hermes_cli/tool_readiness.py": "6987a1e59cafc8563c328d1edec60efa6e849dfa14fc1e500ef8fcb66edafa24",
+        "hermes_cli/tui/_banner_data_cache.py": "ae7292e7cd673ed9f17337cc7c0b13e9b2df48f0f11cb2d8d556d40e274868a2",
+        "hermes_cli/tui/app.py": "c65518b050eaa5539da099f4907b3872f197aa125211ceebdbd1700f257bb1cb",
+        "hermes_cli/tui/services/commands.py": "d4ef2baf1ec282ac89a2286e2f6a7342001eadb5ed03905ed08e09e04c53cb58",
+        "hermes_cli/tui/services/keys.py": "d488c9ea1c84916718f9a3c5c3dd927fdee7e73b42430d33178b414801078029",
+        "hermes_cli/tui/services/sessions.py": "04b341c0bd0b22b01989d419e1dd1d470742b921a16e587b93abb9caee674756",
+        "hermes_cli/tui/widgets/status_bar.py": "52261a5fade6a320115b8eaf986b85390c8a786653a872b325870c06d4207f15",
+        "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95",
+        "specs/session-presentation-verification/startup/run.py": "c3254a955f310acee6eaa40ae96c934b91a18a196421b74098aaf2c203db3a3c",
+        "tests/hermes_cli/test_startup_readiness.py": "0bd483fb3bc5da9d8410c38f8a087fa130653cdbac030407c0f575df4230a2f5",
+        "tests/tui/test_stream_ingress.py": "12affe89fdac35de26edbd3d4986b1829032d24cfabf8652a73a46f73d3a8b32",
+        "tools/mcp_tool.py": "78e7a76184db5e8f41e9a2089d8d20d50f1806cc9b906710efce8841ea2c0c53"
+      },
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "regression-final": {
+      "started_at": "2026-10-22T00:01:16.678997Z",
+      "ended_at": "2026-10-22T00:01:22.966940Z",
+      "counts": {
+        "tests": 1,
+        "passed": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "rows": [
+        {
+          "target": "tests/hermes_cli/test_startup_readiness.py::test_native_post_turn_commands_preserve_archive_output_and_exit",
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 1
+          },
+          "failures": []
+        }
+      ],
+      "environment": {
+        "python": "3.11.13 (main, Aug  8 2025, 17:07:28) [Clang 20.1.4 ]",
+        "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+        "mcp": "1.26.0",
+        "textual": "8.2.8"
+      },
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "cli.py": "80181cd8fd2f6db15ca5d04e37a5e3d75add8ef34d4a7ce879afd110fb55dbec",
+        "hermes_cli/banner.py": "b5178a6da389eeb0cb0f0ec8a057e141f3a855d60a964d48507d274696599fe2",
+        "hermes_cli/main.py": "055371cf4330722eb48c479489334411d52e06436811fa21faad664a5c428c95",
+        "hermes_cli/tool_readiness.py": "6987a1e59cafc8563c328d1edec60efa6e849dfa14fc1e500ef8fcb66edafa24",
+        "hermes_cli/tui/_banner_data_cache.py": "ae7292e7cd673ed9f17337cc7c0b13e9b2df48f0f11cb2d8d556d40e274868a2",
+        "hermes_cli/tui/app.py": "c65518b050eaa5539da099f4907b3872f197aa125211ceebdbd1700f257bb1cb",
+        "hermes_cli/tui/services/commands.py": "d4ef2baf1ec282ac89a2286e2f6a7342001eadb5ed03905ed08e09e04c53cb58",
+        "hermes_cli/tui/services/keys.py": "d488c9ea1c84916718f9a3c5c3dd927fdee7e73b42430d33178b414801078029",
+        "hermes_cli/tui/services/sessions.py": "04b341c0bd0b22b01989d419e1dd1d470742b921a16e587b93abb9caee674756",
+        "hermes_cli/tui/widgets/status_bar.py": "52261a5fade6a320115b8eaf986b85390c8a786653a872b325870c06d4207f15",
+        "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95",
+        "specs/session-presentation-verification/startup/run.py": "c3254a955f310acee6eaa40ae96c934b91a18a196421b74098aaf2c203db3a3c",
+        "tests/hermes_cli/test_startup_readiness.py": "0bd483fb3bc5da9d8410c38f8a087fa130653cdbac030407c0f575df4230a2f5",
+        "tools/mcp_tool.py": "78e7a76184db5e8f41e9a2089d8d20d50f1806cc9b906710efce8841ea2c0c53"
+      },
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "regression-native-submit": {
+      "started_at": "2026-10-22T00:03:45.113957Z",
+      "ended_at": "2026-10-22T00:03:51.017359Z",
+      "counts": {
+        "tests": 1,
+        "passed": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "rows": [
+        {
+          "target": "tests/hermes_cli/test_startup_readiness.py::test_native_post_turn_commands_preserve_archive_output_and_exit",
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 1
+          },
+          "failures": []
+        }
+      ],
+      "environment": {
+        "python": "3.11.13 (main, Aug  8 2025, 17:07:28) [Clang 20.1.4 ]",
+        "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+        "mcp": "1.26.0",
+        "textual": "8.2.8"
+      },
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "cli.py": "80181cd8fd2f6db15ca5d04e37a5e3d75add8ef34d4a7ce879afd110fb55dbec",
+        "hermes_cli/banner.py": "b5178a6da389eeb0cb0f0ec8a057e141f3a855d60a964d48507d274696599fe2",
+        "hermes_cli/main.py": "055371cf4330722eb48c479489334411d52e06436811fa21faad664a5c428c95",
+        "hermes_cli/tool_readiness.py": "6987a1e59cafc8563c328d1edec60efa6e849dfa14fc1e500ef8fcb66edafa24",
+        "hermes_cli/tui/_banner_data_cache.py": "ae7292e7cd673ed9f17337cc7c0b13e9b2df48f0f11cb2d8d556d40e274868a2",
+        "hermes_cli/tui/app.py": "c65518b050eaa5539da099f4907b3872f197aa125211ceebdbd1700f257bb1cb",
+        "hermes_cli/tui/services/commands.py": "d4ef2baf1ec282ac89a2286e2f6a7342001eadb5ed03905ed08e09e04c53cb58",
+        "hermes_cli/tui/services/keys.py": "d488c9ea1c84916718f9a3c5c3dd927fdee7e73b42430d33178b414801078029",
+        "hermes_cli/tui/services/sessions.py": "04b341c0bd0b22b01989d419e1dd1d470742b921a16e587b93abb9caee674756",
+        "hermes_cli/tui/widgets/status_bar.py": "52261a5fade6a320115b8eaf986b85390c8a786653a872b325870c06d4207f15",
+        "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95",
+        "specs/session-presentation-verification/startup/run.py": "c3254a955f310acee6eaa40ae96c934b91a18a196421b74098aaf2c203db3a3c",
+        "tests/hermes_cli/test_startup_readiness.py": "0bd483fb3bc5da9d8410c38f8a087fa130653cdbac030407c0f575df4230a2f5",
+        "tools/mcp_tool.py": "78e7a76184db5e8f41e9a2089d8d20d50f1806cc9b906710efce8841ea2c0c53"
+      },
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "clean-owners": {
+      "started_at": "2026-10-22T00:02:24.048854Z",
+      "ended_at": "2026-10-22T00:06:00.930445Z",
+      "counts": {
+        "tests": 446,
+        "passed": 445,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "rows": [
+        {
+          "target": "tests/hermes_cli/test_startup_readiness.py",
+          "returncode": 1,
+          "counts": {
+            "tests": 32,
+            "failures": 1,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 31
+          },
+          "failures": [
+            "tests.hermes_cli.test_startup_readiness::test_native_post_turn_commands_preserve_archive_output_and_exit"
+          ]
+        },
+        {
+          "target": "tests/tui/test_stream_ingress.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 19,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 19
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/tui/test_session_rendering.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 41,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 41
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/tui/test_transcript_geometry.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 47,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 47
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/tui/test_transcript_sessions.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 11,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 11
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/tui/test_invariants.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 248,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 248
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/cli/test_cli_init.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 48,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 48
+          },
+          "failures": []
+        }
+      ],
+      "environment": {
+        "python": "3.11.13 (main, Aug  8 2025, 17:07:28) [Clang 20.1.4 ]",
+        "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+        "mcp": "1.26.0",
+        "textual": "8.2.8"
+      },
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "cli.py": "80181cd8fd2f6db15ca5d04e37a5e3d75add8ef34d4a7ce879afd110fb55dbec",
+        "hermes_cli/banner.py": "b5178a6da389eeb0cb0f0ec8a057e141f3a855d60a964d48507d274696599fe2",
+        "hermes_cli/main.py": "055371cf4330722eb48c479489334411d52e06436811fa21faad664a5c428c95",
+        "hermes_cli/tool_readiness.py": "6987a1e59cafc8563c328d1edec60efa6e849dfa14fc1e500ef8fcb66edafa24",
+        "hermes_cli/tui/_banner_data_cache.py": "ae7292e7cd673ed9f17337cc7c0b13e9b2df48f0f11cb2d8d556d40e274868a2",
+        "hermes_cli/tui/app.py": "c65518b050eaa5539da099f4907b3872f197aa125211ceebdbd1700f257bb1cb",
+        "hermes_cli/tui/services/commands.py": "d4ef2baf1ec282ac89a2286e2f6a7342001eadb5ed03905ed08e09e04c53cb58",
+        "hermes_cli/tui/services/keys.py": "d488c9ea1c84916718f9a3c5c3dd927fdee7e73b42430d33178b414801078029",
+        "hermes_cli/tui/services/sessions.py": "04b341c0bd0b22b01989d419e1dd1d470742b921a16e587b93abb9caee674756",
+        "hermes_cli/tui/widgets/status_bar.py": "52261a5fade6a320115b8eaf986b85390c8a786653a872b325870c06d4207f15",
+        "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95",
+        "specs/session-presentation-verification/startup/run.py": "c3254a955f310acee6eaa40ae96c934b91a18a196421b74098aaf2c203db3a3c",
+        "tests/cli/test_cli_init.py": "21db9421192826a8766009c779ad793d01784f9f0f43f82d6caa61461c4a33d9",
+        "tests/hermes_cli/test_startup_readiness.py": "0bd483fb3bc5da9d8410c38f8a087fa130653cdbac030407c0f575df4230a2f5",
+        "tests/tui/test_invariants.py": "4adfdbd06b1e9fd2e3b8eae908a4849d25c1e7e685706a1aac40c65a27110c23",
+        "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+        "tests/tui/test_stream_ingress.py": "12affe89fdac35de26edbd3d4986b1829032d24cfabf8652a73a46f73d3a8b32",
+        "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+        "tests/tui/test_transcript_sessions.py": "0c943db2328fef1bfa04279bdaf5be60c60e192998a802ca32cd03a334b60728",
+        "tools/mcp_tool.py": "78e7a76184db5e8f41e9a2089d8d20d50f1806cc9b906710efce8841ea2c0c53"
+      },
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "clean-focused": {
+      "started_at": "2026-10-22T00:07:37.981641Z",
+      "ended_at": "2026-10-22T00:07:45.219278Z",
+      "counts": {
+        "tests": 1,
+        "passed": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "rows": [
+        {
+          "target": "tests/hermes_cli/test_startup_readiness.py::test_native_post_turn_commands_preserve_archive_output_and_exit",
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 1
+          },
+          "failures": []
+        }
+      ],
+      "environment": {
+        "python": "3.11.13 (main, Aug  8 2025, 17:07:28) [Clang 20.1.4 ]",
+        "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+        "mcp": "1.26.0",
+        "textual": "8.2.8"
+      },
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "cli.py": "80181cd8fd2f6db15ca5d04e37a5e3d75add8ef34d4a7ce879afd110fb55dbec",
+        "hermes_cli/banner.py": "b5178a6da389eeb0cb0f0ec8a057e141f3a855d60a964d48507d274696599fe2",
+        "hermes_cli/main.py": "055371cf4330722eb48c479489334411d52e06436811fa21faad664a5c428c95",
+        "hermes_cli/tool_readiness.py": "6987a1e59cafc8563c328d1edec60efa6e849dfa14fc1e500ef8fcb66edafa24",
+        "hermes_cli/tui/_banner_data_cache.py": "ae7292e7cd673ed9f17337cc7c0b13e9b2df48f0f11cb2d8d556d40e274868a2",
+        "hermes_cli/tui/app.py": "c65518b050eaa5539da099f4907b3872f197aa125211ceebdbd1700f257bb1cb",
+        "hermes_cli/tui/services/commands.py": "d4ef2baf1ec282ac89a2286e2f6a7342001eadb5ed03905ed08e09e04c53cb58",
+        "hermes_cli/tui/services/keys.py": "d488c9ea1c84916718f9a3c5c3dd927fdee7e73b42430d33178b414801078029",
+        "hermes_cli/tui/services/sessions.py": "04b341c0bd0b22b01989d419e1dd1d470742b921a16e587b93abb9caee674756",
+        "hermes_cli/tui/widgets/status_bar.py": "52261a5fade6a320115b8eaf986b85390c8a786653a872b325870c06d4207f15",
+        "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95",
+        "specs/session-presentation-verification/startup/run.py": "c3254a955f310acee6eaa40ae96c934b91a18a196421b74098aaf2c203db3a3c",
+        "tests/hermes_cli/test_startup_readiness.py": "0bd483fb3bc5da9d8410c38f8a087fa130653cdbac030407c0f575df4230a2f5",
+        "tools/mcp_tool.py": "78e7a76184db5e8f41e9a2089d8d20d50f1806cc9b906710efce8841ea2c0c53"
+      },
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "clean-final": {
+      "started_at": "2026-10-22T00:08:35.526675Z",
+      "ended_at": "2026-10-22T00:11:44.169198Z",
+      "counts": {
+        "tests": 446,
+        "passed": 446,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "rows": [
+        {
+          "target": "tests/hermes_cli/test_startup_readiness.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 32,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 32
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/tui/test_stream_ingress.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 19,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 19
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/tui/test_session_rendering.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 41,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 41
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/tui/test_transcript_geometry.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 47,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 47
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/tui/test_transcript_sessions.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 11,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 11
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/tui/test_invariants.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 248,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 248
+          },
+          "failures": []
+        },
+        {
+          "target": "tests/cli/test_cli_init.py",
+          "returncode": 0,
+          "counts": {
+            "tests": 48,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 48
+          },
+          "failures": []
+        }
+      ],
+      "environment": {
+        "python": "3.11.13 (main, Aug  8 2025, 17:07:28) [Clang 20.1.4 ]",
+        "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+        "mcp": "1.26.0",
+        "textual": "8.2.8"
+      },
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "cli.py": "80181cd8fd2f6db15ca5d04e37a5e3d75add8ef34d4a7ce879afd110fb55dbec",
+        "hermes_cli/banner.py": "b5178a6da389eeb0cb0f0ec8a057e141f3a855d60a964d48507d274696599fe2",
+        "hermes_cli/main.py": "055371cf4330722eb48c479489334411d52e06436811fa21faad664a5c428c95",
+        "hermes_cli/tool_readiness.py": "6987a1e59cafc8563c328d1edec60efa6e849dfa14fc1e500ef8fcb66edafa24",
+        "hermes_cli/tui/_banner_data_cache.py": "ae7292e7cd673ed9f17337cc7c0b13e9b2df48f0f11cb2d8d556d40e274868a2",
+        "hermes_cli/tui/app.py": "c65518b050eaa5539da099f4907b3872f197aa125211ceebdbd1700f257bb1cb",
+        "hermes_cli/tui/services/commands.py": "d4ef2baf1ec282ac89a2286e2f6a7342001eadb5ed03905ed08e09e04c53cb58",
+        "hermes_cli/tui/services/keys.py": "d488c9ea1c84916718f9a3c5c3dd927fdee7e73b42430d33178b414801078029",
+        "hermes_cli/tui/services/sessions.py": "04b341c0bd0b22b01989d419e1dd1d470742b921a16e587b93abb9caee674756",
+        "hermes_cli/tui/widgets/status_bar.py": "52261a5fade6a320115b8eaf986b85390c8a786653a872b325870c06d4207f15",
+        "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95",
+        "specs/session-presentation-verification/startup/run.py": "c3254a955f310acee6eaa40ae96c934b91a18a196421b74098aaf2c203db3a3c",
+        "tests/cli/test_cli_init.py": "21db9421192826a8766009c779ad793d01784f9f0f43f82d6caa61461c4a33d9",
+        "tests/hermes_cli/test_startup_readiness.py": "0bd483fb3bc5da9d8410c38f8a087fa130653cdbac030407c0f575df4230a2f5",
+        "tests/tui/test_invariants.py": "4adfdbd06b1e9fd2e3b8eae908a4849d25c1e7e685706a1aac40c65a27110c23",
+        "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+        "tests/tui/test_stream_ingress.py": "12affe89fdac35de26edbd3d4986b1829032d24cfabf8652a73a46f73d3a8b32",
+        "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+        "tests/tui/test_transcript_sessions.py": "0c943db2328fef1bfa04279bdaf5be60c60e192998a802ca32cd03a334b60728",
+        "tools/mcp_tool.py": "78e7a76184db5e8f41e9a2089d8d20d50f1806cc9b906710efce8841ea2c0c53"
+      },
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    }
+  },
+  "current_source_hashes": {
+    "cli.py": "80181cd8fd2f6db15ca5d04e37a5e3d75add8ef34d4a7ce879afd110fb55dbec",
+    "hermes_cli/tui/app.py": "c65518b050eaa5539da099f4907b3872f197aa125211ceebdbd1700f257bb1cb",
+    "hermes_cli/tui/services/stream_ingress.py": "ccf8aa6f243bfec6542b7f7016237f07fc7363f03d56cab28c04b228ec444567",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/window.py": "44ef825479c9d5c7bdc73166c43bdb8165d3abd56cc67cba5c926e2897463e00",
+    "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+    "tests/hermes_cli/test_startup_readiness.py": "0bd483fb3bc5da9d8410c38f8a087fa130653cdbac030407c0f575df4230a2f5",
+    "specs/session-presentation-verification/startup/pty_probe.py": "506a805ef1b23199a0cc05e5681466c4d1fc4e22d91cd3a72ba503a734f9cb28"
+  },
+  "current_sources_match_final_snapshot": true,
+  "startup_native": {
+    "resources": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "source_hashes_match": true,
+    "cases": [
+      {
+        "case": "80x24-held-exit",
+        "local_ready_ms": 2955.596444022376,
+        "returncode": 0,
+        "post_turn_commands": true,
+        "provider_calls": 0,
+        "commands": [
+          {
+            "stage": "input.submitted",
+            "text": "/quit"
+          },
+          {
+            "stage": "command.enter",
+            "command": "/quit"
+          },
+          {
+            "stage": "command.return",
+            "command": "/quit",
+            "result": false
+          }
+        ],
+        "rejected_events": 0
+      },
+      {
+        "case": "80x24-send",
+        "local_ready_ms": 3054.9456930020824,
+        "returncode": 0,
+        "post_turn_commands": true,
+        "provider_calls": 1,
+        "commands": [
+          {
+            "stage": "input.submitted",
+            "text": "synthetic prompt"
+          },
+          {
+            "stage": "input.submitted",
+            "text": "/status"
+          },
+          {
+            "stage": "command.enter",
+            "command": "/status"
+          },
+          {
+            "stage": "command.return",
+            "command": "/status",
+            "result": true
+          },
+          {
+            "stage": "input.submitted",
+            "text": "/quit"
+          },
+          {
+            "stage": "command.enter",
+            "command": "/quit"
+          },
+          {
+            "stage": "command.return",
+            "command": "/quit",
+            "result": false
+          }
+        ],
+        "rejected_events": 0
+      },
+      {
+        "case": "160x48-held-exit",
+        "local_ready_ms": 3011.975297005847,
+        "returncode": 0,
+        "post_turn_commands": true,
+        "provider_calls": 0,
+        "commands": [
+          {
+            "stage": "input.submitted",
+            "text": "/quit"
+          },
+          {
+            "stage": "command.enter",
+            "command": "/quit"
+          },
+          {
+            "stage": "command.return",
+            "command": "/quit",
+            "result": false
+          }
+        ],
+        "rejected_events": 0
+      },
+      {
+        "case": "160x48-send",
+        "local_ready_ms": 2915.043323999271,
+        "returncode": 0,
+        "post_turn_commands": true,
+        "provider_calls": 1,
+        "commands": [
+          {
+            "stage": "input.submitted",
+            "text": "synthetic prompt"
+          },
+          {
+            "stage": "input.submitted",
+            "text": "/status"
+          },
+          {
+            "stage": "command.enter",
+            "command": "/status"
+          },
+          {
+            "stage": "command.return",
+            "command": "/status",
+            "result": true
+          },
+          {
+            "stage": "input.submitted",
+            "text": "/quit"
+          },
+          {
+            "stage": "command.enter",
+            "command": "/quit"
+          },
+          {
+            "stage": "command.return",
+            "command": "/quit",
+            "result": false
+          }
+        ],
+        "rejected_events": 0
+      }
+    ]
+  },
+  "rendering_native": [
+    {
+      "case": "160x48-default",
+      "passed": true,
+      "at": "2026-10-22T00:13:01.383138Z",
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "terminal": "xterm-256color",
+      "app": "hermes_cli.tui.app.HermesApp",
+      "frames": 1901,
+      "clipboard_checks": 3,
+      "inherited_cutoff": 1
+    },
+    {
+      "case": "160x48-mono",
+      "passed": true,
+      "at": "2026-10-22T00:13:22.962003Z",
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "terminal": "xterm-256color",
+      "app": "hermes_cli.tui.app.HermesApp",
+      "frames": 1880,
+      "clipboard_checks": 3,
+      "inherited_cutoff": 1
+    },
+    {
+      "case": "80x24-default",
+      "passed": true,
+      "at": "2026-10-22T00:12:29.833025Z",
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "terminal": "xterm-256color",
+      "app": "hermes_cli.tui.app.HermesApp",
+      "frames": 701,
+      "clipboard_checks": 3,
+      "inherited_cutoff": 1
+    },
+    {
+      "case": "80x24-mono",
+      "passed": true,
+      "at": "2026-10-22T00:12:39.180932Z",
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "terminal": "xterm-256color",
+      "app": "hermes_cli.tui.app.HermesApp",
+      "frames": 689,
+      "clipboard_checks": 3,
+      "inherited_cutoff": 1
+    }
+  ],
+  "geometry_native": {
+    "initial_cases": [
+      {
+        "case": "160x48-0",
+        "passed": true,
+        "at": "2026-10-22T00:14:04.770945Z",
+        "effects": false,
+        "cases": [
+          {
+            "phase": "wheel",
+            "paints": 8,
+            "eligible": 8,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "keyboard",
+            "paints": 20,
+            "eligible": 20,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "stationary",
+            "paints": 6,
+            "eligible": 6,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "moving",
+            "paints": 6,
+            "eligible": 6,
+            "focus": "OutputPanel"
+          }
+        ],
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "pinned_resize": true,
+        "late_hint_read": true,
+        "late_body_page": true,
+        "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397"
+      },
+      {
+        "case": "80x24-0",
+        "passed": true,
+        "at": "2026-10-22T00:13:36.381454Z",
+        "effects": false,
+        "cases": [
+          {
+            "phase": "wheel",
+            "paints": 8,
+            "eligible": 8,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "keyboard",
+            "paints": 20,
+            "eligible": 20,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "stationary",
+            "paints": 4,
+            "eligible": 4,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "moving",
+            "paints": 10,
+            "eligible": 4,
+            "focus": "OutputPanel"
+          }
+        ],
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "pinned_resize": true,
+        "late_hint_read": true,
+        "late_body_page": true,
+        "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397"
+      },
+      {
+        "case": "80x24-1",
+        "passed": true,
+        "at": "2026-10-22T00:13:49.975506Z",
+        "effects": true,
+        "cases": [
+          {
+            "phase": "wheel",
+            "paints": 10,
+            "eligible": 10,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "keyboard",
+            "paints": 21,
+            "eligible": 21,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "stationary",
+            "paints": 8,
+            "eligible": 8,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "moving",
+            "paints": 14,
+            "eligible": 8,
+            "focus": "OutputPanel"
+          }
+        ],
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "pinned_resize": true,
+        "late_hint_read": true,
+        "late_body_page": true,
+        "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397"
+      }
+    ],
+    "initial_failure": {
+      "case": "160x48-1",
+      "stage": "setup: writer.drain before wheel navigation",
+      "deadline_seconds": 5,
+      "returncode": 1
+    },
+    "reruns": [
+      {
+        "attempt": 1,
+        "case": "160x48-1",
+        "passed": false,
+        "stage": "setup: writer.drain",
+        "deadline_seconds": 5
+      },
+      {
+        "attempt": 2,
+        "case": "160x48-1",
+        "diagnostic_observer": true,
+        "passed": true,
+        "at": "2026-10-22T00:15:49.414722Z",
+        "effects": true,
+        "cases": [
+          {
+            "phase": "wheel",
+            "paints": 13,
+            "eligible": 13,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "keyboard",
+            "paints": 24,
+            "eligible": 24,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "stationary",
+            "paints": 12,
+            "eligible": 12,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "moving",
+            "paints": 12,
+            "eligible": 12,
+            "focus": "OutputPanel"
+          }
+        ],
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "pinned_resize": true,
+        "late_hint_read": true,
+        "late_body_page": true,
+        "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397"
+      }
+    ],
+    "diagnostic": {
+      "observer": "After a failed drain only: writer condition state and thread stack frames.",
+      "timeout_snapshot_emitted": false,
+      "runtime_sources_changed": false,
+      "source_sha256": "53b326482f74a104eeae3d3234d03be13b202295fc8330f5fb159b978cc24bd2",
+      "cause": "unverified",
+      "rerun_limit_reached": true
+    }
+  },
+  "recovery": {
+    "expected_commit": "6485677acd14fcf0910db8bf51fefccffd6c6ae3",
+    "native_cases": [
+      {
+        "case": "80x24-held-exit",
+        "before_revision": "6485677acd1",
+        "baseline_dispatch_sha256": "f8a2eab9a1cb9b3b1a7bd38e1717b5699429fcf18cccbffb9e144518f608b9cb",
+        "missed_initial_deadline": true,
+        "painted_after_release_ms": 32302.073929051403,
+        "returncode": 0
+      }
+    ],
+    "source_hashes_match": true,
+    "public_help_returncode": 0,
+    "public_help_contains_usage": true,
+    "probe_sha256": "154331f82c008239706979074e24e829868e64698689f7cb09319df6fe80e062",
+    "qualifications": [
+      "Observer fields absent before startup use optional reads.",
+      "The probe copies the identical recovered dispatcher.",
+      "All tracked recovered source bytes match before and after.",
+      "Snapshots share the installed virtual environment."
+    ]
+  },
+  "command_cause": {
+    "reason": "stale",
+    "same_session": true,
+    "same_generation": true,
+    "same_capture": true,
+    "event_has_closed_turn": true,
+    "current_turn_is_none": true
+  },
+  "real_stdio_exit": {
+    "elapsed": 2.1139036180102266,
+    "surviving": [],
+    "control_alive": true,
+    "task_done": true,
+    "session_open": false,
+    "loop_stopped": true
+  },
+  "matrix_driver": {
+    "started_at": "2026-10-22T00:11:54.999791Z",
+    "resources": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "tree": "d4c8b76db14bedc19c5b33833dabd60c1350aa68",
+    "runs": [
+      {
+        "name": "startup",
+        "command": [
+          "<repo>/venv/bin/python",
+          "<scratch>/candidate-final/specs/session-presentation-verification/startup/pty_probe.py",
+          "<repo>/specs/session-presentation-verification/integration/native-startup",
+          "--commands"
+        ],
+        "returncode": 0
+      },
+      {
+        "name": "rendering",
+        "command": [
+          "<repo>/venv/bin/python",
+          "<scratch>/candidate-final/specs/session-presentation-verification/rendering/pty_probe.py",
+          "<repo>/specs/session-presentation-verification/integration/native-rendering"
+        ],
+        "returncode": 0
+      },
+      {
+        "name": "geometry",
+        "command": [
+          "<repo>/venv/bin/python",
+          "<scratch>/candidate-final/specs/session-presentation-verification/geometry/range/pty_probe.py",
+          "<repo>/specs/session-presentation-verification/integration/native-geometry"
+        ],
+        "returncode": 1
+      }
+    ],
+    "ended_at": "2026-10-22T00:14:13.431902Z",
+    "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+  },
+  "static_checks": {
+    "changed_python_compile": "passed",
+    "new_test_and_probe_ruff": "passed",
+    "existing_cli_ruff_findings": {
+      "PLW1514": 4
+    },
+    "existing_cli_exception_handlers": 424,
+    "existing_cli_pass_only_handlers": 128,
+    "exception_handler_AST_unchanged": true,
+    "skill_links": "passed",
+    "links": {
+      "result": "passed",
+      "local_targets": 146
+    },
+    "whitespace": "passed",
+    "baseline_cli_ruff_findings_match": true
+  },
+  "exclusions": [
+    "full default suite",
+    "whole TUI directory",
+    "12 pre-existing status-widget failures outside this selection",
+    "extra 100x32 resize cause",
+    "writer-drain setup delay cause",
+    "real providers",
+    "independent dependency installation",
+    "live user profile recovery",
+    "historical fallback and continuity causes",
+    "SPR-T3 spacer acceptance",
+    "separate 33 ms paint gate",
+    "whole-launch performance",
+    "SPR-T4-MIX4 optimization"
+  ],
+  "hygiene": {
+    "skill": "Canonical TUI skill and entry-point reference updated.",
+    "memory": "Skipped: source, tracking, evidence, and skill notes own the new facts.",
+    "dependencies": "unchanged",
+    "concepts": "unchanged",
+    "branch": "dev",
+    "push": false
+  },
+  "file_accounting": {
+    "reads": null,
+    "read_count_note": "Conversation compaction removed earlier file-read history. Reads cover contracts, callers, installed framework owners, and verification evidence.",
+    "tracked_files_written": 11,
+    "generated_local_files": 5053,
+    "source_archives_created": 3,
+    "files_extracted_per_archive": 9276,
+    "generated_local_files_scope": "Integration evidence directory plus its diagnostic source copy; interpreter caches, pytest temporary trees, Git metadata, and temporary source archives are separate."
+  },
+  "fresh_imports_inside_snapshot": [
+    "cli",
+    "hermes_cli.tui.app",
+    "tools.mcp_tool"
+  ]
+}

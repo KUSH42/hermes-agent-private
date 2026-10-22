@@ -3,9 +3,13 @@
 Both startup children pass synthetic acceptance on 2026-10-22. The final
 owner selection records **654 passed, 12 unchanged baseline failures, zero
 errors, and zero skips across 14 serial files**. All 31 startup cases and
-248 invariant cases pass. Series integration, real providers, clean checkout,
+248 invariant cases pass. At that stopping point, series integration, real providers, clean checkout,
 recovery, whole-launch improvement, paint latency, and the post-turn `/quit`
 diagnostic remain unverified.
+
+The later [integration continuation](../integration/SUMMARY.md) repairs the
+command-reader cause of the post-turn diagnostic and verifies clean tracked
+source and startup recovery. It retains separate exclusions and failed runs.
 
 [Sanitized evidence](verified.json) owns counts, failure identities, source
 hashes, versions, resource limits, and timestamps. Raw logs, XML, terminal

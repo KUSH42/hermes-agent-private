@@ -70,6 +70,13 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-22: After `TranscriptService.close_turn`, the serialized CLI reader
+  still has the old turn ID. Before slash-command output, drain the accepted
+  prefix with the existing policy deadline, then call `StreamIngress.bind_turn`.
+  Preserve stale validation for late provider readers. Native startup probes
+  use `--commands` to verify `/status` and `/quit` after a completed turn.
+  Disable unrelated fixture downloads with `TIRITH_ENABLED=false`.
+
 - 2026-10-21: Interactive Textual dispatch defers MCP discovery through
   `HermesCLI._tool_readiness` (`hermes_cli/tool_readiness.py`). Its condition
   releases chat only after the shared daemon job settles; retirement releases

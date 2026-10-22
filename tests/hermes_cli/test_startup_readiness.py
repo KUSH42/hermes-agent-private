@@ -653,6 +653,19 @@ def test_pending_banner_bypasses_stale_mcp_status_and_omits_cache_field(discover
     assert payload["skills_by_category"] == {"synthetic": []}
 
 
+def test_native_post_turn_commands_preserve_archive_output_and_exit(tmp_path):
+    """A closed turn must not block later command output or native process exit."""
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[2] / (
+        "specs/session-presentation-verification/startup/pty_probe.py")
+    spec = importlib.util.spec_from_file_location("startup_pty_probe", path)
+    probe = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(probe)
+    result = probe.run(tmp_path, 80, 24, send=True, commands=True)
+    assert result["returncode"] == 0
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "--stdio-server":
         _stdio_server(sys.argv[2])

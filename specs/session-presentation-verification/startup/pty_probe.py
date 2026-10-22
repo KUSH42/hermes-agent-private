@@ -60,6 +60,35 @@ def install():
             mark("chat.return")
 
     cli.HermesCLI.chat = chat
+    original_command = cli.HermesCLI.process_command
+
+    def command(instance, text):
+        mark("command.enter", command=text)
+        result = original_command(instance, text)
+        mark("command.return", command=text, result=result)
+        return result
+
+    cli.HermesCLI.process_command = command
+    original_submit = HermesApp.on_hermes_input_submitted
+
+    def submitted(app, event):
+        mark("input.submitted", text=event.value)
+        return original_submit(app, event)
+
+    HermesApp.on_hermes_input_submitted = submitted
+    from hermes_cli.tui.services.stream_ingress import StreamIngress
+    original_insert = StreamIngress._insert
+
+    def insert(ingress, event, *args, **kwargs):
+        result = original_insert(ingress, event, *args, **kwargs)
+        if not result.accepted:
+            mark("stream.rejected", kind=event.kind, reason=result.reason,
+                 event_identity=[event.session_id, event.session_generation,
+                                 event.capture_generation, event.turn_id],
+                 current_identity=list(ingress._identity()))
+        return result
+
+    StreamIngress._insert = insert
 
     class ProviderStub:
         def __init__(self, **kwargs):
@@ -149,7 +178,7 @@ def server(case):
             }]})), flush=True)
 
 
-def run(out, width, height, send, before=None):
+def run(out, width, height, send, before=None, commands=False):
     from tests.tui.test_transcript_store import make_store, batch
     case = out / f"{width}x{height}-{'send' if send else 'held-exit'}"
     case.mkdir(parents=True, exist_ok=False)
@@ -184,7 +213,7 @@ def run(out, width, height, send, before=None):
     os.set_blocking(reader, False)
     env = {key: os.environ[key] for key in ("PATH", "HOME", "LANG", "LC_ALL") if key in os.environ}
     env.update(HERMES_HOME=str(home), XDG_CACHE_HOME=str(case / "cache"), TERM="xterm-256color",
-               HERMES_CLIPBOARD="0", SPR_STARTUP_CASE=str(case),
+               HERMES_CLIPBOARD="0", TIRITH_ENABLED="false", SPR_STARTUP_CASE=str(case),
                SPR_STARTUP_MARKERS=str(writer), SPR_STARTUP_SEND=str(int(send)),
                PYTHONPATH=os.pathsep.join((str(inject), str(HERE), str(REPO))))
     started = time.monotonic()
@@ -215,6 +244,9 @@ def run(out, width, height, send, before=None):
     def wait(stage):
         while time.monotonic() < trial_deadline:
             pump()
+            if commands:
+                rejected = [marker for marker in markers if marker["stage"] == "stream.rejected"]
+                assert not rejected, f"Required command output rejected: {rejected}"
             found = [marker for marker in markers if marker["stage"] == stage]
             if found:
                 return found[-1]
@@ -302,15 +334,41 @@ def run(out, width, height, send, before=None):
             for _ in range(25):
                 pump()
             assert sum(marker["stage"] == "provider.stub" for marker in markers) == 1
-            snapshot("send.finished")
-        os.write(master, b"\x03" if send else b"/quit\r")
+            wait("chat.return")
+            finished = snapshot("send.finished")
+            assert not finished["agent_running"] and not finished["cli_agent_running"]
+            if commands:
+                assert finished["archive_turn"] is None
+                os.write(master, b"/status")
+                for _ in range(25):
+                    pump()
+                assert snapshot("command.typed")["input"] == "/status"
+                os.write(master, b"\x13")
+                wait("command.return")
+                assert any(marker["stage"] == "command.return" and
+                           marker["command"] == "/status" and marker["result"]
+                           for marker in markers)
+        if commands:
+            os.write(master, b"/quit")
+            for _ in range(25):
+                pump()
+            assert snapshot("quit.typed")["input"] == "/quit"
+            os.write(master, b"\x13")
+        else:
+            os.write(master, b"\x03" if send else b"/quit\r")
         deadline = time.monotonic() + 23
         while child.poll() is None and time.monotonic() < deadline:
             pump()
         assert child.poll() is not None, "Public exit exceeded cleanup's deadline"
         assert child.returncode == 0, f"Public exit returned {child.returncode}"
+        if commands and send:
+            assert any(marker["stage"] == "command.return" and
+                       marker["command"] == "/quit" and not marker["result"]
+                       for marker in markers)
+            assert not any(marker["stage"] == "stream.rejected" for marker in markers)
         return dict(case=case.name, local_ready_ms=(ready["time"] - started) * 1000,
-                    returncode=child.returncode, markers=markers)
+                    returncode=child.returncode, post_turn_commands=commands,
+                    markers=markers)
     finally:
         if child.poll() is None:
             child.terminate()
@@ -329,6 +387,9 @@ if __name__ == "__main__":
     if sys.argv[1] == "--server":
         server(Path(sys.argv[2]))
     else:
+        commands = "--commands" in sys.argv
+        if commands:
+            sys.argv.remove("--commands")
         from run import hashes, limits
         resources, boundary = limits()
         sys.path.insert(0, str(REPO))
@@ -346,7 +407,8 @@ if __name__ == "__main__":
                 if len(sys.argv) > 3 and send:
                     continue
                 results.append(run(out, width, height, send,
-                                   before=sys.argv[3] if len(sys.argv) > 3 else None))
+                                   before=sys.argv[3] if len(sys.argv) > 3 else None,
+                                   commands=commands))
                 record.update(source_hashes_after=hashes(targets),
                               memory_events=(boundary / "memory.events").read_text(encoding="utf-8"))
                 (out / "results.json").write_text(json.dumps(record, indent=2), encoding="utf-8")

@@ -5,8 +5,10 @@ geometry are implemented and accepted. SPR-T4 completes on 2026-10-21:
 a fresh 16-run sample passes the amended TG-AC4 rule, and the owner
 selection and four-setting PTY matrix pass. Commit `2f2de081610` contains
 the TG-2 runtime. Both startup children pass synthetic acceptance on
-2026-10-22. Series integration, recovery, clean-checkout checks, real
-providers, the post-turn `/quit` diagnostic, the separate 33 ms paint gate, the
+2026-10-22. The integration continuation repairs post-turn command admission,
+passes clean-source owner checks, and exercises startup recovery. Series
+integration stays partial: the writer-delay cause, extra 100×32 resize,
+independent dependency installation, real providers, the separate 33 ms paint gate, the
 SPR-T3 spacer state, and historical fallback causes remain unverified.
 Two baseline continuity failures and a setup drain delay keep unverified
 causes. SPR-T2, SPR-T2-COPY, SPR-T3, and SPR-T4 are complete; the full
@@ -714,3 +716,57 @@ native send cases use Ctrl+C; passing held `/quit` and Ctrl+C checks do not
 explain that diagnostic. Earlier geometry exclusions, fallback causes,
 SLL improvement, and the separate 33 ms paint gate retain their owners and
 thresholds. SPR-T4-MIX4 remains a separate optimization task.
+
+## Series integration continuation, 2026-10-22
+
+SPR-T6-I1 through SPR-T6-I4 are complete. The
+[integration report](session-presentation-verification/integration/SUMMARY.md)
+and [sanitized record](session-presentation-verification/integration/verified.json)
+own the source trees, environment, commands, results, and exclusions.
+The series remains APPROVED with partial implementation and acceptance.
+
+The post-turn `/quit` failure has a proven command-reader cause. Native
+`/status` reproduces it before dispatch: its event retains the closed turn
+ID while the current archive turn is `None`. The CLI now drains the accepted
+prefix with the existing policy deadline and binds the serialized command
+reader before output. Late provider readers keep stale validation. The new
+native regression fails before repair and passes afterward, including in a
+fresh tracked-source snapshot. The existing isolated late-reader case passes.
+
+Baseline: 445 passed across seven files. The first clean renewal records
+445 passed and one probe timeout. Its trace shows Enter accepting the stale
+`/agents ` completion without command submission. The revised probe checks
+typed command text and uses native Ctrl+S. After the user's WR-009 approval,
+the final renewal passes all 446 cases with zero failures, errors, or skips.
+Source hashes match; memory events stay zero. Earlier focused attempts and
+the clean renewal failure remain recorded.
+
+All four startup and four rendering PTY cases pass. Geometry passes three
+settings initially; 160×48 with effects hits the recorded five-second writer
+setup timeout and repeats it once alone. Its second, failure-observed rerun
+passes the same navigation and resize checks. All 12 settings have passing
+coverage, but the initial matrix remains failed evidence. No full matrix
+rerun occurs, and the two isolated repeats are exhausted. The observer emits
+no failed-drain snapshot, so the delay's cause stays unverified.
+
+Git archives supply clean tracked-source snapshots with the existing virtual
+environment. All 9,276 candidate files match their recorded trees. Reversing
+startup and the command repair restores all 9,270 files to `6485677acd1`.
+The recovered native launch stays blocked during the held handshake, paints
+after release at 32.302 s, and exits 0. Recovered public help prints usage
+and exits 0. User profiles and the current branch remain unchanged.
+
+SPR-T6-I5 owns the extra 100×32 resize. HermesApp and Textual 8.2.8 both use
+`_resize_timer`; this collision needs a causal check before repair.
+SPR-T6-I6 owns writer-state capture at the next setup timeout. Both remain
+pending. Real providers, independent dependency installation, live-profile
+recovery, prior geometry and fallback causes, the separate paint gate,
+whole-launch performance, and SPR-T4-MIX4 remain outside passing acceptance.
+
+The canonical TUI skill records command admission and explicit native
+submission. Memory writes are skipped because tracked owners contain the
+facts. Existing exception handlers and dependencies remain unchanged.
+No concept, gateway, archive schema, branch, or remote service change occurs.
+Compilation, 146 local link targets, whitespace, new-file Ruff checks, and
+shared skill links pass. Four baseline CLI encoding findings remain. The
+whole default suite stays excluded under the targeted Textual rule.
