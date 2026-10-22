@@ -7,12 +7,13 @@ selection and four-setting PTY matrix pass. Commit `2f2de081610` contains
 the TG-2 runtime. Both startup children pass synthetic acceptance on
 2026-10-22. The integration continuation repairs post-turn command admission,
 passes clean-source owner checks, and exercises startup recovery. Series
-integration stays partial: the writer-delay cause, extra 100×32 resize,
+integration stays partial: the writer-delay cause, historical resize event order,
 independent dependency installation, real providers, the separate 33 ms paint gate, the
 SPR-T3 spacer state, and historical fallback causes remain unverified.
 Two baseline continuity failures and a setup drain delay keep unverified
 causes. SPR-T2, SPR-T2-COPY, SPR-T3, and SPR-T4 are complete; the full
-series remains partial.
+series remains partial. SPR-T6-I5 repairs the resize timer collision;
+all four native 100×32 checks pass on 2026-10-22.
 
 ## Authorization and scope
 
@@ -770,3 +771,43 @@ No concept, gateway, archive schema, branch, or remote service change occurs.
 Compilation, 146 local link targets, whitespace, new-file Ruff checks, and
 shared skill links pass. Four baseline CLI encoding findings remain. The
 whole default suite stays excluded under the targeted Textual rule.
+
+## Resize delivery repair, 2026-10-22
+
+SPR-T6-I5 is complete. The
+[resize report](session-presentation-verification/integration/SUMMARY.md#resize-delivery-repair-2026-10-22)
+and [sanitized record](session-presentation-verification/integration/resize-verified.json)
+own the commands, source hashes, resources, results, and exclusions.
+
+The controlled check starts with a pending Textual screen timer. HermesApp
+debounce cancels that timer before repair, so its callback cannot publish
+the resize. The negative control passes. A second regression proves that
+the app stops the framework timer instead of its prior debounce timer.
+Both regressions pass after repair. HermesApp now owns `_app_resize_timer`
+in initialization, debounce, flush, and teardown. Textual retains
+`_resize_timer`; the 60 ms app debounce remains unchanged.
+
+Baseline: 337 passed, 21 failed, one skipped, zero errors across eight files.
+Final: 343 passed, the same 21 failures, the same skip, zero errors across
+nine files. All six new cases pass, including mounted 100×32 and return
+checks from both accepted sizes. The skip reports unavailable Ruff in the
+test environment; separate Ruff checks pass for the new files.
+
+All four native settings pass: 80×24 and 160×48, default and mono skins.
+Each checks app, screen, and archive-pane delivery at 100×32 and return,
+waits for paint, and exits 0. Source hashes match; memory events remain
+zero. Serial checks use two CPUs, 6 GiB RAM, zero added swap, Nice 15,
+idle I/O, and unchanged test deadlines.
+
+This proves the controlled cancellation path and current native delivery.
+The exact event order in the historical failure remains unverified.
+SPR-T6-I6 remains pending; neither exhausted writer-timeout check repeats.
+Earlier geometry timings, performance gates, provider checks, dependency
+installation, historical fallback causes, and full suites remain excluded.
+Series implementation and acceptance stay partial.
+
+Recover by reverting this bounded repair. No stored data, dependency,
+concept, gateway, branch, or remote service changes. Existing exception
+handlers remain unchanged. The canonical TUI skill and module map record
+timer ownership. Memory writes are skipped because code, evidence, and
+tracked owners contain the facts. Raw logs and terminal bytes remain local.

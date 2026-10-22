@@ -37,13 +37,13 @@ class TestResizeGuard:
         assert stub._resize_timer is None
 
     def test_resize_mounted_creates_timer(self):
-        """LIFE-V2-2: on_resize when mounted still creates timer normally."""
+        """Mounted resize must schedule app work without owning screen delivery."""
         timer_mock = MagicMock()
         set_timer_calls = []
 
         stub = types.SimpleNamespace(
             is_mounted=True,
-            _resize_timer=None,
+            _app_resize_timer=None,
             _pending_resize=None,
             _RESIZE_DEBOUNCE_S=0.06,
             _flush_resize=MagicMock(),
@@ -61,4 +61,4 @@ class TestResizeGuard:
             HermesApp.on_resize(stub, event)
 
         assert len(set_timer_calls) == 1
-        assert stub._resize_timer is timer_mock
+        assert stub._app_resize_timer is timer_mock

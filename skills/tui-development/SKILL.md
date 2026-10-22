@@ -70,6 +70,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-22: Keep HermesApp resize debounce separate from Textual's screen
+  timer. A pending framework timer plus app debounce reproduces cancelled
+  screen delivery; the negative control passes. See the resize ownership
+  notes in [module map](references/module-map.md) and the
+  [integration evidence](../../specs/session-presentation-verification/integration/SUMMARY.md#resize-delivery-repair-2026-10-22).
+
 - 2026-10-22: After `TranscriptService.close_turn`, the serialized CLI reader
   still has the old turn ID. Before slash-command output, drain the accepted
   prefix with the existing policy deadline, then call `StreamIngress.bind_turn`.

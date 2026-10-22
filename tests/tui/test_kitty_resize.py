@@ -14,12 +14,12 @@ class TestKittyResizeCacheInvalidation:
     """LIFE-V2-10: _cell_px_cache is cleared on every resize event."""
 
     def test_resize_clears_cell_px_cache(self):
-        """LIFE-V2-10: set cache to stale value; call on_resize; assert cache is None."""
+        """Resize must discard cached cell dimensions to keep images aligned."""
         kitty_graphics._cell_px_cache = (8, 16)
 
         stub = types.SimpleNamespace(
             is_mounted=True,
-            _resize_timer=None,
+            _app_resize_timer=None,
             _pending_resize=None,
             _RESIZE_DEBOUNCE_S=0.06,
             _flush_resize=MagicMock(),

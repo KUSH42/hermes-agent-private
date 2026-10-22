@@ -562,7 +562,7 @@ class HermesApp(App):
         # _git_poll_retrigger have moved to WatchersService (WS-3, 2026-05-17).
         # Resize debounce — coalesces rapid resize events before app-level work
         self._pending_resize: "object | None" = None
-        self._resize_timer: "object | None" = None  # textual Timer
+        self._app_resize_timer: "object | None" = None  # Textual owns _resize_timer.
         # THR2-14: app-level timer registry — on_unmount stops all entries
         self._app_timers: "list[object]" = []
         # SVC3-4: unmount guard — set True in on_unmount; SessionIndex.write() checks this
@@ -1141,15 +1141,15 @@ class HermesApp(App):
         if not self.is_mounted:
             return
         # APP-L3: refuse to arm a new resize timer if on_unmount already swept.
-        # The existing sweep at on_unmount catches a single _resize_timer, but a
+        # The existing sweep at on_unmount catches _app_resize_timer, but a
         # late resize event firing after that sweep would silently leak a fresh
         # timer past app shutdown.
         if getattr(self, "_unmounting", False):
             return
         self._pending_resize = event
-        if self._resize_timer is not None:
-            self._resize_timer.stop()
-        self._resize_timer = self.set_timer(self._RESIZE_DEBOUNCE_S, self._flush_resize)  # il-timer-exempt: debounce; stopped in on_resize before re-arming
+        if self._app_resize_timer is not None:
+            self._app_resize_timer.stop()
+        self._app_resize_timer = self.set_timer(self._RESIZE_DEBOUNCE_S, self._flush_resize)  # il-timer-exempt: debounce; stopped in on_resize before re-arming
 
     def _maybe_reload_emoji(self, event: "events.Resize") -> None:
         """Re-normalize emoji images when the terminal cell pixel size changes."""
@@ -1186,7 +1186,7 @@ class HermesApp(App):
             return
         self._pending_resize = None
         # `event` local ref is harmless — event object is short-lived, GC'd after this frame
-        self._resize_timer = None
+        self._app_resize_timer = None
         self._maybe_reload_emoji(event)
         try:
             w = event.size.width  # type: ignore[union-attr]
@@ -1262,7 +1262,7 @@ class HermesApp(App):
         # shutdown_services() iterates _service_registry — no hardcoded names.
         self.shutdown_services()
         for _attr in ("_anim_clock_h", "_spinner_h", "_fps_h", "_duration_h",
-                      "_resize_timer",
+                      "_app_resize_timer",
                       "_metrics_h", "_status_error_timer"):
             _h = getattr(self, _attr, None)
             if _h is not None:

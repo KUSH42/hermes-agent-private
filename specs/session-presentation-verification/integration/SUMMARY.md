@@ -4,10 +4,14 @@ The continuation repairs command output after a completed turn and verifies
 startup recovery from tracked source. All 446 owner cases pass. The 12 native
 settings have passing coverage; geometry setup times out in the initial matrix
 and first isolated rerun before passing its second, observed rerun. Series
-acceptance remains partial. The writer-delay cause, extra 100×32 resize,
+acceptance remains partial. The writer-delay cause, historical resize event order,
 real providers, independent dependency installation, live-profile recovery,
 earlier geometry and fallback causes, and separate performance gates remain
 unverified.
+
+The [resize continuation](#resize-delivery-repair-2026-10-22) repairs the
+timer collision and passes all four native 100×32 settings. Earlier results
+below retain their original revision and scope.
 
 The [series index](../../2026-10-20-session-presentation-index.md#series-integration-continuation-2026-10-22)
 owns SPR-T6-I1 through SPR-T6-I4. The [handover](../../2026-10-20-session-rendering-implementation-handover.md)
@@ -142,3 +146,95 @@ unchanged: `cli.py` has 424 handlers, including 128 pass-only bodies.
 Four existing `PLW1514` encoding findings remain; new test and probe Ruff
 checks pass. Compilation, 146 local link targets, whitespace, and shared
 skill links pass. Staged source checks confirm the verified runtime bytes.
+
+## Resize delivery repair, 2026-10-22
+
+SPR-T6-I5 repairs a controlled resize-delivery failure. All six new cases
+and four native size/skin settings pass. The nine-file final selection has
+343 passed, the same 21 baseline failures, one unchanged skip, and zero
+errors. Series acceptance remains partial. The exact event order in the
+historical missing-pane case and the writer setup delay remain unverified.
+The [sanitized resize record](resize-verified.json) owns result counts,
+source hashes, commands, raw-input hashes, and the unchanged failure list.
+
+### Cause and bounded change
+
+HermesApp and installed Textual 8.2.8 both use `_resize_timer` before repair.
+`App._on_resize` uses that handle to schedule `_check_resize`, which posts
+the pending event to the screen. HermesApp stops that handle when it arms
+its app debounce. The controlled regression retains a pending framework
+timer, then admits app debounce. The screen callback cannot run because
+the app stops its timer. Without app debounce, the negative control posts
+the event. A second failing regression checks that a burst retires the
+prior app debounce rather than the screen timer.
+
+The repair gives initialization, debounce, flush, and teardown one app-owned
+handle, `_app_resize_timer`. Textual retains its framework handle. The
+existing 60 ms app debounce and framework scheduling remain unchanged.
+Two mounted test stubs follow the new owner. No source, archive, schema,
+dependency, or concept contract changes.
+
+`docs/motion-concept.md`, M-9, owns geometry-driven layout. This repair
+preserves that boundary. `docs/reference_output_panel_mount_order.md`,
+OutputPanel compose order, retains pane ownership; the repair changes no
+mount order or source compensation. Controlled cancellation proves this
+failure path, not the historical terminal event order.
+
+### Checks and resources
+
+The baseline and final selections run the same eight files; the final adds
+`tests/tui/test_app_resize_delivery.py`. Files run serially through
+`specs/session-presentation-verification/rendering/run.py`, which invokes
+`scripts/run_tests.sh -n 0` with the existing 30-second test timeout.
+The baseline starts from `a409adba7cd`; the record identifies candidate
+bytes with SHA-256 hashes. Supplemental app/test hashes cover files absent
+from the reused runner's rendering-only hash list.
+
+| Check | Result |
+| --- | --- |
+| Eight-file baseline | 337 passed, 21 failed, one skipped, zero errors. |
+| Pre-repair controlled checks | One negative control passed; pending screen delivery and burst ownership failed. |
+| Focused post-repair checks | Seven passed, zero failures, errors, or skips. |
+| Isolated flush check | One passed; app flush preserves the pending framework timer. |
+| Nine-file final selection | 343 passed, the identical 21 failures, one identical skip, zero errors. All six new cases pass. |
+| Native resize probe | Four settings pass: 80×24 and 160×48, each with default and mono skins. Each reaches 100×32, returns, waits for paint, and exits 0. |
+
+The existing failures occur in `test_resize_integration.py` (7),
+`test_resize_spec.py` (3), and `test_resize_app_flush.py` (11).
+Their assertions or fixtures depend on earlier widget and app interfaces.
+The unchanged skip is `test_ruff_f841_f821_baseline`: its test environment
+does not find Ruff. Direct Ruff checks of the new test and probe pass.
+No existing test is weakened or marked to skip.
+
+The native command is
+`venv/bin/python specs/session-presentation-verification/integration/resize_probe.py specs/session-presentation-verification/integration/resize-native`.
+The probe uses a synthetic saved session and no provider request. It
+observes app size, screen size, pane size, and the pane's delivered size
+after each native `SIGWINCH`. It waits for a compositor refresh before
+recording success. All eight transitions pass. The probe verifies its
+child resource limits and waits for exit before recording a passing case.
+
+Each systemd service enforces CPUQuota=200%, MemoryMax=6G,
+MemorySwapMax=0, Nice=15, and idle I/O. The runners verify effective cgroup
+values before pytest or native execution. Checks run serially; all recorded
+memory-event counters are zero. Source hashes remain unchanged during
+verification. Raw XML, logs, terminal bytes, and scratch profiles stay local.
+
+### Exclusions, recovery, and hygiene
+
+The whole default suite and full TUI directory remain excluded under the
+targeted Textual rule. The existing 21 failures remain outside this repair.
+No third owner selection or exhausted writer-timeout repetition occurs.
+Earlier performance evidence is not renewed for this app change; the
+separate 33 ms gate and SPR-T4-MIX4 retain their owners. Real providers,
+independent dependency installation, fallback causes, and live-profile
+recovery remain unverified.
+
+Revert this bounded repair to recover the prior runtime. Stored data needs
+no recovery. No remote deployment, branch change, or push occurs.
+The app retains 87 exception handlers, including 50 pass-only bodies;
+this repair changes none. The canonical TUI skill and
+module map record timer ownership. Project, feedback, user, and reference
+memory writes are skipped because code, evidence, and tracked owners contain
+the new facts. Compilation, new-file Ruff, local file links, whitespace,
+privacy checks, and shared skill links pass. All task processes exit.

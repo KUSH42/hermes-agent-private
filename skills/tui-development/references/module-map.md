@@ -68,10 +68,12 @@ High-signal flow:
   `mount_tool_block(label, lines, plain_lines, tool_name, rerender_fn, header_stats, is_error=False) -> Widget | None` — also wires completion state via `call_after_refresh` (sets `_is_complete`, flashes header, populates `FooterPane`),
   `write_output(chunk)`.
   Browse mode `a`/`A` keys query **ToolPanel** (not ToolBlock) — check `panel.collapsed`.
-  Resize: `on_resize` debounces via `_resize_timer.stop()` + `set_timer(_RESIZE_DEBOUNCE_S, _flush_resize)`.
+  Resize: `on_resize` debounces via `_app_resize_timer.stop()` + `set_timer(_RESIZE_DEBOUNCE_S, _flush_resize)`.
+  Textual owns `_resize_timer` for screen delivery. App debounce, flush, and
+  teardown use the separate app handle; sharing the handle cancels delivery.
   `_flush_resize()` calls `_maybe_reload_emoji()` + `_apply_min_size_overlay(w, h)`.
   `_apply_min_size_overlay`: mounts `MinSizeBackdrop` when `w < 40 or h < 8`; updates if already shown; removes when adequate.
-  Key attrs: `_pending_resize`, `_resize_timer`, `_RESIZE_DEBOUNCE_S = 0.06`.
+  Key attrs: `_pending_resize`, `_app_resize_timer`, `_RESIZE_DEBOUNCE_S = 0.06`.
 
 - **`hermes_cli/tui/widgets/`** (subpackage — `widgets.py` deleted; `__init__.py` is pure re-export shim)
   Full submodule list: `__init__.py`, `_events.py`, `anim_config_panel.py`, `bash_output_block.py`,
