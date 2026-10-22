@@ -1,5 +1,7 @@
 # Session presentation integration, 2026-10-22
 
+Writer-cost preparation passes 20 controlled checks on 2026-10-22.
+The phase observer is ready; no further native repetition runs.
 Writer-observer preparation passes six controlled cases on 2026-10-22.
 One approved native repetition captures the five-second drain failure.
 The writer is inside SQLite commit with 300 queued operations. Its
@@ -459,3 +461,143 @@ default-suite, and whole-TUI runs are skipped for this evidence-only task.
 No matrix rerun, provider request, deployment, or durable-data recovery runs.
 The approved repetition is consumed. Further runtime work needs new user
 direction; this task stops after recording and committing the evidence.
+
+## Cumulative writer-cost preparation, 2026-10-22
+
+SPR-T6-I7-PREP completes from revision `0c264233205` on `dev`.
+The current continuation prepares phase measurements and controlled checks.
+The native writer-delay cause remains unverified. No runtime repair follows
+from the earlier single stack sample. Series acceptance stays partial.
+
+### Measurement contract
+
+[writer_costs.py](writer_costs.py) owns the opt-in observer and its fixed
+`WriterCosts.PHASES` counters. Install the observer before writer startup;
+keep it installed until the writer stops. It measures only the selected
+database's `history-writer` thread. This probe has one such writer at a time.
+Other database objects and ordinary probe invocations retain their behavior.
+
+The observer wraps the existing connection, lock, transaction helper,
+append method, checkpoint method, and commit callback. Each wrapper calls
+the original operation and preserves its return or exception. The observer
+changes no SQLite setting, transaction boundary, queue bound, fixture input,
+barrier order, or deadline. `SessionDB._execute_write` remains the
+transaction owner under [output history A, Owners and behavior](../../../docs/output-history-a.md#owners-and-behavior).
+
+Each phase retains a completed count, total duration, completed maximum,
+and one active start. Storage is fixed; it retains no per-operation rows,
+SQL, source content, record identifiers, or exception messages. Durations
+use monotonic nanoseconds. The existing observer retains UTC timestamps
+and redacted stack locations. No production module changes.
+
+The failure snapshot contains phase counters at drain entry and return.
+An interval cost equals completed plus active time at return, minus the
+same values at entry. This clips work already active at entry and includes
+work still active at return. Counters cover observer installation onward;
+the completed maximum is not restricted to the drain interval.
+
+Phase durations overlap. Transaction time includes body, commit, lock wait,
+and checkpoint work. Lock hold includes transaction work and checkpoint
+work inside the database lock. Append time also includes serialization.
+Do not add these totals. Lock waiting and callbacks have separate counters;
+unmeasured Python work, scheduling, and observer overhead remain in the
+enclosing totals. These measurements cannot separate disk latency from
+descheduling inside `commit()`.
+
+The existing failure observer holds the writer condition across the return,
+phase samples, and queue snapshot. Phase rows are sampled together under
+their own lock; the phase and stack samples are sequential. The first
+failed drain writes `writer-costs.json`; later failures preserve it.
+Successful drains write no artifact. Patch restoration runs on normal and
+exceptional exits. Native observations cannot renew performance acceptance.
+
+### Controlled evidence
+
+[writer_costs_verify.py](writer_costs_verify.py) owns the repeatable control
+procedure. The [verification record](writer-costs-verified.json) contains
+commands' source revision, eight source hashes before and after, resource
+limits, memory events, results, and the single serial cost comparison.
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  --unit=hermes-spr-i7-verification-20261022 \
+  -p WorkingDirectory="$PWD" \
+  -p CPUQuota=200% -p MemoryMax=6G -p MemorySwapMax=0 \
+  -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/integration/writer_costs_verify.py \
+  specs/session-presentation-verification/integration/writer-costs-verified.json
+```
+
+The runner verifies two CPUs, 6 GiB RAM, zero added swap, Nice 15, and idle
+I/O before any control. All memory-event counters remain zero. Every source
+hash matches after the run. All workers stop and the service exits.
+
+| Control group | Result |
+| --- | --- |
+| Existing failure observer | All six real-writer cases pass unchanged |
+| Cost observer | All 11 checks pass: active/completed interval clipping, exception preservation, real-writer phases, successful artifact suppression, failed-drain phases, held commit, database-lock wait, held callback, first-failure retention, SQLite rollback, and patch restoration |
+| Flag forwarding | All three checks pass: intercepted parent exec and both CLI branches. No PTY or child process starts |
+
+One serial pair commits 256 empty archive operations per fresh temporary
+database. Baseline elapsed time is 151.529 ms; observed elapsed time is
+188.765 ms, a ratio of 1.24574. The observed commit total is 117.033 ms,
+with a largest completed commit of 0.948 ms. Five checkpoints complete.
+Both databases report WAL, `synchronous=2` (FULL), and
+`wal_autocheckpoint=1000`. These are measured control settings; the previous
+native snapshot did not record its PRAGMAs.
+
+This pair checks working counters and exposes observer cost. It is not
+a statistical overhead bound or a reproduction of growing code revisions,
+UI reads, terminal painting, or the five-second failure. Its completed
+commit maximum cannot explain the native commit sample. The observer
+changes scheduling and adds locks; a measured native result remains
+diagnostic evidence with that limitation.
+
+Two earlier baseline launch attempts stop before controls: `.venv` is
+absent, and systemd's default working directory prevents the helper import.
+The corrected baseline uses the existing `venv` and an explicit working
+directory; all six existing checks pass. The first six cost controls and
+the expanded 11 controls also pass before this final recorded procedure.
+No failing runtime check is silently replaced.
+
+### Prepared native command and stopping point
+
+The next command runs exactly one 160×48 effects-on case with cumulative
+phase costs. WR-009 requires the user's approval because this native check
+already exhausted its repeats and its separately approved observation.
+This preparation does not consume or authorize another native attempt.
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  --unit=hermes-spr-i7-native-costs-20261022 \
+  -p WorkingDirectory="$PWD" \
+  -p CPUQuota=200% -p MemoryMax=6G -p MemorySwapMax=0 \
+  -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/geometry/range/pty_probe.py \
+  specs/session-presentation-verification/integration/writer-cost-observed \
+  160x48-1 --observe-writer-costs
+```
+
+The existing probe verifies limits before launch. On failure, inspect
+`writer-cost-observed/160x48-1/writer-costs.json`. Compare interval commit,
+body, lock-wait, and callback costs, including active work. Retain the
+original failure and source hashes; stop after this one attempt. If the
+run passes without a failed snapshot, historical causation stays unknown.
+No deadline increase, transaction batching, or durability change follows
+from preparation or from a passing repetition.
+
+Ruff, compilation, local links, whitespace, and shared skill links pass.
+The canonical TUI skill and output-history reference record the observer
+contract. Memory writes are skipped because source and tracked evidence
+own the new facts. No new dependency or exception-swallowing block is added.
+Existing rollback and checkpoint catches remain unchanged in production.
+The modified PTY probe's existing OSError catch explains its expected EIO.
+
+No pytest test changes. Baseline and final checks use the standalone
+diagnostic controls; single-test pytest and full suites do not run because
+the default suite does not exercise this opt-in evidence harness. No native
+matrix, provider request, deployment, schema, concept, gateway, branch,
+user-profile, or durable archive change occurs. Recover by reverting these
+diagnostic files and hooks; stored user data needs no recovery.

@@ -70,6 +70,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-22: Cumulative writer diagnostics must retain active phase time
+  at drain entry and return. Nested phase costs overlap; completed maxima
+  cover the observer lifetime. See
+  [writer costs](references/output-history.md#cumulative-writer-cost-observation)
+  for the opt-in hook, controlled checks, overhead, and stopping rule.
+
 - 2026-10-22: The approved native writer observation captures the failed
   deadline during SQLite commit. See
   [writer observation](references/output-history.md#failure-only-writer-observation)

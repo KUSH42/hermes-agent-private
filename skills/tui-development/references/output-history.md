@@ -658,7 +658,42 @@ cumulative commit latency, or attribute disk and scheduling cost. See the
 and the historical
 [preparation report](../../../specs/session-presentation-verification/integration/SUMMARY.md#writer-observer-preparation-2026-10-22).
 
+## Cumulative writer-cost observation
+
+`specs/session-presentation-verification/integration/writer_costs.py` owns
+`observe_writer_costs(db, path)` and `WriterCosts.PHASES`. The range PTY probe
+forwards `--observe-writer-costs` to the re-executed child. Install before
+writer startup; restore after the writer stops. This probe has one writer
+for the selected database. Ordinary invocations use no instrumentation.
+
+Keep fixed counters rather than one timing record per operation. Retain
+completed count, total and maximum, plus active start. For drain-interval
+cost, subtract completed-plus-active time at entry from that at return.
+This clips a phase already running at entry and counts a phase still
+running at failure. Completed maxima cover the installation lifetime.
+Transaction, lock hold, and append phases overlap; never add their totals.
+The elapsed time inside SQLite commit includes scheduling and storage.
+
+Call the original connection, lock, transaction, checkpoint, append, and
+callback owners. Preserve return values, exceptions, rollback, deadlines,
+and SQLite settings. Sample under the existing failure observer's writer
+condition, then write outside the condition. Phase and stack samples are
+sequential. Keep the first failed artifact if shutdown also times out;
+successful drains produce none. Record no SQL, source content, identities,
+locals, or exception messages.
+
+`writer_costs_verify.py` runs six original controls, 11 phase controls, and
+three intercepted flag-forwarding controls. It starts no PTY child. One
+empty-operation comparison exposes overhead, not a native overhead bound.
+Neither an observed failure nor a passing run without a snapshot renews
+performance acceptance or establishes historical causation. SPR-T6-I7-PREP
+prepares the native command; WR-009 requires approval before execution.
+See the [cost report](../../../specs/session-presentation-verification/integration/SUMMARY.md#cumulative-writer-cost-preparation-2026-10-22).
+
 ## Changelog
+
+- 2026-10-22: Add cumulative writer-phase diagnostics, active-interval
+  clipping, first-failure retention, controlled checks, and overhead limits.
 
 - 2026-10-22: Record the approved observed timeout and distinguish a captured
   commit boundary from an established latency cause. No repetition remains

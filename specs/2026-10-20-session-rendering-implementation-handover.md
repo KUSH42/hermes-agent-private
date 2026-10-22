@@ -18,6 +18,8 @@ SPR-T6-I6-PREP verifies an opt-in writer observer with six controlled cases.
 The approved observed repetition captures the writer inside SQLite commit
 at the five-second deadline, with 300 queued operations. Its underlying
 cost remains unverified; native acceptance fails before navigation.
+SPR-T6-I7-PREP prepares cumulative writer-phase costs and passes 20 controls.
+The next native command is prepared but awaits WR-009 approval.
 
 ## Authorization and scope
 
@@ -881,3 +883,32 @@ remain zero. The service exits. No second repetition, matrix, pytest run,
 provider request, or production change occurs. The skill records the
 snapshot interpretation; memory writes are skipped because tracked owners
 contain the facts. Further runtime work requires new user direction.
+
+## Cumulative writer-cost preparation, 2026-10-22
+
+SPR-T6-I7-PREP completes. The
+[cost preparation report](session-presentation-verification/integration/SUMMARY.md#cumulative-writer-cost-preparation-2026-10-22)
+owns the contract, commands, limits, control results, and next native command.
+The [verification record](session-presentation-verification/integration/writer-costs-verified.json)
+retains eight matching source hashes and zero memory-limit events.
+
+The opt-in observer records fixed counters for nested writer phases at
+drain entry and return. Interval costs include active work and exclude
+elapsed work before entry. Completed maxima cover the observer lifetime.
+The first failure artifact survives later failed drains; success writes
+none. Original calls, exceptions, deadlines, and SQLite settings remain.
+Phase totals overlap and cannot be added. Disk and scheduling attribution
+remain outside the measurements.
+
+Six existing controls, 11 phase controls, and three intercepted forwarding
+checks pass. One 256-operation control pair takes 151.529 ms without
+observation and 188.765 ms with observation. This exposes observer cost;
+it neither reproduces the native workload nor bounds native overhead.
+Ruff, compilation, local links, whitespace, and shared skill links pass.
+
+No production repair or native repetition runs. WR-009 still requires
+approval for the prepared 160×48 effects-on run. A passing repetition
+without a failed snapshot cannot explain the historical delay. The five-
+second deadline, barrier order, workloads, and prior acceptance gates stay
+unchanged. Series acceptance remains partial. Skill notes are updated;
+memory writes are skipped because tracked owners contain the new facts.
