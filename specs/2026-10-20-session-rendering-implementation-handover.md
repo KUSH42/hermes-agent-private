@@ -19,7 +19,9 @@ The approved observed repetition captures the writer inside SQLite commit
 at the five-second deadline, with 300 queued operations. Its underlying
 cost remains unverified; native acceptance fails before navigation.
 SPR-T6-I7-PREP prepares cumulative writer-phase costs and passes 20 controls.
-The next native command is prepared but awaits WR-009 approval.
+SPR-T6-I7-RUN1 performs the approved native case; all navigation and resize
+checks pass. No failed-drain artifact is produced, so causal costs remain
+unverified. The approved attempt is consumed; series acceptance stays partial.
 
 ## Authorization and scope
 
@@ -912,3 +914,26 @@ without a failed snapshot cannot explain the historical delay. The five-
 second deadline, barrier order, workloads, and prior acceptance gates stay
 unchanged. Series acceptance remains partial. Skill notes are updated;
 memory writes are skipped because tracked owners contain the new facts.
+
+## Approved native cost observation, 2026-10-22
+
+SPR-T6-I7-RUN1 completes the one approved 160×48 effects-on repetition.
+The [observed report](session-presentation-verification/integration/SUMMARY.md#approved-native-cost-observation-2026-10-22)
+and [run record](session-presentation-verification/integration/writer-cost-observed-run.json)
+retain the procedure, limits, source hashes, native result, and exclusions.
+
+The case passes wheel, keyboard, stationary grab, and moving drag. All 60
+recorded paints pass eligible source-row checks. Late hints, late body
+paging, pinned resize to 80×24, and complete source bytes pass. The parent
+exits 0; the existing probe does not retain a separate child exit status.
+Eight source hashes match, memory events remain zero, and the service exits.
+
+No failed-drain snapshot is produced. Successful drains write no artifact,
+so this run supplies no cumulative phase costs or individual commit maxima.
+The earlier timeout, its cause, native observer overhead, and separate
+performance gates remain unverified. Series acceptance stays partial.
+
+The approved attempt is consumed; no second repetition or runtime repair
+runs. Further investigation needs new user direction and a measurement
+target. Skill notes are updated; memory writes are skipped because tracked
+owners contain the facts. No production code or dependencies change.

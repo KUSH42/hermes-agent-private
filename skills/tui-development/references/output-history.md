@@ -690,7 +690,17 @@ performance acceptance or establishes historical causation. SPR-T6-I7-PREP
 prepares the native command; WR-009 requires approval before execution.
 See the [cost report](../../../specs/session-presentation-verification/integration/SUMMARY.md#cumulative-writer-cost-preparation-2026-10-22).
 
+SPR-T6-I7-RUN1 consumes the approved native attempt and passes. No failed
+snapshot is produced. An absent artifact supplies no cumulative or maximum
+phase duration; never infer those values from a passing drain. The existing
+PTY parent also does not retain the child's separate exit status. Keep
+parent success separate from child exit evidence. See the
+[observed result](../../../specs/session-presentation-verification/integration/SUMMARY.md#approved-native-cost-observation-2026-10-22).
+
 ## Changelog
+
+- 2026-10-22: Record successful native cost observation without a failed
+  artifact; preserve cost-attribution and separate child-exit limits.
 
 - 2026-10-22: Add cumulative writer-phase diagnostics, active-interval
   clipping, first-failure retention, controlled checks, and overhead limits.

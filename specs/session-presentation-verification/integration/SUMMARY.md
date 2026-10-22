@@ -1,11 +1,13 @@
 # Session presentation integration, 2026-10-22
 
+The approved native cost-observer case passes on 2026-10-22. No failed-drain
+snapshot is produced, so the historical delay's cause remains unverified.
 Writer-cost preparation passes 20 controlled checks on 2026-10-22.
-The phase observer is ready; no further native repetition runs.
 Writer-observer preparation passes six controlled cases on 2026-10-22.
 One approved native repetition captures the five-second drain failure.
 The writer is inside SQLite commit with 300 queued operations. Its
-underlying cost remains unverified; native and series acceptance do not pass.
+underlying cost remains unverified; the earlier native failure stays recorded,
+and series acceptance remains partial.
 
 The continuation repairs command output after a completed turn and verifies
 startup recovery from tracked source. All 446 owner cases pass. The 12 native
@@ -601,3 +603,67 @@ the default suite does not exercise this opt-in evidence harness. No native
 matrix, provider request, deployment, schema, concept, gateway, branch,
 user-profile, or durable archive change occurs. Recover by reverting these
 diagnostic files and hooks; stored user data needs no recovery.
+
+## Approved native cost observation, 2026-10-22
+
+SPR-T6-I7-RUN1 performs the one native repetition approved by the user after
+cost-observer preparation. The 160×48 effects-on case **passes**. It produces
+no failed-drain snapshot. The historical writer-delay cause remains
+unverified; series acceptance stays partial. No second attempt runs.
+
+### Procedure and result
+
+The run uses revision `9e010257c28` and the prepared native command above.
+An inline wrapper verifies the existing `limits()` before calling the
+unchanged probe through `runpy.run_path`. The wrapper retains UTC start
+and end times, eight source hashes before and after, and memory events,
+including on failure. The
+[run record](writer-cost-observed-run.json) owns these values, the probe
+arguments, and the result with synthetic source identities removed.
+
+The attempt starts at 2026-10-22T21:52:58.955617Z and ends at
+2026-10-22T21:53:14.207649Z. Effective limits are two CPUs, 6 GiB RAM,
+zero added swap, Nice 15, and idle I/O. Every source hash matches the
+preparation record and the final tree. Every memory-event counter is zero.
+The systemd service is inactive after the run.
+
+| Native phase | Recorded paints | Eligible paints with exact source rows |
+| --- | --- | --- |
+| Wheel | 12 | 12 |
+| Keyboard | 21 | 21 |
+| Stationary scrollbar grab | 13 | 13 |
+| Moving scrollbar drag | 14 | 14 |
+
+All 60 recorded paints pass their eligible source-row assertions. The
+output pane retains focus in each phase. Late geometry-hint reads, late
+body paging, pinned resize to 80×24, and complete source-byte comparison
+pass. The probe parent exits 0. The existing parent does not retain the
+child's separate exit status; this run does not establish that status.
+Raw result JSON, terminal bytes, compositor frames, logs, and the generated
+home remain local. The run record retains the local result's SHA-256 hash.
+
+### Interpretation and stopping point
+
+No `writer-costs.json` or `failure.json` exists. Successful drains deliberately
+write no cost artifact. Therefore this passing case provides no phase totals,
+individual commit maximum, or cumulative cost attribution for the historical
+five-second failure. It does not invalidate the earlier failed snapshot or
+establish native observer overhead. No performance gate closes.
+
+The approved attempt is consumed. No native matrix, further repetition,
+provider request, production repair, deadline increase, transaction batching,
+or durability change follows. Further runtime investigation needs new user
+direction and a defined measurement target. The original five-second drain
+deadline and fixture barrier order remain unchanged.
+
+Record schema, native result counts, local-result hash, all eight current
+source hashes, zero memory events, local links, whitespace, and shared skill
+links pass. The canonical TUI skill records that an absent failure artifact
+provides no cost evidence. Project, feedback, user, and reference memory
+writes are skipped because tracked source and evidence own the facts.
+
+No production code, diagnostic code, dependency, concept, gateway, schema,
+branch, user profile, or remote service changes. Pytest baseline, single-test,
+and full-suite checks are skipped for this evidence-only task. The approved
+native attempt is the only runtime verification. Recover by reverting this
+evidence commit; no stored user data requires recovery.

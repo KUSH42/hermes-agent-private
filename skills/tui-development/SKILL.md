@@ -70,6 +70,10 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-22: A passing native writer-cost observation emits no failure
+  artifact and supplies no cumulative cost evidence. See the
+  [observed result](../../specs/session-presentation-verification/integration/SUMMARY.md#approved-native-cost-observation-2026-10-22).
+
 - 2026-10-22: Cumulative writer diagnostics must retain active phase time
   at drain entry and return. Nested phase costs overlap; completed maxima
   cover the observer lifetime. See
