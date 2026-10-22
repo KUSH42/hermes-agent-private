@@ -1,5 +1,8 @@
 # Session presentation integration, 2026-10-22
 
+Writer-observer preparation passes six controlled cases on 2026-10-22.
+The historical writer delay remains unverified; no native repetition runs.
+
 The continuation repairs command output after a completed turn and verifies
 startup recovery from tracked source. All 446 owner cases pass. The 12 native
 settings have passing coverage; geometry setup times out in the initial matrix
@@ -238,3 +241,133 @@ module map record timer ownership. Project, feedback, user, and reference
 memory writes are skipped because code, evidence, and tracked owners contain
 the new facts. Compilation, new-file Ruff, local file links, whitespace,
 privacy checks, and shared skill links pass. All task processes exit.
+## Writer observer preparation, 2026-10-22
+
+SPR-T6-I6-PREP completes at parent revision `c810f68e741` on `dev`.
+SPR-T6-I6 and series acceptance retain their earlier states. The current
+request continues source analysis and preparation. WR-009 requires new
+direction before another exhausted native repetition.
+
+### Source findings
+
+The source establishes possible failure boundaries, not the historical cause.
+[Output history A](../../../docs/output-history-a.md#owners-and-behavior)
+owns ordered capture and durable receipts. This diagnostic changes no
+concept clause or production behavior.
+
+| Source | Observed behavior | Diagnostic consequence |
+| --- | --- | --- |
+| `hermes_cli/tui/services/transcript.py:98` | `ArchiveWriter.drain` checks failure and deadline only while its queue is nonempty | A false return needs pending work. Record failure state and queue state together. A true return does not prove that receipt callbacks have finished. |
+| `hermes_cli/tui/services/transcript.py:150` | The writer removes a committed head before completing its future and calling `on_commit` | A held callback can coexist with a later pending operation and no storage-failure flag. Retain writer stack locations and committed operation number. |
+| `hermes_state.py:1340` | `SessionDB._execute_write` takes the database lock, retries busy writes, and can checkpoint after success | Lock waiting, SQLite work, retries, and callbacks need separate evidence. A locked database alone does not identify its owner or prove contention caused the historical delay. |
+| `geometry/range/pty_probe.py:90` | Setup creates each five-second deadline before offloading its drain; UI admission is awaited afterward | Executor dispatch and condition acquisition consume the deadline. Existing fixture helpers use a different UI barrier order; that difference supplies no causal proof. Preserve the workload and barrier order for the next diagnostic. |
+| `geometry/range/writer_diagnostic.local.py:49` | The old observer calls the original drain, then reacquires its condition to snapshot | The writer can advance between failure and observation. Historical passing observation supplies no failed snapshot. |
+
+### Observer and controlled checks
+
+[writer_observer.py](writer_observer.py) owns the opt-in wrapper and its
+`--self-check` procedure. The wrapper keeps the existing condition locked
+across the original return and state capture. Its nested condition wait
+releases all recursion levels; held-writer checks verify progress. The
+observer writes the artifact after releasing the condition. A successful
+drain writes no artifact. The context manager restores the original method
+on normal and exceptional exit.
+
+Snapshots contain UTC RFC 3339 time, monotonic durations, deadline budget,
+pending counts and head operation, committed operation, queue bytes, writer
+flags, database-lock state, and thread stack locations. Stack frames contain
+only file basenames, function names, and line numbers. They contain no
+source text, capture or session identifiers, locals, exception messages,
+or absolute paths. Stack sampling is sequential. The wrapper does not
+classify a historical cause or change a return value or deadline. It adds
+observation work, so native runs with this flag cannot renew timing gates.
+
+From the repository root, the controlled runner executes this procedure in
+one process.
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  --unit=hermes-spr-i6-controls-20261022 \
+  -p CPUQuota=100% -p MemoryMax=2G -p MemorySwapMax=0 \
+  -p Nice=15 -p IOSchedulingClass=idle -p TasksMax=64 \
+  --working-directory="$PWD" \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/integration/writer_observer.py \
+  --self-check
+```
+
+The actual invocation first verifies `/proc/self/cgroup`, `cpu.max`,
+`memory.max`, `memory.swap.max`, process nice, and `ionice` from an inline
+Python preamble. It then uses `runpy.run_path` to execute the procedure and
+prints `memory.events` afterward. Verified values: `100000 100000`,
+`2147483648`, `0`, `15`, and `idle`. Every memory event counter is zero.
+
+| Controlled case | Original result | Snapshot assertion | Result |
+| --- | --- | --- | --- |
+| Success | true | No snapshot | passed |
+| Held write | false | One pending operation; worker alive; failure false | passed |
+| Failed write | false | One pending operation; failure true | passed |
+| Held callback | false | Operation 1 committed; operation 2 pending; failure false | passed |
+| Expired deadline at entry | false | Negative entry budget; pending head retained | passed |
+| Database-lock contention | false | Database lock held; worker alive; pending head retained | passed |
+
+All six workers exit. The failed-write case intentionally logs the synthetic
+failure through the unchanged production traceback handler. A separate small
+scope check verifies context restoration, successful artifact suppression,
+and restoration after a synthetic scope exception. That scope check uses
+the existing virtual environment without a resource wrapper.
+An intercepted re-exec check verifies both default and opt-in child arguments.
+It replaces `pty.fork`, `ioctl`, and `execve`; no native child starts.
+
+### Prepared native command and stopping rule
+
+The command below is prepared and **not run**. It selects only the historical
+160×48 effects-on case. Both earlier isolated repeats remain used; request
+new user direction under WR-009 before this command runs.
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  --unit=hermes-spr-i6-native-observed \
+  -p CPUQuota=200% -p MemoryMax=6G -p MemorySwapMax=0 \
+  -p Nice=15 -p IOSchedulingClass=idle \
+  --working-directory="$PWD" \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/geometry/range/pty_probe.py \
+  specs/session-presentation-verification/integration/writer-observed \
+  160x48-1 --observe-writer
+```
+
+The existing runner verifies effective native limits before starting.
+The native child installs the observer before `app.run()` and restores it
+at exit. If the original writer drain returns false, inspect
+`writer-observed/160x48-1/writer-timeout.json` and the failed child record.
+If the case passes, record that no failed boundary occurred and stop.
+Neither result authorizes another repetition or a matrix rerun.
+
+### Verification limits and hygiene
+
+Ruff, compilation, all 142 local file link targets, whitespace, and shared
+skill links pass for the retained files. These checks validate file targets;
+they do not validate every historical anchor. The source hashes below
+identify the checked diagnostic code.
+
+| File | SHA-256 |
+| --- | --- |
+| `integration/writer_observer.py` | `c5e6f06bcd9d2d63f7a51fef37a3173a4371b752da87b48ed3458156aa79f7c6` |
+| `geometry/range/pty_probe.py` | `2a7e26fc5a12da6001450fd743ccbb89bb5d747a62c3d7eea05191d8be896437` |
+
+Paths in this table are relative to `session-presentation-verification/`.
+The canonical TUI skill records the
+reusable observer rules. Project, feedback, user, and reference memory
+writes are skipped because source, evidence, and tracked history contain
+the new facts. No dependency file or existing exception handler changes.
+The existing PTY pump's `OSError` catch documents closed-PTY handling;
+the probe's other exception path logs its traceback.
+
+No pytest case changes. The isolated-test step is skipped. The default
+suite and whole TUI suite do not exercise this opt-in procedure and do not
+run; production code stays unchanged. No native matrix, provider request,
+deployment, or durable-data recovery runs. Revert this diagnostic commit
+to remove the observer and opt-in hook; archive data needs no recovery.
+Earlier accepted source and timing evidence remains attached to its recorded
+runtime. This preparation supplies no new native or performance acceptance.

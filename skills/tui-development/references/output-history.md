@@ -623,7 +623,38 @@ checks wait for delivered paint before asserting a changed width profile.
 Real resume opens a capture and writes an empty receipt; compare source and
 revision records separately when testing source equality across that path.
 
+## Failure-only writer observation
+
+`specs/session-presentation-verification/integration/writer_observer.py`
+owns `observe_writer_failures(path)` and the controlled `--self-check`.
+The range PTY probe enables it with `OUTPUT 160x48-1 --observe-writer`.
+The flag reaches the re-executed native child; ordinary probes use no patch.
+The observer restores `ArchiveWriter.drain` when its context exits.
+
+Keep the writer's default reentrant condition locked across the original
+drain return and state capture. `Condition.wait()` releases all recursion
+levels, so the nested call still lets the writer advance. Reacquiring the
+condition after a false return creates an observation race. A false return
+requires pending work; the failure flag alone does not fail an empty drain.
+The writer removes committed work before future callbacks and `on_commit`,
+so a later queued operation can wait behind a callback without a storage
+failure. A deadline created before `asyncio.to_thread` includes dispatch
+delay; record the budget at observer entry.
+
+Capture only counters, flags, lock state, and redacted stack locations.
+Write after releasing the condition. Stack samples are sequential, and
+database-lock state cannot identify its owner. Successful drains write no
+artifact. Controlled checks cover success, held and failed writes, held
+callbacks, expired entry deadlines, and database-lock contention.
+An observed native run supplies diagnostic evidence, not timing acceptance.
+For SPR-T6-I6, both prior isolated repeats are used; another native repetition
+requires user direction under WR-009. See the
+[preparation report](../../../specs/session-presentation-verification/integration/SUMMARY.md#writer-observer-preparation-2026-10-22).
+
 ## Changelog
+
+- 2026-10-22: Add failure-only writer observation, controlled cases, return
+  boundary locking, and deadline-dispatch caveats. See the section above.
 
 - 2026-10-21: Reasoning-region publication can finish before the next slice
   starts, with its compositor callback still queued. Textual 8.2.8

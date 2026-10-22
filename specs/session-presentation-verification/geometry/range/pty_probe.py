@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import nullcontext
 import fcntl
 import hashlib
 import json
@@ -24,7 +25,9 @@ from unittest.mock import patch
 REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / 'specs/session-presentation-verification/rendering'))
+sys.path.insert(0, str(REPO / 'specs/session-presentation-verification/integration'))
 from run import limits, timestamp
+from writer_observer import observe_writer_failures
 from tests.tui.test_transcript_geometry import seed_range_archive, settle_slots, drain_hints, queue_range_correction
 from tests.tui.test_transcript_store import make_store
 from tests.tui.test_transcript_rollout import make_app, ready
@@ -42,7 +45,7 @@ def resize_target(width):
     return (160, 48) if width == 80 else (80, 24)
 
 
-def child(out, effects):
+def child(out, effects, observe_writer=False):
     resources, _boundary = limits()
     os.environ['TVV_TRACE_DIR'] = str(out / 'frames')
     logging.basicConfig(filename=out / 'child.log', level=logging.WARNING)
@@ -226,13 +229,15 @@ def child(out, effects):
         app._startup_fn = lambda: app.call_from_thread(app.run_worker, probe())
         try:
             with patch('hermes_cli.tui.widgets._stream_effect._stream_effect_cfg',
-                       return_value=dict(stream_effect='flash' if effects else 'none')):
+                       return_value=dict(stream_effect='flash' if effects else 'none')), (
+                    observe_writer_failures(out / 'writer-timeout.json')
+                    if observe_writer else nullcontext()):
                 app.run()
         finally:
             db.close()
 
 
-def parent(out, selected=None):
+def parent(out, selected=None, observe_writer=False):
     limits()
     out.mkdir(parents=True, exist_ok=False)
     for width, height in ((80, 24), (160, 48)):
@@ -249,7 +254,8 @@ def parent(out, selected=None):
                 env.update(TERM='xterm-256color', HERMES_HOME=str(case / 'home'),
                            HERMES_TYPEWRITER='0', HERMES_REDUCED_MOTION='0' if effects else '1')
                 os.execve(sys.executable, [sys.executable, str(Path(__file__).resolve()),
-                          '--child', str(case), str(int(effects))], env)
+                          '--child', str(case), str(int(effects)),
+                          *(['--observe-writer'] if observe_writer else [])], env)
             raw = bytearray()
             def pump():
                 if select.select([master], [], [], .02)[0]:
@@ -304,6 +310,7 @@ def parent(out, selected=None):
 
 if __name__ == '__main__':
     if sys.argv[1] == '--child':
-        child(Path(sys.argv[2]), bool(int(sys.argv[3])))
+        child(Path(sys.argv[2]), bool(int(sys.argv[3])), '--observe-writer' in sys.argv[4:])
     else:
-        parent(Path(sys.argv[1]).resolve(), sys.argv[2] if len(sys.argv) > 2 else None)
+        parent(Path(sys.argv[1]).resolve(), sys.argv[2] if len(sys.argv) > 2 else None,
+               '--observe-writer' in sys.argv[3:])

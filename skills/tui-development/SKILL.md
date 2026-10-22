@@ -70,6 +70,11 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-22: Failure-only archive-drain observation must retain state at
+  the failed return, preserve deadlines, and omit source content. See
+  [writer observation](references/output-history.md#failure-only-writer-observation)
+  for the wrapper, controlled checks, and native-run restriction.
+
 - 2026-10-22: Keep HermesApp resize debounce separate from Textual's screen
   timer. A pending framework timer plus app debounce reproduces cancelled
   screen delivery; the negative control passes. See the resize ownership

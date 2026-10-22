@@ -14,6 +14,8 @@ Two baseline continuity failures and a setup drain delay keep unverified
 causes. SPR-T2, SPR-T2-COPY, SPR-T3, and SPR-T4 are complete; the full
 series remains partial. SPR-T6-I5 repairs the resize timer collision;
 all four native 100×32 checks pass on 2026-10-22.
+SPR-T6-I6-PREP verifies an opt-in writer observer with six controlled cases.
+The historical writer delay remains unverified; no native repetition runs.
 
 ## Authorization and scope
 
@@ -811,3 +813,38 @@ concept, gateway, branch, or remote service changes. Existing exception
 handlers remain unchanged. The canonical TUI skill and module map record
 timer ownership. Memory writes are skipped because code, evidence, and
 tracked owners contain the facts. Raw logs and terminal bytes remain local.
+
+## Writer observer preparation, 2026-10-22
+
+SPR-T6-I6-PREP is complete. The
+[preparation report](session-presentation-verification/integration/SUMMARY.md#writer-observer-preparation-2026-10-22)
+owns source findings, controlled checks, limits, and the prepared command.
+SPR-T6-I6 remains pending. Both earlier isolated native repeats remain used.
+The current continuation performs source analysis and observer preparation;
+it does not authorize itself to repeat the exhausted check under WR-009.
+
+The earlier local observer reacquires the writer condition after the failed
+drain returns. A writer can advance before that snapshot. The opt-in observer
+holds the existing reentrant condition across the return and state capture.
+Condition waits still release all recursion levels. It records deadline
+budget, pending and committed operation numbers, writer flags, database-lock
+state, and stack locations. It writes no source text, identities, locals,
+exception messages, or absolute paths. Stack sampling is sequential; a
+locked database does not identify its owner.
+
+Six controlled real-writer cases pass: success, held write, failed write,
+held callback, expired deadline at entry, and database-lock contention.
+All original return values remain intact; five failed returns produce
+snapshots, success produces none, and every worker exits. Patch restoration,
+exception cleanup, and successful artifact suppression pass separately.
+The controlled runner verifies one CPU, 2 GiB RAM, zero added swap, Nice 15,
+and idle I/O. All memory-limit event counters remain zero.
+
+No production code, archive schema, dependency, concept, gateway, branch,
+or provider changes. The fixture retains its workload, barrier order, and
+five-second deadline. Full suites and native matrices do not run; this
+diagnostic does not renew acceptance. The canonical TUI skill records the
+observer contract. Memory writes are skipped because source, evidence, and
+tracking contain the new facts. Next: request direction for one observed
+160×48 effects-on native repetition using the prepared command. A passing
+repetition without a failed snapshot cannot explain the historical delay.
