@@ -70,6 +70,10 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: Fallback checks must observe parser entry, saved segment markers,
+  and displayed notices separately. Reveal virtualized bodies before checking
+  their paint. See [output history](references/output-history.md#explicit-fallback-observation).
+
 - 2026-10-24: Real-provider startup checks must use an isolated profile and
   preserve production credential, agent, and stream paths. Keep slow inference
   bounds separate from startup and exit deadlines. See

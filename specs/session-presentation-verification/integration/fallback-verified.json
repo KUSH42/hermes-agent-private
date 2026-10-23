@@ -1,0 +1,558 @@
+{
+  "started_at": "2026-10-23T22:41:16.129077Z",
+  "limits": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "cases": [
+    {
+      "size": [
+        80,
+        24
+      ],
+      "oversized": false,
+      "passed": true,
+      "events": [],
+      "fallback_segments": 0,
+      "source_bytes": 82,
+      "complete_copy": true,
+      "assistant_source": true,
+      "immutable_resume": true,
+      "prose_recovery": true,
+      "live": [
+        {
+          "reasoning": true,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": true,
+          "formatted": false,
+          "python": true,
+          "fallback": false,
+          "mounted_segments": 3,
+          "notices": 0
+        },
+        {
+          "reasoning": true,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": false,
+          "python": true,
+          "fallback": false,
+          "mounted_segments": 3,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        }
+      ],
+      "resumed": [
+        {
+          "reasoning": true,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": true,
+          "formatted": false,
+          "python": true,
+          "fallback": false,
+          "mounted_segments": 3,
+          "notices": 0
+        },
+        {
+          "reasoning": true,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": false,
+          "python": true,
+          "fallback": false,
+          "mounted_segments": 3,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        }
+      ]
+    },
+    {
+      "size": [
+        80,
+        24
+      ],
+      "oversized": true,
+      "passed": true,
+      "events": [
+        {
+          "reasoning": true,
+          "retained_bytes": 8305,
+          "bound_bytes": 8192,
+          "pending_bytes": 4096,
+          "active_code": false
+        }
+      ],
+      "fallback_segments": 3,
+      "source_bytes": 16979,
+      "complete_copy": true,
+      "assistant_source": true,
+      "immutable_resume": true,
+      "prose_recovery": true,
+      "live": [
+        {
+          "reasoning": true,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 1
+        },
+        {
+          "reasoning": true,
+          "formatted": false,
+          "python": true,
+          "fallback": false,
+          "mounted_segments": 3,
+          "notices": 1
+        },
+        {
+          "reasoning": true,
+          "formatted": false,
+          "python": false,
+          "fallback": true,
+          "mounted_segments": 2,
+          "notices": 1
+        },
+        {
+          "reasoning": true,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": false,
+          "python": true,
+          "fallback": false,
+          "mounted_segments": 3,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        }
+      ],
+      "resumed": [
+        {
+          "reasoning": true,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 1
+        },
+        {
+          "reasoning": true,
+          "formatted": false,
+          "python": true,
+          "fallback": false,
+          "mounted_segments": 3,
+          "notices": 1
+        },
+        {
+          "reasoning": true,
+          "formatted": false,
+          "python": false,
+          "fallback": true,
+          "mounted_segments": 2,
+          "notices": 1
+        },
+        {
+          "reasoning": true,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": false,
+          "python": true,
+          "fallback": false,
+          "mounted_segments": 3,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        }
+      ]
+    },
+    {
+      "size": [
+        160,
+        48
+      ],
+      "oversized": false,
+      "passed": true,
+      "events": [],
+      "fallback_segments": 0,
+      "source_bytes": 82,
+      "complete_copy": true,
+      "assistant_source": true,
+      "immutable_resume": true,
+      "prose_recovery": true,
+      "live": [
+        {
+          "reasoning": true,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": true,
+          "formatted": false,
+          "python": true,
+          "fallback": false,
+          "mounted_segments": 3,
+          "notices": 0
+        },
+        {
+          "reasoning": true,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": false,
+          "python": true,
+          "fallback": false,
+          "mounted_segments": 3,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        }
+      ],
+      "resumed": [
+        {
+          "reasoning": true,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": true,
+          "formatted": false,
+          "python": true,
+          "fallback": false,
+          "mounted_segments": 3,
+          "notices": 0
+        },
+        {
+          "reasoning": true,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": false,
+          "python": true,
+          "fallback": false,
+          "mounted_segments": 3,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        }
+      ]
+    },
+    {
+      "size": [
+        160,
+        48
+      ],
+      "oversized": true,
+      "passed": true,
+      "events": [
+        {
+          "reasoning": true,
+          "retained_bytes": 8305,
+          "bound_bytes": 8192,
+          "pending_bytes": 4096,
+          "active_code": false
+        }
+      ],
+      "fallback_segments": 3,
+      "source_bytes": 16979,
+      "complete_copy": true,
+      "assistant_source": true,
+      "immutable_resume": true,
+      "prose_recovery": true,
+      "live": [
+        {
+          "reasoning": true,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 1
+        },
+        {
+          "reasoning": true,
+          "formatted": false,
+          "python": true,
+          "fallback": false,
+          "mounted_segments": 3,
+          "notices": 1
+        },
+        {
+          "reasoning": true,
+          "formatted": false,
+          "python": false,
+          "fallback": true,
+          "mounted_segments": 3,
+          "notices": 1
+        },
+        {
+          "reasoning": true,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": false,
+          "python": true,
+          "fallback": false,
+          "mounted_segments": 3,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        }
+      ],
+      "resumed": [
+        {
+          "reasoning": true,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 1
+        },
+        {
+          "reasoning": true,
+          "formatted": false,
+          "python": true,
+          "fallback": false,
+          "mounted_segments": 3,
+          "notices": 1
+        },
+        {
+          "reasoning": true,
+          "formatted": false,
+          "python": false,
+          "fallback": true,
+          "mounted_segments": 3,
+          "notices": 1
+        },
+        {
+          "reasoning": true,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": false,
+          "python": true,
+          "fallback": false,
+          "mounted_segments": 3,
+          "notices": 0
+        },
+        {
+          "reasoning": false,
+          "formatted": true,
+          "python": false,
+          "fallback": false,
+          "mounted_segments": 1,
+          "notices": 0
+        }
+      ]
+    }
+  ],
+  "source_hashes": {
+    "specs/session-presentation-verification/integration/fallback_probe.py": "3aca11e11e09e8d95576a520858e2decf3b6d2f807d55157c354d4dc66d4ad63",
+    "specs/session-presentation-verification/rendering/run.py": "d0dff4b8dd8d9f49f9bc5030de292cd06e80ccd0a6b1e7858aeef89c318189cc",
+    "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+    "tests/tui/test_transcript_rollout.py": "45efc748cbbea7bc2ec8a5eeaa4d7b32020c7fdb4425e84e39e7d80f2ed514c7",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "hermes_cli/tui/transcript/parser.py": "08b8a9312d07dbd020a287da327bb953739acc7cb60b6bc00d338367ab46eb79",
+    "hermes_cli/tui/transcript/policy.py": "2fdcdef32878a206207f4a1e679478f53b9291ba241dcd60f6ca1a6099f438fd",
+    "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+    "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+    "hermes_cli/tui/transcript/window.py": "44ef825479c9d5c7bdc73166c43bdb8165d3abd56cc67cba5c926e2897463e00",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "hermes_cli/tui/transcript/snapshot.py": "4f3fec7618a61fd4355ecdf5ea89074631e18a029652e76e90bf56fe521ae967"
+  },
+  "revision": "684af177ec1b0e3b0be1c83d54e99ed8b89e3eaa",
+  "source_hashes_after": {
+    "specs/session-presentation-verification/integration/fallback_probe.py": "3aca11e11e09e8d95576a520858e2decf3b6d2f807d55157c354d4dc66d4ad63",
+    "specs/session-presentation-verification/rendering/run.py": "d0dff4b8dd8d9f49f9bc5030de292cd06e80ccd0a6b1e7858aeef89c318189cc",
+    "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+    "tests/tui/test_transcript_rollout.py": "45efc748cbbea7bc2ec8a5eeaa4d7b32020c7fdb4425e84e39e7d80f2ed514c7",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "hermes_cli/tui/transcript/parser.py": "08b8a9312d07dbd020a287da327bb953739acc7cb60b6bc00d338367ab46eb79",
+    "hermes_cli/tui/transcript/policy.py": "2fdcdef32878a206207f4a1e679478f53b9291ba241dcd60f6ca1a6099f438fd",
+    "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+    "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+    "hermes_cli/tui/transcript/window.py": "44ef825479c9d5c7bdc73166c43bdb8165d3abd56cc67cba5c926e2897463e00",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "hermes_cli/tui/transcript/snapshot.py": "4f3fec7618a61fd4355ecdf5ea89074631e18a029652e76e90bf56fe521ae967"
+  },
+  "passed": true,
+  "ended_at": "2026-10-23T22:41:46.393962Z",
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+}

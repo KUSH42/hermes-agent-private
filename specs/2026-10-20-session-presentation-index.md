@@ -29,6 +29,11 @@ The single approved native observation fails its unchanged setup drain;
 writer acceptance and historical cause remain unresolved. The user excludes
 Runpod. Earlier exclusions retain their owners.
 
+The [explicit fallback observation](session-presentation-verification/integration/SUMMARY.md#explicit-fallback-observation-2026-10-24)
+passes four synthetic live/resume cases at both sizes. Ordinary text, Python,
+and reasoning produce no fallback. Oversized controls retain explicit fallback
+and recover later prose formatting. Native acceptance remains partial.
+
 Three children separate presentation, geometry storage, and external-service
 readiness. Each can be reviewed and recovered separately. Geometry depends
 on the rendering contract because a wrong panel tree gives wrong size hints.
@@ -703,3 +708,17 @@ this operational bound does not replace a product acceptance threshold.
 | SPR-T6-I19-NATIVE | SPR-T6-I6 diagnostic boundary | SPR-T6-I19-CONTROLS | Run one 160×48 effects-on case with targeted stacks and CPU observations | complete | The five-second setup drain fails with 77 pending operations; cleanup completes and targeted observation passes | [Targeted record](session-presentation-verification/integration/writer-targeted-verified.json); the approved attempt is consumed. Navigation and resize checks do not run. |
 | SPR-T6-I19-PROVIDER | SPR-T6 real-provider lifecycle | User localhost instruction | Verify a real local-provider turn through public Textual startup in an isolated profile | complete | One real API call completes in 71.151 s; exact response is saved and visible after return to live; `/status` and `/quit` pass | [Local record](session-presentation-verification/integration/local-provider-verified.json). The first attempt retains a viewport-assumption failure after successful inference. No Runpod action. |
 | SPR-T6-I19-RECORD | SPR-T6 | SPR-T6-I19-NATIVE; SPR-T6-I19-PROVIDER | Record evidence, limits, remaining gaps, and hygiene | complete | Sanitized records, source hashes, links, compilation, focused Ruff, skill links, and whitespace pass | [Report](session-presentation-verification/integration/SUMMARY.md#authorized-local-verification-2026-10-24). Writer acceptance remains failed. Memory additions are skipped because code and tracked records own the facts. |
+
+## Explicit fallback observation, 2026-10-24
+
+The continuation follows the attached recommendation to check fallback before
+further writer work. SR-AC3 in the [regions child](2026-10-20-session-rendering-regions-spec.md#sr-3--preserve-projection-semantics-and-explicit-fallback)
+owns fallback behavior. `docs/streaming-concept.md` I-1 and I-2 own archive
+delivery boundaries. This diagnostic preserves parser admission and stored
+projections. It uses synthetic temporary archives and mounted Textual checks;
+it does not repeat the consumed native writer attempt or call a provider.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I20-PROBE | SR-AC3; SPR-T6 | SPR-T6-I19 | Observe parser fallback entry, stored markers, and resumed presentation for ordinary and oversized inputs | complete | All four cases and 52 body visits pass; ordinary streams have zero fallback events, segments, or notices; oversized controls enter fallback at 8,305 bytes against the 8,192-byte bound | [Verified record](session-presentation-verification/integration/fallback-verified.json) preserves hashes and limits. Both sizes preserve painted bold, syntax colors, complete reasoning copy, assistant source, prose recovery, and immutable resumed projections. |
+| SPR-T6-I20-RECORD | SPR-T6 | SPR-T6-I20-PROBE | Record current evidence, exclusions, source hashes, and hygiene | complete | Final diagnostic, preparation history, compilation, Ruff, local links, whitespace, and skill links pass | [Report](session-presentation-verification/integration/SUMMARY.md#explicit-fallback-observation-2026-10-24) separates four failed probe preparations from final passing evidence. Historical fallback causes, effects-on native rendering, and writer acceptance retain their previous states. Further native repetition needs WR-009 approval. Memory additions are skipped because tracked owners contain all new facts. |

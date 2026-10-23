@@ -28,6 +28,27 @@ history. Spec A owns capture and passive paging. Specs B and C own viewport
 bounds and session rollout. The archive display is the only mode; `display.output_history.mode` was removed
 (`transcript/policy.py`, 6fba54c3290).
 
+## Explicit fallback observation
+
+Observe `ArchiveParser._enter_plain_fallback` before it resets grammar state;
+delegate to the original method. Record `_continuation_size()` and the bound
+from `parser.policy`, without copying the policy value into the diagnostic.
+Check stored segment continuation markers and displayed notices separately.
+An oversized positive control must prove that the observer detects fallback.
+Ordinary formatted input must preserve bold paint and Python syntax colors.
+
+Await stream ingress and projection barriers before reading `_reasoning_source`
+or `_assistant_source`. Forwarded app calls can return before capture runs.
+`Page.status` uses the `Page` default on success; store preparation uses
+`ready`. Use `has_more` to decide whether archive paging continues.
+
+Use `TranscriptService.reveal(ArchiveLocator(...))` before inspecting each
+body. A virtualized archive does not keep every earlier code body mounted.
+Compare immutable descriptors, revisions, metadata, segments, and source
+across resume. Exclude the descriptor's `capture_state`: shutdown changes
+the capture from open to complete without changing stored projections.
+See the [fallback diagnostic](../../../specs/session-presentation-verification/integration/fallback_probe.py).
+
 ## Storage and capture
 
 `SessionDB` owns every archive query and transaction. `TranscriptStore` is the
@@ -861,6 +882,11 @@ parent. Five real-store and two intercepted parent controls verify this
 without tracing. See the [retention report](../../../specs/session-presentation-verification/integration/SUMMARY.md#diagnostic-failure-retention-2026-10-23).
 
 ## Changelog
+
+- 2026-10-24: Record fallback entry, saved-marker, notice, and painted-style
+  checks; stream barriers, successful page status, virtualized-body reveal,
+  and capture lifecycle exclusions. The I20 diagnostic uses temporary
+  synthetic archives and preserves production admission rules.
 
 - 2026-10-24: `startup/pty_probe.py --real-provider` uses the single loaded
   model from localhost port 8080 in a scratch profile. It keeps the real

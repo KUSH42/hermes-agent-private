@@ -2242,6 +2242,84 @@ memory updates are skipped because this is transient external state and
 tracked evidence owns the result. Raw diagnostic logs stay local; committed
 evidence contains no credential, account identity, endpoint, or resource ID.
 
+## Explicit fallback observation, 2026-10-24
+
+All four synthetic cases pass on the current runtime. Ordinary prose, fenced
+Python, and reasoning produce zero parser fallback events, zero stored
+fallback segments, and zero displayed fallback notices. This holds during
+capture and after resume at 80×24 and 160×48. The result does not establish
+that fallback never activates for other input.
+
+The [verified record](fallback-verified.json) owns source hashes, UTC times,
+effective resource limits, all four cases, and individual body visits.
+Runtime revision is `684af177ec1`; only the standalone diagnostic changes.
+The [diagnostic](fallback_probe.py) observes `ArchiveParser._enter_plain_fallback`
+before its state reset and delegates to the original method. Production
+parser admission and saved projections remain unchanged. SR-AC3 in
+the [regions child](../../2026-10-20-session-rendering-regions-spec.md#sr-3--preserve-projection-semantics-and-explicit-fallback)
+owns the behavior. `docs/streaming-concept.md` I-1 and I-2 own delivery.
+
+Each size also has an oversized reasoning positive control. Both controls
+record one fallback event at 8,305 retained bytes against the policy's
+8,192-byte bound. The pending source contributes 4,096 bytes; no code fence
+is active. Each archive contains three explicit fallback segments. The
+fallback notice is reachable, later prose paints bold again, complete
+reasoning copy matches producer bytes, and assistant source bytes match.
+These observations classify these synthetic events, not historical events.
+
+The check reveals every relevant body through `TranscriptService.reveal`
+before inspecting mounted segments. Across capture and resume, it verifies
+52 body visits: 24 ordinary visits and 28 oversized-control visits. Bold
+annotations paint bold; Python rows paint distinct syntax colors. Both
+sizes preserve complete reasoning copy, assistant source bytes, metadata,
+revisions, and segments across resume and paint. Capture lifecycle state
+changes from open to complete at shutdown and is excluded from immutable
+projection comparison.
+
+The exact command is:
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  -p WorkingDirectory="$PWD" -p CPUQuota=200% -p MemoryMax=6G \
+  -p MemorySwapMax=0 -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/integration/fallback_probe.py \
+  /tmp/hermes-spr-i20-complete.json
+```
+
+The host reports 28 CPUs, 31,852 MiB RAM, 9,756 MiB available RAM, and
+10,775 MiB used swap before execution. The diagnostic verifies two CPUs,
+6 GiB memory, zero swap, Nice 15, and idle I/O before cases run. It uses
+one process and serial cases; all memory-limit event counters remain zero.
+The environment is Linux, Python 3.11.13, Textual 8.2.8, reduced motion,
+the default skin, temporary synthetic databases, and Textual `run_test`.
+This is mounted rendering evidence, not native terminal or paint-latency
+acceptance. No provider or Runpod command runs.
+
+The [preparation record](fallback-preparation.json) retains four failed
+diagnostic preparations and one earlier passing version. The failures are
+probe assumptions: reading before stream barriers, confusing `Page.status`
+with preparation status, comparing capture lifecycle state, and assuming
+virtualized code remains mounted. No failure changes runtime behavior.
+The earlier passing version lacks the final bold, syntax-color, and assistant
+source assertions. Only `fallback-verified.json` verifies the final script.
+
+Compilation, focused Ruff, whitespace, local links, and skill links pass.
+Default-suite baseline/final and single-test runs are excluded because
+standalone diagnostics lie outside default pytest discovery. Production
+code and pytest tests remain unchanged; all four executed cases pass without
+skips. No dependency, archive migration, concept, or deployment changes.
+Recovery removes the diagnostic and evidence; temporary archives are removed
+after each run. No new exception-swallowing block is introduced.
+
+The TUI skill records explicit fallback observation and virtualized-body
+inspection. Memory additions are skipped because tracked contracts, code,
+evidence, and Git history own all new facts. Historical fallback causes,
+effects-on native rendering, writer-delay cause, and series acceptance stay
+unverified. The consumed native writer attempt does not renew. Further native
+repetition needs separate WR-009 approval under `AGENTS.md`; this diagnostic
+does not grant it.
+
 ## Authorized local verification, 2026-10-24
 
 The localhost provider lifecycle passes. The single approved native writer

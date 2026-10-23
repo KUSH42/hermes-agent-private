@@ -114,6 +114,18 @@ excludes Runpod; no Runpod action runs. Writer acceptance and historical
 causation remain unresolved. The [latest report](session-presentation-verification/integration/SUMMARY.md#authorized-local-verification-2026-10-24)
 supersedes the earlier approval and provider-availability boundaries.
 
+SPR-T6-I20 passes explicit fallback observation on 2026-10-24. Four synthetic
+cases at 80×24 and 160×48 verify live capture and resumed presentation.
+Ordinary prose, Python, and reasoning produce zero fallback events, stored
+fallback segments, or displayed notices. Oversized reasoning triggers the
+existing bound and later prose recovers formatting. All 52 revealed body
+visits preserve painted bold, syntax colors, source bytes, complete reasoning
+copy, and immutable projections. The [fallback report](session-presentation-verification/integration/SUMMARY.md#explicit-fallback-observation-2026-10-24)
+owns final evidence and four failed diagnostic preparations. This is reduced
+motion mounted evidence; native effects, historical fallback causes, the
+writer timeout, and series acceptance remain unverified. No provider or
+Runpod action runs. Further native repetition needs WR-009 approval.
+
 ## Authorization and scope
 
 The user authorizes rendering implementation and its continuation through
