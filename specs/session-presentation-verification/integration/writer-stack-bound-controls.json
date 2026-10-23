@@ -1,0 +1,178 @@
+{
+  "started_at": "2026-10-23T12:58:23.895441Z",
+  "resources": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "source_hashes": {
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+    "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+    "specs/session-presentation-verification/integration/writer_stack_bound.py": "1fe0fda577cf8500fe04912f574ee9ca896589af4a125425cf51639a6700d34c"
+  },
+  "revision": "344660ccba16b7f5d56b0339f297545685db14e8",
+  "syscall_limit": 256,
+  "frame_limit": 12,
+  "runs": [
+    {
+      "mode": "thread",
+      "passed": true,
+      "stage": "complete",
+      "worker": {
+        "native_id": 3611536,
+        "cpu_ns": 8800155
+      },
+      "operations": 16,
+      "contiguous_receipts": true,
+      "complete_source": true,
+      "pragmas": {
+        "journal_mode": "wal",
+        "synchronous": 2,
+        "wal_autocheckpoint": 1000
+      },
+      "drain_returned": true,
+      "drain_elapsed_ns": 1002656150,
+      "pending_at_entry": 16,
+      "pending_at_return": 0,
+      "scheduler_delta": {
+        "runtime_ns": 8534325,
+        "runqueue_wait_ns": 17653,
+        "timeslices": 393,
+        "unavailable": null
+      },
+      "cleanup_returned": true,
+      "cleanup_state": {
+        "pending": 0,
+        "committed_operation": 16,
+        "failed": false
+      },
+      "source_bytes": 5532,
+      "finish_returned": true,
+      "final_state": {
+        "pending": 0,
+        "committed_operation": 17,
+        "failed": false,
+        "alive": false
+      },
+      "traced": false,
+      "child_exit_code": 0
+    },
+    {
+      "mode": "thread",
+      "passed": true,
+      "stage": "complete",
+      "worker": {
+        "native_id": 3611550,
+        "cpu_ns": 6511183
+      },
+      "operations": 16,
+      "contiguous_receipts": true,
+      "complete_source": true,
+      "pragmas": {
+        "journal_mode": "wal",
+        "synchronous": 2,
+        "wal_autocheckpoint": 1000
+      },
+      "drain_returned": true,
+      "drain_elapsed_ns": 978538064,
+      "pending_at_entry": 16,
+      "pending_at_return": 0,
+      "scheduler_delta": {
+        "runtime_ns": 6295891,
+        "runqueue_wait_ns": 15086,
+        "timeslices": 567,
+        "unavailable": null
+      },
+      "cleanup_returned": true,
+      "cleanup_state": {
+        "pending": 0,
+        "committed_operation": 16,
+        "failed": false
+      },
+      "source_bytes": 5532,
+      "finish_returned": true,
+      "final_state": {
+        "pending": 0,
+        "committed_operation": 17,
+        "failed": false,
+        "alive": false
+      },
+      "traced": true,
+      "child_exit_code": 0
+    }
+  ],
+  "memory_events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+  "parser_controls": 7,
+  "workload_sha256": "599e50ad6c622bc59fc77de9502b05d7a585ddfb42979844b05507807133e9a0",
+  "strace_version": "strace -- version 6.8",
+  "child_exit_control": {
+    "exit_code": 7,
+    "elapsed_seconds": 0.26438370801042765
+  },
+  "traces": [
+    {
+      "native_id": 3611544,
+      "counts": {
+        "frames": 816,
+        "truncated_stacks": 68,
+        "calls": 69,
+        "complete": 68,
+        "take_gil_calls": 33,
+        "incomplete": 1
+      },
+      "sha256": "53b8d3c7dc258690744af26bde7124e168dc3c39b7d74f397f13bf3c6b60b38b",
+      "bytes": 101170
+    },
+    {
+      "native_id": 3611550,
+      "counts": {
+        "frames": 1102,
+        "calls": 92,
+        "complete": 92,
+        "truncated_stacks": 90,
+        "take_gil_calls": 65
+      },
+      "sha256": "7485b385cb57f5da51e245df34f295eb91430825db6ab577fa74bc85c9bf39d7",
+      "bytes": 137445
+    },
+    {
+      "native_id": 3611551,
+      "counts": {
+        "frames": 1149,
+        "calls": 96,
+        "complete": 96,
+        "truncated_stacks": 82,
+        "take_gil_calls": 42
+      },
+      "sha256": "121b360930ac75e3f14d1118f1369b3f067cf0e3aa5d4f26166d67be5a471c48",
+      "bytes": 139164
+    }
+  ],
+  "writer_stack_counts": {
+    "frames": 1102,
+    "calls": 92,
+    "complete": 92,
+    "truncated_stacks": 90,
+    "take_gil_calls": 65
+  },
+  "passed": true,
+  "ended_at": "2026-10-23T12:58:27.065677Z",
+  "source_hashes_after": {
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+    "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+    "specs/session-presentation-verification/integration/writer_stack_bound.py": "1fe0fda577cf8500fe04912f574ee9ca896589af4a125425cf51639a6700d34c"
+  },
+  "memory_events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+}

@@ -1760,3 +1760,106 @@ writes are skipped because tracked code and evidence own the facts.
 No provider, concept, user profile, gateway, branch, or remote service
 changes. Recover by reverting this diagnostic repair; durable user data
 needs no recovery.
+
+
+## Bounded writer stack observation, 2026-10-23
+
+SPR-T6-I14 verifies a capped stack probe and identifies interpreter-lock
+acquisition in the isolated writer. Both full-workload drains pass, so the
+historical native timeout remains unexplained. Runtime, SQLite settings,
+transactions, five-second deadlines, and acceptance thresholds stay unchanged.
+
+### Bound and process ownership
+
+The [probe](writer_stack_bound.py) traces only futex calls, limits each
+stack to twelve frames, and detaches after 256 completed syscall records.
+The fixed cap applies across all traced tasks. Incomplete boundary records
+remain separate from completed calls. Raw traces stay under
+`/tmp/hermes-spr-i14/`; committed records contain counts, hashes, byte sizes,
+and thread identities, without raw library paths or frame addresses.
+
+The [first bounded attempt](writer-stack-bound-detach-failed.json) fails
+because ordinary strace returns after detaching, before the child writes
+its result. Its tracer exit 0 does not establish child exit 0. The untraced
+sixteen-operation child passes; traced child identity, receipts, source,
+and actual exit remain unverified. This failure does not count as a
+passing diagnostic or native evidence.
+
+`strace -D` makes the Python process the direct child of the parent probe.
+The tracer runs separately and can detach while the parent still waits
+for the actual child. A delayed synthetic exit-7 control verifies both the
+wait and the nonzero status. The control changes no system setting and
+runs before each corrected comparison.
+
+Seven parser controls verify exact `take_gil` symbol matching, exclusion
+of similarly named symbols, incomplete syscall reporting, explicit frame
+truncation, and rejection of orphan frames, malformed frames, and unknown
+lines. The parser reports twelve-frame truncation rather than treating
+missing frames as proof that no lock acquisition occurred.
+
+### Controlled and full results
+
+The [small comparison](writer-stack-bound-controls.json) runs from
+`2026-10-23T12:58:23.895441Z` through
+`2026-10-23T12:58:27.065677Z`. Both children preserve sixteen contiguous
+receipts and 5,532 complete source bytes, then exit 0 with stopped writers.
+The selected writer has 92 completed call records; 65 contain `take_gil`.
+The trace has 256 completed records and one incomplete boundary record.
+Its script hash precedes the later optional full-workload argument;
+retain that revision boundary rather than claiming current-script coverage.
+
+The [full comparison](writer-stack-bound-verified.json) runs from
+`2026-10-23T12:59:24.174152Z` through
+`2026-10-23T12:59:31.659217Z`. Both cases use the same frozen 2,059
+production-generated operations, synthetic 160-entry archive, complete
+source chunk, original receipt and byte checks, and one-second wall-clock
+Python competitor. No interpreter switch interval changes.
+
+| Case | Initial drain | Receipts and complete source | Actual child exit | Final writer state |
+| --- | --- | --- | --- | --- |
+| Untraced thread competitor | Pass, 3,077.467 ms | 2,059 contiguous receipts; 5,532 bytes | 0 | Stopped; zero pending; failure false |
+| Capped stacks, thread competitor | Pass, 3,049.066 ms | 2,059 contiguous receipts; 5,532 bytes | 0 | Stopped; zero pending; failure false |
+
+The full trace contains 256 completed syscall records. Writer native ID
+3612314 selects 90 writer call records: 89 complete and one incomplete.
+Fifty-nine records contain `take_gil`; 86 report stack truncation. This
+proves that the selected writer enters interpreter-lock acquisition during
+synthetic contention. It does not measure total lock wait, classify every
+synchronization call, or explain the historical native five-second failure.
+The single pair does not bound observer overhead; a shorter observed drain
+is not evidence that tracing speeds the writer.
+
+Both corrected runs verify two CPUs, 6 GiB RAM, zero added swap, Nice 15,
+idle I/O, and zero memory-limit events. All eight full-run before/after
+source hashes match. The full command is:
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  -p WorkingDirectory="$PWD" \
+  -p CPUQuota=200% -p MemoryMax=6G -p MemorySwapMax=0 \
+  -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/integration/writer_stack_bound.py \
+  /tmp/hermes-spr-i14/full.json --full
+```
+
+The small comparison uses the same command without `--full` and a distinct
+output path. Both services stop. Compilation, Ruff, and parser controls
+pass. Pytest baseline, single-test, and full-suite checks are skipped:
+the default suite does not exercise this standalone diagnostic, and runtime
+and pytest tests stay unchanged. No dependency or test framework is added.
+
+### Limits and next action
+
+This observation covers isolated thread contention. The cap starts at
+process launch and can expire before a native application creates its
+writer. Prepare writer-targeted bounded observation before requesting a
+native attempt under WR-009. No native attempt or unlimited stack replay
+runs in this continuation. Historical cause, native overhead, performance
+gates, and series acceptance remain unverified.
+
+Skill notes capture tracer detachment, actual child ownership, explicit
+frame truncation, and the launch-cap limit. Project, feedback, user, and
+reference memory writes are skipped because tracked code and evidence own
+these facts. No concept, provider, gateway, branch, profile, or remote
+service changes.

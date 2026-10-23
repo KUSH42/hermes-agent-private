@@ -70,6 +70,10 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-23: Capped strace exits before detached children unless `-D`
+  preserves child ownership. Verify actual status and truncated stacks. See
+  [bounded stacks](references/output-history.md#isolated-writer-blocking-traces).
+
 - 2026-10-23: Write isolated diagnostic results on failure as well as success.
   Preserve partial checks and child status before propagating errors. See
   [blocking traces](references/output-history.md#isolated-writer-blocking-traces).

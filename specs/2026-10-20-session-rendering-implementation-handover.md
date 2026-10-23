@@ -75,6 +75,15 @@ failed child status, and exception propagation. No native or stack attempt
 repeats. The original writer-delay cause and series acceptance remain
 unverified; I12 timing retains its historical diagnostic hash.
 
+SPR-T6-I14 verifies capped writer stacks without repeating native acceptance.
+The first bounded control exposes tracer detachment before child completion.
+Using `strace -D` preserves actual child status. The corrected sixteen-operation
+control and full 2,059-operation isolated pair preserve receipts, complete
+source, and clean shutdown. The full pair drains in 3.077 s and 3.049 s;
+59 writer call records resolve `take_gil`. These passing cases do not
+reproduce or explain the historical native timeout. Series acceptance
+remains partial.
+
 ## Authorization and scope
 
 The user authorizes rendering implementation and its continuation through
@@ -1272,3 +1281,28 @@ historical after this repair; its runtime hashes stay unchanged. The next
 check still needs bounded lock-specific observation. Historical native
 causation and series acceptance remain unverified. Skill notes are updated;
 memory writes are skipped because tracked code and evidence own the facts.
+
+## Bounded writer stack observation, 2026-10-23
+
+SPR-T6-I14 verifies bounded interpreter-lock observation through
+[the standalone probe](session-presentation-verification/integration/writer_stack_bound.py).
+The [report](session-presentation-verification/integration/SUMMARY.md#bounded-writer-stack-observation-2026-10-23)
+owns exact commands, source hashes, child status, and the first failed
+launch-control attempt. The corrected small control and full isolated pair
+preserve complete receipts and source bytes. All writers stop; actual
+children exit 0. Both comparisons retain 256 completed syscall records,
+with incomplete boundary records reported separately.
+
+The full pair records 59 writer `take_gil` stacks, selected with the actual
+writer native ID. This identifies interpreter-lock acquisition in the
+synthetic thread-contention case. The twelve-frame limit truncates stacks;
+missing symbols cannot prove the absence of other locks. Both full drains
+pass, so this result does not establish the native timeout's cause or
+observer overhead. Eight full-run before/after hashes match, verified
+limits hold, and memory events stay zero.
+
+The cap applies to all traced tasks from process launch. A native application
+can consume the cap before writer creation. Next, prepare writer-targeted
+bounded observation before requesting another native attempt under WR-009.
+No native attempt runs here. Runtime, transactions, deadlines, performance
+gates, and series acceptance remain unchanged.

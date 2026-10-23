@@ -862,6 +862,14 @@ without tracing. See the [retention report](../../../specs/session-presentation-
 
 ## Changelog
 
+- 2026-10-23: Bound stack observation by completed syscall count. `strace`
+  detaches at the cap; use `-D` to keep the real child waitable by its parent.
+  Verify with a delayed nonzero exit. Count incomplete boundary records and
+  `too many stack frames` separately. Select the writer by native ID;
+  missing symbols in truncated stacks do not exclude other locks. A launch
+  cap can expire before native writer creation. See the
+  [bounded report](../../../specs/session-presentation-verification/integration/SUMMARY.md#bounded-writer-stack-observation-2026-10-23).
+
 - 2026-10-23: Retain diagnostic failure state and partial checks before
   child exit; preserve failed parent status and historical source hashes.
 

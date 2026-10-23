@@ -202,6 +202,20 @@ Output history A retains transaction and receipt ownership.
 | SPR-T6-I13-CONTROLS | SPR-T6-I6 diagnostic boundary | SPR-T6-I13-FIX | Verify success, initial false drain, cleanup failure, final shutdown failure, and failed child forwarding | complete | All seven controls pass; successful cases verify receipts and complete bytes; injected failures retain their stage and propagate | The [verified record](session-presentation-verification/integration/writer-blocking-retention-verified.json) retains nine matching hashes, verified limits, and zero memory events. Pytest is skipped because runtime and pytest tests remain unchanged. |
 | SPR-T6-I13-RECORD | SPR-T6 | SPR-T6-I13-CONTROLS | Record repaired diagnostic behavior, stale hashes, next action, and skill hygiene | complete | Tracking, nine current hashes, local links, report anchors, compilation, Ruff, privacy, and skill links pass | Prior six-case results retain their historical script hash; native cause and series acceptance remain unverified. No native or stack repetition runs. |
 
+### Bounded writer stack observation, 2026-10-23
+
+This continuation verifies a fixed syscall bound on sixteen real-store
+operations, then on the full isolated workload. It retains the writer native
+ID, receipts, complete source, and shutdown. It repeats no native case or
+unlimited stack replay.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I14-PREP | SPR-T6-I6 diagnostic boundary | SPR-T6-I13-CONTROLS | Prepare a 256-syscall stack cap with strict parser controls | complete | Seven parser controls distinguish interpreter-lock frames, other frames, incomplete calls, and frame truncation | The first probe exposes early tracer exit; `-D` retains actual child status. A delayed exit-7 control passes. Runtime and deadlines stay unchanged. |
+| SPR-T6-I14-CONTROL | SPR-T6-I6 diagnostic boundary | SPR-T6-I14-PREP | Compare one sixteen-operation baseline with one capped thread-contention trace | complete | Both children preserve receipts, source, and shutdown; select trace by retained writer native ID and verify the cap | The corrected control passes with 256 complete calls and one incomplete boundary call; 65 of 92 writer calls resolve `take_gil`. Native causation remains unverified. |
+| SPR-T6-I14-FULL | SPR-T6-I6 diagnostic boundary | SPR-T6-I14-CONTROL | Apply the verified syscall cap to one full isolated workload pair | complete | Both cases preserve 2,059 receipts, complete source, actual child exit 0, and writer shutdown | The [verified record](session-presentation-verification/integration/writer-stack-bound-verified.json) retains eight matching hashes, verified limits, and zero memory events. Drains take 3.077 s and 3.049 s; 59 of 90 writer call records resolve `take_gil`. Neither case reproduces the native timeout. |
+| SPR-T6-I14-RECORD | SPR-T6 | SPR-T6-I14-FULL | Record evidence, attribution limits, next action, and skill hygiene | complete | Eight source hashes, three raw trace hashes, twelve-frame bounds, 267 local links, new anchors, compilation, Ruff, privacy, and skill links pass | The [report](session-presentation-verification/integration/SUMMARY.md#bounded-writer-stack-observation-2026-10-23) retains the failed launch-control attempt and both passing comparisons. Native writer targeting still needs preparation; native cause and series acceptance remain unverified. |
+
 ### Approved owner renewal, 2026-10-21
 
 The user approves the third nine-target SPR-T4 owner selection under WR-009.
