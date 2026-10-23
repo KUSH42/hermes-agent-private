@@ -29,6 +29,7 @@ sys.path.insert(0, str(REPO / 'specs/session-presentation-verification/integrati
 from run import limits, timestamp
 from writer_observer import observe_writer_failures
 from writer_costs import observe_writer_costs
+from writer_cpu import observe_writer_cpu, validate_cpu_mode
 from tests.tui.test_transcript_geometry import seed_range_archive, settle_slots, drain_hints, queue_range_correction
 from tests.tui.test_transcript_store import make_store
 from tests.tui.test_transcript_rollout import make_app, ready
@@ -60,7 +61,8 @@ def reap_child(pid, pump, grace):
     return dict(exit_code=os.waitstatus_to_exitcode(status), terminated_by_parent=terminated)
 
 
-def child(out, effects, observe_writer=False, observe_costs=False):
+def child(out, effects, observe_writer=False, observe_costs=False, observe_cpu=False):
+    validate_cpu_mode(observe_writer, observe_costs, observe_cpu)
     resources, _boundary = limits()
     os.environ['TVV_TRACE_DIR'] = str(out / 'frames')
     logging.basicConfig(filename=out / 'child.log', level=logging.WARNING)
@@ -249,13 +251,16 @@ def child(out, effects, observe_writer=False, observe_costs=False):
                     if observe_writer else nullcontext()), (
                     observe_writer_costs(db, out / 'writer-costs.json',
                                          summary_path=out / 'writer-drains.json')
-                    if observe_costs else nullcontext()):
+                    if observe_costs else nullcontext()), (
+                    observe_writer_cpu(db, out / 'writer-cpu.json')
+                    if observe_cpu else nullcontext()):
                 app.run()
         finally:
             db.close()
 
 
-def parent(out, selected=None, observe_writer=False, observe_costs=False):
+def parent(out, selected=None, observe_writer=False, observe_costs=False, observe_cpu=False):
+    validate_cpu_mode(observe_writer, observe_costs, observe_cpu)
     limits()
     out.mkdir(parents=True, exist_ok=False)
     for width, height in ((80, 24), (160, 48)):
@@ -274,7 +279,8 @@ def parent(out, selected=None, observe_writer=False, observe_costs=False):
                 os.execve(sys.executable, [sys.executable, str(Path(__file__).resolve()),
                           '--child', str(case), str(int(effects)),
                           *(['--observe-writer'] if observe_writer else []),
-                          *(['--observe-writer-costs'] if observe_costs else [])], env)
+                          *(['--observe-writer-costs'] if observe_costs else []),
+                          *(['--observe-writer-cpu'] if observe_cpu else [])], env)
             raw = bytearray()
             def pump():
                 if select.select([master], [], [], .02)[0]:
@@ -319,21 +325,23 @@ def parent(out, selected=None, observe_writer=False, observe_costs=False):
                 state('finished')
                 save(case / 'advance.json', 'exit')
             finally:
-                status = reap_child(pid, pump, 5 if observe_costs else 0)
-                if observe_costs:
+                status = reap_child(pid, pump, 5 if observe_costs or observe_cpu else 0)
+                if observe_costs or observe_cpu:
                     save(case / 'child-exit.json', status)
                 os.close(master)
                 (case / 'terminal.bytes').write_bytes(raw)
-            if observe_costs:
+            if observe_costs or observe_cpu:
                 assert status == dict(exit_code=0, terminated_by_parent=False), status
-                assert (case / 'writer-drains.json').exists(), 'Writer summary missing after child exit'
+                summary = 'writer-cpu.json' if observe_cpu else 'writer-drains.json'
+                assert (case / summary).exists(), 'Writer summary missing after child exit'
             print(name + ': passed', flush=True)
 
 
 if __name__ == '__main__':
     if sys.argv[1] == '--child':
         child(Path(sys.argv[2]), bool(int(sys.argv[3])), '--observe-writer' in sys.argv[4:],
-              '--observe-writer-costs' in sys.argv[4:])
+              '--observe-writer-costs' in sys.argv[4:], '--observe-writer-cpu' in sys.argv[4:])
     else:
         parent(Path(sys.argv[1]).resolve(), sys.argv[2] if len(sys.argv) > 2 else None,
-               '--observe-writer' in sys.argv[3:], '--observe-writer-costs' in sys.argv[3:])
+               '--observe-writer' in sys.argv[3:], '--observe-writer-costs' in sys.argv[3:],
+               '--observe-writer-cpu' in sys.argv[3:])

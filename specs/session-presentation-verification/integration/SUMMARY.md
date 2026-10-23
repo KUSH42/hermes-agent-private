@@ -1022,3 +1022,131 @@ Project, feedback, user, and reference memory writes are skipped because
 tracked source, evidence, and history contain the facts. Recover by
 reverting this diagnostic and evidence commit; stored user data needs no
 recovery.
+
+
+## Writer CPU observation preparation, 2026-10-23
+
+SPR-T6-I10-PREP completes from `be257bca8d0` on `dev`. All 21 new
+controls and 29 compatibility controls pass. Native delivery, observer
+overhead, historical causation, and series acceptance remain unverified.
+The exhausted native case does not repeat.
+
+### Contract and source boundary
+
+[Output history A, Owners and behavior](../../../docs/output-history-a.md#owners-and-behavior)
+continues to own transactions and durable receipts. The new
+[CPU observer](writer_cpu.py) patches only `ArchiveWriter.drain` in the
+diagnostic process. It changes no runtime, SQLite setting, deadline,
+archive schema, dependency, or shared contract. Each sampled drain retains
+its original absolute monotonic deadline and return value.
+
+The observer reads Linux `/proc/self/task/<native_id>/stat` before and
+after the original drain. It records user and system CPU ticks and the
+task start counter. A changed task start counter invalidates the CPU delta.
+Missing task counters retain a reason and a null CPU delta. Task names,
+thread IDs, source content, SQL, source identities, and absolute paths do
+not enter the artifact. The parser accepts spaces and parentheses in the
+task name.
+
+`CLOCK_TICKS_PER_SECOND` owns the conversion from `SC_CLK_TCK`. This host
+reports 100 ticks per second: each CPU counter has 10 ms resolution.
+A zero delta does not prove inactivity. User and system counters each
+introduce quantization error; do not infer sub-tick CPU costs.
+
+At most two drain attempts reserve samples, including concurrent calls.
+Returned calls increment a separate fixed counter. Failed sampling or
+original calls propagate their exception and can leave fewer samples.
+Other databases bypass the observer. The existing reentrant condition
+keeps pending and committed counts stable across the return snapshot;
+its waits still release the writer. No archive operation, transaction,
+commit, lock, checkpoint, or service callback receives a hook.
+
+CPU snapshots surround a slightly wider interval than the original drain.
+`elapsed_ns` measures the original call. `sample_span_ns` covers both
+counter reads; `sampling_excess_ns` records their difference. The samples
+retain read start and end offsets from drain entry. Monotonic clock
+origins stay in process; record start and end timestamps use UTC. The wider CPU interval and counter
+quantization prevent exact subtraction of CPU from elapsed drain time.
+Elapsed time outside CPU includes waiting and scheduling; this diagnostic
+cannot distinguish those causes or establish disk latency.
+
+The range probe adds `--observe-writer-cpu`. CPU mode rejects both earlier
+observers so measurements exclude their per-operation and stack hooks.
+The summary writes to `writer-cpu.json` after patch restoration, outside
+drain calls. Like cost mode, CPU mode allows the existing five-second
+exit grace and requires `child-exit.json` with unforced exit code 0 plus
+the summary. This grace changes no setup drain deadline. Native summary
+delivery and shutdown remain unverified until the approved run.
+
+### Verification and evidence
+
+The controlled runner verifies two CPUs, 6 GiB RAM, zero added swap,
+Nice 15, and idle I/O before work. The host check reports 28 CPUs,
+12 GiB available RAM, and 8.9 GiB existing swap use. Every cgroup
+memory-event counter remains zero. All five task services exit inactive.
+No desktop responsiveness or native overhead claim follows.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Existing baseline | 29 controls pass before edits | [Baseline record](writer-cpu-baseline.json) |
+| Focused CPU controls | 20 controls pass before sampling-envelope and exceptional-context additions | Local `/tmp/hermes-spr-i10-focused.json`; superseded by the final CPU record |
+| Final CPU controls | Seven writer cases, six counter cases, six forwarding/mode cases, durable receipt case, and exceptional context case pass: 21 total | [CPU record](writer-cpu-verified.json) |
+| Final compatibility | Six failure controls, 11 phase controls, six summary controls, three forwarding controls, and three child-exit controls pass: 29 total | [Compatibility record](writer-cpu-compatibility.json) |
+
+The first 21-case pass uses raw monotonic sample timestamps. Converting
+them to relative offsets makes that evidence stale; all 21 affected
+controls pass again. The retained record contains this renewed result.
+
+The final CPU check runs from `2026-10-23T05:26:20.310445Z` through
+`2026-10-23T05:26:20.771387Z`. The compatibility check runs from
+`2026-10-23T05:22:54.147153Z` through `2026-10-23T05:22:55.334079Z`.
+Both records retain matching before/after source hashes. Controlled
+write failures emit their expected full-traceback logs; no check fails
+or skips. The durable control verifies 16 contiguous real SQLite receipts.
+
+The busy control performs 60 ms of writer CPU work after its event gate;
+its sampled delta is 50 ms across 120.429 ms elapsed. The blocked control
+records zero CPU ticks across 60.359 ms elapsed. Their sampling excesses
+are 0.176 ms and 0.276 ms. These controlled event waits establish that
+this measurement distinguishes CPU work from elapsed waiting. They do
+not measure native overhead or explain the earlier timeout.
+
+Ruff, compilation, whitespace, local links, evidence arithmetic, and
+shared skill links pass. Production code and pytest tests remain unchanged.
+Pytest baseline, isolated-test, and full-suite runs are skipped because
+this task changes standalone diagnostics; their baseline and final controls
+provide the relevant checks. The whole TUI suite remains excluded by
+project policy. No native PTY, provider request, or benchmark runs.
+
+### Prepared native command and stopping rule
+
+SPR-T6-I10-RUN1 remains pending under WR-009. After explicit approval,
+run this one case and stop, whether it passes or fails:
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  --unit=hermes-spr-i10-native-20261023 \
+  -p WorkingDirectory="$PWD" \
+  -p CPUQuota=200% -p MemoryMax=6G -p MemorySwapMax=0 \
+  -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/geometry/range/pty_probe.py \
+  specs/session-presentation-verification/integration/writer-cpu-observed \
+  160x48-1 --observe-writer-cpu
+```
+
+Before launch, check host resources and retain source hashes, UTC start
+and end times, resource limits, memory events, native result counts,
+artifact hashes, and child status. Verify the CPU arithmetic and sampling
+envelopes after return. An absent summary supplies no CPU evidence.
+A passing run cannot explain a historical failed deadline. No second
+attempt, matrix, performance-gate renewal, transaction batching, or
+production repair follows automatically.
+
+The canonical TUI skill records the counter contract and causal limits.
+Project, feedback, user, and reference memory writes are skipped because
+tracked source, evidence, and history own these facts. Existing exception
+handlers in the two changed files retain explicit reasons for expected
+control and PTY exceptions. No silent catch is added. No concept,
+gateway, branch, user profile, or remote service changes. Recover by
+reverting this diagnostic and evidence commit; stored data needs no recovery.

@@ -754,7 +754,40 @@ latency or native observer overhead from this passing case. See the
 [observed result](../../../specs/session-presentation-verification/integration/SUMMARY.md#approved-successful-drain-observation-2026-10-23).
 Any further native repetition requires new direction under WR-009.
 
+## Writer CPU boundary observation
+
+`specs/session-presentation-verification/integration/writer_cpu.py` owns
+`observe_writer_cpu(db, summary_path)`. Only `ArchiveWriter.drain` receives
+a patch; the range probe selects it with `--observe-writer-cpu`. Reject
+combination with stack or phase observers. Install before writer startup
+and exit after writer shutdown. Native mode requires unforced child exit
+0 and `writer-cpu.json`, with the existing five-second exit grace.
+
+Read Linux task user/system ticks and start time at both drain boundaries.
+Use `SC_CLK_TCK` for conversion; this host has 10 ms counter resolution.
+Reject deltas across task lifetimes. Missing counters produce null CPU
+and an explicit reason. Zero ticks do not prove inactivity. Task `comm`
+can contain spaces and parentheses; parse fields after the final `)`.
+
+Reserve at most two drain attempts, count returned calls separately, and
+write the summary only after patch restoration. Exceptions propagate.
+Keep the original deadline and return value. The reentrant writer
+condition releases every level during wait, so nested drain calls still
+let the writer proceed. No source bytes or identities enter the summary.
+
+CPU reads cover a wider interval than the original call. Retain both
+read offsets from drain entry, `elapsed_ns`, `sample_span_ns`, and
+`sampling_excess_ns`. Keep monotonic clock origins out of durable records.
+Quantization and sampling prevent exact CPU/elapsed subtraction. Non-CPU
+time alone cannot distinguish scheduling, locks, or storage waits.
+Controlled busy/blocked writers verify the distinction without renewing
+native acceptance or establishing native overhead. See the
+[preparation report](../../../specs/session-presentation-verification/integration/SUMMARY.md#writer-cpu-observation-preparation-2026-10-23).
+
 ## Changelog
+
+- 2026-10-23: Add bounded writer CPU observations, task-lifetime validation,
+  counter granularity, sampling envelopes, and independent native mode.
 
 - 2026-10-23: Add isolated writer replay with frozen production submissions,
   full source and receipt checks, separate profile and CPU scopes, and

@@ -36,6 +36,11 @@ Four unprofiled runs take 2.004–2.215 s; the separate profile places most
 elapsed time in SQLite execution and commit. Historical native causation,
 native observer overhead, and series acceptance remain unverified.
 
+SPR-T6-I10-PREP completes on 2026-10-23. The boundary-only writer CPU
+observer passes 21 new and 29 compatibility controls. Native delivery,
+observer overhead, historical causation, and series acceptance remain
+unverified. SPR-T6-I10-RUN1 awaits explicit WR-009 approval.
+
 ## Authorization and scope
 
 The user authorizes rendering implementation and its continuation through
@@ -1045,3 +1050,38 @@ boundaries without per-operation hooks. That target remains unimplemented;
 another native attempt retains WR-009 authorization requirements. Series
 acceptance stays partial. Skill notes record the method and limits; memory
 writes are skipped because tracked owners contain the new facts.
+
+
+## Writer CPU observation preparation, 2026-10-23
+
+SPR-T6-I10-PREP completes from `be257bca8d0` on `dev`. The
+[preparation report](session-presentation-verification/integration/SUMMARY.md#writer-cpu-observation-preparation-2026-10-23)
+owns the contract, commands, controlled results, and prepared native command.
+The [CPU record](session-presentation-verification/integration/writer-cpu-verified.json)
+and [compatibility record](session-presentation-verification/integration/writer-cpu-compatibility.json)
+retain matching source hashes, verified limits, and zero memory events.
+
+The opt-in observer patches only drain calls. It retains writer CPU ticks,
+task lifetime, elapsed time, sample envelopes, and pending/committed counts.
+Two attempts reserve samples; returned calls increment a fixed counter.
+Missing counters produce null CPU and a reason. The 100 Hz counters have
+10 ms resolution; zero ticks do not prove inactivity. CPU samples cover
+a wider interval than the original call, so exact CPU/elapsed subtraction
+is invalid. No operation, transaction, commit, or callback receives a hook.
+
+All 29 baseline controls pass. All 21 new controls and 29 compatibility
+controls pass after edits. The busy writer records 50 ms CPU across
+120.429 ms elapsed; the blocked writer records zero ticks across
+60.359 ms elapsed. These controlled cases distinguish work from waiting
+without explaining the historical native timeout or bounding overhead.
+
+The native flag `--observe-writer-cpu` rejects stack and phase observers.
+Its parent requires unforced child exit 0 plus `writer-cpu.json`. The
+existing five-second exit grace preserves cleanup; setup deadlines stay
+unchanged. Native delivery remains unverified. SPR-T6-I10-RUN1 awaits
+explicit approval under WR-009. The report gives one prepared 160×48
+effects-on command and the stopping rule.
+
+No native repetition, production repair, dependency, or concept change
+runs. Series implementation and acceptance stay partial. Skill notes are
+updated; memory writes are skipped because tracked owners contain the facts.

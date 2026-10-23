@@ -70,6 +70,10 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-23: Observe writer CPU at drain boundaries without phase hooks.
+  Linux task counters are quantized; retain sampling envelopes and missing
+  counters explicitly. See [CPU observation](references/output-history.md#writer-cpu-boundary-observation).
+
 - 2026-10-23: Isolate writer storage costs by freezing production-generated
   operations and replaying identical records with real receipts. Separate
   profile elapsed time from worker-lifetime CPU. See

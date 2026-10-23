@@ -149,6 +149,18 @@ The storage boundary remains owned by
 | SPR-T6-I9-REPLAY | SPR-T6-I6 diagnostic boundary; output-history A transaction owner | SPR-T6-I9-ANALYZE | Capture production-generated synthetic operations and replay identical records in isolated baseline/observed controls plus one writer-thread profile | complete | All five replays pass 2,059 contiguous receipts and complete 5,532-byte source checks; nine source hashes match, SQLite settings agree, and memory-limit events stay zero | The four unprofiled runs take 2.004–2.215 s. The profile records 1.057 s in SQLite execution and 0.743 s in commits. The [report](session-presentation-verification/integration/SUMMARY.md#isolated-writer-attribution-2026-10-23) separates profile elapsed time from worker CPU time. No native repetition runs. |
 | SPR-T6-I9-RECORD | SPR-T6 | SPR-T6-I9-REPLAY | Record evidence, causal limits, next action, handover, and skill hygiene | complete | Evidence and tracking retain the isolated result without explaining the historical timeout or bounding native observer overhead | Next diagnostic target: writer CPU versus elapsed time at native drain boundaries without per-operation hooks. Native repetition retains WR-009 authorization rules; series acceptance stays partial. |
 
+### Writer CPU observation preparation, 2026-10-23
+
+This continuation prepares boundary-only writer CPU measurements. Output
+history A owns transactions and durable receipts. The diagnostic changes
+no runtime, deadline, SQLite setting, or acceptance threshold. Native
+execution remains subject to WR-009.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I10-PREP | SPR-T6-I6 diagnostic boundary; output-history A transaction owner | SPR-T6-I9-RECORD; current continuation | Prepare opt-in writer CPU and elapsed samples at drain boundaries, without per-operation hooks | complete | All 29 baseline controls, 21 new controls, and 29 compatibility controls pass. Busy and blocked cases distinguish CPU work from elapsed waiting; six source hashes match and memory events stay zero | The [preparation report](session-presentation-verification/integration/SUMMARY.md#writer-cpu-observation-preparation-2026-10-23) owns counter resolution, sampling envelopes, causal limits, and the single prepared native command. Native delivery, overhead, historical causation, and series acceptance remain unverified. |
+| SPR-T6-I10-RUN1 | SPR-T6-I6 diagnostic boundary | SPR-T6-I10-PREP; explicit WR-009 approval | Run one 160×48 effects-on native case with boundary-only CPU observation, then stop | pending | Retain writer CPU deltas, elapsed drain time, pending/committed counts, source checks, and unforced child exit without phase hooks | Not run. The observer and exact command pass controlled verification; request explicit approval under WR-009. Historical causation and series acceptance remain unverified. |
+
 ### Approved owner renewal, 2026-10-21
 
 The user approves the third nine-target SPR-T4 owner selection under WR-009.

@@ -57,7 +57,7 @@ def forwarding_check():
             namespace = dict(vars(module), __name__='__main__')
             exec(compile(entry, str(path), 'exec'), namespace)
             assert called.call_count == 1
-            assert called.call_args.args[-2:] == (False, True)
+            assert called.call_args.args[-3:] == (False, True, False)
     return dict(passed=True, checks=['parent-exec-forwarding', 'child-cli', 'parent-cli'])
 
 
