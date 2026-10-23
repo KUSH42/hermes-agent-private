@@ -775,6 +775,28 @@ latency or native observer overhead from this passing case. See the
 [observed result](../../../specs/session-presentation-verification/integration/SUMMARY.md#approved-successful-drain-observation-2026-10-23).
 Any further native repetition requires new direction under WR-009.
 
+## Timestamped writer trace alignment
+
+`integration/writer_timing.py` owns the diagnostic APIs `normalize_trace`,
+`clock_anchor`, `clock_mapping`, and `mapped_timestamp`. Use the installed
+`strace --absolute-timestamps=unix,ns` format. Normalize its epoch prefix
+before calling the existing stack parser; preserve incomplete detach tails
+and do not add a second stack classifier.
+
+Bracket epoch reads with monotonic offsets from one observer origin.
+Intersect epoch-minus-offset intervals before mapping trace timestamps.
+Disjoint intervals and decreasing timestamps leave mapping unavailable.
+Retain interval bounds rather than a point estimate. Clock-read brackets do
+not measure timestamp source accuracy or tracer overhead.
+
+The targeted observer records attachment and the first
+`writer_cpu.DRAIN_SAMPLES` drain boundaries. Its wrapper encloses the CPU
+observer in native context order. Preserve `Condition.wait`'s release of
+all recursive lock levels, restore both patched methods, and retain a
+drain's exception type and end anchor before re-raising. Constructor-time
+caps can expire before a drain; raw call timestamps and boundary tracer
+status expose coverage without proving whole-drain attribution.
+
 ## Writer CPU boundary observation
 
 `specs/session-presentation-verification/integration/writer_cpu.py` owns
@@ -890,6 +912,10 @@ parent. Five real-store and two intercepted parent controls verify this
 without tracing. See the [retention report](../../../specs/session-presentation-verification/integration/SUMMARY.md#diagnostic-failure-retention-2026-10-23).
 
 ## Changelog
+
+- 2026-10-24: Add timestamp normalization, bracketed clock mapping, native
+  CPU-observer nesting, and drain-exception controls. Historical traces keep
+  their original parsers and diagnostic hashes; native cost remains unverified.
 
 - 2026-10-24: Quantify retained writer stacks with the existing duration
   parser. Preserve the distinction between call counts, syscall time, and

@@ -70,6 +70,10 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: `writer_timing.py` maps timestamped diagnostic traces through
+  bracketed clock anchors. Keep CPU nesting, clock-step rejection, detach
+  tails, and exception propagation covered. See [output history](references/output-history.md#timestamped-writer-trace-alignment).
+
 - 2026-10-24: Capped writer stack counts do not measure drain blocking.
   Reuse the existing stack and syscall-duration parsers; verify interval
   coverage before attributing delay. See [output history](references/output-history.md#isolated-writer-blocking-traces).

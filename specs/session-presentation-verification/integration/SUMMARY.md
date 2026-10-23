@@ -2242,6 +2242,137 @@ memory updates are skipped because this is transient external state and
 tracked evidence owns the result. Raw diagnostic logs stay local; committed
 evidence contains no credential, account identity, endpoint, or resource ID.
 
+## Writer timing preparation, 2026-10-24
+
+The timestamped writer observer passes 29 controls. Seven unchanged writer
+controls and five forwarding checks also pass before modification. No native
+acceptance repeats. Historical timeout causation, native observer overhead,
+navigation, and series acceptance remain unverified.
+
+The [prepared record](writer-timing-prepared.json) retains baseline and final
+source hashes, limits, individual controls, and two additional compatibility
+cases. Runtime revision is `01500f511f5`; production code remains unchanged.
+Only standalone verification scripts change. The I19 native record and I21
+analysis keep their historical diagnostic hashes. They do not verify this
+new observer version.
+
+### Timestamp and boundary contract
+
+The installed `strace --help` defines `--absolute-timestamps=unix,ns` as
+Unix epoch timestamps with nanosecond precision. The targeted observer adds
+that flag while preserving the existing 256-syscall and twelve-frame caps.
+`writer_timing.normalize_trace` decodes this format, preserves stack lines
+and truncated detach tails, and passes normalized text to the existing
+`writer_stack_bound.stack_counts`. Historical untimestamped traces still
+use the original stack parser directly. No stored trace is rewritten.
+
+`clock_anchor` brackets each epoch read with monotonic offsets from one
+observer origin. The observer records anchors before and after attachment
+and around the first two selected drains. `writer_cpu.DRAIN_SAMPLES` owns
+the sample count. Other writers and later drains use the original call.
+The wrapper records exception types and re-raises them. It writes no file
+inside a drain. The existing condition releases all recursive lock levels
+while waiting, including the CPU observer's level.
+
+`clock_mapping` intersects the epoch-minus-monotonic-offset intervals from
+all anchors. Disjoint intervals make mapping unavailable. Decreasing trace
+timestamps also make mapping unavailable. `mapped_timestamp` preserves the
+remaining interval; it does not invent a point estimate. The summary retains
+first and last observed call timestamps and tracer status at drain entry and
+return. Raw local traces retain each call timestamp for later analysis.
+
+These anchors enclose the CPU observer when both observers run. They do
+not redefine the inner drain interval or its deadline. Trace timestamps
+do not establish when stack collection or tracer teardown finishes. A
+constructor-time cap can still expire before a drain; the added clocks
+make that coverage limit inspectable. Native observation cost remains
+unverified.
+
+### Controlled verification
+
+The baseline and final commands use the existing resource boundary:
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  -p WorkingDirectory="$PWD" -p CPUQuota=200% -p MemoryMax=6G \
+  -p MemorySwapMax=0 -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/integration/writer_targeted_verify.py \
+  /tmp/hermes-spr-i22-final.json
+```
+
+The unchanged baseline uses `/tmp/hermes-spr-i22-baseline.json`. It runs
+before source changes. The final selection has 15 timing controls, seven
+writer cases, and five forwarding checks. Timing controls cover exact
+epoch decoding, malformed timestamps, stack-parser delegation, signal
+notices, partial detach records, interval mapping, missing anchors, and
+clock-offset changes. Actual writer cases retain task selection, receipts,
+complete source, permissions, cleanup, failure propagation, and restored
+methods. No control is skipped.
+
+Two additional controlled cases pass under the same limits. The first wraps
+`writer_targeted_verify.writer_control('success', ...)` with the actual CPU
+observer outside the targeted observer, matching native context order. Both
+CPU drains have enclosing timing anchors and preserve receipts and source.
+The second injects one `RuntimeError` from the original drain. The caller
+receives it; the boundary records a null return, the exception type, and its
+end clock. A later finish succeeds and revokes tracer permission. No private
+exception message enters the retained observer result.
+
+Before execution, the host reports 28 CPUs, 31,852 MiB RAM, 10,099 MiB
+available RAM, and 11,337 MiB used swap. Each controlled process verifies
+CPUQuota=200%, MemoryMax=6 GiB, MemorySwapMax=0, Nice 15, and idle I/O.
+All memory event counters remain zero. Environment: Linux, Python 3.11.13,
+`strace` 6.8, serial writer cases, and temporary synthetic databases.
+No TUI, provider, or Runpod action runs. Controlled writers use temporary
+synthetic archives.
+
+Compilation, focused Ruff, whitespace, source hashes, local links, and skill
+links pass. Default pytest baseline/final and single-test runs are excluded:
+default discovery does not exercise these standalone diagnostics. No
+production code or pytest test changes. No dependency, schema, concept,
+gateway, profile, or deadline changes. The exception handlers added here
+re-raise or explicitly document expected negative controls. Existing handlers
+in the changed files retain logging, re-raising, or documented control cases.
+
+The TUI skill records the timing APIs and boundary limits. Memory additions
+are skipped because source, tracked evidence, and Git history own all new
+facts. Recovery reverts the diagnostic changes; durable data needs no
+recovery. Raw traces and generated databases stay outside the commit.
+
+### Native approval boundary
+
+The new observer is prepared. The user subsequently approves the pair and
+grants the index's [goal verification authorization](../../2026-10-20-session-presentation-index.md#goal-verification-authorization).
+Earlier per-attempt approval statements retain their historical scope.
+The
+concrete next check is one 160×48 effects-on comparison pair in separate
+temporary output directories. Run the first case without observers and
+the second with `--observe-writer-cpu --observe-writer-stacks`, using the
+same resource boundary and unchanged five-second drain deadline. The exact
+prepared commands are:
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  -p WorkingDirectory="$PWD" -p CPUQuota=200% -p MemoryMax=6G \
+  -p MemorySwapMax=0 -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/geometry/range/pty_probe.py \
+  /tmp/hermes-spr-i22-native-base 160x48-1
+systemd-run --user --quiet --wait --pipe --collect \
+  -p WorkingDirectory="$PWD" -p CPUQuota=200% -p MemoryMax=6G \
+  -p MemorySwapMax=0 -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/geometry/range/pty_probe.py \
+  /tmp/hermes-spr-i22-native-timed 160x48-1 \
+  --observe-writer-cpu --observe-writer-stacks
+```
+
+Keep both outcomes, including failed setup and
+unrun navigation. One pair measures those two observations; it cannot
+establish an overhead distribution or a historical cause by itself.
+The index owns the current goal-scoped verification authorization.
+
 ## Retained writer trace attribution, 2026-10-24
 
 The retained I19 trace does not establish a writer repair. Its 218 syscall

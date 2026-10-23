@@ -136,6 +136,19 @@ records this attribution limit. No production repair is justified by these
 counts alone. The next observation needs drain-aligned timing and a separate
 observer-cost check; WR-009 approval remains required for native repetition.
 
+SPR-T6-I22 prepares timestamped writer observation. The unchanged baseline
+passes twelve controls; final verification passes 29 controls, including
+CPU-observer nesting and injected drain failure. Epoch timestamps map to
+bracketed monotonic offsets; clock changes leave mapping unavailable.
+The [timing report](session-presentation-verification/integration/SUMMARY.md#writer-timing-preparation-2026-10-24)
+owns evidence, historical hash limits, and the two prepared native commands.
+No native case repeats. Production code, deadline, syscall cap, and frame
+cap remain unchanged. Native overhead, historical cause, and series
+acceptance remain unverified. The user approves the comparison pair and
+grants the index's [goal verification authorization](2026-10-20-session-presentation-index.md#goal-verification-authorization).
+That authorization supersedes the earlier per-attempt approval boundaries
+for this goal. The global rule remains unchanged.
+
 ## Authorization and scope
 
 The user authorizes rendering implementation and its continuation through

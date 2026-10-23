@@ -45,6 +45,16 @@ Startup diagnosis can proceed independently.
 | [Saved geometry and scrolling](2026-10-20-transcript-geometry-spec.md) | Reusable size hints; range estimates; stable source anchors and scrollbar movement | 47 |
 | [Startup readiness](2026-10-20-startup-readiness-spec.md) | Local-readiness and MCP-exit children; shared review history and integration | 23 |
 
+## Goal verification authorization
+
+On 2026-10-24, the user states: "approval granted" for the prepared native
+comparison pair, then "goal-scoped waiver granted" for repeat-run approval.
+This goal permits repeated local verification without separate approval for
+each run. This authorization supersedes earlier per-attempt WR-009 approval
+boundaries for this goal. It preserves fixed deadlines, resource limits,
+failure records, and the Runpod exclusion. The global rule remains unchanged.
+The waiver does not establish acceptance or erase earlier failed evidence.
+
 ## Existing owners and dependencies
 
 The [remediation index](2026-10-18-transcript-history-remediation-index.md)
@@ -733,3 +743,21 @@ Existing stack and duration parsers remain the classification owners.
 | --- | --- | --- | --- | --- | --- | --- |
 | SPR-T6-I21-TRACE | SPR-T6-I6 diagnostic boundary | SPR-T6-I19-NATIVE | Verify the retained raw trace hash and aggregate recorded syscall duration by existing stack classification | complete | All 256 complete calls match I19; 218 calls with interpreter-lock frames total 86.609 ms; all calls total 2,557.252 ms, including a leading 2,016.435 ms wait | [Aggregate record](session-presentation-verification/integration/writer-trace-attribution.json). The lifetime cap and absent per-call timestamps prevent drain alignment or whole-drain attribution. |
 | SPR-T6-I21-RECORD | SPR-T6 | SPR-T6-I21-TRACE | Record reproducible analysis, source provenance, and attribution limits | complete | Input hashes, counters, duration sums, source provenance, local links, whitespace, privacy, and skill links pass | [Report](session-presentation-verification/integration/SUMMARY.md#retained-writer-trace-attribution-2026-10-24) identifies drain-aligned trace timing and observer-cost separation as missing evidence. No runtime repair or native repetition follows. Memory additions are skipped because tracked owners contain the facts. |
+
+## Writer timing preparation, 2026-10-24
+
+I21 identifies absent call timestamps as a concrete attribution gap. This
+preparation changes only standalone diagnostics. It records epoch timestamps
+with bracketed monotonic anchors at attachment and selected drain boundaries.
+The existing stack parser remains the classification owner. Existing deadlines,
+syscall/frame caps, task selection, permission revocation, and failure
+propagation remain required. Native observer cost and cause remain unverified.
+No native repetition is authorized by this preparation.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I22-BASE | SPR-T6-I15-CONTROLS | SPR-T6-I21 | Run unchanged writer and forwarding controls before diagnostic changes | complete | Seven writer controls and five forwarding checks pass under the existing verified resource boundary | [Prepared record](session-presentation-verification/integration/writer-timing-prepared.json). Default pytest does not exercise standalone diagnostics. |
+| SPR-T6-I22-PREP | SPR-T6-I6 diagnostic boundary | SPR-T6-I22-BASE | Add timestamp normalization and bracketed boundary anchors without changing native dispatch | complete | Fifteen controls reject malformed timestamps, preserve stack parsing, identify clock-offset changes, and keep mapping uncertainty explicit | `writer_timing.py` owns epoch decoding and clock mapping; the existing stack parser retains classification. Raw traces remain local. |
+| SPR-T6-I22-VERIFY | SPR-T6-I15-CONTROLS | SPR-T6-I22-PREP | Verify timed synthetic traces and existing controlled writer cases once | complete | All 29 controls pass: fifteen timing cases, seven writer cases, five forwarding checks, actual CPU nesting, and injected drain failure | [Prepared record](session-presentation-verification/integration/writer-timing-prepared.json). No public app or native geometry case runs; memory-limit events stay zero. |
+| SPR-T6-I22-RECORD | SPR-T6 | SPR-T6-I22-VERIFY | Record evidence, stale historical diagnostic hashes, next approval boundary, and hygiene | complete | Source hashes, limits, controls, compilation, Ruff, links, privacy, and skill hygiene pass | [Report](session-presentation-verification/integration/SUMMARY.md#writer-timing-preparation-2026-10-24). Native overhead and historical cause stay unverified. Memory additions are skipped because tracked owners contain all new facts. |
+| SPR-T6-I22-NATIVE | SPR-T6-I6 diagnostic boundary; SPR-T6 | SPR-T6-I22-VERIFY; goal verification authorization | Run one 160×48 effects-on pair without observers and with prepared CPU/stack timing | in-progress | Preserve both original five-second drain results, actual child exit, navigation coverage, timing coverage, and source provenance | The user approves the pair and grants a goal-scoped repeat-run waiver. The report contains both exact commands. No attempt has run yet; I19 remains historical failed evidence. A single pair does not establish an overhead distribution or historical causation. |

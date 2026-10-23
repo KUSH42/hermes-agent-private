@@ -22,11 +22,13 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'specs/session-presentation-verification/r
 from run import limits, timestamp
 import writer_blocking as blocking
 import writer_targeted as targeted
+from writer_timing import timing_controls
 
 
 def writer_control(case, output):
     """Only the selected task can be traced; failures must revoke permission and escape."""
-    original_init, original_authorize = blocking.ArchiveWriter.__init__, targeted.authorize
+    original_init, original_drain = blocking.ArchiveWriter.__init__, blocking.ArchiveWriter.drain
+    original_authorize = targeted.authorize
     calls, writer, worker = [], None, None
 
     def authorize(pid):
@@ -91,6 +93,7 @@ def writer_control(case, output):
                     raised = type(error).__name__  # Injected and missing-writer failures must propagate.
             result = json.loads(output.read_text(encoding='utf-8'))
             assert blocking.ArchiveWriter.__init__ is original_init
+            assert blocking.ArchiveWriter.drain is original_drain
             assert targeted.authorize is original_authorize
             assert 'Synthetic private' not in output.read_text(encoding='utf-8')
             assert not output.with_suffix('.tmp').exists()
@@ -106,6 +109,14 @@ def writer_control(case, output):
                 assert calls[0] == result['tracer_pid'] and calls[-1] == 0 and len(calls) == 2
                 assert result['permission_revoked'] and result['final_task_tracer'] in (None, 0)
                 assert result['stack_counts'].get('complete', 0) <= targeted.SYSCALL_LIMIT
+                assert result['timestamped_calls'] == result['stack_counts'].get('calls', 0)
+                assert result['timestamps_nondecreasing'] and result['clock_mapping']['available']
+                assert result['attachment_entry']['lower_offset_ns'] <= result['attachment_return']['upper_offset_ns']
+                for sample in result['drain_boundaries']:
+                    assert sample['entry']['lower_offset_ns'] <= sample['end']['upper_offset_ns']
+                    assert sample['returned'] is True
+                if case != 'detach-live':
+                    assert result['drain_boundaries'], 'Controlled drain lacks clock anchors'
             if case == 'other-database':
                 assert result['ignored_other_database'] == 1
             if case == 'authorization-error':
@@ -185,7 +196,7 @@ def main(output):
                'specs/session-presentation-verification/geometry/range/pty_probe.py',
                *(f'specs/session-presentation-verification/integration/{name}.py' for name in
                  ('writer_targeted', 'writer_targeted_verify', 'writer_cpu', 'writer_stack_bound',
-                  'writer_blocking', 'writer_replay')))
+                  'writer_blocking', 'writer_replay', 'writer_timing')))
 
     def hashes():
         return {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in sources}
@@ -200,6 +211,7 @@ def main(output):
         value = re.search(r'^#define PR_SET_PTRACER (0x[0-9a-f]+)$', header, re.M)
         assert value and int(value[1], 16) == targeted.PR_SET_PTRACER
         record['linux_uapi_constant_matches'] = True
+        record['timing_controls'] = timing_controls()
         for case in ('success', 'background', 'other-database', 'body-error',
                      'authorization-error', 'no-writer', 'detach-live'):
             record['checks'].append(writer_control(case, raw / f'{case}.json'))
