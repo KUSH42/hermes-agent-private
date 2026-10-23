@@ -126,6 +126,16 @@ motion mounted evidence; native effects, historical fallback causes, the
 writer timeout, and series acceptance remain unverified. No provider or
 Runpod action runs. Further native repetition needs WR-009 approval.
 
+SPR-T6-I21 quantifies the retained I19 trace without a native repetition.
+All 256 complete calls match the original counters and raw hash. The 218
+calls with `take_gil` frames total 86.609 ms of recorded syscall duration.
+The full trace totals 2,557.252 ms, including a leading 2,016.435 ms wait.
+Constructor-time attachment, a lifetime cap, and absent per-call timestamps
+prevent alignment with the failed drain. The [trace report](session-presentation-verification/integration/SUMMARY.md#retained-writer-trace-attribution-2026-10-24)
+records this attribution limit. No production repair is justified by these
+counts alone. The next observation needs drain-aligned timing and a separate
+observer-cost check; WR-009 approval remains required for native repetition.
+
 ## Authorization and scope
 
 The user authorizes rendering implementation and its continuation through

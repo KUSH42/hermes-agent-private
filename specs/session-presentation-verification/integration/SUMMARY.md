@@ -2242,6 +2242,66 @@ memory updates are skipped because this is transient external state and
 tracked evidence owns the result. Raw diagnostic logs stay local; committed
 evidence contains no credential, account identity, endpoint, or resource ID.
 
+## Retained writer trace attribution, 2026-10-24
+
+The retained I19 trace does not establish a writer repair. Its 218 syscall
+records with `take_gil` frames total 86.609 ms of recorded syscall duration.
+Their count alone does not show that the interpreter lock dominates the
+failed five-second drain. The [aggregate record](writer-trace-attribution.json)
+preserves exact nanoseconds, source hashes, and the unchanged raw-trace hash.
+No native repetition, production change, or new observer runs.
+
+| Retained group | Calls | Total syscall duration, ms | Maximum, ms |
+| --- | --- | --- | --- |
+| `take_gil` frame present | 218 | 86.609 | 5.024 |
+| Other retained stacks | 38 | 2,470.643 | 2,016.435 |
+| All retained calls | 256 | 2,557.252 | 2,016.435 |
+| Leading call, included in other stacks | 1 | 2,016.435 | 2,016.435 |
+
+All 256 calls are complete and all recorded counts match I19. The leading
+call waits without a timeout and has generic Python lock-acquisition frames;
+its capped stack does not identify a particular Python lock. The target
+observer attaches during `ArchiveWriter.__init__`, before the constructor
+returns to the capture service. The cap therefore covers a lifetime prefix,
+not a measured five-second drain interval. The trace has syscall durations
+but no per-call timestamps. The evidence cannot place the leading wait,
+the other waits, or cap exhaustion within the failed drain.
+
+The existing duration parser measures only the recorded syscall interval.
+It does not include all user-space lock work, stack collection, tracer
+coordination, or later unrecorded calls. A missing `take_gil` frame in one of
+the 252 truncated stacks does not prove that no interpreter-lock work occurs
+outside the retained frames. These limits prevent converting this table
+into full-drain attribution or an observer-overhead estimate.
+
+The read-only procedure uses
+`/tmp/hermes-spr-i15/native/160x48-1/writer-stacks.raw/writer.trace`:
+
+1. Verify its SHA-256 and byte count against I19's targeted record.
+2. Run `writer_stack_bound.stack_counts` on the complete trace and require
+   exact agreement with the recorded stack counters.
+3. Split records at each `futex(` line; preserve its following stack lines.
+4. Run the same stack parser on each record and require one complete call.
+5. Group syscall lines by the parser's `take_gil_calls` result. Do not copy
+   the frame-classification rule.
+6. Pass each group's syscall lines through `writer_blocking.trace_totals`.
+   This reuses the existing duration decoder and rejects incomplete calls.
+7. Check that both groups sum to all 256 calls and 2,557,252,000 ns.
+
+Input-hash checks, all counters, duration sums, source hashes, whitespace,
+local links, privacy, and skill links pass. Runtime evidence is the retained
+I19 attempt. No pytest, native case, provider, Runpod action, or performance
+measurement repeats. Skill notes record interval coverage limits. Memory
+additions are skipped because source, tracked evidence, and Git history own
+the facts. Recovery reverts these records; durable data remains unchanged.
+
+Before choosing a repair, a future observation must align retained calls
+and trace termination with the drain's monotonic entry and return. It must
+also distinguish observation cost from writer cost. This record authorizes
+no new observation: the consumed native attempt still needs separate WR-009
+approval. Historical cause, native acceptance, and series acceptance remain
+unverified.
+
 ## Explicit fallback observation, 2026-10-24
 
 All four synthetic cases pass on the current runtime. Ordinary prose, fenced

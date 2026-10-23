@@ -838,6 +838,14 @@ attribution or observer overhead. The
 owns upstream sources, verified host delivery, and the prepared command.
 Further native repetition retains WR-009 approval requirements.
 
+For a capped stack trace, reuse `writer_stack_bound.stack_counts` to classify
+each call and `writer_blocking.trace_totals` to decode syscall durations.
+Verify their totals against the retained raw hash and original counters.
+Call frequency does not measure time. Constructor-time attachment and a
+lifetime syscall cap can include idle time before a drain. Without per-call
+timestamps, do not compare the trace total with drain-boundary CPU counters
+or infer which wait explains a timeout. Preserve observer-cost uncertainty.
+
 The single native scheduler observation records 1.713 s task runtime and
 5.664 ms completed runqueue wait across the failed five-second drain.
 Its 20,073 timeslices do not identify a wait cause. Small completed
@@ -882,6 +890,10 @@ parent. Five real-store and two intercepted parent controls verify this
 without tracing. See the [retention report](../../../specs/session-presentation-verification/integration/SUMMARY.md#diagnostic-failure-retention-2026-10-23).
 
 ## Changelog
+
+- 2026-10-24: Quantify retained writer stacks with the existing duration
+  parser. Preserve the distinction between call counts, syscall time, and
+  drain-aligned blocking; capped constructor-time traces lack full coverage.
 
 - 2026-10-24: Record fallback entry, saved-marker, notice, and painted-style
   checks; stream barriers, successful page status, virtualized-body reveal,

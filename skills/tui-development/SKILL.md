@@ -70,6 +70,10 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: Capped writer stack counts do not measure drain blocking.
+  Reuse the existing stack and syscall-duration parsers; verify interval
+  coverage before attributing delay. See [output history](references/output-history.md#isolated-writer-blocking-traces).
+
 - 2026-10-24: Fallback checks must observe parser entry, saved segment markers,
   and displayed notices separately. Reveal virtualized bodies before checking
   their paint. See [output history](references/output-history.md#explicit-fallback-observation).
