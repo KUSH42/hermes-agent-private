@@ -2089,3 +2089,96 @@ of local configuration from locked project inputs. Project, feedback, user,
 and reference memory writes are skipped because tracked evidence owns these
 facts. No production code, tests, concept, user profile, branch, or remote
 service changes.
+
+
+## Integration acceptance audit, 2026-10-23
+
+SPR-T6-I17 maps twelve recorded child criteria to six leaf owners. All
+retain passed synthetic acceptance. Series acceptance remains partial:
+final targeted-writer verification, an authorized native observation, and
+real-provider lifecycle evidence remain integration gaps. This audit renews
+no runtime acceptance and changes no requirement or threshold.
+
+### Contract and evidence boundaries
+
+The [audit record](acceptance-audit.json) checks unique criterion ownership,
+implemented/passed leaf headers, six retained evidence records, and current
+production-source provenance. Each criterion stays defined in its leaf.
+The table below maps evidence; it adds no behavior requirement.
+
+The applicable shared contracts remain
+[streaming I-1, I-2, and AC-1](../../../docs/streaming-concept.md),
+[placement stability and DSR-3a](../../../docs/concept.md),
+[prose and live-widget order](../../../docs/reference_output_panel_mount_order.md#order-of-prose-and-live-widgets),
+[output history B ownership](../../../docs/output-history-b.md#owners-and-behavior),
+[output history C ownership](../../../docs/output-history-c.md#contract-owners),
+and [composer keys by state](../../../docs/composer-concept.md#keys-by-state).
+The audit creates no shared vocabulary, lifecycle, or concept change.
+
+| Criterion | Leaf owner | Inspected acceptance evidence |
+| --- | --- | --- |
+| SR-AC1 | [Rendering regions](../../2026-10-20-session-rendering-regions-spec.md) | [Rendering record](../rendering/verified.json): recorded owner checks and four native settings |
+| SR-AC2 | Same rendering leaf | Same record: control alignment, accessibility, and reservations |
+| SR-AC3 | Same rendering leaf | Same record: synthetic fallback and source-preservation coverage |
+| RC-AC1 | [Complete reasoning copy](../../2026-10-20-session-reasoning-copy-spec.md) | Same rendering record: exact source copy, cutoffs, capacity, and export |
+| TG-AC1 | [Persisted hints](../../2026-10-20-transcript-geometry-hints-spec.md) | [Hint record](../geometry/verified.json): 22 geometry cases; two unchanged baseline owner failures |
+| TG-AC2 | [Range corrections](../../2026-10-20-transcript-geometry-range-spec.md) | [Range record](../geometry/range/mix3.json): recorded slot/window checks and bounded-read coverage |
+| TG-AC3 | Same range leaf | Same record: source-row checks and four unique passing native settings, with failed attempts retained |
+| TG-AC4 | Same range leaf | Same record: sixteen fresh gap runs pass the approved comparison rule |
+| SU-AC1 | [Local readiness](../../2026-10-21-startup-local-readiness-spec.md) | [Startup record](../startup/verified.json): four native held/released cases |
+| SU-AC2 | Same readiness leaf | Same record: provider stubs, retained prompt, gate states, and cancellation |
+| SU-AC3 | [MCP exit cleanup](../../2026-10-21-mcp-exit-cleanup-spec.md) | Same record: real SDK stdio cleanup, process-group checks, and 2.113 s exit |
+| SU-AC4 | Same readiness leaf | Same record: reload/retirement coverage; twelve baseline widget failures remain |
+
+The rendering record has 562 tests with zero failures, errors, or skips.
+The range record has 346 owner-selection tests with four failures: two retained
+baseline failures and two setup flakes that pass their isolated reruns.
+Its native record has six attempts, five passing, covering four settings;
+no failed attempt disappears when unique coverage is counted. The startup
+renewal records 654 passed and twelve unchanged baseline failures. None of
+these selections is represented as a wholly passing default suite.
+
+The [integration record](verified.json) separately retains 446 clean-source
+owner passes, four startup settings, four rendering settings, geometry
+coverage with its failed setup attempts, command repair, and scratch
+recovery. Its acceptance field is `partial`. The earlier independent-install
+exclusion is superseded only within the configuration-neutral scope recorded
+by [I16](#independent-installation-verification-2026-10-23).
+
+### Current source provenance
+
+Git reports no production-path difference between current HEAD and either
+`b466a4dd3ac`, the passing writer observation, or `d7d32d38917`, the failed
+scheduler observation. The checked paths are `cli.py`, `run_agent.py`,
+`hermes_state.py`, `agent/`, `hermes_cli/`, and `tools/`. Their last change is
+`c810f68e741`, the resize-delivery repair. Diagnostic and evidence files have
+changed since the observations; their earlier hashes remain historical.
+
+The scheduler run record still has parent exit 1 and unforced child exit 0.
+Its functional navigation and resize acceptance do not run after the setup
+failure. Source equality preserves provenance; it does not prove the
+intermittent failure absent or make an earlier passing attempt current
+renewal evidence.
+
+### Remaining ownership and next actions
+
+| Item | Owner and current state | Next action |
+| --- | --- | --- |
+| Final targeted controls | SPR-T6-I15-CONTROLS; six of seven pass, final runtime repair unverified | Obtain WR-009 approval for the already prepared third run |
+| Native writer observation | SPR-T6; approved earlier attempts are consumed | After passing controls and authorization, run the prepared single case and retain success or failure |
+| Real-provider lifecycle | SPR-T6, retained explicitly by SU-AC2's evidence boundary; unverified | Prepare provider-specific lifecycle evidence; synthetic stub acceptance remains separate |
+| Historical writer, fallback, continuity, spacer, and resize-event causes | Existing diagnostic owners; causes remain unverified | Preserve limits; production repairs require causal evidence |
+| Separate paint/launch gates and MIX4 CPU work | Existing owners linked by the series index; thresholds unchanged | Follow those owners; TG-AC4 does not close them |
+| Live-profile recovery | Existing integration exclusion; scratch recovery passes | Preserve scope; scratch recovery does not prove live-profile recovery |
+| User-configured installation | I16 records failure; neutral installation passes | Preserve the configuration failure without changing shared policy |
+
+This audit identifies no new implementation requirement and does not close
+SPR-T6. Approval for the third writer control run remains pending. This audit
+starts no native process, and elapsed time is not authorization.
+
+No production code, tests, or dependencies change. Full-suite baseline,
+final, and single-test runs are skipped for this documentation/evidence audit.
+Skill and memory additions are skipped: existing skill guidance already
+requires preserving failures and scope, and the inspected records and Git
+history own these facts. No concept, profile, gateway, branch, or remote
+service changes.

@@ -21,6 +21,11 @@ The user authorizes implementation of both approved startup children on
 Both startup children pass synthetic acceptance on 2026-10-22. The broader
 series retains partial implementation and acceptance under SPR-T6.
 
+The [current acceptance audit](session-presentation-verification/integration/SUMMARY.md#integration-acceptance-audit-2026-10-23)
+maps all twelve child criteria to their records. Final writer verification
+and real-provider lifecycle remain integration gaps. The pending WR-009
+approval governs writer reruns; earlier exclusions retain their owners.
+
 Three children separate presentation, geometry storage, and external-service
 readiness. Each can be reviewed and recovered separately. Geometry depends
 on the rendering contract because a wrong panel tree gives wrong size hints.
@@ -243,6 +248,18 @@ It leaves the pending third writer verification and native attempt stopped.
 | SPR-T6-I16-INSTALL | SPR-T6 independent-installation exclusion | SPR-T6-I4 clean-source evidence | Install the tracked locked dependencies into new snapshot-local virtual environments | complete | Configuration-neutral `uv sync --extra all --locked` passes; keep local failure separate | The [record](session-presentation-verification/integration/independent-installation.json) retains local cutoff/build-policy resolution failure, passing neutral lock check, and successful `--no-config` install. Both 9,328-file source snapshots remain unchanged. No dependency update or fallback resolution. |
 | SPR-T6-I16-CHECK | SPR-T6 independent-installation exclusion; durable capture owner | SPR-T6-I16-INSTALL | Check dependency consistency, isolated imports, and one archive-store owner file in the fresh environment | complete | All 116 installed distributions match the lock; isolated imports resolve inside the snapshot; six owner tests pass with zero failures, errors, or skips | Python 3.11.13; Textual 8.2.8; TTE 0.14.0; MCP 1.26.0. Dependency consistency passes. Tests use the snapshot's wrapper and one worker; no writer diagnostic or native acceptance repeats. |
 | SPR-T6-I16-RECORD | SPR-T6 | SPR-T6-I16-INSTALL; SPR-T6-I16-CHECK | Record evidence, limits, remaining exclusions, handover, and hygiene | complete | Both 9,328-file snapshots, four input hashes per snapshot, six log hashes, 285 local links, new anchors, privacy, whitespace, and skill links pass | The [report](session-presentation-verification/integration/SUMMARY.md#independent-installation-verification-2026-10-23) separates neutral installation from local configuration failure. Installation alone does not prove full series acceptance. Memory additions are skipped because tracked evidence owns the facts. |
+
+### Integration acceptance audit, 2026-10-23
+
+This audit maps the twelve child criteria to their evidence and identifies
+the work still required by SPR-T6. It changes no requirement or acceptance
+threshold and starts no review loop or runtime repetition.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I17-AUDIT | All twelve child criteria; SPR-T6 | SPR-T6-I16 | Inspect child criteria, recorded checks, and current source provenance | complete | Twelve criteria have unique leaf owners and recorded synthetic acceptance; six evidence records are inspected | The [audit record](session-presentation-verification/integration/acceptance-audit.json) preserves failures and revision limits. No current runtime renewal occurs. Production source is unchanged since `c810f68e741` and matches both passing and failed writer-observation revisions. |
+| SPR-T6-I17-SCOPE | SPR-T6 | SPR-T6-I17-AUDIT | Separate integration blockers, historical diagnoses, and requirements owned outside this series | complete | Final targeted controls, authorized native observation, and real-provider lifecycle remain integration gaps | The [audit report](session-presentation-verification/integration/SUMMARY.md#integration-acceptance-audit-2026-10-23) maps owners and next actions. Historical diagnoses, external performance gates, live-profile recovery, and local-config install failure retain their prior states. Writer rerun approval remains pending under WR-009. |
+| SPR-T6-I17-RECORD | SPR-T6 | SPR-T6-I17-AUDIT; SPR-T6-I17-SCOPE | Record the audit and current stopping boundary in the handover and evidence report | complete | Twelve unique criterion owners, six evidence records, source-provenance checks, 237 local links, new anchors, privacy, and whitespace pass | Series completion remains unproven. This audit changes no requirement or child acceptance state. Skill and memory additions are skipped because existing guidance, records, and Git history own the facts. |
 
 ### Approved owner renewal, 2026-10-21
 

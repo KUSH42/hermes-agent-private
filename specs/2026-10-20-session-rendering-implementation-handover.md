@@ -91,6 +91,12 @@ configuration fails under its cutoff and source-build prohibition. Both
 snapshots preserve all 9,328 tracked source files. No dependency or user
 configuration changes; pending writer approvals remain pending.
 
+SPR-T6-I17 maps all twelve recorded child criteria to their six leaf owners
+and evidence. Synthetic child acceptance remains passed; series acceptance
+remains partial. Final targeted controls, an authorized native observation,
+and real-provider lifecycle evidence remain integration gaps. Historical
+diagnoses and external performance gates retain their separate owners.
+
 ## Authorization and scope
 
 The user authorizes rendering implementation and its continuation through
@@ -1361,3 +1367,28 @@ checks. Existing user-configured installation remains failed. Wheel
 packaging, native acceptance in the fresh environment, real providers, and
 the other series exclusions retain their prior states. The third targeted
 writer verification and conditional native case remain stopped for approval.
+
+## Integration acceptance audit, 2026-10-23
+
+SPR-T6-I17 verifies ownership and recorded acceptance for all twelve child
+criteria. The [audit report](session-presentation-verification/integration/SUMMARY.md#integration-acceptance-audit-2026-10-23)
+and [record](session-presentation-verification/integration/acceptance-audit.json)
+link each criterion to its leaf owner and inspect six evidence records.
+They preserve baseline failures, setup flakes, and original revision limits.
+No runtime test, provider request, or native repetition occurs.
+
+Git confirms that production source is unchanged since `c810f68e741` and
+matches both `b466a4dd3ac` and `d7d32d38917`. Passing and failed writer
+observations therefore use the same production source. This does not resolve
+the intermittent setup timeout or renew acceptance after it.
+
+The next writer action remains the pending third controlled verification
+under WR-009. A native attempt requires passing controls and explicit or
+conditional authorization. Real-provider lifecycle remains unverified under
+SPR-T6; synthetic provider stubs do not supply that evidence. Earlier
+historical causes, live-profile recovery, user-configured installation, and
+separate performance gates retain their existing owners and results.
+
+The audit changes no requirement, concept, implementation, threshold, or
+child acceptance state. The series remains APPROVED with partial
+implementation and acceptance. Completion remains unproven.
