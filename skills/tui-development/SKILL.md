@@ -70,6 +70,11 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-23: Read task runtime and completed runqueue wait at existing
+  drain boundaries. Verify delivery with separate same-CPU processes;
+  do not infer storage time from a remainder. See
+  [scheduler observation](references/output-history.md#writer-scheduler-boundary-observation).
+
 - 2026-10-23: Native writer CPU observation can retain a failed setup drain
   and successful cleanup. Child exit 0 and summary delivery do not prove
   native acceptance. See [CPU observation](references/output-history.md#writer-cpu-boundary-observation).

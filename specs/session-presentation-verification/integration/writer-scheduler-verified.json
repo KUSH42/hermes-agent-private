@@ -1,0 +1,695 @@
+{
+  "started_at": "2026-10-23T08:27:31.798663Z",
+  "resources": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "source_hashes": {
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "64604f9e54619c1eb4fdf66c43ec85f91a2d11900e0755bf17798018725f891a",
+    "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+    "specs/session-presentation-verification/integration/writer_cpu_verify.py": "d0796fd60c3f6cd4b6ea8031a78bbd8a270040e0a326bd3ad8d3f6137f9ecde7",
+    "specs/session-presentation-verification/integration/writer_costs_verify.py": "004d84dc917fe57c719587306ca0788f3c1ec4e90966f3cc89b53decd7b5c904"
+  },
+  "revision": "d525cba68d9e114e518b2160a13826b83f89bebf",
+  "writers": [
+    {
+      "case": "busy",
+      "passed": true,
+      "summary": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 2,
+        "drains": [
+          {
+            "returned": true,
+            "elapsed_ns": 120646490,
+            "sample_span_ns": 120811319,
+            "sampling_excess_ns": 164829,
+            "budget_at_entry_ms": 1999.9240600154735,
+            "remaining_at_return_ms": 1879.2775699985214,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945166
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 80470,
+                "runqueue_wait_ns": 0,
+                "timeslices": 2
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -73879,
+              "ended_offset_ns": -1392
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 3,
+                "system_ticks": 2,
+                "start_ticks": 41945166
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 60130835,
+                "runqueue_wait_ns": 526328,
+                "timeslices": 184
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 120647210,
+              "ended_offset_ns": 120737440
+            },
+            "cpu_ns": 50000000,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 60050365,
+              "runqueue_wait_ns": 526328,
+              "timeslices": 182,
+              "unavailable": null
+            },
+            "committed_at_entry": 0,
+            "committed_at_return": 1,
+            "pending_at_entry": 1,
+            "pending_at_return": 0,
+            "failed": false
+          },
+          {
+            "returned": true,
+            "elapsed_ns": 891,
+            "sample_span_ns": 60003,
+            "sampling_excess_ns": 59112,
+            "budget_at_entry_ms": 1999.9572570086457,
+            "remaining_at_return_ms": 1999.9563659657724,
+            "entry": {
+              "counters": {
+                "user_ticks": 3,
+                "system_ticks": 2,
+                "start_ticks": 41945166
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 60137743,
+                "runqueue_wait_ns": 526328,
+                "timeslices": 186
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -38072,
+              "ended_offset_ns": -758
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 3,
+                "system_ticks": 2,
+                "start_ticks": 41945166
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 60137743,
+                "runqueue_wait_ns": 526328,
+                "timeslices": 186
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 1091,
+              "ended_offset_ns": 21931
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 0,
+              "runqueue_wait_ns": 0,
+              "timeslices": 0,
+              "unavailable": null
+            },
+            "committed_at_entry": 1,
+            "committed_at_return": 1,
+            "pending_at_entry": 0,
+            "pending_at_return": 0,
+            "failed": false
+          }
+        ]
+      }
+    },
+    {
+      "case": "blocked",
+      "passed": true,
+      "summary": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 2,
+        "drains": [
+          {
+            "returned": true,
+            "elapsed_ns": 60097959,
+            "sample_span_ns": 60247426,
+            "sampling_excess_ns": 149467,
+            "budget_at_entry_ms": 1999.9430860043503,
+            "remaining_at_return_ms": 1939.8451269953512,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945184
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 54384,
+                "runqueue_wait_ns": 0,
+                "timeslices": 2
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -55374,
+              "ended_offset_ns": -1058
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945184
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 100115,
+                "runqueue_wait_ns": 0,
+                "timeslices": 4
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 60098720,
+              "ended_offset_ns": 60192052
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 45731,
+              "runqueue_wait_ns": 0,
+              "timeslices": 2,
+              "unavailable": null
+            },
+            "committed_at_entry": 0,
+            "committed_at_return": 1,
+            "pending_at_entry": 1,
+            "pending_at_return": 0,
+            "failed": false
+          },
+          {
+            "returned": true,
+            "elapsed_ns": 1134,
+            "sample_span_ns": 58592,
+            "sampling_excess_ns": 57458,
+            "budget_at_entry_ms": 1999.9621940078214,
+            "remaining_at_return_ms": 1999.9610600061715,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945184
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 109535,
+                "runqueue_wait_ns": 0,
+                "timeslices": 7
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -33395,
+              "ended_offset_ns": -996
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945184
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 109535,
+                "runqueue_wait_ns": 0,
+                "timeslices": 7
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 2642,
+              "ended_offset_ns": 25197
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 0,
+              "runqueue_wait_ns": 0,
+              "timeslices": 0,
+              "unavailable": null
+            },
+            "committed_at_entry": 1,
+            "committed_at_return": 1,
+            "pending_at_entry": 0,
+            "pending_at_return": 0,
+            "failed": false
+          }
+        ]
+      }
+    },
+    {
+      "case": "failed",
+      "passed": true,
+      "summary": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 1,
+        "drains": [
+          {
+            "returned": false,
+            "elapsed_ns": 2809,
+            "sample_span_ns": 147146,
+            "sampling_excess_ns": 144337,
+            "budget_at_entry_ms": 1999.908545985818,
+            "remaining_at_return_ms": 1999.9057370005175,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945190
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 581798,
+                "runqueue_wait_ns": 0,
+                "timeslices": 3
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -89455,
+              "ended_offset_ns": -1654
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945190
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 581798,
+                "runqueue_wait_ns": 0,
+                "timeslices": 3
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 3011,
+              "ended_offset_ns": 57691
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 0,
+              "runqueue_wait_ns": 0,
+              "timeslices": 0,
+              "unavailable": null
+            },
+            "committed_at_entry": 0,
+            "committed_at_return": 0,
+            "pending_at_entry": 1,
+            "pending_at_return": 1,
+            "failed": true
+          }
+        ]
+      }
+    },
+    {
+      "case": "expired",
+      "passed": true,
+      "summary": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 2,
+        "drains": [
+          {
+            "returned": false,
+            "elapsed_ns": 2208,
+            "sample_span_ns": 128695,
+            "sampling_excess_ns": 126487,
+            "budget_at_entry_ms": -10.077954968437552,
+            "remaining_at_return_ms": -10.080162959638983,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945190
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 58723,
+                "runqueue_wait_ns": 0,
+                "timeslices": 3
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -76093,
+              "ended_offset_ns": -1334
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945190
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 58723,
+                "runqueue_wait_ns": 0,
+                "timeslices": 3
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 2473,
+              "ended_offset_ns": 52602
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 0,
+              "runqueue_wait_ns": 0,
+              "timeslices": 0,
+              "unavailable": null
+            },
+            "committed_at_entry": 0,
+            "committed_at_return": 0,
+            "pending_at_entry": 1,
+            "pending_at_return": 1,
+            "failed": false
+          },
+          {
+            "returned": true,
+            "elapsed_ns": 22156,
+            "sample_span_ns": 133600,
+            "sampling_excess_ns": 111444,
+            "budget_at_entry_ms": 1999.9348149867728,
+            "remaining_at_return_ms": 1999.9126589973457,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945190
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 68319,
+                "runqueue_wait_ns": 0,
+                "timeslices": 5
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -61893,
+              "ended_offset_ns": -1024
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945190
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 80921,
+                "runqueue_wait_ns": 0,
+                "timeslices": 6
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 22364,
+              "ended_offset_ns": 71707
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 12602,
+              "runqueue_wait_ns": 0,
+              "timeslices": 1,
+              "unavailable": null
+            },
+            "committed_at_entry": 0,
+            "committed_at_return": 1,
+            "pending_at_entry": 1,
+            "pending_at_return": 0,
+            "failed": false
+          }
+        ]
+      }
+    },
+    {
+      "case": "bounds",
+      "passed": true,
+      "summary": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 6,
+        "drains": [
+          {
+            "returned": true,
+            "elapsed_ns": 2242,
+            "sample_span_ns": 122728,
+            "sampling_excess_ns": 120486,
+            "budget_at_entry_ms": 1999.9294810113497,
+            "remaining_at_return_ms": 1999.9272390268743,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945191
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 52214,
+                "runqueue_wait_ns": 0,
+                "timeslices": 4
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -68616,
+              "ended_offset_ns": -1290
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945191
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 52214,
+                "runqueue_wait_ns": 0,
+                "timeslices": 4
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 2474,
+              "ended_offset_ns": 54112
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 0,
+              "runqueue_wait_ns": 0,
+              "timeslices": 0,
+              "unavailable": null
+            },
+            "committed_at_entry": 1,
+            "committed_at_return": 1,
+            "pending_at_entry": 0,
+            "pending_at_return": 0,
+            "failed": false
+          },
+          {
+            "returned": true,
+            "elapsed_ns": 2506,
+            "sample_span_ns": 123650,
+            "sampling_excess_ns": 121144,
+            "budget_at_entry_ms": 1999.9324859818444,
+            "remaining_at_return_ms": 1999.9299800256267,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945191
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 52214,
+                "runqueue_wait_ns": 0,
+                "timeslices": 4
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -66118,
+              "ended_offset_ns": -1953
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945191
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 52214,
+                "runqueue_wait_ns": 0,
+                "timeslices": 4
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 2752,
+              "ended_offset_ns": 57532
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 0,
+              "runqueue_wait_ns": 0,
+              "timeslices": 0,
+              "unavailable": null
+            },
+            "committed_at_entry": 1,
+            "committed_at_return": 1,
+            "pending_at_entry": 0,
+            "pending_at_return": 0,
+            "failed": false
+          }
+        ]
+      }
+    },
+    {
+      "case": "other-database",
+      "passed": true,
+      "summary": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 0,
+        "drains": []
+      }
+    },
+    {
+      "case": "exception",
+      "passed": true,
+      "summary": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 1,
+        "drains": [
+          {
+            "returned": true,
+            "elapsed_ns": 843,
+            "sample_span_ns": 68118,
+            "sampling_excess_ns": 67275,
+            "budget_at_entry_ms": 1999.9518019612879,
+            "remaining_at_return_ms": 1999.9509589979425,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945191
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 51093,
+                "runqueue_wait_ns": 0,
+                "timeslices": 5
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -45643,
+              "ended_offset_ns": -925
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41945191
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 51093,
+                "runqueue_wait_ns": 0,
+                "timeslices": 5
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 994,
+              "ended_offset_ns": 22475
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 0,
+              "runqueue_wait_ns": 0,
+              "timeslices": 0,
+              "unavailable": null
+            },
+            "committed_at_entry": 1,
+            "committed_at_return": 1,
+            "pending_at_entry": 0,
+            "pending_at_return": 0,
+            "failed": false
+          }
+        ]
+      }
+    }
+  ],
+  "counters": [
+    "unstarted-thread",
+    "missing-task",
+    "live-task",
+    "missing-delta",
+    "recycled-task",
+    "comm-parentheses"
+  ],
+  "forwarding": [
+    "parent-exec-forwarding",
+    "child-cli",
+    "parent-cli",
+    "reject-mixed-(True, False)",
+    "reject-mixed-(False, True)",
+    "reject-mixed-(True, True)"
+  ],
+  "durable": {
+    "passed": true,
+    "receipts": 16
+  },
+  "scheduler": [
+    "scheduler-delta",
+    "reject-'0 0'",
+    "reject-'0 0 0 0'",
+    "reject-'-1 0 0'",
+    "reject-'1.5 0 0'",
+    "reject-'x 0 0'",
+    "reject-'\u0661 0 0'",
+    "missing-scheduler-preserves-cpu",
+    "missing-task-rejects-scheduler",
+    "recycled-task-rejects-scheduler",
+    "decreased-runtime_ns",
+    "decreased-runqueue_wait_ns",
+    "decreased-timeslices",
+    "unstarted-scheduler",
+    "zero-delta-is-not-missing"
+  ],
+  "contention": {
+    "passed": true,
+    "same_cpu": true,
+    "processes": [
+      {
+        "elapsed_ns": 499342379,
+        "delta": {
+          "runtime_ns": 250089052,
+          "runqueue_wait_ns": 249241502,
+          "timeslices": 89,
+          "unavailable": null
+        }
+      },
+      {
+        "elapsed_ns": 499896167,
+        "delta": {
+          "runtime_ns": 250044702,
+          "runqueue_wait_ns": 249803441,
+          "timeslices": 89,
+          "unavailable": null
+        }
+      }
+    ],
+    "sched_schedstats": "0"
+  },
+  "exceptional_context": {
+    "passed": true
+  },
+  "ended_at": "2026-10-23T08:27:32.802206Z",
+  "source_hashes_after": {
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "64604f9e54619c1eb4fdf66c43ec85f91a2d11900e0755bf17798018725f891a",
+    "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+    "specs/session-presentation-verification/integration/writer_cpu_verify.py": "d0796fd60c3f6cd4b6ea8031a78bbd8a270040e0a326bd3ad8d3f6137f9ecde7",
+    "specs/session-presentation-verification/integration/writer_costs_verify.py": "004d84dc917fe57c719587306ca0788f3c1ec4e90966f3cc89b53decd7b5c904"
+  },
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+}

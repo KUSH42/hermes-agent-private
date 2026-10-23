@@ -46,6 +46,14 @@ the queue; the summary arrives and the child exits 0 without forced
 termination. Native navigation, resize, and complete-source checks do not
 run. The approved attempt is consumed; no second run occurs.
 
+SPR-T6-I11-PREFLIGHT and SPR-T6-I11-PREP complete on 2026-10-23.
+The existing boundary observer now records per-task runtime and completed
+runqueue wait. All 37 scheduler/CPU controls and 29 compatibility controls
+pass. Controlled same-CPU workers verify runqueue accounting without a
+kernel setting change. Native scheduler attribution, observer overhead,
+historical causation, and series acceptance remain unverified.
+SPR-T6-I11-RUN1 awaits approval for one prepared native attempt under WR-009.
+
 ## Authorization and scope
 
 The user authorizes rendering implementation and its continuation through
@@ -1124,3 +1132,40 @@ must distinguish waiting from scheduling before selecting a runtime
 repair. Series implementation and acceptance remain partial; all earlier
 exclusions remain open. Skill notes are updated. Memory writes are skipped
 because tracked evidence and history own the facts.
+
+## Writer scheduler attribution preparation, 2026-10-23
+
+SPR-T6-I11-PREFLIGHT and SPR-T6-I11-PREP complete from `d525cba68d9`
+on `dev`. The
+[preparation report](session-presentation-verification/integration/SUMMARY.md#writer-scheduler-attribution-preparation-2026-10-23)
+owns the counter contract, host capability, commands, limits, evidence,
+and single prepared native command. The
+[verified record](session-presentation-verification/integration/writer-scheduler-verified.json)
+and [compatibility record](session-presentation-verification/integration/writer-scheduler-compatibility.json)
+retain matching current hashes and zero memory events.
+
+The observer retains runtime, completed runqueue wait, and timeslice deltas
+through the existing `--observe-writer-cpu` mode. A runqueue contains
+runnable tasks waiting for a CPU. Missing, invalid, decreasing, and
+replaced-task counters produce null scheduler deltas with explicit reasons.
+Available CPU tick evidence survives missing scheduler counters. Drain
+deadlines, results, exceptions, sample bounds, and receipt checks remain.
+
+All 21 CPU and 29 compatibility baseline controls pass before edits.
+Focused checks pass. The first 37-control final result becomes stale after
+an explicit encoding fix; all 37 then pass again with matching hashes.
+All 29 compatibility controls pass. Known same-CPU contention records about
+250 ms runtime and 249–250 ms runqueue wait per worker while
+`kernel.sched_schedstats=0`. No kernel setting changes.
+
+The counters retain separate accounting and sampling boundaries. An
+unfinished runqueue wait can enter a later delta. No exact elapsed remainder
+is calculated or labeled as storage time. Native overhead and the
+historical writer-delay cause remain unverified.
+
+SPR-T6-I11-RUN1 awaits approval under WR-009 for one 160×48 effects-on
+native observation. No native repetition, matrix, performance renewal,
+production repair, dependency, or concept change runs here. Series
+implementation and acceptance stay partial; all earlier exclusions remain
+open. Skill notes are updated. Memory writes are skipped because tracked
+evidence and history own the new facts.

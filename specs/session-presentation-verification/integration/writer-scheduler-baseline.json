@@ -1,0 +1,473 @@
+{
+  "started_at": "2026-10-23T08:23:58.633221Z",
+  "resources": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "source_hashes": {
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "64604f9e54619c1eb4fdf66c43ec85f91a2d11900e0755bf17798018725f891a",
+    "specs/session-presentation-verification/integration/writer_cpu.py": "b592a7bc491b34b288f7cebca03d2b21c2d981389bcdfda5750f6589822c719d",
+    "specs/session-presentation-verification/integration/writer_cpu_verify.py": "1afbeb096ada0a2faf99573df620b371755363b86c22d0b059e2eb75a5c95e30",
+    "specs/session-presentation-verification/integration/writer_costs_verify.py": "004d84dc917fe57c719587306ca0788f3c1ec4e90966f3cc89b53decd7b5c904"
+  },
+  "revision": "d525cba68d9e114e518b2160a13826b83f89bebf",
+  "writers": [
+    {
+      "case": "busy",
+      "passed": true,
+      "summary": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 2,
+        "drains": [
+          {
+            "returned": true,
+            "elapsed_ns": 120372252,
+            "sample_span_ns": 120479253,
+            "sampling_excess_ns": 107001,
+            "budget_at_entry_ms": 1999.9616210116073,
+            "remaining_at_return_ms": 1879.5893690548837,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923850
+              },
+              "unavailable": null,
+              "started_offset_ns": -36955,
+              "ended_offset_ns": -913
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 3,
+                "system_ticks": 3,
+                "start_ticks": 41923850
+              },
+              "unavailable": null,
+              "started_offset_ns": 120372957,
+              "ended_offset_ns": 120442298
+            },
+            "cpu_ns": 60000000,
+            "unavailable": null,
+            "committed_at_entry": 0,
+            "committed_at_return": 1,
+            "pending_at_entry": 1,
+            "pending_at_return": 0,
+            "failed": false
+          },
+          {
+            "returned": true,
+            "elapsed_ns": 737,
+            "sample_span_ns": 37817,
+            "sampling_excess_ns": 37080,
+            "budget_at_entry_ms": 1999.972787045408,
+            "remaining_at_return_ms": 1999.9720500200056,
+            "entry": {
+              "counters": {
+                "user_ticks": 3,
+                "system_ticks": 3,
+                "start_ticks": 41923850
+              },
+              "unavailable": null,
+              "started_offset_ns": -23280,
+              "ended_offset_ns": -637
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 3,
+                "system_ticks": 3,
+                "start_ticks": 41923850
+              },
+              "unavailable": null,
+              "started_offset_ns": 869,
+              "ended_offset_ns": 14537
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "committed_at_entry": 1,
+            "committed_at_return": 1,
+            "pending_at_entry": 0,
+            "pending_at_return": 0,
+            "failed": false
+          }
+        ]
+      }
+    },
+    {
+      "case": "blocked",
+      "passed": true,
+      "summary": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 2,
+        "drains": [
+          {
+            "returned": true,
+            "elapsed_ns": 60199254,
+            "sample_span_ns": 60427515,
+            "sampling_excess_ns": 228261,
+            "budget_at_entry_ms": 1999.9603379983455,
+            "remaining_at_return_ms": 1939.7610840387642,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923868
+              },
+              "unavailable": null,
+              "started_offset_ns": -38238,
+              "ended_offset_ns": -991
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923868
+              },
+              "unavailable": null,
+              "started_offset_ns": 60201206,
+              "ended_offset_ns": 60389277
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "committed_at_entry": 0,
+            "committed_at_return": 1,
+            "pending_at_entry": 1,
+            "pending_at_return": 0,
+            "failed": false
+          },
+          {
+            "returned": true,
+            "elapsed_ns": 4061,
+            "sample_span_ns": 187751,
+            "sampling_excess_ns": 183690,
+            "budget_at_entry_ms": 1999.8740550363436,
+            "remaining_at_return_ms": 1999.869994004257,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923868
+              },
+              "unavailable": null,
+              "started_offset_ns": -109600,
+              "ended_offset_ns": -2857
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923868
+              },
+              "unavailable": null,
+              "started_offset_ns": 6843,
+              "ended_offset_ns": 78151
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "committed_at_entry": 1,
+            "committed_at_return": 1,
+            "pending_at_entry": 0,
+            "pending_at_return": 0,
+            "failed": false
+          }
+        ]
+      }
+    },
+    {
+      "case": "failed",
+      "passed": true,
+      "summary": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 1,
+        "drains": [
+          {
+            "returned": false,
+            "elapsed_ns": 5381,
+            "sample_span_ns": 216775,
+            "sampling_excess_ns": 211394,
+            "budget_at_entry_ms": 1999.8683879966848,
+            "remaining_at_return_ms": 1999.8630069894716,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923874
+              },
+              "unavailable": null,
+              "started_offset_ns": -127045,
+              "ended_offset_ns": -2924
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923874
+              },
+              "unavailable": null,
+              "started_offset_ns": 5770,
+              "ended_offset_ns": 89730
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "committed_at_entry": 0,
+            "committed_at_return": 0,
+            "pending_at_entry": 1,
+            "pending_at_return": 1,
+            "failed": true
+          }
+        ]
+      }
+    },
+    {
+      "case": "expired",
+      "passed": true,
+      "summary": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 2,
+        "drains": [
+          {
+            "returned": false,
+            "elapsed_ns": 5408,
+            "sample_span_ns": 196568,
+            "sampling_excess_ns": 191160,
+            "budget_at_entry_ms": -10.11740299873054,
+            "remaining_at_return_ms": -10.12281101429835,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923874
+              },
+              "unavailable": null,
+              "started_offset_ns": -113325,
+              "ended_offset_ns": -2936
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923874
+              },
+              "unavailable": null,
+              "started_offset_ns": 5967,
+              "ended_offset_ns": 83243
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "committed_at_entry": 0,
+            "committed_at_return": 0,
+            "pending_at_entry": 1,
+            "pending_at_return": 1,
+            "failed": false
+          },
+          {
+            "returned": true,
+            "elapsed_ns": 57420,
+            "sample_span_ns": 246681,
+            "sampling_excess_ns": 189261,
+            "budget_at_entry_ms": 1999.8839510371909,
+            "remaining_at_return_ms": 1999.8265310423449,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923874
+              },
+              "unavailable": null,
+              "started_offset_ns": -108040,
+              "ended_offset_ns": -2644
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923874
+              },
+              "unavailable": null,
+              "started_offset_ns": 57962,
+              "ended_offset_ns": 138641
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "committed_at_entry": 0,
+            "committed_at_return": 1,
+            "pending_at_entry": 1,
+            "pending_at_return": 0,
+            "failed": false
+          }
+        ]
+      }
+    },
+    {
+      "case": "bounds",
+      "passed": true,
+      "summary": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 6,
+        "drains": [
+          {
+            "returned": true,
+            "elapsed_ns": 6410,
+            "sample_span_ns": 220064,
+            "sampling_excess_ns": 213654,
+            "budget_at_entry_ms": 1999.865990015678,
+            "remaining_at_return_ms": 1999.8595800134353,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923874
+              },
+              "unavailable": null,
+              "started_offset_ns": -129249,
+              "ended_offset_ns": -3298
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923874
+              },
+              "unavailable": null,
+              "started_offset_ns": 6884,
+              "ended_offset_ns": 90815
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "committed_at_entry": 1,
+            "committed_at_return": 1,
+            "pending_at_entry": 0,
+            "pending_at_return": 0,
+            "failed": false
+          },
+          {
+            "returned": true,
+            "elapsed_ns": 3918,
+            "sample_span_ns": 163194,
+            "sampling_excess_ns": 159276,
+            "budget_at_entry_ms": 1999.9151160009205,
+            "remaining_at_return_ms": 1999.9111980432644,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923874
+              },
+              "unavailable": null,
+              "started_offset_ns": -80838,
+              "ended_offset_ns": -2414
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923874
+              },
+              "unavailable": null,
+              "started_offset_ns": 4427,
+              "ended_offset_ns": 82356
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "committed_at_entry": 1,
+            "committed_at_return": 1,
+            "pending_at_entry": 0,
+            "pending_at_return": 0,
+            "failed": false
+          }
+        ]
+      }
+    },
+    {
+      "case": "other-database",
+      "passed": true,
+      "summary": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 0,
+        "drains": []
+      }
+    },
+    {
+      "case": "exception",
+      "passed": true,
+      "summary": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 1,
+        "drains": [
+          {
+            "returned": true,
+            "elapsed_ns": 6251,
+            "sample_span_ns": 315281,
+            "sampling_excess_ns": 309030,
+            "budget_at_entry_ms": 1999.794256000314,
+            "remaining_at_return_ms": 1999.7880050214007,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923875
+              },
+              "unavailable": null,
+              "started_offset_ns": -187107,
+              "ended_offset_ns": -4201
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 41923875
+              },
+              "unavailable": null,
+              "started_offset_ns": 6850,
+              "ended_offset_ns": 128174
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "committed_at_entry": 1,
+            "committed_at_return": 1,
+            "pending_at_entry": 0,
+            "pending_at_return": 0,
+            "failed": false
+          }
+        ]
+      }
+    }
+  ],
+  "counters": [
+    "unstarted-thread",
+    "missing-task",
+    "live-task",
+    "missing-delta",
+    "recycled-task",
+    "comm-parentheses"
+  ],
+  "forwarding": [
+    "parent-exec-forwarding",
+    "child-cli",
+    "parent-cli",
+    "reject-mixed-(True, False)",
+    "reject-mixed-(False, True)",
+    "reject-mixed-(True, True)"
+  ],
+  "durable": {
+    "passed": true,
+    "receipts": 16
+  },
+  "exceptional_context": {
+    "passed": true
+  },
+  "ended_at": "2026-10-23T08:23:59.335628Z",
+  "source_hashes_after": {
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "64604f9e54619c1eb4fdf66c43ec85f91a2d11900e0755bf17798018725f891a",
+    "specs/session-presentation-verification/integration/writer_cpu.py": "b592a7bc491b34b288f7cebca03d2b21c2d981389bcdfda5750f6589822c719d",
+    "specs/session-presentation-verification/integration/writer_cpu_verify.py": "1afbeb096ada0a2faf99573df620b371755363b86c22d0b059e2eb75a5c95e30",
+    "specs/session-presentation-verification/integration/writer_costs_verify.py": "004d84dc917fe57c719587306ca0788f3c1ec4e90966f3cc89b53decd7b5c904"
+  },
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+}

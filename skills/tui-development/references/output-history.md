@@ -793,7 +793,34 @@ The single native CPU observation records 1.790 s writer CPU across
 cannot distinguish scheduling, storage, locks, or observer effects. See
 [native observation](../../../specs/session-presentation-verification/integration/SUMMARY.md#native-writer-cpu-observation-2026-10-23).
 
+## Writer scheduler boundary observation
+
+The existing [CPU observer](../../../specs/session-presentation-verification/integration/writer_cpu.py)
+also owns task `schedstat` sampling through `--observe-writer-cpu`.
+The record's `scheduler_delta` keeps runtime, completed runqueue wait,
+and timeslices separate from CPU ticks and elapsed drain time. Missing,
+invalid, decreasing, and replaced-task counters retain null scheduler
+deltas and reasons; missing scheduler counters preserve available CPU ticks.
+
+Linux 6.8 `sched_info` task accounting does not require enabling
+`kernel.sched_schedstats`. Verify actual delivery with separate processes
+pinned to one allowed CPU. Python threads can wait on the interpreter
+lock instead of the kernel runqueue. The controlled worker affinity must
+stay inside those child processes. Readiness and completion waits are bounded.
+
+Counters update at scheduling boundaries. An unfinished runqueue wait can
+enter a later delta. Do not subtract these counters to label an exact
+storage remainder; locks, interpreter waits, other blocking, and sampling
+remain possible causes. Controlled delivery does not prove native
+attribution or observer overhead. The
+[preparation report](../../../specs/session-presentation-verification/integration/SUMMARY.md#writer-scheduler-attribution-preparation-2026-10-23)
+owns upstream sources, verified host delivery, and the prepared command.
+Further native repetition retains WR-009 approval requirements.
+
 ## Changelog
+
+- 2026-10-23: Add boundary scheduler counters and controlled same-CPU
+  contention; preserve missing evidence and separate accounting intervals.
 
 - 2026-10-23: Separate native acceptance from summary delivery and child
   cleanup; retain failed-drain CPU evidence without assigning a wait cause.

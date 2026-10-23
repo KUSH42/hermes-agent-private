@@ -1,4 +1,4 @@
-"""Sample writer CPU at drain boundaries without instrumenting archive operations."""
+"""Sample writer CPU and runqueue time without instrumenting archive operations."""
 from __future__ import annotations
 
 from contextlib import contextmanager
@@ -24,8 +24,10 @@ def sample_writer(thread):
     """Read Linux task counters; stopped threads can lose their proc entry."""
     started = time.monotonic_ns()
     counters, unavailable = None, None
+    scheduler, scheduler_unavailable = None, None
     if thread.native_id is None:
         unavailable = 'thread-not-started'
+        scheduler_unavailable = unavailable
     else:
         try:
             raw = Path(f'/proc/self/task/{thread.native_id}/stat').read_text(encoding='utf-8')
@@ -38,8 +40,22 @@ def sample_writer(thread):
             fields = raw.rpartition(')')[2].split()
             counters = dict(user_ticks=int(fields[11]), system_ticks=int(fields[12]),
                             start_ticks=int(fields[19]))
+        try:
+            raw = Path(f'/proc/self/task/{thread.native_id}/schedstat').read_text(encoding='utf-8')
+        except OSError as error:
+            # Task exit or unavailable kernel counters must not invent zero waits.
+            _log.debug('Writer scheduler counters unavailable', exc_info=True)
+            scheduler_unavailable = f'proc-errno-{error.errno}'
+        else:
+            # Linux scheduler/sched-stats: runtime ns, runqueue wait ns, timeslices.
+            values = raw.split()
+            if len(values) != 3 or any(not value.isascii() or not value.isdecimal() for value in values):
+                scheduler_unavailable = 'invalid-schedstat'
+            else:
+                scheduler = dict(zip(('runtime_ns', 'runqueue_wait_ns', 'timeslices'), map(int, values)))
     return dict(started_ns=started, ended_ns=time.monotonic_ns(), counters=counters,
-                unavailable=unavailable)
+                unavailable=unavailable, scheduler=scheduler,
+                scheduler_unavailable=scheduler_unavailable)
 
 
 def cpu_delta(entry, returned):
@@ -54,6 +70,22 @@ def cpu_delta(entry, returned):
     assert ticks >= 0, 'Writer CPU counters decreased'
     return dict(cpu_ns=ticks * 1_000_000_000 // CLOCK_TICKS_PER_SECOND,
                 unavailable=None)
+
+
+def scheduler_delta(entry, returned):
+    """Keep completed runqueue waits separate from blocking and CPU tick totals."""
+    empty = dict(runtime_ns=None, runqueue_wait_ns=None, timeslices=None)
+    if entry['counters'] is None or returned['counters'] is None:
+        return dict(**empty, unavailable='boundary-counter-unavailable')
+    if entry['counters']['start_ticks'] != returned['counters']['start_ticks']:
+        return dict(**empty, unavailable='thread-replaced')
+    before, after = entry['scheduler'], returned['scheduler']
+    if before is None or after is None:
+        return dict(**empty, unavailable='scheduler-counter-unavailable')
+    delta = {name: after[name] - before[name] for name in empty}
+    if any(value < 0 for value in delta.values()):
+        return dict(**empty, unavailable='scheduler-counter-decreased')
+    return dict(**delta, unavailable=None)
 
 
 @contextmanager
@@ -94,6 +126,7 @@ def observe_writer_cpu(db, summary_path):
                                 budget_at_entry_ms=(deadline - started / 1e9) * 1000,
                                 remaining_at_return_ms=(deadline - returned / 1e9) * 1000,
                                 entry=entry, end=end, **cpu_delta(entry, end),
+                                scheduler_delta=scheduler_delta(entry, end),
                                 committed_at_entry=committed,
                                 committed_at_return=writer.committed_operation,
                                 pending_at_entry=pending, pending_at_return=len(writer.pending),

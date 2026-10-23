@@ -5,7 +5,9 @@ import ast
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
+import select
 import subprocess
 import sys
 import tempfile
@@ -99,6 +101,8 @@ def writer_control(case):
                 sample = record['drains'][0]
                 assert sample['returned'] is (case not in ('failed', 'expired'))
                 assert sample['cpu_ns'] is not None
+                assert sample['scheduler_delta']['unavailable'] is None
+                assert sample['scheduler_delta']['runqueue_wait_ns'] >= 0
                 assert sample['entry']['ended_offset_ns'] <= sample['end']['started_offset_ns']
                 assert sample['sampling_excess_ns'] == sample['sample_span_ns'] - sample['elapsed_ns']
                 assert sample['sample_span_ns'] == sample['end']['ended_offset_ns'] - sample['entry']['started_offset_ns']
@@ -107,9 +111,11 @@ def writer_control(case):
                            - sample['elapsed_ns'] / 1e6) < .001
                 if case == 'busy':
                     assert sample['cpu_ns'] >= 40_000_000, sample
+                    assert sample['scheduler_delta']['runtime_ns'] >= 40_000_000, sample
                 if case == 'blocked':
                     assert sample['elapsed_ns'] >= 40_000_000, sample
                     assert sample['cpu_ns'] <= 20_000_000, sample
+                    assert sample['scheduler_delta']['runtime_ns'] <= 20_000_000, sample
                 if case == 'expired':
                     assert sample['budget_at_entry_ms'] < 0
                 if case == 'bounds':
@@ -135,10 +141,107 @@ def counter_controls():
     assert writer_cpu.cpu_delta(current, changed)['unavailable'] == 'thread-replaced'
     fields = ['0'] * 20
     fields[11], fields[12], fields[19] = '7', '3', '123'
-    with patch.object(Path, 'read_text', return_value='42 (synthetic ) name) ' + ' '.join(fields)):
+    with patch.object(Path, 'read_text', side_effect=[
+            '42 (synthetic ) name) ' + ' '.join(fields), '70000000 3000000 12']):
         parsed = writer_cpu.sample_writer(thread)
     assert parsed['counters'] == dict(user_ticks=7, system_ticks=3, start_ticks=123)
     return ['unstarted-thread', 'missing-task', 'live-task', 'missing-delta', 'recycled-task', 'comm-parentheses']
+
+
+def scheduler_controls():
+    """Never turn missing, invalid, decreasing, or recycled counters into zero waits."""
+    thread = SimpleNamespace(native_id=threading.get_native_id())
+    fields = ['0'] * 20
+    fields[19] = '123'
+    stat = '42 (synthetic task) ' + ' '.join(fields)
+    def sample(raw):
+        with patch.object(Path, 'read_text', side_effect=[stat, raw]):
+            return writer_cpu.sample_writer(thread)
+    before, after = sample('100 200 3'), sample('150 280 5')
+    assert writer_cpu.scheduler_delta(before, after) == dict(
+        runtime_ns=50, runqueue_wait_ns=80, timeslices=2, unavailable=None)
+    checks = ['scheduler-delta']
+    for raw in ('0 0', '0 0 0 0', '-1 0 0', '1.5 0 0', 'x 0 0', '١ 0 0'):
+        value = sample(raw)
+        assert value['scheduler'] is None and value['scheduler_unavailable'] == 'invalid-schedstat'
+        assert value['counters'] is not None
+        checks.append('reject-' + repr(raw))
+    missing = sample(FileNotFoundError(2, 'Synthetic missing scheduler counters'))
+    assert missing['scheduler_unavailable'] == 'proc-errno-2'
+    assert writer_cpu.cpu_delta(before, missing)['cpu_ns'] == 0
+    assert writer_cpu.scheduler_delta(before, missing)['unavailable'] == 'scheduler-counter-unavailable'
+    checks.append('missing-scheduler-preserves-cpu')
+    absent = dict(before, counters=None)
+    assert writer_cpu.scheduler_delta(absent, after)['unavailable'] == 'boundary-counter-unavailable'
+    checks.append('missing-task-rejects-scheduler')
+    replaced = dict(after, counters=dict(after['counters'], start_ticks=456))
+    assert writer_cpu.scheduler_delta(before, replaced)['unavailable'] == 'thread-replaced'
+    checks.append('recycled-task-rejects-scheduler')
+    for name in before['scheduler']:
+        decreased = dict(after, scheduler=dict(after['scheduler'], **{name: 0}))
+        assert writer_cpu.scheduler_delta(before, decreased)['unavailable'] == 'scheduler-counter-decreased'
+        checks.append('decreased-' + name)
+    unstarted = writer_cpu.sample_writer(SimpleNamespace(native_id=None))
+    assert unstarted['scheduler'] is None and unstarted['scheduler_unavailable'] == 'thread-not-started'
+    checks.append('unstarted-scheduler')
+    zero = sample('0 0 0')
+    assert writer_cpu.scheduler_delta(zero, zero) == dict(
+        runtime_ns=0, runqueue_wait_ns=0, timeslices=0, unavailable=None)
+    checks.append('zero-delta-is-not-missing')
+    return checks
+
+
+def contention_control():
+    """Completed runqueue waits must advance under controlled same-CPU contention."""
+    # Separate processes avoid attributing Python's interpreter lock to the runqueue.
+    program = '''
+import json, os, sys, threading, time
+sys.path.insert(0, sys.argv[1])
+from writer_cpu import sample_writer, scheduler_delta
+os.sched_setaffinity(0, {int(sys.argv[2])})
+print('ready', flush=True)
+sys.stdin.readline()
+thread = type('Thread', (), {'native_id': threading.get_native_id()})()
+before = sample_writer(thread)
+started = time.monotonic_ns()
+deadline = time.thread_time_ns() + 250_000_000
+while time.thread_time_ns() < deadline:
+    pass
+after = sample_writer(thread)
+print(json.dumps(dict(elapsed_ns=time.monotonic_ns() - started,
+                     delta=scheduler_delta(before, after))), flush=True)
+'''
+    cpu = min(os.sched_getaffinity(0))
+    processes = []
+    try:
+        for _index in range(2):
+            processes.append(subprocess.Popen(
+                [sys.executable, '-c', program, str(Path(__file__).resolve().parent), str(cpu)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True))
+        for process in processes:
+            assert select.select([process.stdout], [], [], 5)[0], 'Contention child did not become ready'
+            assert process.stdout.readline().strip() == 'ready'
+        for process in processes:
+            process.stdin.write('start\n')
+            process.stdin.flush()
+        results = []
+        for process in processes:
+            output, error = process.communicate(timeout=5)
+            assert process.returncode == 0, error
+            result = json.loads(output)
+            delta = result['delta']
+            assert delta['unavailable'] is None, result
+            assert delta['runtime_ns'] >= 200_000_000, result
+            assert delta['runqueue_wait_ns'] >= 20_000_000, result
+            assert delta['timeslices'] > 1, result
+            results.append(result)
+        return dict(passed=True, same_cpu=True, processes=results,
+                    sched_schedstats=Path('/proc/sys/kernel/sched_schedstats').read_text(encoding='utf-8').strip())
+    finally:
+        for process in processes:
+            if process.poll() is None:
+                process.kill()
+            process.communicate(timeout=5)
 
 
 def forwarding_controls():
@@ -233,12 +336,14 @@ def main():
     record.update(writers=[writer_control(case) for case in
                            ('busy', 'blocked', 'failed', 'expired', 'bounds', 'other-database', 'exception')],
                   counters=counter_controls(), forwarding=forwarding_controls(), durable=durable_control(),
+                  scheduler=scheduler_controls(), contention=contention_control(),
                   exceptional_context=exceptional_context_control(),
                   ended_at=timestamp(), source_hashes_after=hashes(),
                   memory_events=(boundary / 'memory.events').read_text())
     assert record['source_hashes'] == record['source_hashes_after']
     output.write_text(json.dumps(record, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(dict(passed=True, writers=len(record['writers']), counters=len(record['counters']),
+                         scheduler=len(record['scheduler']), contention=record['contention'],
                          forwarding=len(record['forwarding']), durable=record['durable'])))
 
 

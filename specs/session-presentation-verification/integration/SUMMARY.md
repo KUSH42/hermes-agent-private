@@ -1260,3 +1260,145 @@ these facts. Raw terminal bytes, logs, and generated homes stay local.
 No provider, user profile, concept, branch, gateway, or remote service
 changes. Recover by reverting this evidence commit; stored data needs no
 recovery.
+
+## Writer scheduler attribution preparation, 2026-10-23
+
+SPR-T6-I11-PREFLIGHT and SPR-T6-I11-PREP complete from `d525cba68d9`
+on `dev`. The existing CPU observer now retains task runtime, completed
+runqueue wait, and timeslice deltas at both drain boundaries. A runqueue
+contains runnable tasks waiting for a CPU. These counters can distinguish
+completed scheduler waits from other elapsed time in a later native run.
+No native repetition runs here. Historical causation, native overhead,
+navigation acceptance, and series acceptance remain unverified.
+
+### Counter contract and host capability
+
+The [Linux scheduler statistics documentation](https://docs.kernel.org/scheduler/sched-stats.html#proc-pid-schedstat)
+defines `/proc/<pid>/schedstat`: CPU runtime in nanoseconds, runqueue wait
+in nanoseconds, and timeslice count. Linux 6.8
+[scheduler accounting](https://github.com/torvalds/linux/blob/v6.8/kernel/sched/stats.h)
+updates per-task `sched_info` counters under `CONFIG_SCHED_INFO`.
+Its [scheduler callers](https://github.com/torvalds/linux/blob/v6.8/kernel/sched/core.c)
+call those helpers independently of the `sched_schedstats` runtime flag.
+This source distinction prevents a false requirement to enable shared
+kernel settings. Upstream source explains the contract; the controlled
+host check below verifies actual counter delivery on this host.
+
+The host uses Linux `6.8.0-147-generic`; its boot configuration has
+`CONFIG_SCHED_INFO=y` and `CONFIG_SCHEDSTATS=y`. Both
+`kernel.sched_schedstats` and `kernel.task_delayacct` read 0.
+`kernel.perf_event_paranoid` reads 4. A read-only `perf stat -e task-clock
+-- true` probe fails because performance monitoring is restricted.
+No sysctl, privilege, dependency, or host configuration changes.
+
+The existing [observer](writer_cpu.py) reads each task's `stat` and
+`schedstat` inside the recorded sampling envelope. Start-time counters
+validate task lifetime across boundaries. Missing, malformed, decreasing,
+or replaced-task scheduler counters produce null deltas with explicit
+reasons. Missing scheduler counters preserve available CPU tick evidence.
+The existing `--observe-writer-cpu` mode carries the added fields; no new
+mode or operation hook is introduced. Only `ArchiveWriter.drain` is patched.
+The two-sample reservation, separate returned-call count, original deadline,
+return value, exception propagation, and deferred summary write remain.
+
+Scheduler counters update at scheduling boundaries. An unfinished runqueue
+wait can cross a sample boundary and enter a later delta. Runtime counters,
+CPU ticks, and elapsed drain time have separate accounting and read
+boundaries. The observer therefore records the counters separately and
+computes no exact elapsed remainder. A remainder cannot establish storage
+latency: locks, Python's interpreter lock, other blocking, sampling, and
+accounting boundaries remain possible causes. Native observer overhead
+also remains unmeasured. A zero completed-wait delta does not exclude a
+wait still in progress.
+
+### Controlled verification
+
+The [control runner](writer_cpu_verify.py) runs serially under the existing
+verified limits: `cpu.max=200000 100000`, 6 GiB RAM, zero added swap,
+Nice 15, and idle I/O. Before work, the host check reports 28 logical CPUs,
+4,985 MiB available RAM, and 23,252 MiB existing swap use. The controls
+allocate temporary databases and two short CPU workers; all memory-event
+counters remain zero. Limits do not prove desktop responsiveness.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| CPU baseline before edits | All 21 existing controls pass | [Baseline](writer-scheduler-baseline.json) |
+| Compatibility baseline before edits | All 29 existing controls pass | [Compatibility baseline](writer-scheduler-compatibility-baseline.json) |
+| Focused scheduler checks | Fifteen validation checks, two writer checks, and controlled same-CPU contention pass | Local `/tmp/hermes-spr-i11-focused.json`; final record supersedes this selection |
+| First final controls | All 37 controls pass; later explicit encoding makes runner hashes stale | [Earlier record](writer-scheduler-before-encoding.json) |
+| Renewed final controls | All 21 existing controls, fifteen scheduler validation checks, and one two-process contention check pass | [Verified record](writer-scheduler-verified.json) |
+| Final compatibility | All 29 controls pass; their eight source hashes remain current | [Compatibility record](writer-scheduler-compatibility.json) |
+
+Final scheduler controls run from `2026-10-23T08:27:31.798663Z` through
+`2026-10-23T08:27:32.802206Z`. Their six before/after hashes match current
+source bytes. The compatibility record runs from
+`2026-10-23T08:27:00.670271Z` through `2026-10-23T08:27:02.042916Z`.
+All checks pass without skips. Synthetic failure controls emit their
+expected full-traceback logs. Sixteen contiguous real SQLite receipts
+pass the durable control.
+
+The contention control pins two separate child processes to one allowed
+CPU. Each performs 250 ms of thread CPU work, then returns its scheduler
+delta. The processes record 250.089 and 250.045 ms runtime, 249.242 and
+249.803 ms completed runqueue wait, and 89 timeslices each.
+`kernel.sched_schedstats` remains 0. Separate processes avoid measuring
+Python interpreter-lock contention as kernel runqueue contention.
+Both workers exit 0; their affinity setting applies only to those workers.
+
+The writer's busy control records 60.050 ms scheduler runtime,
+0.526 ms runqueue wait, and 50 ms CPU ticks across 120.646 ms elapsed.
+The blocked control records 0.046 ms runtime, zero completed runqueue wait,
+and zero CPU ticks across 60.098 ms elapsed. Sampling excesses are
+0.165 and 0.149 ms. These known controls distinguish CPU contention and
+blocking. They do not explain any historical native timeout.
+
+Ruff initially finds one omitted text encoding in the new control. The
+encoding fix passes Ruff and compilation; all 37 controls then run again
+to renew source hashes. The first Ruff command uses a missing venv binary;
+the installed `ruff` supplies the successful check. Shared skill links,
+local evidence links, whitespace, source hashes, arithmetic, and privacy
+checks pass. No silent exception handler is added. Pytest baseline,
+single-test, and full-suite runs are skipped because this task changes
+standalone diagnostics only. Their controlled baseline, focused, and
+final selections supply the relevant verification. The whole TUI suite
+remains excluded by project policy.
+
+The offline evidence validator first looks for the clock rate at the
+record root and stops with `KeyError`. The clock rate belongs to each
+writer summary. The corrected check passes CPU/scheduler arithmetic,
+sampling envelopes, all five records, current source hashes, and zero
+memory events. All 198 local file links and added anchors pass.
+All six task services are inactive after their controls finish.
+
+### Prepared scheduler native command and stopping rule
+
+SPR-T6-I11-RUN1 requires approval under WR-009. After approval, run this
+one case and stop, whether it passes or fails:
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  --unit=hermes-spr-i11-native-20261023 \
+  -p WorkingDirectory="$PWD" \
+  -p CPUQuota=200% -p MemoryMax=6G -p MemorySwapMax=0 \
+  -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/geometry/range/pty_probe.py \
+  specs/session-presentation-verification/integration/writer-scheduler-observed \
+  160x48-1 --observe-writer-cpu
+```
+
+Before launch, check host resources and retain matching source hashes,
+UTC start/end times, effective limits, memory events, native assertions,
+artifact hashes, and child status. Verify both scheduler deltas against
+their raw counters, task lifetimes, and sampling envelopes. A missing
+counter supplies no scheduler attribution. Keep the existing five-second
+drain assertion and child-exit rules. A passing run does not explain a
+historical failure. No second attempt, matrix, performance renewal,
+transaction batching, or runtime repair follows automatically.
+
+The canonical TUI skill records counter ownership, controlled delivery,
+and accounting limits. Project, feedback, user, and reference memory
+writes are skipped because tracked evidence and history own the new
+facts. No production, concept, schema, dependency, provider, gateway,
+profile, or remote-service change runs. Recover by reverting this
+diagnostic and evidence commit; durable data needs no recovery.
