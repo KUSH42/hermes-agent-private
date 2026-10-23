@@ -25,6 +25,9 @@ The [current acceptance audit](session-presentation-verification/integration/SUM
 maps all twelve child criteria to their records. Final writer verification
 and real-provider lifecycle remain integration gaps. The pending WR-009
 approval governs writer reruns; earlier exclusions retain their owners.
+The [provider prerequisite check](session-presentation-verification/integration/SUMMARY.md#configured-provider-prerequisites-2026-10-23)
+finds the configured pod stopped. Provider verification needs an available
+service or authorization for billable startup work.
 
 Three children separate presentation, geometry storage, and external-service
 readiness. Each can be reviewed and recovered separately. Geometry depends
@@ -260,6 +263,18 @@ threshold and starts no review loop or runtime repetition.
 | SPR-T6-I17-AUDIT | All twelve child criteria; SPR-T6 | SPR-T6-I16 | Inspect child criteria, recorded checks, and current source provenance | complete | Twelve criteria have unique leaf owners and recorded synthetic acceptance; six evidence records are inspected | The [audit record](session-presentation-verification/integration/acceptance-audit.json) preserves failures and revision limits. No current runtime renewal occurs. Production source is unchanged since `c810f68e741` and matches both passing and failed writer-observation revisions. |
 | SPR-T6-I17-SCOPE | SPR-T6 | SPR-T6-I17-AUDIT | Separate integration blockers, historical diagnoses, and requirements owned outside this series | complete | Final targeted controls, authorized native observation, and real-provider lifecycle remain integration gaps | The [audit report](session-presentation-verification/integration/SUMMARY.md#integration-acceptance-audit-2026-10-23) maps owners and next actions. Historical diagnoses, external performance gates, live-profile recovery, and local-config install failure retain their prior states. Writer rerun approval remains pending under WR-009. |
 | SPR-T6-I17-RECORD | SPR-T6 | SPR-T6-I17-AUDIT; SPR-T6-I17-SCOPE | Record the audit and current stopping boundary in the handover and evidence report | complete | Twelve unique criterion owners, six evidence records, source-provenance checks, 237 local links, new anchors, privacy, and whitespace pass | Series completion remains unproven. This audit changes no requirement or child acceptance state. Skill and memory additions are skipped because existing guidance, records, and Git history own the facts. |
+
+### Configured-provider prerequisites, 2026-10-23
+
+This continuation checks the configured provider before attempting the
+remaining real-provider lifecycle evidence. It exposes no credential or
+endpoint identity and changes no infrastructure or shared configuration.
+The pending writer reruns remain stopped.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I18-AVAILABLE | SPR-T6 real-provider lifecycle | SPR-T6-I17-SCOPE | Query the configured provider's model catalogue without inference or retries | complete | Both catalogue checks return HTTP 404, including production provider resolution; Runpod confirms the configured pod is stopped | The [record](session-presentation-verification/integration/provider-prerequisites.json) retains authenticated read-only control-plane evidence. Availability fails; lifecycle acceptance remains unverified. No credential or endpoint identity is retained. |
+| SPR-T6-I18-RECORD | SPR-T6 | SPR-T6-I18-AVAILABLE | Record the actual prerequisite state and the next required action | complete | Provider-source hash, sanitized fields, 243 local links, new anchors, privacy, and whitespace pass | The [report](session-presentation-verification/integration/SUMMARY.md#configured-provider-prerequisites-2026-10-23) records the stopped pod, $1.19/hour compute rate, 60 GB network volume, and unverified data paths. Writer approval and provider availability/startup authorization are the remaining runtime prerequisites. No infrastructure mutation or inference runs. Skill and memory additions are skipped because existing guidance and tracked evidence own these facts. |
 
 ### Approved owner renewal, 2026-10-21
 

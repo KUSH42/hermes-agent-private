@@ -2182,3 +2182,62 @@ Skill and memory additions are skipped: existing skill guidance already
 requires preserving failures and scope, and the inspected records and Git
 history own these facts. No concept, profile, gateway, branch, or remote
 service changes.
+
+
+## Configured-provider prerequisites, 2026-10-23
+
+SPR-T6-I18 finds the configured provider unavailable. Both model-catalogue
+reads return HTTP 404, and the matching Runpod pod is stopped. Real-provider
+lifecycle acceptance remains unverified. No inference, pod mutation, model
+download, or writer repetition runs. The
+[sanitized record](provider-prerequisites.json) retains the measured state.
+
+### Provider and control-plane checks
+
+The first catalogue probe uses the configured model base URL and a synthetic
+catalogue-only bearer. It returns HTTP 404 in 0.962 s. The second uses
+`hermes_cli.runtime_provider.resolve_runtime_provider` and the resolved
+credentials and base URL; it returns HTTP 404 in 0.894 s. Both use the
+installed OpenAI SDK, a five-second timeout, and zero retries. No model
+response is requested. Response bodies and credentials are excluded from
+the result. An HTTP error establishes neither model readiness nor a
+successful provider lifecycle.
+
+Runpod MCP tools are absent. Installed runpodctl
+`2.14.0-dd55bcf` supplies the read-only control-plane checks. Authentication
+succeeds. The pod ID is derived in memory from the production-resolved
+proxy and read through `pod get`; no endpoint or resource ID enters the
+report. The CLI returns `runtimeStatus: stopped` and `desiredStatus: EXITED`.
+This confirms stopped infrastructure, rather than inferring it from HTTP
+404. No live process is waiting for this provider check.
+
+The pod reports $1.19/hour compute. A 60 GB network volume is configured at
+`/workspace`; the pod-local volume field is zero. Configuration inspection
+establishes no model or cache path, and the stopped volume's contents are
+unverified. These limits stay explicit. No storage claim follows merely
+from the presence of a network volume.
+
+### Action and authorization boundary
+
+Real-provider verification requires an available provider. The user can
+make the configured service available, authorize startup work on the
+existing pod, or select another available provider. Startup resumes
+billable compute. Before storage-affecting actions, follow the existing
+Runpod storage policy and verify the actual data location. No new pod,
+volume, configuration update, or model download is proposed by this result.
+
+The third targeted writer verification remains stopped under WR-009.
+Its approval boundary is unchanged through I15, I16, I17, and this check.
+The independent installation and recorded-acceptance audit are finished;
+the remaining runtime paths now need user input or provider-state change.
+Repeated catalogue requests or additional status summaries cannot supply
+that missing runtime acceptance.
+
+No production code, pytest test, dependency, shared configuration, branch,
+profile, or remote resource changes. Full-suite baseline, final, and
+single-test runs are skipped for this evidence-only change. Skill updates
+are skipped because existing Runpod guidance already owns runtime status,
+read-only commands, and storage rules. Project, feedback, user, and reference
+memory updates are skipped because this is transient external state and
+tracked evidence owns the result. Raw diagnostic logs stay local; committed
+evidence contains no credential, account identity, endpoint, or resource ID.

@@ -1,0 +1,82 @@
+{
+  "recorded_at": "2026-10-23T13:59:48.787500Z",
+  "revision": "1d7404cfc4c333551edb1bcc2021cb360a169b18",
+  "provider_resolution_owner": "hermes_cli/runtime_provider.py",
+  "provider_resolution_sha256": "ecac420cb639ec17211b7754bf5a224495a2c1936807fa80f9fadeeb4f7e8e59",
+  "openai_sdk_version": "2.30.0",
+  "runpodctl_version": "runpodctl 2.14.0-dd55bcf",
+  "probes": {
+    "availability": {
+      "started_at": "2026-10-23T13:48:15.014050Z",
+      "transport": "https",
+      "loopback": false,
+      "request": "model-catalogue",
+      "inference_requests": 0,
+      "retries": 0,
+      "credential_mode": "synthetic catalogue-only bearer",
+      "passed": false,
+      "reachable": true,
+      "catalogue_valid": false,
+      "http_status": 404,
+      "failure_type": "NotFoundError",
+      "ended_at": "2026-10-23T13:48:15.975861Z",
+      "elapsed_seconds": 0.9618228549952619
+    },
+    "resolved-availability": {
+      "started_at": "2026-10-23T13:49:32.219742Z",
+      "request": "production-resolved model-catalogue",
+      "inference_requests": 0,
+      "retries": 0,
+      "passed": false,
+      "api_mode": "chat_completions",
+      "reachable": true,
+      "catalogue_valid": false,
+      "http_status": 404,
+      "failure_type": "NotFoundError",
+      "ended_at": "2026-10-23T13:49:33.113455Z",
+      "elapsed_seconds": 0.8937173010199331
+    },
+    "control-plane": {
+      "started_at": "2026-10-23T13:51:23.573842Z",
+      "mutations": 0,
+      "authenticated": true,
+      "auth_exit_code": 0,
+      "pod_get_exit_code": 0,
+      "desired_status": "EXITED",
+      "runtime_status": "stopped",
+      "volume_gb": 0,
+      "has_network_volume": true,
+      "cost_per_hour": 1.19,
+      "ended_at": "2026-10-23T13:51:28.052424Z"
+    },
+    "storage-read": {
+      "recorded_at": "2026-10-23T13:54:44.651065Z",
+      "desired_status": "EXITED",
+      "runtime_status": "stopped",
+      "cost_per_hour": 1.19,
+      "volume_gb": 0,
+      "volume_mount_path": "/workspace",
+      "has_network_volume": true,
+      "network_volume_size_gb": 60,
+      "configured_pod_reference_sha256": "e083451cf8e01347f57190ff6daad014d70475c90bd63da2dc8c015ff53c0ad7",
+      "mutations": 0,
+      "data_contents_verified": false
+    },
+    "storage-paths": {
+      "recorded_at": "2026-10-23T13:57:38.975480Z",
+      "configured_model_paths": 0,
+      "model_paths_on_persistent_mount": null,
+      "configured_cache_paths": {},
+      "start_script_on_persistent_mount": false,
+      "actual_data_contents_verified": false,
+      "mutations": 0
+    }
+  },
+  "availability_passed": false,
+  "lifecycle_verified": false,
+  "inference_requests": 0,
+  "infrastructure_mutations": 0,
+  "blocker": "Configured provider pod is stopped; catalogue reads return HTTP 404. Startup resumes billing and requires user authorization.",
+  "writer_boundary": "WR-009 approval for the third targeted verification remains pending.",
+  "storage_boundary": "Persistent network volume is configured; model/cache paths and data contents remain unverified."
+}

@@ -97,6 +97,14 @@ remains partial. Final targeted controls, an authorized native observation,
 and real-provider lifecycle evidence remain integration gaps. Historical
 diagnoses and external performance gates retain their separate owners.
 
+SPR-T6-I18 finds the configured provider unavailable: both model-catalogue
+checks return HTTP 404, and Runpod reports the matching pod stopped.
+Starting it resumes compute billing at the reported $1.19/hour. A 60 GB
+network volume is configured; model/cache paths and stored contents remain
+unverified. No inference or infrastructure change runs. Further runtime
+work needs the pending writer approval and an available provider or
+authorization for Runpod startup work.
+
 ## Authorization and scope
 
 The user authorizes rendering implementation and its continuation through
@@ -1392,3 +1400,26 @@ separate performance gates retain their existing owners and results.
 The audit changes no requirement, concept, implementation, threshold, or
 child acceptance state. The series remains APPROVED with partial
 implementation and acceptance. Completion remains unproven.
+
+## Configured-provider prerequisites, 2026-10-23
+
+SPR-T6-I18 checks the real-provider prerequisite without inference. The
+[report](session-presentation-verification/integration/SUMMARY.md#configured-provider-prerequisites-2026-10-23)
+and [record](session-presentation-verification/integration/provider-prerequisites.json)
+retain two HTTP 404 catalogue results. The second uses Hermes' production
+provider resolver. Runpod CLI authentication succeeds; a read of the pod
+named by the resolved proxy reports `runtimeStatus: stopped` and
+`desiredStatus: EXITED`. This is terminal pod state, not a live job wait.
+
+The existing pod reports $1.19/hour compute and a 60 GB network volume
+mounted at `/workspace`. The metadata exposes no verified model/cache path,
+and data contents remain unverified. Endpoint identity, resource IDs,
+credentials, account details, and raw provider responses stay outside the
+committed evidence. Runpodctl 2.14.0 is used without update or installation.
+
+No pod starts, stops, or changes; no model download, inference, or writer
+repetition runs. Starting the pod requires authorization for billable
+startup work. The third writer verification still requires the earlier
+WR-009 approval. The integration goal therefore needs user input or an
+external provider-state change before further runtime evidence can pass.
+Series implementation and acceptance remain partial.
