@@ -8,7 +8,7 @@ the TG-2 runtime. Both startup children pass synthetic acceptance on
 2026-10-22. The integration continuation repairs post-turn command admission,
 passes clean-source owner checks, and exercises startup recovery. Series
 integration stays partial: the writer-delay cause, historical resize event order,
-independent dependency installation, real providers, the separate 33 ms paint gate, the
+real providers, the separate 33 ms paint gate, the
 SPR-T3 spacer state, and historical fallback causes remain unverified.
 Two baseline continuity failures and a setup drain delay keep unverified
 causes. SPR-T2, SPR-T2-COPY, SPR-T3, and SPR-T4 are complete; the full
@@ -83,6 +83,13 @@ source, and clean shutdown. The full pair drains in 3.077 s and 3.049 s;
 59 writer call records resolve `take_gil`. These passing cases do not
 reproduce or explain the historical native timeout. Series acceptance
 remains partial.
+
+SPR-T6-I16 passes independent configuration-neutral installation on Linux
+with Python 3.11.13. All 116 installed distributions match the lock; isolated
+imports and six archive-store tests pass. Installation with existing user
+configuration fails under its cutoff and source-build prohibition. Both
+snapshots preserve all 9,328 tracked source files. No dependency or user
+configuration changes; pending writer approvals remain pending.
 
 ## Authorization and scope
 
@@ -1331,3 +1338,26 @@ It reuses the I14 cap and parser. Earlier I14 parser hashes remain historical
 after the explicit detach-EOF extension. The new native flag requires CPU
 observation and its existing unforced-child-exit contract. A native attempt
 requires passing controlled verification and WR-009 authorization.
+
+## Independent installation verification, 2026-10-23
+
+SPR-T6-I16 verifies a new editable installation from a tracked source archive
+in a fresh virtual environment. The
+[report](session-presentation-verification/integration/SUMMARY.md#independent-installation-verification-2026-10-23)
+and [record](session-presentation-verification/integration/independent-installation.json)
+separate the two cases. Existing user configuration rejects lock reuse under
+its cutoff, then fails resolution with source builds prohibited. A read-only
+configuration-neutral lock check passes without changing the lock.
+
+The separate `--no-config --locked --extra all` install passes. All 116
+installed distributions match locked versions. Python isolation, disabled
+system site-packages, three snapshot-local imports, dependency consistency,
+and six archive-store tests pass, with zero failures, errors, or skips.
+Both 9,328-file snapshots remain unchanged; resource limits hold and memory
+events stay zero. No dependency or shared configuration changes.
+
+This proves configuration-neutral Linux installation and bounded archive
+checks. Existing user-configured installation remains failed. Wheel
+packaging, native acceptance in the fresh environment, real providers, and
+the other series exclusions retain their prior states. The third targeted
+writer verification and conditional native case remain stopped for approval.

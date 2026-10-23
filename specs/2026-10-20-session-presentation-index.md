@@ -230,6 +230,20 @@ No native repetition runs before separate WR-009 approval.
 | SPR-T6-I15-CONTROLS | SPR-T6-I6 diagnostic boundary | SPR-T6-I15-PREP | Verify task selection, cleanup, exceptions, bounded trace delivery, and PTY flag forwarding without native acceptance | blocked | Six of seven runtime controls pass; the final deliberate-detach control fails parsing after safe detach and permission revocation | The [report](session-presentation-verification/integration/SUMMARY.md#writer-targeted-stack-preparation-2026-10-23) records two failed verifications and offline repairs. WR-009 requires approval before the third runtime run. Native cause and overhead remain unverified. |
 | SPR-T6-I15-RECORD | SPR-T6 | SPR-T6-I15-PREP; partial SPR-T6-I15-CONTROLS evidence | Record evidence, concrete native command, limits, next action, and skill hygiene | complete | Eleven current hashes, 276 local links, new anchors, compilation, Ruff, privacy, and skill links pass | The report separates preparation, partial runtime evidence, and unrun native acceptance. Request one third controlled run, with a native attempt only if separately or conditionally authorized and all controls pass. Memory additions are skipped because tracked owners contain the facts. |
 
+### Independent installation verification, 2026-10-23
+
+This continuation checks the tracked lock in a fresh source snapshot and
+virtual environment. It uses the installer's `--extra all --locked` route,
+first with local configuration, then without configuration in a separate
+scratch process.
+It leaves the pending third writer verification and native attempt stopped.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I16-INSTALL | SPR-T6 independent-installation exclusion | SPR-T6-I4 clean-source evidence | Install the tracked locked dependencies into new snapshot-local virtual environments | complete | Configuration-neutral `uv sync --extra all --locked` passes; keep local failure separate | The [record](session-presentation-verification/integration/independent-installation.json) retains local cutoff/build-policy resolution failure, passing neutral lock check, and successful `--no-config` install. Both 9,328-file source snapshots remain unchanged. No dependency update or fallback resolution. |
+| SPR-T6-I16-CHECK | SPR-T6 independent-installation exclusion; durable capture owner | SPR-T6-I16-INSTALL | Check dependency consistency, isolated imports, and one archive-store owner file in the fresh environment | complete | All 116 installed distributions match the lock; isolated imports resolve inside the snapshot; six owner tests pass with zero failures, errors, or skips | Python 3.11.13; Textual 8.2.8; TTE 0.14.0; MCP 1.26.0. Dependency consistency passes. Tests use the snapshot's wrapper and one worker; no writer diagnostic or native acceptance repeats. |
+| SPR-T6-I16-RECORD | SPR-T6 | SPR-T6-I16-INSTALL; SPR-T6-I16-CHECK | Record evidence, limits, remaining exclusions, handover, and hygiene | complete | Both 9,328-file snapshots, four input hashes per snapshot, six log hashes, 285 local links, new anchors, privacy, whitespace, and skill links pass | The [report](session-presentation-verification/integration/SUMMARY.md#independent-installation-verification-2026-10-23) separates neutral installation from local configuration failure. Installation alone does not prove full series acceptance. Memory additions are skipped because tracked evidence owns the facts. |
+
 ### Approved owner renewal, 2026-10-21
 
 The user approves the third nine-target SPR-T4 owner selection under WR-009.

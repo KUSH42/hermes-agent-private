@@ -862,6 +862,15 @@ without tracing. See the [retention report](../../../specs/session-presentation-
 
 ## Changelog
 
+- 2026-10-23: A clean source snapshot sharing the existing virtual environment
+  does not verify dependency installation. Create a snapshot-local environment,
+  check `pyvenv.cfg`, import with `-I`, verify module paths, and compare every
+  installed distribution with the lock. Local uv cutoff/build settings can
+  invalidate lock reuse and fail resolution for an unselected extra. Keep
+  that failure separate from a scratch `--no-config --locked` install;
+  change no user configuration or locked dependency. See the
+  [installation report](../../../specs/session-presentation-verification/integration/SUMMARY.md#independent-installation-verification-2026-10-23).
+
 - 2026-10-23: The targeted observer attaches to the selected database's first
   writer after construction. Verify `TracerPid` and task start ticks,
   authorize only the tracer PID, and revoke permission after detach. Check

@@ -70,6 +70,11 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-23: Verify dependencies in a new snapshot-local virtual environment
+  with isolated imports. Keep configured and configuration-neutral install
+  results separate. See
+  [installation evidence](references/output-history.md#changelog).
+
 - 2026-10-23: Target one writer with exact-tracer permission and verified
   `TracerPid`. Queue drain precedes receipt Future completion; explicit
   detach can leave an unterminated trace. See

@@ -14,9 +14,16 @@ startup recovery from tracked source. All 446 owner cases pass. The 12 native
 settings have passing coverage; geometry setup times out in the initial matrix
 and first isolated rerun before passing its second, observed rerun. Series
 acceptance remains partial. The writer-delay cause, historical resize event order,
-real providers, independent dependency installation, live-profile recovery,
+real providers, live-profile recovery,
 earlier geometry and fallback causes, and separate performance gates remain
 unverified.
+
+Independent configuration-neutral installation passes on 2026-10-23:
+116 installed distributions match the lock, isolated imports pass, and
+six archive-store cases pass. The install with existing user configuration
+fails under its cutoff and source-build prohibition. The
+[installation continuation](#independent-installation-verification-2026-10-23)
+retains both results. No dependency or shared configuration changes.
 
 The [resize continuation](#resize-delivery-repair-2026-10-22) repairs the
 timer collision and passes all four native 100×32 settings. Earlier results
@@ -1983,3 +1990,102 @@ acknowledgement order, and explicit detach EOF handling. Project, feedback,
 user, and reference memory updates are skipped because tracked code and
 evidence contain these facts. No concept, gateway, profile, branch, or
 remote service changes.
+
+
+## Independent installation verification, 2026-10-23
+
+SPR-T6-I16 passes configuration-neutral Linux installation in a fresh
+virtual environment. Existing user-configured installation fails; both
+outcomes remain in the [sanitized record](independent-installation.json).
+The pending third targeted writer run and conditional native case remain
+stopped. No provider request or dependency update runs.
+
+### Source and environment isolation
+
+Both cases extract `git archive HEAD` at revision `2ae9ff26c48` into separate
+scratch directories. Each starts without `.venv` or `venv`. Each uses Python
+3.11.13, uv 0.8.8, and a new snapshot-local `venv`. Before and after each
+case, every one of 9,328 tracked regular files or symlinks matches its source
+archive. Both archive hashes match. Package caches can be reused; existing
+virtual-environment site-packages are excluded.
+
+The import check runs with Python `-I`, verifies the new environment prefix,
+and checks `include-system-site-packages = false`. It imports `cli`,
+`hermes_cli.tui.app`, and `tools.mcp_tool`, then verifies that each module
+resolves inside the snapshot. Every installed distribution's version must
+match a package version in the tracked lock. The project uses editable
+installation; this evidence does not verify wheel packaging.
+
+### Results
+
+The configured case runs from `2026-10-23T13:24:32.737596Z` through
+`2026-10-23T13:25:00.593752Z`. Its installer command exits 1. User uv settings
+contain `exclude-newer = 2026-09-30T06:10:42Z` and `no-build = true`.
+Uv rejects existing lock reuse under the cutoff, then cannot resolve a
+Python 3.14 split because `alibabacloud-endpoint-util` has no usable wheel
+under the source-build prohibition. Its path runs through the unselected
+`dingtalk` extra. Gateway support remains outside this task; no gateway or
+installer repair follows. Dependency checks, imports, and tests do not run
+in this failed environment.
+
+A separate read-only `uv --no-config lock --check --offline` exits 0 in
+0.033 s. The lock SHA-256 stays
+`a9cb367e55caa8539510a0ab4a201991ca594774634ef293ab425a3d41bac068`.
+This distinguishes the user-configuration constraint from stale manifest
+metadata. No user configuration changes and no fallback resolution runs.
+
+The independent configuration-neutral case uses `--no-config --locked`
+and the installer's curated `--extra all`, rather than `--all-extras`.
+Its checks pass:
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| Fresh locked editable install | Exit 0, 18.860 s | New snapshot-local environment; tracked versions |
+| `uv pip check` | Exit 0 | Installed dependency compatibility |
+| Isolated imports and version comparison | Exit 0; 116 distributions, zero mismatches | Three snapshot-local module owners |
+| Archive-store owner tests | Six passed; zero failures, errors, or skips | `tests/tui/test_transcript_store.py` |
+
+Installed versions include Hermes Agent 0.14.0, Textual 8.2.8,
+TerminalTextEffects 0.14.0, MCP 1.26.0, and pytest 9.0.2. The neutral install
+uses the same lock as the configured case. It changes no dependency file or
+shared setting. Build requirements still contain the existing setuptools
+range; this check does not claim reproducible build tooling or wheels.
+
+Both services verify CPUQuota 200%, MemoryMax 6 GiB, MemorySwapMax 0,
+Nice 15, idle I/O, and zero memory-limit events. The test wrapper uses the
+new snapshot-local environment and `-n 0`. The default test timeout stays
+unchanged. Full-suite baseline and final runs are skipped because only
+evidence and documentation change; the six-test selection checks the new
+environment. No test
+is added or changed, so no single-test fix run applies.
+
+### Reproduction and remaining scope
+
+Use a fresh tracked snapshot and direct the environment into that snapshot.
+The essential neutral commands are:
+
+```bash
+UV_PROJECT_ENVIRONMENT="$PWD/venv" uv --no-config sync \
+  --extra all --locked --python python3.11
+uv --no-config pip check --python "$PWD/venv/bin/python"
+bash scripts/run_tests.sh -n 0 -q --tb=short -rA \
+  -p no:cacheprovider tests/tui/test_transcript_store.py
+```
+
+The recorded run executes these stages under the verified systemd limits.
+The record keeps revision, input and archive hashes, exact normalized
+commands, UTC timestamps, results, and six raw-log hashes. Raw logs,
+archives, environments, and XML stay under `/tmp/hermes-spr-i16/` and
+`/tmp/hermes-spr-i16-neutral/`; no scratch source or environment is committed.
+
+Independent configuration-neutral installation is verified for Linux and
+Python 3.11.13. The configured install remains failed. Native acceptance in
+the new environment, wheel installation, real providers, writer causation,
+geometry exclusions, live-profile recovery, and separate performance gates
+remain outside this result. Series acceptance stays partial.
+
+Skill notes capture environment isolation, version checks, and separation
+of local configuration from locked project inputs. Project, feedback, user,
+and reference memory writes are skipped because tracked evidence owns these
+facts. No production code, tests, concept, user profile, branch, or remote
+service changes.
