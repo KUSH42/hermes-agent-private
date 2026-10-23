@@ -1,0 +1,370 @@
+{
+  "tested_revision": "6b5d36d88e4",
+  "cases": [
+    {
+      "case": "unobserved-original",
+      "parent_exit_code": 0,
+      "memory_events": null,
+      "child_exit": null,
+      "artifact_sha256": {
+        "result.json": "06591f32fb051cf6f1e65a6f7ff3ad56f3631867623b0948a06ff6f3ec9bcc78",
+        "child.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "terminal.bytes": "ac88cb18d548bfe5f3145c8cf48a8a4ea1712732b800a07251a20d07623fd9d3"
+      },
+      "result": {
+        "at": "2026-10-23T22:58:02.007856Z",
+        "passed": true,
+        "effects": true,
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397",
+        "pinned_resize": true,
+        "late_body_page": true,
+        "late_hint_read": true,
+        "cases": [
+          {
+            "phase": "wheel",
+            "paints": 13,
+            "eligible": 13,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "keyboard",
+            "paints": 24,
+            "eligible": 24,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "stationary",
+            "paints": 12,
+            "eligible": 12,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "moving",
+            "paints": 16,
+            "eligible": 16,
+            "focus": "OutputPanel"
+          }
+        ]
+      }
+    },
+    {
+      "case": "timed-constructor",
+      "parent_exit_code": 0,
+      "memory_events": null,
+      "child_exit": {
+        "exit_code": 0,
+        "terminated_by_parent": false
+      },
+      "artifact_sha256": {
+        "result.json": "c6df2a3a6f304cb07e4f83a795c775d3ba4c574debd0f5bc4ff123db9122ede5",
+        "child-exit.json": "4b1cc20caa3cc609a530cbf610ae4fbaec7f184e868d24ab9cf561fc7d049979",
+        "writer-cpu.json": "bc9ed1f9d37ed4f15008df0dc529b4b14d697d661735fb69fcbfd93381d48527",
+        "writer-stacks.json": "8192fe51db47574cc7688d39f937450dbf5a959e9e67023cab332eea0ff285b5",
+        "child.log": "91c82ea210b235fee860980b8f83b7ea4ecd66d3b2401d98869d7aa21e43128c",
+        "terminal.bytes": "f3208fe5523a094b61af630135deb0c65c17866cbe7d7501fc5da6c87a1cc4ac"
+      },
+      "result": {
+        "at": "2026-10-23T22:58:36.724545Z",
+        "passed": true,
+        "effects": true,
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397",
+        "pinned_resize": true,
+        "late_body_page": true,
+        "late_hint_read": true,
+        "cases": [
+          {
+            "phase": "wheel",
+            "paints": 12,
+            "eligible": 12,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "keyboard",
+            "paints": 21,
+            "eligible": 21,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "stationary",
+            "paints": 12,
+            "eligible": 12,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "moving",
+            "paints": 15,
+            "eligible": 15,
+            "focus": "OutputPanel"
+          }
+        ]
+      },
+      "writer_cpu": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 2,
+        "drains": [
+          {
+            "returned": true,
+            "elapsed_ns": 3896945720,
+            "sample_span_ns": 3898993309,
+            "sampling_excess_ns": 2047589,
+            "budget_at_entry_ms": 4986.8971109972335,
+            "remaining_at_return_ms": 1089.9513910408132,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 47170303
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 3133742,
+                "runqueue_wait_ns": 1849,
+                "timeslices": 789
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -342860,
+              "ended_offset_ns": -2082
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 149,
+                "system_ticks": 17,
+                "start_ticks": 47170303
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1664998363,
+                "runqueue_wait_ns": 3419953,
+                "timeslices": 21346
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 3896946886,
+              "ended_offset_ns": 3898650449
+            },
+            "cpu_ns": 1660000000,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 1661864621,
+              "runqueue_wait_ns": 3418104,
+              "timeslices": 20557,
+              "unavailable": null
+            },
+            "committed_at_entry": 1,
+            "committed_at_return": 2059,
+            "pending_at_entry": 2058,
+            "pending_at_return": 0,
+            "failed": false
+          },
+          {
+            "returned": true,
+            "elapsed_ns": 12015777,
+            "sample_span_ns": 12410888,
+            "sampling_excess_ns": 395111,
+            "budget_at_entry_ms": 1998.6786439549178,
+            "remaining_at_return_ms": 1986.6628669551574,
+            "entry": {
+              "counters": {
+                "user_ticks": 150,
+                "system_ticks": 17,
+                "start_ticks": 47170303
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1673248802,
+                "runqueue_wait_ns": 3638135,
+                "timeslices": 21727
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -274201,
+              "ended_offset_ns": -2040
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 151,
+                "system_ticks": 17,
+                "start_ticks": 47170303
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1681847933,
+                "runqueue_wait_ns": 3825675,
+                "timeslices": 22181
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 12016392,
+              "ended_offset_ns": 12136687
+            },
+            "cpu_ns": 10000000,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 8599131,
+              "runqueue_wait_ns": 187540,
+              "timeslices": 454,
+              "unavailable": null
+            },
+            "committed_at_entry": 2064,
+            "committed_at_return": 2070,
+            "pending_at_entry": 6,
+            "pending_at_return": 0,
+            "failed": false
+          }
+        ]
+      },
+      "writer_stacks": {
+        "passed": true,
+        "stage": "complete",
+        "syscall_limit": 256,
+        "frame_limit": 12,
+        "selected": {
+          "native_id": 3873073,
+          "start_ticks": 47170303
+        },
+        "permission_revoked": true,
+        "ignored_other_database": 0,
+        "ignored_later_writer": 0,
+        "drain_boundaries": [
+          {
+            "entry": {
+              "lower_offset_ns": 3409571912,
+              "epoch_ns": 1792796306091964264,
+              "upper_offset_ns": 3409573472
+            },
+            "returned": true,
+            "tracer_exit_at_entry": 0,
+            "end": {
+              "lower_offset_ns": 7316403114,
+              "epoch_ns": 1792796309998794901,
+              "upper_offset_ns": 7316404153
+            },
+            "tracer_exit_at_return": 0
+          },
+          {
+            "entry": {
+              "lower_offset_ns": 14426689700,
+              "epoch_ns": 1792796317109081647,
+              "upper_offset_ns": 14426690850
+            },
+            "returned": true,
+            "tracer_exit_at_entry": 0,
+            "end": {
+              "lower_offset_ns": 14439121675,
+              "epoch_ns": 1792796317121513232,
+              "upper_offset_ns": 14439122326
+            },
+            "tracer_exit_at_return": 0
+          }
+        ],
+        "attachment_entry": {
+          "lower_offset_ns": 486129863,
+          "epoch_ns": 1792796303168521408,
+          "upper_offset_ns": 486130523
+        },
+        "attachment_ns": 13062355,
+        "tracer_pid": 3873074,
+        "attachment_verified": true,
+        "attachment_return": {
+          "lower_offset_ns": 499193251,
+          "epoch_ns": 1792796303181584830,
+          "upper_offset_ns": 499193968
+        },
+        "tracer_terminated_by_observer": false,
+        "tracer_exit_code": 0,
+        "final_task_tracer": null,
+        "final_writer": {
+          "pending": 0,
+          "committed_operation": 2071,
+          "failed": false,
+          "alive": false
+        },
+        "stack_counts": {
+          "frames": 3072,
+          "truncated_stacks": 256,
+          "calls": 256,
+          "complete": 256,
+          "take_gil_calls": 210
+        },
+        "clock_mapping": {
+          "available": true,
+          "epoch_minus_offset_lower_ns": 1792796302682390906,
+          "epoch_minus_offset_upper_ns": 1792796302682391545
+        },
+        "timestamped_calls": 256,
+        "first_call": {
+          "lower_offset_ns": 498578171,
+          "upper_offset_ns": 498578810
+        },
+        "last_call": {
+          "lower_offset_ns": 3350790915,
+          "upper_offset_ns": 3350791554
+        },
+        "timestamps_nondecreasing": true,
+        "trace_sha256": "8d5ec0c06addeffef9b2c01c7abc40445ac34bcb45180e6b9e891f8a67e5f164",
+        "trace_bytes": 387904
+      },
+      "trace_finished_before_setup_drain": true
+    },
+    {
+      "case": "unobserved-exit-repaired",
+      "parent_exit_code": 1,
+      "memory_events": null,
+      "child_exit": {
+        "exit_code": 0,
+        "terminated_by_parent": false
+      },
+      "artifact_sha256": {
+        "failure.json": "881aef8d0b72521d5704079463c79920d9d459095b183b6f1d0a5a84b852d681",
+        "child-exit.json": "4b1cc20caa3cc609a530cbf610ae4fbaec7f184e868d24ab9cf561fc7d049979",
+        "child.log": "22708af462d51c3e54a88200d8d98759c69d8c6a9e371bc55e3ac98d68a806df",
+        "terminal.bytes": "ef60d3248bee72104cc2d61c54cc1bcacd0349b0693bd0b7407816a927c440a1"
+      },
+      "failure": {
+        "failed": true,
+        "size": [
+          160,
+          48
+        ],
+        "panel": [
+          160,
+          43
+        ],
+        "resize_delivery": null
+      },
+      "failed_assertion": "window.service.writer.drain(time.monotonic() + 5)",
+      "navigation_resize_source_checks": "not run"
+    }
+  ],
+  "runtime_hashes_unchanged": true,
+  "source_hashes": {
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "5df20b69a4346ea6f63ccf80b3e08c7a68946b11074403743a43b4348fa8ce03",
+    "specs/session-presentation-verification/integration/writer_targeted.py": "97d020ad4535e180a84a71ac62daa3c48a04ae213b73f113df02d069d9362b95",
+    "specs/session-presentation-verification/integration/writer_targeted_verify.py": "a0ab2155c62f188d0d9ebd866c08a825ad3f8e205d4db2803547aec2c14fa6f5",
+    "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+    "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+    "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+    "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+    "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a"
+  },
+  "renewed_harness_sha256": "435156f41f0266700fca4dd08705e6d480c1a13d442d522f4ed02b113b1ef521",
+  "historical_cause_verified": false,
+  "observer_overhead_verified": false,
+  "baseline_exit_original_verified": false,
+  "renewed_exit_verified": true
+}

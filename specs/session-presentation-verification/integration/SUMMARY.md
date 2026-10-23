@@ -2242,6 +2242,67 @@ memory updates are skipped because this is transient external state and
 tracked evidence owns the result. Raw diagnostic logs stay local; committed
 evidence contains no credential, account identity, endpoint, or resource ID.
 
+## Native comparison and unobserved failure, 2026-10-24
+
+The original comparison pair passes. A third unobserved case reproduces the
+five-second setup-drain failure and exits cleanly. The delay can occur
+without writer observers. Native acceptance remains failed for that renewed
+case; historical cause and observer overhead remain unverified.
+
+The [native comparison record](writer-native-comparison.json) retains all
+three outcomes, source provenance, and raw-artifact hashes. Both original
+cases use revision `6b5d36d88e4`; the third adds only the child-exit recording
+repair described below. Runtime source hashes remain unchanged.
+
+The first unobserved case passes all four navigation phases, 65 eligible
+paints, resize, delayed reads, and source-byte checks. The original harness
+does not retain its actual child exit, so clean shutdown remains unverified.
+The timestamped case passes those checks with 60 eligible paints. Its setup
+drain returns true in 3,896.946 ms, taking the queue from 2,058 operations to
+zero. Its child exits zero without parent termination; the writer stops
+without failure or pending operations.
+
+The new clocks expose a coverage gap. The last captured call's upper offset
+is 3,350,791,554 ns; setup-drain entry's lower offset is 3,409,571,912 ns.
+The tracer has already exited zero at drain entry. All 256 recorded calls
+therefore precede the setup drain. These stacks cannot explain that drain.
+Clock mapping remains available, with a 639 ns interval width. This interval
+does not measure timestamp source accuracy or tracer overhead.
+
+The unobserved harness path previously used zero cleanup grace and discarded
+child status. It now uses the observed path's existing five-second grace,
+writes `child-exit.json` in every mode, and asserts actual exit zero without
+parent termination. This changes only diagnostic cleanup. Writer deadlines,
+acceptance assertions, and production code remain unchanged. Five forwarding
+checks, Ruff, and whitespace pass after the repair.
+
+The corrected unobserved command uses the same native invocation with
+`/tmp/hermes-spr-i23-native-base` as output. Its setup drain fails at the
+original assertion before navigation, resize, and complete-source checks.
+The repaired harness retains child exit zero without parent termination;
+the parent exits one and preserves the failed acceptance result. This
+verifies failure cleanup without claiming functional acceptance.
+
+All three commands use the prepared two-CPU, 6 GiB, zero-swap, Nice 15,
+idle-I/O boundary. The original passing results retain effective values.
+The failed case reaches the setup assertion after both resource checks;
+its failure artifact does not repeat those values. Native memory-event
+counters were not retained and remain unverified. No provider or Runpod
+action runs. Default pytest and single-test runs remain excluded because
+only the standalone diagnostic changes.
+
+The user-approved pair and third run follow the index's
+[goal verification authorization](../../2026-10-20-session-presentation-index.md#goal-verification-authorization).
+The next bounded change is optional first-drain attachment, with attachment
+time inside the caller's unchanged deadline. Controls must pass before its
+native use. Constructor tracing remains available for compatibility; a
+passing or failed future case does not by itself prove historical cause.
+
+The TUI skill records unconditional child-exit evidence and pre-drain cap
+exhaustion. Memory additions are skipped because tracked source and evidence
+own all new facts. Recover by reverting the diagnostic repair; stored user
+data requires no recovery. Series acceptance remains partial.
+
 ## Writer timing preparation, 2026-10-24
 
 The timestamped writer observer passes 29 controls. Seven unchanged writer

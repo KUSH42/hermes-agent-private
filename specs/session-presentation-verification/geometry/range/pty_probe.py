@@ -331,13 +331,12 @@ def parent(out, selected=None, observe_writer=False, observe_costs=False, observ
                 state('finished')
                 save(case / 'advance.json', 'exit')
             finally:
-                status = reap_child(pid, pump, 5 if observe_costs or observe_cpu else 0)
-                if observe_costs or observe_cpu:
-                    save(case / 'child-exit.json', status)
+                status = reap_child(pid, pump, 5)
+                save(case / 'child-exit.json', status)
                 os.close(master)
                 (case / 'terminal.bytes').write_bytes(raw)
+            assert status == dict(exit_code=0, terminated_by_parent=False), status
             if observe_costs or observe_cpu:
-                assert status == dict(exit_code=0, terminated_by_parent=False), status
                 summary = 'writer-cpu.json' if observe_cpu else 'writer-drains.json'
                 assert (case / summary).exists(), 'Writer summary missing after child exit'
                 if observe_stacks:

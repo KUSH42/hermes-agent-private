@@ -149,6 +149,17 @@ grants the index's [goal verification authorization](2026-10-20-session-presenta
 That authorization supersedes the earlier per-attempt approval boundaries
 for this goal. The global rule remains unchanged.
 
+SPR-T6-I22's native comparison passes both original cases. Its timed drain
+takes 3.897 s and the child exits cleanly. Every captured stack call precedes
+the setup drain, exposing a trace-coverage gap. SPR-T6-I23 fixes unconditional
+child-exit recording. Its renewed unobserved case reproduces the five-second
+setup failure, then exits cleanly; the parent preserves failed acceptance.
+The delay therefore occurs without writer observers. The [native report](session-presentation-verification/integration/SUMMARY.md#native-comparison-and-unobserved-failure-2026-10-24)
+owns all three outcomes and exclusions. Native memory-event counters were
+not retained. SPR-T6-I24 next prepares first-drain attachment under the goal
+waiver. The original deadline must include attachment time. Cause and
+series acceptance remain unresolved.
+
 ## Authorization and scope
 
 The user authorizes rendering implementation and its continuation through

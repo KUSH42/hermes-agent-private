@@ -70,6 +70,10 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: Native verification must retain actual child exit in every
+  observer mode. Timestamped constructor tracing can exhaust its cap before
+  the setup drain. See [output history](references/output-history.md#timestamped-writer-trace-alignment).
+
 - 2026-10-24: `writer_timing.py` maps timestamped diagnostic traces through
   bracketed clock anchors. Keep CPU nesting, clock-step rejection, detach
   tails, and exception propagation covered. See [output history](references/output-history.md#timestamped-writer-trace-alignment).

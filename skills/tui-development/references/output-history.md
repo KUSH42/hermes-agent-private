@@ -797,6 +797,13 @@ drain's exception type and end anchor before re-raising. Constructor-time
 caps can expire before a drain; raw call timestamps and boundary tracer
 status expose coverage without proving whole-drain attribution.
 
+The native range harness records `child-exit.json` and checks unforced exit
+in every mode, using its existing five-second cleanup grace. A successful
+cleanup does not replace a failed setup assertion. An unobserved case can
+reproduce the writer deadline failure, so observer presence alone cannot
+explain it. Constructor-time stacks can all precede the first drain; check
+tracer status and mapped call offsets before attributing that interval.
+
 ## Writer CPU boundary observation
 
 `specs/session-presentation-verification/integration/writer_cpu.py` owns
@@ -912,6 +919,10 @@ parent. Five real-store and two intercepted parent controls verify this
 without tracing. See the [retention report](../../../specs/session-presentation-verification/integration/SUMMARY.md#diagnostic-failure-retention-2026-10-23).
 
 ## Changelog
+
+- 2026-10-24: Retain native child-exit status without observers and preserve
+  failed parent acceptance. Confirm constructor-time stack-cap exhaustion
+  before the setup drain; prepare drain-triggered observation next.
 
 - 2026-10-24: Add timestamp normalization, bracketed clock mapping, native
   CPU-observer nesting, and drain-exception controls. Historical traces keep

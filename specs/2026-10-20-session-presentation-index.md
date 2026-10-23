@@ -760,4 +760,31 @@ No native repetition is authorized by this preparation.
 | SPR-T6-I22-PREP | SPR-T6-I6 diagnostic boundary | SPR-T6-I22-BASE | Add timestamp normalization and bracketed boundary anchors without changing native dispatch | complete | Fifteen controls reject malformed timestamps, preserve stack parsing, identify clock-offset changes, and keep mapping uncertainty explicit | `writer_timing.py` owns epoch decoding and clock mapping; the existing stack parser retains classification. Raw traces remain local. |
 | SPR-T6-I22-VERIFY | SPR-T6-I15-CONTROLS | SPR-T6-I22-PREP | Verify timed synthetic traces and existing controlled writer cases once | complete | All 29 controls pass: fifteen timing cases, seven writer cases, five forwarding checks, actual CPU nesting, and injected drain failure | [Prepared record](session-presentation-verification/integration/writer-timing-prepared.json). No public app or native geometry case runs; memory-limit events stay zero. |
 | SPR-T6-I22-RECORD | SPR-T6 | SPR-T6-I22-VERIFY | Record evidence, stale historical diagnostic hashes, next approval boundary, and hygiene | complete | Source hashes, limits, controls, compilation, Ruff, links, privacy, and skill hygiene pass | [Report](session-presentation-verification/integration/SUMMARY.md#writer-timing-preparation-2026-10-24). Native overhead and historical cause stay unverified. Memory additions are skipped because tracked owners contain all new facts. |
-| SPR-T6-I22-NATIVE | SPR-T6-I6 diagnostic boundary; SPR-T6 | SPR-T6-I22-VERIFY; goal verification authorization | Run one 160×48 effects-on pair without observers and with prepared CPU/stack timing | in-progress | Preserve both original five-second drain results, actual child exit, navigation coverage, timing coverage, and source provenance | The user approves the pair and grants a goal-scoped repeat-run waiver. The report contains both exact commands. No attempt has run yet; I19 remains historical failed evidence. A single pair does not establish an overhead distribution or historical causation. |
+| SPR-T6-I22-NATIVE | SPR-T6-I6 diagnostic boundary; SPR-T6 | SPR-T6-I22-VERIFY; goal verification authorization | Run one 160×48 effects-on pair without observers and with prepared CPU/stack timing | complete | Both cases pass setup, four navigation phases, resize, delayed reads, and source checks; the timed writer drains in 3.897 s and exits cleanly | All 256 timed calls precede the setup drain; tracer exit is zero at drain entry. The unobserved harness omits child-exit evidence; I23 closes that gap. A single pair does not establish an overhead distribution or historical causation. |
+
+## Native shutdown evidence repair, 2026-10-24
+
+The first unobserved case passes runtime checks, but the harness discards
+child-exit status and permits immediate termination. The observed path
+already permits a five-second cleanup grace. This diagnostic-only repair
+applies that existing grace and exit assertion to every mode. The writer's
+five-second drain deadline remains unchanged.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I23-EXIT | SPR-T6 integrated lifecycle | SPR-T6-I22-NATIVE | Retain and assert actual child exit for unobserved native cases | complete | The renewed case fails the original five-second setup drain, records child exit zero without parent termination, and preserves parent failure exit one | Five forwarding checks, Ruff, and whitespace pass. The diagnostic repair preserves failure instead of labeling cleanup as acceptance. Native acceptance fails; navigation does not run. |
+| SPR-T6-I23-RECORD | SPR-T6 | SPR-T6-I23-EXIT | Record both original native cases, trace coverage limits, renewed exit evidence, and hygiene | complete | Three outcomes retain artifact hashes, resources where recorded, exact child status, and source provenance | [Native comparison](session-presentation-verification/integration/writer-native-comparison.json). The timed trace finishes before the setup drain. The renewed unobserved failure proves that observer presence is not required for this delay. Native memory-event counters were not retained. |
+
+## First-drain trace preparation
+
+I23 reproduces the five-second setup failure without writer observers. I22's
+timestamped trace exhausts its cap before that drain. Move the next bounded
+trace to the first selected drain so the trace covers the relevant interval.
+Count attachment time inside the caller's unchanged deadline; do not extend
+the timeout. Keep the current task-selection, syscall/frame caps, permission,
+exception, and shutdown contracts. The goal verification waiver applies.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I24-PREP | SPR-T6-I6 diagnostic boundary | SPR-T6-I23 | Prepare optional attachment at the first selected drain | pending | Controlled cases retain the original deadline, timestamped call coverage, CPU nesting, failure propagation, and cleanup; constructor mode remains available for old controls | Add a bounded `attach_on_drain` option to the diagnostic and select it in the native stack context. No production change. |
+| SPR-T6-I24-NATIVE | SPR-T6-I6 diagnostic boundary; SPR-T6 | SPR-T6-I24-PREP | Observe one native first-drain interval after controls pass | pending | Record the original drain outcome, trace overlap, cap exhaustion, committed/pending counts, and actual child exit | Passing controls precede the run. Preserve a failure or non-reproduction; neither alone proves historical cause. |
