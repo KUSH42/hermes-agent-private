@@ -825,7 +825,35 @@ unfinished wait. Preserve separate native failure and successful cleanup
 results. See the
 [observed report](../../../specs/session-presentation-verification/integration/SUMMARY.md#native-writer-scheduler-observation-2026-10-23).
 
+## Isolated writer blocking traces
+
+`specs/session-presentation-verification/integration/writer_blocking.py`
+compares frozen production-generated operations in fresh synthetic databases.
+Use an idle case, a Python CPU thread, and a separate interpreter process.
+A wall-clock competitor lifetime does not prescribe CPU duration. Retain
+pending counts because process readiness lets the writer advance before
+drain measurement. Keep original deadlines and report false drains even
+when later cleanup preserves all receipts and source bytes.
+
+Installed `strace -ff -T` supplies separate task files. Select the writer
+with its recorded native thread ID. Use raw `pread64` and `pwrite64`
+arguments to omit source buffers. Retain syscall counts, durations, and
+trace hashes; exclude raw traces from commits. Reject incomplete parsing.
+Writer-lifetime traces include startup, cleanup, barriers, and capture
+closure; their scope differs from drain-boundary counters. Tracer effects
+prevent direct latency attribution to unobserved native runs.
+
+Futex latency does not identify the interpreter lock. C stacks can resolve
+`take_gil`, but a full stack-traced replay can miss its cleanup deadline
+and emit no child result. Preserve that failure and unverified task
+identity, receipts, and source checks. Narrow observation before repeating.
+See the [report](../../../specs/session-presentation-verification/integration/SUMMARY.md#isolated-writer-blocking-attribution-2026-10-23).
+Further native repetition retains WR-009 approval requirements.
+
 ## Changelog
+
+- 2026-10-23: Add isolated syscall comparisons, writer identity, raw-buffer
+  privacy, scope limits, parser controls, and failed full-stack evidence.
 
 - 2026-10-23: Record native scheduler delivery without attributing blocking
   to storage, locks, or interpreter waits from a remainder or timeslices.

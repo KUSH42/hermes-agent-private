@@ -1,0 +1,41 @@
+{
+  "started_at": "2026-10-23T10:12:23.802633Z",
+  "resources": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "memory_events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+  "child_returncode": 1,
+  "ended_at": "2026-10-23T10:12:36.312361Z",
+  "workload_sha256": "bbeec213380e636ac3bc749429a88b237d1c651ea92c16c2401d2dc9912286b5",
+  "memory_events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+  "passed": false,
+  "failure": "AssertionError: Cleanup drain failed",
+  "complete_source": "unverified",
+  "contiguous_receipts": "unverified",
+  "writer_identity": "unverified; child result was not written",
+  "causal_limit": "Partial isolated stack evidence does not identify historical native blocking; no repetition runs.",
+  "traces": [
+    {
+      "sha256": "70fdb7e9064fe87c6a565732413677181a94c77b9a35c900f7cb2d61c082c653",
+      "bytes": 4289396,
+      "take_gil_frames": 546,
+      "sqlite_frames": 0
+    },
+    {
+      "sha256": "eacf2c85d0f936a04fd67977b08507b538aeee174c9a0b49845af2780f920cde",
+      "bytes": 4181173,
+      "take_gil_frames": 500,
+      "sqlite_frames": 927
+    },
+    {
+      "sha256": "425415a70094450beae37865e6bac9b618d7ddb30843a6053b4346030783de05",
+      "bytes": 449118,
+      "take_gil_frames": 113,
+      "sqlite_frames": 0
+    }
+  ]
+}

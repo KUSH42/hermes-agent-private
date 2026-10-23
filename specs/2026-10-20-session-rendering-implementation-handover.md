@@ -59,6 +59,16 @@ child exits 0 without forced termination. The approved attempt is consumed;
 no second run occurs. Storage, locks, interpreter waits, observer overhead,
 historical causation, and series acceptance remain unverified.
 
+SPR-T6-I12 completes isolated blocking attribution on 2026-10-23.
+All five unchanged baseline replays and six comparison cases preserve
+receipts and complete source bytes. The traced thread case misses its
+five-second drain and passes cleanup. Writer-lifetime traces separate
+file syscalls from synchronization without identifying a particular lock.
+A separate C stack attempt fails its cleanup drain and supplies no child
+result; its receipt, source, and writer-identity checks stay unverified.
+No repetition or native case runs. Historical native causation, observer
+overhead, performance gates, and series acceptance remain unverified.
+
 ## Authorization and scope
 
 The user authorizes rendering implementation and its continuation through
@@ -1206,3 +1216,32 @@ occurs. The next analysis must isolate blocking within SQLite, interpreter,
 and condition waits before selecting a runtime repair. Series acceptance
 stays partial; earlier exclusions remain open. Skill notes are updated.
 Memory writes are skipped because tracked evidence and history own the facts.
+
+## Isolated writer blocking attribution, 2026-10-23
+
+SPR-T6-I12 completes from `0c4ef7b16fd` on `dev`. The
+[report](session-presentation-verification/integration/SUMMARY.md#isolated-writer-blocking-attribution-2026-10-23)
+owns commands, verified limits, six-case results, parser controls, and the
+separate failed C stack attempt. Runtime, SQLite settings, and five-second
+deadlines remain unchanged.
+
+The untraced idle, Python-thread, and separate-process drains take
+1.836 s, 4.385 s, and 1.913 s. All six comparison cases retain identical
+operations, contiguous receipts, complete source bytes, and writer cleanup.
+The traced thread case returns false at five seconds, then passes cleanup.
+Nine current source hashes match; memory-event counters remain zero.
+Writer-lifetime syscall durations have different scope from drain samples
+and include tracing effects. Futex latency alone identifies no lock.
+
+Eight parser controls, compilation, and installed Ruff pass. The additional
+futex C stack attempt fails its cleanup drain and exits 1. It writes no
+child result, so writer identity, receipts, and complete source remain
+unverified for that attempt. No retry replaces the failure. Raw traces
+remain local; sanitized evidence retains hashes and causal limits.
+
+The next check needs bounded lock-specific observation with verified writer
+identity and retained failure state. Narrow the failed full-stack method
+before repetition. Further native repetition requires WR-009 approval.
+No native acceptance, performance renewal, or runtime repair occurs.
+Series implementation and acceptance remain partial. Skill notes are
+updated; memory writes are skipped because tracked owners contain the facts.

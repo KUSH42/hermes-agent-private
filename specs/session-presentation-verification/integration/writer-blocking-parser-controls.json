@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "checks": [
+    "aggregate_wait_and_wake_without_double_counting",
+    "raw_buffer_arguments_preserve_duration_without_source_bytes",
+    "failed_syscalls_retain_elapsed_wait",
+    "signal_and_exit_notices_do_not_create_syscalls",
+    "empty_trace_cannot_prove_zero_wait",
+    "unfinished_call_rejects_partial_attribution",
+    "resumed_call_requires_complete_trace",
+    "unknown_syscall_cannot_enter_selected_totals"
+  ]
+}

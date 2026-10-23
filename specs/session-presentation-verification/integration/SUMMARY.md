@@ -1512,3 +1512,158 @@ are skipped because tracked evidence and history own the new facts.
 Raw logs, terminal bytes, and generated homes stay local. No provider,
 profile, concept, branch, gateway, or remote service changes. Recover by
 reverting this evidence commit; durable data needs no recovery.
+
+## Isolated writer blocking attribution, 2026-10-23
+
+SPR-T6-I12 preserves all receipts and source bytes in six isolated cases.
+The traced thread-competitor case misses its five-second drain and passes
+cleanup. A separate C stack attempt fails its cleanup drain and supplies
+no receipt or complete-source result. Historical native causation,
+observer overhead, performance gates, and series acceptance stay unverified.
+No native repetition or runtime repair occurs.
+
+### Scope and procedure
+
+Revision `0c4ef7b16fd` on `dev` supplies the unchanged runtime. The added
+[diagnostic](writer_blocking.py) imports the existing replay's workload,
+archive fixture, transaction owner, and receipt checks. Output history A's
+[owners and behavior](../../../docs/output-history-a.md#owners-and-behavior)
+remain unchanged. The diagnostic freezes one production-generated workload
+and uses fresh databases with 160 seeded entries. Each case submits 2,059
+operations and verifies 5,532 complete source bytes.
+
+The unchanged replay runs first. All five cases pass in 1.848–2.152 s;
+the [baseline record](writer-blocking-baseline.json) owns exact results.
+The new comparison runs idle, shared-interpreter CPU load, and CPU load
+in a separate interpreter, first without tracing and then with tracing.
+Each competitor has a one-second monotonic wall-clock lifetime. This
+does not prescribe one second of actual CPU time. The interpreter switch
+interval, SQLite settings, five-second drain, and cleanup deadlines stay
+unchanged. The process case waits for interpreter readiness before the
+drain, so its writer can commit operations before measurement starts.
+Pending counts retain that difference.
+
+Both commands use this resource wrapper, with one diagnostic process and
+serial cases:
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  -p WorkingDirectory="$PWD" \
+  -p CPUQuota=200% -p MemoryMax=6G -p MemorySwapMax=0 \
+  -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/integration/writer_blocking.py \
+  /tmp/hermes-spr-i12/blocking.json
+```
+
+The baseline substitutes `writer_replay.py` and
+`/tmp/hermes-spr-i12-baseline.json`. The wrapper verifies effective limits
+before workload creation. Host inspection records 6,560 MiB available RAM
+and 24,998 MiB existing swap use. The cgroups permit zero added swap;
+every memory-event counter remains zero. These checks do not prove desktop
+responsiveness. Both services finish inactive.
+
+The baseline runs from `2026-10-23T08:46:42.165685Z` through
+`2026-10-23T08:46:53.036923Z`. The six-case comparison runs from
+`2026-10-23T08:49:14.821474Z` through
+`2026-10-23T08:49:40.750926Z`. The
+[verified record](writer-blocking-verified.json) retains nine matching
+before/after hashes, exact counters, SQLite settings, and writer trace
+hashes. Current hashes still match. Both records use WAL, synchronous 2,
+and the same automatic-checkpoint setting.
+
+### Drain results and syscall scope
+
+The six-case record verifies diagnostic completion separately from each
+drain result. The failed traced drain remains failed evidence.
+
+| Mode | Traced | Drain elapsed, ms | Drain result | Pending at entry | Pending at return |
+| --- | --- | --- | --- | --- | --- |
+| Idle | no | 1,835.692 | true | 2,059 | 0 |
+| Python thread | no | 4,384.503 | true | 2,059 | 0 |
+| Separate process | no | 1,912.972 | true | 2,045 | 0 |
+| Idle | yes | 4,522.485 | true | 2,059 | 0 |
+| Python thread | yes | 5,000.069 | false | 2,059 | 571 |
+| Separate process | yes | 3,493.875 | true | 2,042 | 0 |
+
+All six cases subsequently drain, retain contiguous receipts, verify
+complete source bytes, and stop the writer. No deadline is extended.
+The untraced thread case has 1,733.605 ms scheduler runtime and 3.730 ms
+completed runqueue wait. This demonstrates that a longer isolated drain
+can coexist with little completed runqueue wait. One case per setting
+does not estimate a stable effect size or explain the native timeout.
+
+Installed `strace` 6.8 runs with `-ff -qq -T`, selecting `futex`,
+`pread64`, `pwrite64`, `fdatasync`, and `fsync`. Raw decoding of `pread64`
+and `pwrite64` omits source buffers. The diagnostic selects each writer's
+trace with its recorded native thread ID. Other threads and competitor
+processes do not enter writer totals. Raw traces remain under
+`/tmp/hermes-spr-i12/blocking.raw/` and are excluded from commits.
+
+These totals cover the writer's lifetime, including startup, the initial
+drain, cleanup, barrier, and capture closure. They have different scope
+from drain-boundary scheduler counters. Durations include tracer effects.
+No elapsed remainder is labeled as storage or interpreter time.
+
+| Traced mode | `futex`, ms | `pwrite64`, ms | `fsync`, ms | `pread64`, ms |
+| --- | --- | --- | --- | --- |
+| Idle | 126.147 | 475.408 | 849.512 | 59.433 |
+| Python thread | 1,121.047 | 556.907 | 1,623.700 | 62.996 |
+| Separate process | 98.943 | 319.412 | 863.195 | 38.900 |
+
+Each writer makes 82,098 `pwrite64`, 2,196 `fsync`, and 9,227 `pread64`
+calls. No selected `fdatasync` call occurs. The thread trace records more
+synchronization latency, but futex calls alone do not identify the Python
+interpreter lock. Storage latencies also vary. Tracing changes timing;
+these samples cannot bound unobserved native overhead.
+
+### Parser controls and failed C stack attempt
+
+All eight [parser controls](writer-blocking-parser-controls.json) pass.
+Two futex durations aggregate to 133,000 ns with a 123,000 ns maximum.
+Raw buffer arguments retain timing without source bytes. Failed syscalls
+retain their duration. Signal and exit notices add no calls. Empty,
+unfinished, resumed, and unselected-call inputs each raise an assertion.
+Incomplete traces cannot become zero-wait evidence. Compilation and
+installed `ruff check` pass. The first lint command finds no
+`venv/bin/ruff`; the available host executable supplies the check.
+
+A separate 50 ms Python-thread tool check resolves `take_gil` in C stacks.
+One full isolated thread replay then adds `-k`, a 12-frame stack bound,
+and futex-only tracing. The attempt runs from
+`2026-10-23T10:12:23.802633Z` through
+`2026-10-23T10:12:36.312361Z` under the same verified limits, with zero
+memory events. It fails at:
+
+```text
+AssertionError: Cleanup drain failed
+```
+
+The [failed record](writer-blocking-stack-failed.json) retains exit 1 and
+hashes for all three local traces. The traces contain `take_gil` frames,
+but the child writes no result. Writer identity, contiguous receipts,
+complete source, and per-writer stack attribution remain unverified for
+this attempt. No retry runs, and no passing result replaces the failure.
+Stack tracing is unsuitable for timing claims from this attempt.
+
+### Acceptance and next action
+
+SPR-T6-I12 completes isolated measurement and records the failed stack
+attempt. It does not renew SPR-T6, native navigation, resize, complete
+source, or performance acceptance. The next native attribution needs
+bounded lock-specific observation with verified task identity and retained
+failure state. The failed full stack method needs narrower preparation
+before any repetition. Further native repetition requires WR-009 approval.
+
+Pytest baseline, single-test, and full-suite runs are skipped because
+runtime and pytest tests remain unchanged. Standalone baseline replays,
+six final cases, and parser controls cover the added diagnostic. The
+whole TUI suite stays excluded by project policy. The failed C stack
+attempt remains incomplete evidence.
+
+Skill notes record trace scope, buffering privacy, identity, and overhead.
+Project, feedback, user, and reference memory writes are skipped because
+tracked source, evidence, and history own the new facts. No dependency,
+concept, provider, user profile, gateway, branch, or remote service changes.
+Recover by reverting this diagnostic and evidence commit. Only temporary
+synthetic databases are written; durable user data needs no recovery.

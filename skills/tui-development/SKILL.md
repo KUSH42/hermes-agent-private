@@ -70,6 +70,11 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-23: Isolate writer syscall latency with frozen workloads and native
+  thread IDs. Keep lifetime traces separate from drain samples; full C stack
+  tracing can fail cleanup. See
+  [blocking attribution](references/output-history.md#isolated-writer-blocking-traces).
+
 - 2026-10-23: A failed native drain can have little completed runqueue
   wait and many timeslices. Preserve that result without assigning a
   blocking cause. See
