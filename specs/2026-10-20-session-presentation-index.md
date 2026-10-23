@@ -786,5 +786,16 @@ exception, and shutdown contracts. The goal verification waiver applies.
 
 | Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SPR-T6-I24-PREP | SPR-T6-I6 diagnostic boundary | SPR-T6-I23 | Prepare optional attachment at the first selected drain | pending | Controlled cases retain the original deadline, timestamped call coverage, CPU nesting, failure propagation, and cleanup; constructor mode remains available for old controls | Add a bounded `attach_on_drain` option to the diagnostic and select it in the native stack context. No production change. |
-| SPR-T6-I24-NATIVE | SPR-T6-I6 diagnostic boundary; SPR-T6 | SPR-T6-I24-PREP | Observe one native first-drain interval after controls pass | pending | Record the original drain outcome, trace overlap, cap exhaustion, committed/pending counts, and actual child exit | Passing controls precede the run. Preserve a failure or non-reproduction; neither alone proves historical cause. |
+| SPR-T6-I24-PREP | SPR-T6-I6 diagnostic boundary | SPR-T6-I23 | Prepare optional attachment at the first selected drain | complete | All 36 controls pass, including exact caller-deadline preservation, CPU nesting, receipts, source, permission failure, missing drain, and cleanup | A negative control exposes cleanup under a held condition; cleanup now runs after patch restoration and condition release. A fixture assumption about short competitor lifetime is corrected; constructor-mode interpreter-lock checks remain. No production change. |
+| SPR-T6-I24-NATIVE | SPR-T6-I6 diagnostic boundary; SPR-T6 | SPR-T6-I24-PREP | Observe one native first-drain interval after controls pass | complete | Native setup, navigation, resize, delayed reads, source, and child exit pass. Attachment takes 32.205 ms within the original deadline; the inner drain takes 4,600.180 ms and empties 2,054 pending operations | [Observed record](session-presentation-verification/integration/writer-drain-observed.json). Captured calls overlap the drain for 641.124 ms; 144 interpreter-lock calls total 117.022 ms of syscall time. The trace does not cover the whole drain. Both source hashes and zero memory events pass; historical cause and overhead remain unverified. |
+
+## Main-thread setup profiling
+
+The first-drain trace now covers the correct interval but remains a capped
+sample. Before choosing a runtime repair, identify which main-thread work
+competes with the writer during setup. The existing notification callback
+already coalesces updates; no notification change is justified by counts alone.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I25-PROFILE | SPR-T6-I6 diagnostic boundary | SPR-T6-I24-NATIVE | Profile main-thread CPU only during the original setup drain in the synthetic native case | pending | Retain function counts and thread-CPU costs with the unchanged deadline, writer CPU counters, actual outcome, and clean shutdown | Use an opt-in standalone diagnostic. Keep raw profiles local; normalize paths in retained aggregates. Profiling overhead prevents latency acceptance or historical-cause claims. |

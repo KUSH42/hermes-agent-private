@@ -70,6 +70,11 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: `observe_writer_targeted(..., attach_on_drain=True)` captures
+  the first selected drain within its existing deadline. Stop a writer after
+  failed attachment only after releasing its condition and restoring patches.
+  See [output history](references/output-history.md#timestamped-writer-trace-alignment).
+
 - 2026-10-24: Native verification must retain actual child exit in every
   observer mode. Timestamped constructor tracing can exhaust its cap before
   the setup drain. See [output history](references/output-history.md#timestamped-writer-trace-alignment).

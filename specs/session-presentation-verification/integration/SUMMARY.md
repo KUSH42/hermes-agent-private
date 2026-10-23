@@ -2242,6 +2242,81 @@ memory updates are skipped because this is transient external state and
 tracked evidence owns the result. Raw diagnostic logs stay local; committed
 evidence contains no credential, account identity, endpoint, or resource ID.
 
+## First-drain writer observation, 2026-10-24
+
+First-drain attachment passes 36 controls and one native case. The trace now
+overlaps the setup drain. The historical timeout cause and native observer
+overhead remain unverified; this passing case does not erase I23's unobserved
+failure. The [observed record](writer-drain-observed.json) retains all results,
+failed preparations, source hashes, resource limits, and memory counters.
+
+`observe_writer_targeted(..., attach_on_drain=True)` selects the existing
+writer at construction and attaches on its first drain. The native harness
+selects this option. Constructor attachment remains the default for old
+controls. The wrapper forwards the caller's exact deadline; attachment
+consumes that budget. A missing drain fails observation instead of claiming
+that an attachment occurred. Syscall and stack-frame caps remain unchanged.
+
+One negative control exposes a diagnostic deadlock: attachment-failure
+cleanup waits for a closing barrier while the drain condition remains held.
+Cleanup now runs after patches restore and the condition releases. The
+single permission-failure repair check passes. Another control exposes a
+fixture assumption: a short competing thread can finish before delayed
+attachment. First-drain controls now require actual trace coverage within
+the drain. Constructor-mode interpreter-lock checks remain unchanged.
+The single coverage repair check passes before final verification.
+
+The unchanged baseline passes seven writer controls, five forwarding checks,
+and fifteen timestamp controls. Final verification passes fifteen writer
+cases, five forwarding checks, and fifteen timestamp controls. One additional
+CPU-nesting case proves exact deadline preservation, complete receipts,
+complete source, trace coverage, permission revocation, and clean shutdown.
+All 36 final controls pass without skips. The report keeps both failed
+preparations; no native case runs before the controls pass.
+
+The native command uses the established resource boundary and
+`geometry/range/pty_probe.py /tmp/hermes-spr-i24-native 160x48-1
+--observe-writer-cpu --observe-writer-stacks` under
+`specs/session-presentation-verification/`. A parent wrapper records source
+hashes and cgroup memory counters before and after the command. It propagates
+the actual child command status. No deadline or product acceptance changes.
+
+Attachment takes 32.205 ms inside the original five-second deadline. The
+inner CPU-observed drain takes 4,600.180 ms, starts with 4,966.576 ms left,
+and returns with 366.395 ms left. It empties 2,054 pending operations. The
+writer records 1,647.351 ms runtime and 2.710 ms completed runqueue wait.
+The native case passes setup, all four navigation phases, pinned resize,
+late hint/body reads, and source checks. The child exits zero without
+parent termination; the writer stops without pending operations or failure.
+
+All 256 trace calls are complete. Their observed timestamps span about
+641.124 ms within the drain; the tracer exits before the drain returns.
+The existing stack classifier identifies 144 calls with `take_gil` frames.
+The existing duration decoder totals those syscalls at 117.022 ms; the other
+112 calls total 18.521 ms. All calls total 135.543 ms. These syscall sums
+exclude unrecorded calls and do not measure whole-drain blocking. The cap,
+234 truncated stacks, and observer cost prevent a causal repair claim.
+
+Both controlled and native processes verify two CPUs, 6 GiB memory, zero
+swap, Nice 15, and idle I/O. Source hashes match before and after; native
+and final-control memory event counters remain zero. The host check reports
+31,852 MiB RAM, 11,807 MiB available RAM, and 11,581 MiB used swap before
+controls. Environment: Linux, Python 3.11.13, Textual 8.2.8, and `strace` 6.8.
+No provider, Runpod, dependency, schema, concept, or production code changes.
+
+Compilation, Ruff, whitespace, local links, and skill links pass. Default
+pytest baseline/final and single-test runs are excluded because the changes
+affect only standalone diagnostics. The TUI skill records deferred
+attachment, unchanged deadlines, and barrier cleanup outside the condition.
+Memory additions are skipped because tracked contracts, code, and evidence
+own all new facts. Recovery reverts the diagnostic change; durable data
+requires no recovery. Series acceptance remains partial.
+
+The next bounded step profiles main-thread CPU work during setup. Commit
+notifications already coalesce updates. No notification or archive batching
+change is justified by the current sample. Profiling must preserve the
+deadline and distinguish diagnostic evidence from runtime acceptance.
+
 ## Native comparison and unobserved failure, 2026-10-24
 
 The original comparison pair passes. A third unobserved case reproduces the

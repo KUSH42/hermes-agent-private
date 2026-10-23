@@ -797,6 +797,19 @@ drain's exception type and end anchor before re-raising. Constructor-time
 caps can expire before a drain; raw call timestamps and boundary tracer
 status expose coverage without proving whole-drain attribution.
 
+`observe_writer_targeted(..., attach_on_drain=True)` selects at construction
+and attaches inside the first selected drain. Native stack mode uses this
+option; constructor mode stays available for compatibility controls. Forward
+the exact caller deadline so attachment consumes its existing budget. A
+selected writer that never drains must fail observation. Test CPU nesting
+and call coverage directly; a short competitor can stop before attachment.
+
+Stop a writer after failed attachment only after the drain condition releases
+and patched methods restore. `ArchiveWriter.finish` waits for a closing
+barrier after its drain: holding an outer condition level blocks the worker
+from acknowledging that barrier. A nested drain's `Condition.wait` releases
+recursive levels, but `Future.result` on the later barrier does not.
+
 The native range harness records `child-exit.json` and checks unforced exit
 in every mode, using its existing five-second cleanup grace. A successful
 cleanup does not replace a failed setup assertion. An unobserved case can
@@ -919,6 +932,10 @@ parent. Five real-store and two intercepted parent controls verify this
 without tracing. See the [retention report](../../../specs/session-presentation-verification/integration/SUMMARY.md#diagnostic-failure-retention-2026-10-23).
 
 ## Changelog
+
+- 2026-10-24: Add optional first-drain attachment, exact deadline forwarding,
+  CPU-nesting and no-drain controls, and attachment-failure cleanup after
+  condition release. Preserve fixture timing uncertainty and trace coverage.
 
 - 2026-10-24: Retain native child-exit status without observers and preserve
   failed parent acceptance. Confirm constructor-time stack-cap exhaustion

@@ -46,7 +46,7 @@ def task_tracer(native_id):
 
 
 @contextmanager
-def observe_writer_targeted(db, summary_path):
+def observe_writer_targeted(db, summary_path, *, attach_on_drain=False):
     """Keep attachment outside submissions and preserve exceptions and task cleanup."""
     from hermes_cli.tui.services.transcript import ArchiveWriter
 
@@ -61,17 +61,18 @@ def observe_writer_targeted(db, summary_path):
     result = dict(passed=False, stage='waiting-for-writer', syscall_limit=SYSCALL_LIMIT,
                   frame_limit=FRAME_LIMIT, selected=None, permission_revoked=None,
                   ignored_other_database=0, ignored_later_writer=0,
-                  drain_boundaries=drains)
+                  drain_boundaries=drains,
+                  attachment_trigger='first-drain' if attach_on_drain else 'constructor')
     stderr = (raw / 'tracer.stderr').open('w', encoding='utf-8')
 
     def attach(writer):
         nonlocal tracer, authorized
+        result['stage'] = 'attaching'
         native_id = writer.thread.native_id
         assert native_id is not None and task_tracer(native_id) == 0, 'Writer already traced or absent'
         before = sample_writer(writer.thread)
         assert before['counters'] is not None, 'Writer identity unavailable'
         result['selected'] = dict(native_id=native_id, start_ticks=before['counters']['start_ticks'])
-        result['stage'] = 'attaching'
         executable = shutil.which('strace')
         assert executable is not None, 'strace is required'
         # Wait for exact-PID authorization before exec; exec preserves this PID.
@@ -112,10 +113,13 @@ def observe_writer_targeted(db, summary_path):
             if len(drains) >= DRAIN_SAMPLES:
                 return original_drain(writer, deadline)
             sample = dict(entry=clock_anchor(origin), returned=None,
+                          deadline_offset_ns=int(deadline * 1e9) - origin,
                           tracer_exit_at_entry=tracer.poll() if tracer is not None else None)
             drains.append(sample)
             anchors.append(sample['entry'])
             try:
+                if attach_on_drain and result['stage'] == 'waiting-for-drain':
+                    attach(writer)
                 sample['returned'] = original_drain(writer, deadline)
                 return sample['returned']
             except BaseException as error:
@@ -136,17 +140,17 @@ def observe_writer_targeted(db, summary_path):
             result['ignored_later_writer'] += 1
             return
         selected = writer
-        try:
+        if attach_on_drain:
+            result['stage'] = 'waiting-for-drain'
+        else:
             attach(writer)
-        except BaseException:
-            # The constructor has started a worker; retain its shutdown before re-raising.
-            result['attachment_failure_shutdown'] = writer.finish(time.monotonic() + 5)
-            raise
 
     try:
         with patch.object(ArchiveWriter, '__init__', initialize), patch.object(ArchiveWriter, 'drain', drain):
             yield result
         assert selected is not None, 'Selected database created no writer'
+        if attach_on_drain:
+            assert result.get('attachment_verified'), 'Selected writer never reached an observed drain'
         result.update(passed=True, stage='complete')
     except BaseException as error:
         result.update(passed=False, failure_type=type(error).__name__)
@@ -167,6 +171,10 @@ def observe_writer_targeted(db, summary_path):
                     result['permission_revoked'] = True
                 stderr.close()
             if selected is not None:
+                if result['stage'] == 'attaching' and not result.get('attachment_verified'):
+                    # The drain condition is released and patches are restored.
+                    # A closing barrier must let the worker acquire its condition.
+                    result['attachment_failure_shutdown'] = selected.finish(time.monotonic() + 5)
                 result['final_task_tracer'] = task_tracer(selected.thread.native_id)
                 assert result['final_task_tracer'] in (None, 0), 'Writer remains traced'
                 with selected.condition:

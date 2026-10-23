@@ -256,7 +256,7 @@ def child(out, effects, observe_writer=False, observe_costs=False, observe_cpu=F
                     if observe_costs else nullcontext()), (
                     observe_writer_cpu(db, out / 'writer-cpu.json')
                     if observe_cpu else nullcontext()), (
-                    observe_writer_targeted(db, out / 'writer-stacks.json')
+                    observe_writer_targeted(db, out / 'writer-stacks.json', attach_on_drain=True)
                     if observe_stacks else nullcontext()):
                 app.run()
         finally:

@@ -160,6 +160,17 @@ not retained. SPR-T6-I24 next prepares first-drain attachment under the goal
 waiver. The original deadline must include attachment time. Cause and
 series acceptance remain unresolved.
 
+SPR-T6-I24 passes 36 controls and one native first-drain observation.
+Attachment consumes 32.205 ms inside the original deadline; the inner drain
+takes 4.600 s and empties the queue. Navigation, resize, delayed reads,
+source checks, and clean child exit pass. The capped trace covers about
+641.124 ms inside the drain, closing I22's interval-selection gap. It does
+not identify the historical cause. Source hashes match and memory events
+remain zero. The [first-drain report](session-presentation-verification/integration/SUMMARY.md#first-drain-writer-observation-2026-10-24)
+preserves two failed diagnostic preparations and their fixes. SPR-T6-I25
+next profiles main-thread CPU during setup; notifications already coalesce.
+No production repair or whole-drain attribution is established.
+
 ## Authorization and scope
 
 The user authorizes rendering implementation and its continuation through

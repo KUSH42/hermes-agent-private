@@ -25,7 +25,7 @@ import writer_targeted as targeted
 from writer_timing import timing_controls
 
 
-def writer_control(case, output):
+def writer_control(case, output, *, attach_on_drain=False):
     """Only the selected task can be traced; failures must revoke permission and escape."""
     original_init, original_drain = blocking.ArchiveWriter.__init__, blocking.ArchiveWriter.drain
     original_authorize = targeted.authorize
@@ -54,7 +54,7 @@ def writer_control(case, output):
         try:
             with patch.object(targeted, 'authorize', authorize):
                 try:
-                    with targeted.observe_writer_targeted(db, output):
+                    with targeted.observe_writer_targeted(db, output, attach_on_drain=attach_on_drain):
                         if case == 'no-writer':
                             pass  # Exiting without a selected writer must fail the observer.
                         else:
@@ -72,7 +72,7 @@ def writer_control(case, output):
                                     writer = executor.submit(blocking.ArchiveWriter, store, capture).result(timeout=5)
                             else:
                                 writer = blocking.ArchiveWriter(store, capture)
-                            if case != 'detach-live':
+                            if case not in ('detach-live', 'no-drain'):
                                 worker = threading.Thread(target=compete)
                                 worker.start()
                                 receipts = [writer.submit(row) for row in operations]
@@ -87,7 +87,9 @@ def writer_control(case, output):
                                 checks['source'] = True
                             if case == 'body-error':
                                 raise RuntimeError('Synthetic private body failure')
-                            if case != 'detach-live':
+                            if case == 'detach-live' and attach_on_drain:
+                                assert writer.drain(time.monotonic() + 5)
+                            if case not in ('detach-live', 'no-drain'):
                                 assert writer.finish(time.monotonic() + 5)
                 except (AssertionError, RuntimeError, OSError) as error:
                     raised = type(error).__name__  # Injected and missing-writer failures must propagate.
@@ -97,15 +99,15 @@ def writer_control(case, output):
             assert targeted.authorize is original_authorize
             assert 'Synthetic private' not in output.read_text(encoding='utf-8')
             assert not output.with_suffix('.tmp').exists()
-            if case in ('body-error', 'authorization-error', 'no-writer'):
+            if case in ('body-error', 'authorization-error', 'no-writer', 'no-drain'):
                 expected = {'body-error': 'RuntimeError', 'authorization-error': 'OSError',
-                            'no-writer': 'AssertionError'}
+                            'no-writer': 'AssertionError', 'no-drain': 'AssertionError'}
                 assert raised == expected[case] and not result['passed']
                 assert result['failure_type'] == raised
             else:
                 assert raised is None and result['passed']
                 assert result['attachment_verified']
-            if case not in ('authorization-error', 'no-writer'):
+            if case not in ('authorization-error', 'no-writer', 'no-drain'):
                 assert calls[0] == result['tracer_pid'] and calls[-1] == 0 and len(calls) == 2
                 assert result['permission_revoked'] and result['final_task_tracer'] in (None, 0)
                 assert result['stack_counts'].get('complete', 0) <= targeted.SYSCALL_LIMIT
@@ -117,6 +119,12 @@ def writer_control(case, output):
                     assert sample['returned'] is True
                 if case != 'detach-live':
                     assert result['drain_boundaries'], 'Controlled drain lacks clock anchors'
+                if attach_on_drain:
+                    assert result['attachment_trigger'] == 'first-drain'
+                    first = result['drain_boundaries'][0]
+                    assert first['entry']['upper_offset_ns'] <= result['attachment_entry']['lower_offset_ns']
+                    assert result['attachment_return']['upper_offset_ns'] <= first['end']['lower_offset_ns']
+                    assert first['deadline_offset_ns'] > first['entry']['lower_offset_ns']
             if case == 'other-database':
                 assert result['ignored_other_database'] == 1
             if case == 'authorization-error':
@@ -133,8 +141,16 @@ def writer_control(case, output):
                 assert ''.join(row['text'] for row in actual.records) == text
                 checks.update(receipts=True, source=True)
             if case == 'success':
-                assert result['stack_counts'].get('take_gil_calls', 0) > 0
-            return dict(case=case, passed=True, checks=checks, observation=result)
+                if attach_on_drain:
+                    # The short competitor can finish before delayed attachment.
+                    # This mode must prove drain coverage, not invent lock activity.
+                    assert result['stack_counts'].get('complete', 0) > 0
+                    first = result['drain_boundaries'][0]
+                    assert result['first_call']['lower_offset_ns'] >= first['entry']['lower_offset_ns']
+                    assert result['first_call']['upper_offset_ns'] <= first['end']['upper_offset_ns']
+                else:
+                    assert result['stack_counts'].get('take_gil_calls', 0) > 0
+            return dict(case=case, attach_on_drain=attach_on_drain, passed=True, checks=checks, observation=result)
         finally:
             if worker is not None:
                 worker.join(5)
@@ -215,6 +231,9 @@ def main(output):
         for case in ('success', 'background', 'other-database', 'body-error',
                      'authorization-error', 'no-writer', 'detach-live'):
             record['checks'].append(writer_control(case, raw / f'{case}.json'))
+        for case in ('success', 'background', 'other-database', 'body-error',
+                     'authorization-error', 'no-writer', 'detach-live', 'no-drain'):
+            record['checks'].append(writer_control(case, raw / f'drain-{case}.json', attach_on_drain=True))
         record['forwarding'] = forwarding_controls()
         record['passed'] = True
     except BaseException as error:
