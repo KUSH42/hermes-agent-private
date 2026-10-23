@@ -70,6 +70,11 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-23: A failed native drain can have little completed runqueue
+  wait and many timeslices. Preserve that result without assigning a
+  blocking cause. See
+  [scheduler observation](references/output-history.md#writer-scheduler-boundary-observation).
+
 - 2026-10-23: Read task runtime and completed runqueue wait at existing
   drain boundaries. Verify delivery with separate same-CPU processes;
   do not infer storage time from a remainder. See

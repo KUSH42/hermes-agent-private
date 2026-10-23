@@ -1,0 +1,112 @@
+{
+  "clock_ticks_per_second": 100,
+  "returned_drains": 2,
+  "drains": [
+    {
+      "returned": false,
+      "elapsed_ns": 4999769935,
+      "sample_span_ns": 5000241970,
+      "sampling_excess_ns": 472035,
+      "budget_at_entry_ms": 4999.7053889674135,
+      "remaining_at_return_ms": -0.0645460095256567,
+      "entry": {
+        "counters": {
+          "user_ticks": 0,
+          "system_ticks": 0,
+          "start_ticks": 42005801
+        },
+        "unavailable": null,
+        "scheduler": {
+          "runtime_ns": 2155085,
+          "runqueue_wait_ns": 0,
+          "timeslices": 107
+        },
+        "scheduler_unavailable": null,
+        "started_offset_ns": -239690,
+        "ended_offset_ns": -1826
+      },
+      "end": {
+        "counters": {
+          "user_ticks": 156,
+          "system_ticks": 14,
+          "start_ticks": 42005801
+        },
+        "unavailable": null,
+        "scheduler": {
+          "runtime_ns": 1714782215,
+          "runqueue_wait_ns": 5663518,
+          "timeslices": 20180
+        },
+        "scheduler_unavailable": null,
+        "started_offset_ns": 4999771184,
+        "ended_offset_ns": 5000002280
+      },
+      "cpu_ns": 1700000000,
+      "unavailable": null,
+      "scheduler_delta": {
+        "runtime_ns": 1712627130,
+        "runqueue_wait_ns": 5663518,
+        "timeslices": 20073,
+        "unavailable": null
+      },
+      "committed_at_entry": 4,
+      "committed_at_return": 1847,
+      "pending_at_entry": 2055,
+      "pending_at_return": 212,
+      "failed": false
+    },
+    {
+      "returned": true,
+      "elapsed_ns": 15415910,
+      "sample_span_ns": 15779073,
+      "sampling_excess_ns": 363163,
+      "budget_at_entry_ms": 1998.6559720127843,
+      "remaining_at_return_ms": 1983.2400619634427,
+      "entry": {
+        "counters": {
+          "user_ticks": 177,
+          "system_ticks": 17,
+          "start_ticks": 42005801
+        },
+        "unavailable": null,
+        "scheduler": {
+          "runtime_ns": 1950758914,
+          "runqueue_wait_ns": 12732090,
+          "timeslices": 34446
+        },
+        "scheduler_unavailable": null,
+        "started_offset_ns": -200758,
+        "ended_offset_ns": -1242
+      },
+      "end": {
+        "counters": {
+          "user_ticks": 178,
+          "system_ticks": 17,
+          "start_ticks": 42005801
+        },
+        "unavailable": null,
+        "scheduler": {
+          "runtime_ns": 1961876728,
+          "runqueue_wait_ns": 12834631,
+          "timeslices": 35022
+        },
+        "scheduler_unavailable": null,
+        "started_offset_ns": 15416349,
+        "ended_offset_ns": 15578315
+      },
+      "cpu_ns": 10000000,
+      "unavailable": null,
+      "scheduler_delta": {
+        "runtime_ns": 11117814,
+        "runqueue_wait_ns": 102541,
+        "timeslices": 576,
+        "unavailable": null
+      },
+      "committed_at_entry": 2059,
+      "committed_at_return": 2065,
+      "pending_at_entry": 6,
+      "pending_at_return": 0,
+      "failed": false
+    }
+  ]
+}

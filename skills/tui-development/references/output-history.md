@@ -817,7 +817,18 @@ attribution or observer overhead. The
 owns upstream sources, verified host delivery, and the prepared command.
 Further native repetition retains WR-009 approval requirements.
 
+The single native scheduler observation records 1.713 s task runtime and
+5.664 ms completed runqueue wait across the failed five-second drain.
+Its 20,073 timeslices do not identify a wait cause. Small completed
+runqueue time does not establish SQLite storage latency or exclude an
+unfinished wait. Preserve separate native failure and successful cleanup
+results. See the
+[observed report](../../../specs/session-presentation-verification/integration/SUMMARY.md#native-writer-scheduler-observation-2026-10-23).
+
 ## Changelog
+
+- 2026-10-23: Record native scheduler delivery without attributing blocking
+  to storage, locks, or interpreter waits from a remainder or timeslices.
 
 - 2026-10-23: Add boundary scheduler counters and controlled same-CPU
   contention; preserve missing evidence and separate accounting intervals.

@@ -1402,3 +1402,113 @@ writes are skipped because tracked evidence and history own the new
 facts. No production, concept, schema, dependency, provider, gateway,
 profile, or remote-service change runs. Recover by reverting this
 diagnostic and evidence commit; durable data needs no recovery.
+
+## Native writer scheduler observation, 2026-10-23
+
+SPR-T6-I11-RUN1 completes the single 160×48 effects-on attempt approved
+by the user on 2026-10-23. Native acceptance fails at the unchanged
+five-second drain, before navigation. Scheduler summary delivery and
+unforced child shutdown pass. Runtime, schema, deadlines, SQLite settings,
+and dependencies remain unchanged. The approved attempt is consumed;
+no second attempt runs.
+
+### Procedure and evidence
+
+The continuation starts at `d7d32d38917` on `dev`. The prepared native
+command runs once through a temporary collector inside the same bounded
+systemd service. The collector calls the unchanged PTY parent and retains
+UTC boundaries, source hashes, effective limits, memory events, artifact
+hashes, the scheduler summary, and separate child status. It changes no
+observer or operation. The [run record](writer-scheduler-observed-run.json)
+owns exact probe arguments and source hashes.
+
+The run spans `2026-10-23T08:37:36.824783Z` through
+`2026-10-23T08:37:46.897953Z`. The collector's host check records 28 logical
+CPUs, 6,220,492 KiB available RAM, and 25,681,880 KiB existing swap use.
+Effective limits are `cpu.max=200000 100000`, `memory.max=6442450944`,
+`memory.swap.max=0`, Nice 15, and idle I/O. Both cgroup memory-event
+snapshots contain only zero counters. The service exits inactive.
+These checks do not establish desktop responsiveness or observer overhead.
+
+All nine source hashes match before and after execution and match current
+source bytes. The four hashes shared with the preparation control record
+also match. Artifact hashes validate the retained summary, child status,
+and failure record. The original assertion fails at `pty_probe.py:109`:
+
+```python
+assert await asyncio.to_thread(window.service.writer.drain, time.monotonic() + 5)
+```
+
+The parent exits 1 after detecting the failure artifact. The temporary
+collector exits 0 after saving that failed result; collector success is
+not native acceptance. The [failure record](writer-scheduler-observed/160x48-1/failure.json)
+retains app size 160×48, pane size 160×43, and no resize delivery.
+
+### Retained scheduler measurements
+
+The [summary](writer-scheduler-observed/160x48-1/writer-cpu.json) retains
+two returned drains from the same writer task. Both task-lifetime checks
+pass. All CPU and scheduler counters remain available.
+
+| Measurement | Failed setup drain | Cleanup drain |
+| --- | --- | --- |
+| Return value | false | true |
+| Elapsed, ms | 4,999.769935 | 15.415910 |
+| Scheduler runtime, ms | 1,712.627130 | 11.117814 |
+| CPU tick delta, ms | 1,700 | 10 |
+| Completed runqueue wait, ms | 5.663518 | 0.102541 |
+| Timeslices | 20,073 | 576 |
+| Sampling excess, ms | 0.472035 | 0.363163 |
+| Committed operation at entry | 4 | 2,059 |
+| Committed operation at return | 1,847 | 2,065 |
+| Operations committed in drain | 1,843 | 6 |
+| Pending at entry | 2,055 | 6 |
+| Pending at return | 212 | 0 |
+| Writer failure flag at return | false | false |
+
+The first drain begins with 4,999.705389 ms remaining and returns
+0.064546 ms after its deadline. It stops with 212 operations pending.
+The writer continues during failed-case cleanup; the second sampled drain
+starts with six remaining operations and empties the queue.
+The [child status](writer-scheduler-observed/160x48-1/child-exit.json)
+records exit 0 without forced termination. Empty-queue cleanup and child
+exit do not prove complete source bytes.
+
+The recorded 5.664 ms completed runqueue wait does not account for the
+approximately five-second setup interval. This narrows the evidence:
+completed kernel runqueue delay is small in this observed failure.
+Runtime, ticks, and elapsed time have separate accounting and sampling
+boundaries. Unfinished waits can enter later deltas. No exact elapsed
+remainder or storage-latency estimate follows. The result cannot select
+among SQLite storage waits, locks, Python interpreter waits, condition
+waits, or observer effects. Timeslice count alone cannot identify a wait
+cause. The historical timeout's cause remains unverified.
+
+### Verification and stopping point
+
+Read-only validation checks both CPU conversions, scheduler arithmetic,
+task lifetimes, sampling envelopes, deadline arithmetic, operation counts,
+all three artifact hashes, nine source hashes, and zero memory events.
+All checks pass. Shared skill links, all 205 local file links, added
+anchors, whitespace, and privacy checks pass. No navigation, eligible-paint,
+late-hint, late-body, resize, or complete-source assertion runs.
+Native result: zero passed, one failed,
+zero errors, and zero skips.
+
+Pytest baseline, isolated-test, and full-suite runs are skipped because
+this continuation only executes the prepared diagnostic and records its
+result. Runtime and diagnostic code are unchanged. The whole TUI suite
+remains excluded by project policy. No extra control selection, native
+attempt, matrix, performance renewal, transaction batching, or production
+repair runs.
+
+The next analysis must isolate blocking within SQLite, interpreter,
+and condition waits before selecting a runtime repair. Native overhead,
+historical causation, performance gates, and series acceptance remain
+unverified. Further native repetition requires WR-009 approval.
+The canonical TUI skill records the small completed runqueue delta and
+its causal limits. Project, feedback, user, and reference memory writes
+are skipped because tracked evidence and history own the new facts.
+Raw logs, terminal bytes, and generated homes stay local. No provider,
+profile, concept, branch, gateway, or remote service changes. Recover by
+reverting this evidence commit; durable data needs no recovery.

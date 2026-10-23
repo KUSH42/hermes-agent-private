@@ -52,7 +52,12 @@ runqueue wait. All 37 scheduler/CPU controls and 29 compatibility controls
 pass. Controlled same-CPU workers verify runqueue accounting without a
 kernel setting change. Native scheduler attribution, observer overhead,
 historical causation, and series acceptance remain unverified.
-SPR-T6-I11-RUN1 awaits approval for one prepared native attempt under WR-009.
+SPR-T6-I11-RUN1 performs its single approved native attempt and fails at the
+five-second drain. The writer records 1.713 s runtime and 5.664 ms completed
+runqueue wait, with 212 operations pending. The summary arrives and the
+child exits 0 without forced termination. The approved attempt is consumed;
+no second run occurs. Storage, locks, interpreter waits, observer overhead,
+historical causation, and series acceptance remain unverified.
 
 ## Authorization and scope
 
@@ -1169,3 +1174,35 @@ production repair, dependency, or concept change runs here. Series
 implementation and acceptance stay partial; all earlier exclusions remain
 open. Skill notes are updated. Memory writes are skipped because tracked
 evidence and history own the new facts.
+
+## Native writer scheduler observation, 2026-10-23
+
+SPR-T6-I11-RUN1 completes its single approved attempt at `d7d32d38917`.
+Native acceptance fails at `pty_probe.py:109`, the unchanged five-second
+writer-drain assertion. The
+[observed report](session-presentation-verification/integration/SUMMARY.md#native-writer-scheduler-observation-2026-10-23)
+and [run record](session-presentation-verification/integration/writer-scheduler-observed-run.json)
+retain the command, verified limits, nine matching source hashes, zero
+memory events, counter validation, artifact hashes, and child status.
+
+The first drain takes 4,999.769935 ms. It records 1,712.627130 ms scheduler
+runtime, 1,700 ms CPU ticks, 5.663518 ms completed runqueue wait, and
+20,073 timeslices. It commits 1,843 operations and leaves 212 pending,
+without a writer failure. Cleanup's sampled drain commits six operations
+in 15.415910 ms and returns true with an empty queue. Its runtime is
+11.117814 ms and completed runqueue wait is 0.102541 ms.
+
+The parent exits 1; the child exits 0 without forced termination. No
+navigation, eligible-paint, late-hint/body, resize, or complete-source check
+runs. Recorded completed runqueue wait does not account for the setup
+delay. Counters have separate sampling and update boundaries; unfinished
+waits can enter later deltas. No exact storage remainder is calculated.
+Storage, locks, interpreter waits, observer overhead, and historical
+causation remain unresolved. No production repair follows from this result.
+
+The user grants approval for the prepared single attempt on 2026-10-23.
+That attempt is consumed. No second run, matrix, or performance renewal
+occurs. The next analysis must isolate blocking within SQLite, interpreter,
+and condition waits before selecting a runtime repair. Series acceptance
+stays partial; earlier exclusions remain open. Skill notes are updated.
+Memory writes are skipped because tracked evidence and history own the facts.
