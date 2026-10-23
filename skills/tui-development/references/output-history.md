@@ -697,6 +697,29 @@ PTY parent also does not retain the child's separate exit status. Keep
 parent success separate from child exit evidence. See the
 [observed result](../../../specs/session-presentation-verification/integration/SUMMARY.md#approved-native-cost-observation-2026-10-22).
 
+## Isolated writer replay
+
+`specs/session-presentation-verification/integration/writer_replay.py`
+freezes production `TranscriptService` and parser submissions before replay.
+The recording writer returns immediate synthetic receipts; generation
+performs no archive append or display callback. Replay uses real
+`ArchiveWriter` receipts in separately seeded temporary databases and
+checks contiguous commits, complete source bytes, unchanged operations,
+SQLite settings, source hashes, and verified resource limits.
+
+Use baseline/observed/observed/baseline controls separately from a writer-
+thread profile. Isolated replay omits rendering, ingress delivery, native
+concurrency, and service commit callbacks. Matching operation counts do not
+prove identical historical records. Short descriptive controls do not
+bound native observer overhead or explain a native timeout.
+
+`cProfile` reports elapsed function costs, including waiting inside SQLite.
+`time.thread_time_ns()` reports CPU over the writer lifetime, including
+shutdown; that interval differs from submission-and-drain elapsed time.
+The closing barrier adds an append, and capture closure adds a transaction.
+Do not subtract these clocks as if their scopes matched. See the
+[attribution report](../../../specs/session-presentation-verification/integration/SUMMARY.md#isolated-writer-attribution-2026-10-23).
+
 ## Successful-drain summaries
 
 `observe_writer_costs(db, path, summary_path=...)` adds a separate summary;
@@ -733,6 +756,9 @@ Any further native repetition requires new direction under WR-009.
 
 ## Changelog
 
+- 2026-10-23: Add isolated writer replay with frozen production submissions,
+  full source and receipt checks, separate profile and CPU scopes, and
+  explicit native-causation exclusions.
 - 2026-10-23: Record native successful-drain delivery, unforced child exit,
   near-deadline success, and limits on phase-cost interpretation.
 

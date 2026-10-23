@@ -903,3 +903,122 @@ native attempt is the only runtime verification. No dependency, concept,
 schema, gateway, branch, user profile, or remote service changes. Series
 implementation and acceptance stay partial. Recover by reverting this
 evidence commit; stored user data needs no recovery.
+
+## Isolated writer attribution, 2026-10-23
+
+SPR-T6-I9 completes an isolated storage diagnostic from `3d00fd85a7b` on
+`dev`. All five replays pass. The historical native timeout, native
+observer overhead, performance gates, and series acceptance remain
+unverified. No native PTY or provider request runs.
+
+### Scope and procedure
+
+[Output history A, Owners and behavior](../../../docs/output-history-a.md#owners-and-behavior)
+owns durable receipts and transaction responsibility. `SessionDB` remains
+the transaction owner; `TranscriptStore` remains its adapter. The diagnostic
+changes no production code or shared contract.
+
+The retained native first drain completes 2,053 appends, from six completed
+at entry to 2,059 at return. `TranscriptService.project` submits staged
+revisions, staged segments, and publications separately. The existing
+parser projects each complete code line. Those source facts explain the
+operation volume, but they do not explain the historical timeout.
+
+[writer_replay.py](writer_replay.py) generates one synthetic turn through
+the production `TranscriptService` and parser, using the user text and
+unsealed 512-line code source from the range PTY fixture. Its recording
+writer freezes submissions and supplies immediate synthetic receipts.
+Generation performs no archive append and runs no display callbacks.
+
+Each replay creates a separate temporary database, seeds the existing
+160-entry archive, and opens a new capture. A real `ArchiveWriter` consumes
+the identical frozen operations. The runner preserves the five-second
+drain check and original SQLite settings. Baseline/observed/observed/baseline
+order supplies four descriptive controls. A fifth, unobserved replay
+profiles only the writer thread. The observer installs before writer
+startup and restores after writer shutdown.
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  --unit=hermes-spr-i9-replay-20261023 \
+  -p WorkingDirectory="$PWD" \
+  -p CPUQuota=200% -p MemoryMax=6G -p MemorySwapMax=0 \
+  -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/integration/writer_replay.py \
+  specs/session-presentation-verification/integration/writer-replay.json
+```
+
+The run starts at `2026-10-23T02:45:53.959233Z` and ends at
+`2026-10-23T02:46:04.813278Z`. The runner verifies the stated limits before
+work. Host checks report 28 CPUs, 13,208 MiB available RAM, and 9,117 MiB
+existing swap use. Every cgroup memory-event counter stays zero. The
+service is inactive after completion. These checks make no desktop
+responsiveness claim.
+
+### Results and interpretation
+
+[writer-replay.json](writer-replay.json) retains all five results, the
+frozen workload hash, nine source hashes before and after, SQLite settings,
+phase counters, profile rows, and UTC times. Every replay passes 2,059
+contiguous durable receipt checks and a complete 5,532-byte source check.
+Source hashes and workload hashes agree. The native and generated
+operation counts match; historical native records were not retained for
+an operation-by-operation comparison.
+
+| Replay | Submission and drain elapsed, ms | Worker-lifetime CPU, ms |
+| --- | --- | --- |
+| Baseline 1 | 2,010.840 | 1,352.825 |
+| Observed 1 | 2,215.165 | 1,527.865 |
+| Observed 2 | 2,004.404 | 1,340.900 |
+| Baseline 2 | 2,018.883 | 1,354.450 |
+| Separate profile | 1,989.900 | 1,337.934 |
+
+The baseline mean is 2,014.861 ms; the observed mean is 2,109.785 ms,
+4.7% higher. Two runs per mode provide descriptive evidence only. They
+do not establish a reliable overhead bound, native overhead, or a change
+in performance acceptance. Both observed runs retain zero callback cost
+because isolated replay has no service commit callback.
+
+The profile records 29,374 SQLite `execute` calls totaling 1,057.125 ms
+and 2,061 `commit` calls totaling 742.605 ms. The writer's shutdown barrier
+adds one append, and capture closure adds one transaction. Profile totals
+therefore include shutdown work beyond the 2,059 submitted operations.
+`transcript_append.write` has 1,097.965 ms cumulative elapsed time;
+`_order_publish` has 52.357 ms. Cumulative totals overlap and must not be
+added. `cProfile` uses elapsed time; SQLite costs include waiting and
+scheduling. Worker CPU uses `time.thread_time_ns()` over the full writer
+lifetime. Its interval differs from submission-and-drain elapsed time.
+
+The isolated replay takes less time than the earlier 4,885.004 ms native
+drain. Workload generation, queue entry state, rendering, ingress delivery,
+service callbacks, native concurrency, and host conditions differ.
+The difference does not establish that UI contention caused the delay.
+No SQL statement categories, disk latency, or historical scheduler state
+are measured. Transaction batching and durability changes have no causal
+support from this diagnostic.
+
+### Verification, next target, and hygiene
+
+All five cases pass on the first invocation. A separate check verifies
+current source hashes, workload/source agreement, SQLite settings, result
+count, and zero memory events. Ruff and whitespace checks pass. The first
+lint command names an absent `venv/bin/ruff`; the installed `ruff` binary
+then passes without installation. This tooling error changes no result.
+
+No production code or pytest test changes. Pytest baseline, isolated-test,
+and full-suite runs are skipped because this task adds a standalone
+diagnostic; its five controlled replays provide the relevant checks.
+The whole TUI suite remains excluded by project policy. No dependency,
+schema, concept, gateway, branch, user profile, or remote service changes.
+
+The next diagnostic target is writer CPU versus elapsed time at native
+drain boundaries, without per-operation hooks. That observer is not
+implemented or run. A native attempt retains WR-009 authorization rules.
+Historical causes and series acceptance remain unverified.
+
+The canonical TUI skill records the replay method and clock scopes.
+Project, feedback, user, and reference memory writes are skipped because
+tracked source, evidence, and history contain the facts. Recover by
+reverting this diagnostic and evidence commit; stored user data needs no
+recovery.

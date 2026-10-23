@@ -70,6 +70,11 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-23: Isolate writer storage costs by freezing production-generated
+  operations and replaying identical records with real receipts. Separate
+  profile elapsed time from worker-lifetime CPU. See
+  [isolated attribution](references/output-history.md#isolated-writer-replay).
+
 - 2026-10-23: A native drain summary survives unforced child exit 0.
   A successful drain can consume 4.885 s of its five-second budget; retain
   overlapping phase costs without assigning historical causation. See

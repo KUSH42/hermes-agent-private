@@ -30,6 +30,11 @@ exits 0 without forced termination. The first drain takes 4.885 s and
 leaves 114.834 ms before its deadline. The historical writer-delay cause,
 native overhead, performance gates, and series acceptance remain
 unverified. The approved attempt is consumed; no second run occurs.
+SPR-T6-I9 completes an isolated writer attribution on 2026-10-23.
+All five replays preserve 2,059 receipts and complete source bytes.
+Four unprofiled runs take 2.004–2.215 s; the separate profile places most
+elapsed time in SQLite execution and commit. Historical native causation,
+native observer overhead, and series acceptance remain unverified.
 
 ## Authorization and scope
 
@@ -1006,3 +1011,37 @@ The approved attempt is consumed; no second run or production repair runs.
 The historical cause, separate performance gates, and series acceptance
 stay unverified. Skill notes record successful delivery and causal limits.
 Memory writes are skipped because tracked source and evidence own the facts.
+
+## Isolated writer attribution, 2026-10-23
+
+SPR-T6-I9 completes from `3d00fd85a7b` on `dev`. The
+[attribution report](session-presentation-verification/integration/SUMMARY.md#isolated-writer-attribution-2026-10-23)
+and [replay record](session-presentation-verification/integration/writer-replay.json)
+retain the command, verified limits, nine matching source hashes, complete
+source checks, and the separate writer-thread profile.
+
+The retained native first drain completes 2,053 appends, from six completed
+at entry to 2,059 at return. Production-generated isolated submissions also
+number 2,059 for the synthetic user turn and unsealed 512-line code block.
+That count does not establish identical historical operation records.
+The diagnostic freezes one generated operation stream and reuses it in
+baseline/observed/observed/baseline order, then profiles one separate replay.
+
+All five cases pass contiguous durable receipts and complete 5,532-byte
+source checks. The four unprofiled cases take 2.004–2.215 s. Their observed
+mean is 4.7% above baseline; two samples per mode cannot bound observer
+overhead. The profile records 1.057 s in SQLite execution and 0.743 s in
+commit, with 1.338 s of worker-lifetime CPU. Profile costs measure elapsed
+time and include waiting; those intervals cannot be subtracted directly.
+
+The isolated workload omits rendering, ingress delivery, native event
+ordering, and service commit callbacks. It does not reproduce the timeout
+or prove that UI contention caused the native delay. No native repetition,
+runtime repair, deadline change, transaction batching, or durability change
+runs. The existing five-second drain check passes in every replay.
+
+Next diagnostic target: compare writer CPU and elapsed time at native drain
+boundaries without per-operation hooks. That target remains unimplemented;
+another native attempt retains WR-009 authorization requirements. Series
+acceptance stays partial. Skill notes record the method and limits; memory
+writes are skipped because tracked owners contain the new facts.
