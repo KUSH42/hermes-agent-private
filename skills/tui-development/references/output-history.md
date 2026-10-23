@@ -862,6 +862,17 @@ without tracing. See the [retention report](../../../specs/session-presentation-
 
 ## Changelog
 
+- 2026-10-23: The targeted observer attaches to the selected database's first
+  writer after construction. Verify `TracerPid` and task start ticks,
+  authorize only the tracer PID, and revoke permission after detach. Check
+  background construction and other-database exclusion. Queue removal in
+  `ArchiveWriter._run` precedes Future completion; controls must wait for
+  acknowledgement before zero-time receipt reads. Deliberate tracer
+  termination can leave an unterminated final futex record. Accept it only
+  with explicit observer-detach context, count it incomplete, and keep strict
+  parsing as the default. See the
+  [targeted report](../../../specs/session-presentation-verification/integration/SUMMARY.md#writer-targeted-stack-preparation-2026-10-23).
+
 - 2026-10-23: Bound stack observation by completed syscall count. `strace`
   detaches at the cap; use `-D` to keep the real child waitable by its parent.
   Verify with a delayed nonzero exit. Count incomplete boundary records and

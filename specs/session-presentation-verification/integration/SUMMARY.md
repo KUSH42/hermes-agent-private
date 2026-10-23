@@ -1863,3 +1863,123 @@ frame truncation, and the launch-cap limit. Project, feedback, user, and
 reference memory writes are skipped because tracked code and evidence own
 these facts. No concept, provider, gateway, branch, profile, or remote
 service changes.
+
+
+## Writer-targeted stack preparation, 2026-10-23
+
+SPR-T6-I15 prepares exact writer attachment. Six of seven targeted runtime
+controls pass; the last fails strict parsing after successful detach and
+permission revocation. Offline parser repair passes. A third runtime
+verification and all native acceptance remain unrun pending WR-009 approval.
+
+### Scope and bounded observation
+
+The [observer](writer_targeted.py) patches the diagnostic writer constructor,
+selects only the requested database's first writer, and records its native
+thread ID and Linux start ticks. It grants permission only to its tracer
+process through `PR_SET_PTRACER`, then verifies the task's `TracerPid`.
+The verifier compares the copied option value with Linux's installed UAPI
+header. No kernel setting changes. Background initialization is exercised.
+
+The observer reuses I14's 256-completed-syscall cap, twelve-frame limit,
+and stack parser. Only the selected task is attached; startup in other tasks
+cannot consume its cap. Attachment has a separate two-second bound before
+submissions. It does not extend any native drain deadline. Cleanup detaches,
+waits for the tracer, revokes permission, restores the constructor patch,
+and atomically writes selected identity, task state, counts, and trace hash.
+Body errors and observation errors propagate. Raw traces remain local.
+
+The PTY probe adds `--observe-writer-stacks`. This flag requires
+`--observe-writer-cpu`, including its existing five-second exit grace,
+separate child status, and unforced exit-0 requirement. Existing observer
+exclusions still apply. The parent requires the stack summary after a
+successful child exit. Runtime, SQLite settings, transaction ownership,
+and acceptance thresholds stay unchanged.
+
+### Failed controls and repairs
+
+The [first record](writer-targeted-receipt-failed.json) retains successful
+attachment and permission revocation, but the control raises `TimeoutError`
+when it immediately reads a receipt Future. `ArchiveWriter._run` removes
+pending work and updates its committed operation before completing the
+Future. Thus a drained queue does not prove that a zero-time receipt read
+can succeed. The new control waits at most five seconds for acknowledgement
+before reading receipt values. This is a control-ordering repair, not a
+change to production behavior or native drain deadlines.
+
+The [second record](writer-targeted-detach-failed.json) retains six passing
+runtime controls: success, background construction, other-database exclusion,
+body-error propagation, permission-error propagation, and missing-writer
+rejection. The deliberate-detach control fails parsing. Its result proves
+attachment, tracer termination, permission revocation, and `TracerPid` zero
+while the writer remains alive with no pending work. The raw trace ends
+inside a futex argument list, without a newline or a detach marker.
+
+The shared parser now accepts that final unterminated record only when
+its caller explicitly reports observer-driven detach. It records one
+incomplete boundary and `unterminated_detach`; it invents no return value,
+duration, or stack. Default parsing still rejects truncation. Ten parser
+controls pass, including rejection of a truncated nonfinal record. Five
+saved traces parse, including this EOF case. I14's older parser hashes
+remain historical; its runtime hashes remain unchanged.
+
+### Current evidence and limits
+
+The [preparation record](writer-targeted-prepared.json) retains the CPU
+baseline and final verification, ten parser controls, five retained trace
+hashes, five intercepted stack-flag dispatch checks, and eleven current
+source hashes. The CPU runs each pass seven writer controls, six counter
+controls, fifteen scheduler controls, six forwarding controls, durable
+receipt checks, same-CPU contention checks, and exceptional-context checks.
+All eleven preparation before/after hashes match. Resource limits hold:
+two CPUs, 6 GiB RAM, zero added swap, Nice 15, idle I/O, zero memory events.
+
+Both targeted runtime attempts remain failed. The second establishes six
+passing controls, not seven. The EOF repair and unexpected-tracer-exit
+check have no final targeted runtime verification. No third targeted run,
+full replay, native attempt, or performance matrix runs. Pytest baseline,
+single-test, and full-suite runs are skipped because the default suite does
+not exercise these standalone diagnostics; runtime and pytest tests stay
+unchanged. Compilation and Ruff pass. No dependency is added.
+
+### Prepared commands and stopping rule
+
+WR-009 requires user approval before the third targeted runtime run. The
+prepared command uses a fresh output path:
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  -p WorkingDirectory="$PWD" \
+  -p CPUQuota=200% -p MemoryMax=6G -p MemorySwapMax=0 \
+  -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/integration/writer_targeted_verify.py \
+  /tmp/hermes-spr-i15/verified3.json
+```
+
+If all seven runtime controls pass and the user authorizes a native attempt,
+run exactly one 160×48 effects-on case, then stop and retain its result:
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  -p WorkingDirectory="$PWD" \
+  -p CPUQuota=200% -p MemoryMax=6G -p MemorySwapMax=0 \
+  -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/geometry/range/pty_probe.py \
+  /tmp/hermes-spr-i15/native 160x48-1 \
+  --observe-writer-cpu --observe-writer-stacks
+```
+
+Retain before/after source hashes, resource checks, both summaries, separate
+child status, failure or navigation results, and raw trace hashes. A failed
+native case remains failed even if cleanup or source preservation succeeds.
+No failed run repeats automatically. Native causation, overhead, historical
+resize order, provider checks, installation checks, separate performance
+gates, and series acceptance retain their prior unverified state.
+
+Skill notes capture exact-task authorization, constructor timing, receipt
+acknowledgement order, and explicit detach EOF handling. Project, feedback,
+user, and reference memory updates are skipped because tracked code and
+evidence contain these facts. No concept, gateway, profile, branch, or
+remote service changes.

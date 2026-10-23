@@ -1,0 +1,81 @@
+{
+  "started_at": "2026-10-23T13:11:24.365591Z",
+  "resources": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "source_hashes": {
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "5df20b69a4346ea6f63ccf80b3e08c7a68946b11074403743a43b4348fa8ce03",
+    "specs/session-presentation-verification/integration/writer_targeted.py": "d7c0c7eb5cb568a3074f9495c5e503e7efbf175d01971a99f85260026666cd2d",
+    "specs/session-presentation-verification/integration/writer_targeted_verify.py": "325ee0c204293a4f98b856884ba401d24a630a9c92dedc48118643aab6eb9140",
+    "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+    "specs/session-presentation-verification/integration/writer_stack_bound.py": "038fa5f6bc67ecaec242de2c1d2ffde0766b87ab5bd12f67150325764883ce82",
+    "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+    "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6"
+  },
+  "checks": [],
+  "revision": "aa511c9d1d5cdcaae69b03bab9b896418d81fb5a",
+  "memory_events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+  "linux_uapi_constant_matches": true,
+  "passed": false,
+  "failure_type": "AssertionError",
+  "ended_at": "2026-10-23T13:11:25.031512Z",
+  "source_hashes_after": {
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "5df20b69a4346ea6f63ccf80b3e08c7a68946b11074403743a43b4348fa8ce03",
+    "specs/session-presentation-verification/integration/writer_targeted.py": "d7c0c7eb5cb568a3074f9495c5e503e7efbf175d01971a99f85260026666cd2d",
+    "specs/session-presentation-verification/integration/writer_targeted_verify.py": "325ee0c204293a4f98b856884ba401d24a630a9c92dedc48118643aab6eb9140",
+    "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+    "specs/session-presentation-verification/integration/writer_stack_bound.py": "038fa5f6bc67ecaec242de2c1d2ffde0766b87ab5bd12f67150325764883ce82",
+    "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+    "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6"
+  },
+  "memory_events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+  "failed_observation": {
+    "passed": false,
+    "stage": "attached",
+    "syscall_limit": 256,
+    "frame_limit": 12,
+    "selected": {
+      "native_id": 3617720,
+      "start_ticks": 43648447
+    },
+    "permission_revoked": true,
+    "ignored_other_database": 0,
+    "ignored_later_writer": 0,
+    "attachment_ns": 20622211,
+    "tracer_pid": 3617721,
+    "attachment_verified": true,
+    "failure_type": "TimeoutError",
+    "tracer_terminated_by_observer": true,
+    "tracer_exit_code": -15,
+    "final_task_tracer": 0,
+    "final_writer": {
+      "pending": 0,
+      "committed_operation": 16,
+      "failed": false,
+      "alive": true
+    },
+    "stack_counts": {
+      "frames": 1776,
+      "truncated_stacks": 132,
+      "calls": 149,
+      "complete": 149,
+      "take_gil_calls": 69
+    },
+    "trace_sha256": "ab1b574ffcc8f2d8f64991082e10eed90efcd484d7760deed1c03c97debd8a29",
+    "trace_bytes": 221691
+  },
+  "failure_boundary": "Queue empty precedes Future acknowledgement; immediate receipt.result(timeout=0) raises TimeoutError.",
+  "causal_limit": "This control failure does not reproduce the native timeout. Attachment and revocation succeed."
+}

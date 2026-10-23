@@ -216,6 +216,20 @@ unlimited stack replay.
 | SPR-T6-I14-FULL | SPR-T6-I6 diagnostic boundary | SPR-T6-I14-CONTROL | Apply the verified syscall cap to one full isolated workload pair | complete | Both cases preserve 2,059 receipts, complete source, actual child exit 0, and writer shutdown | The [verified record](session-presentation-verification/integration/writer-stack-bound-verified.json) retains eight matching hashes, verified limits, and zero memory events. Drains take 3.077 s and 3.049 s; 59 of 90 writer call records resolve `take_gil`. Neither case reproduces the native timeout. |
 | SPR-T6-I14-RECORD | SPR-T6 | SPR-T6-I14-FULL | Record evidence, attribution limits, next action, and skill hygiene | complete | Eight source hashes, three raw trace hashes, twelve-frame bounds, 267 local links, new anchors, compilation, Ruff, privacy, and skill links pass | The [report](session-presentation-verification/integration/SUMMARY.md#bounded-writer-stack-observation-2026-10-23) retains the failed launch-control attempt and both passing comparisons. Native writer targeting still needs preparation; native cause and series acceptance remain unverified. |
 
+### Writer-targeted stack preparation, 2026-10-23
+
+This continuation attaches the capped observer to the selected database's
+writer thread. Output history A keeps transaction and receipt ownership.
+Preparation must preserve deadlines, child status, and exception propagation.
+No native repetition runs before separate WR-009 approval.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I15-BASE | SPR-T6-I6 diagnostic boundary | SPR-T6-I14-FULL | Run existing scheduler and forwarding controls before changing diagnostic dispatch | complete | Existing controls pass before and after the dispatch change under verified resource limits | The [preparation record](session-presentation-verification/integration/writer-targeted-prepared.json) retains both runs. Default pytest does not exercise standalone diagnostics; runtime and pytest tests remain unchanged. |
+| SPR-T6-I15-PREP | SPR-T6-I6 diagnostic boundary | SPR-T6-I15-BASE | Attach only the selected writer with a temporary exact-tracer permission; retain bounded stacks and cleanup state | complete | Task attachment, database isolation, background initialization, permission revocation, and exception propagation have passing controlled evidence | Reuse I14's cap and parser; explicit observer-detach EOF handling passes ten parser controls and five retained traces. Five intercepted dispatch checks pass. No kernel setting or production code changes. |
+| SPR-T6-I15-CONTROLS | SPR-T6-I6 diagnostic boundary | SPR-T6-I15-PREP | Verify task selection, cleanup, exceptions, bounded trace delivery, and PTY flag forwarding without native acceptance | blocked | Six of seven runtime controls pass; the final deliberate-detach control fails parsing after safe detach and permission revocation | The [report](session-presentation-verification/integration/SUMMARY.md#writer-targeted-stack-preparation-2026-10-23) records two failed verifications and offline repairs. WR-009 requires approval before the third runtime run. Native cause and overhead remain unverified. |
+| SPR-T6-I15-RECORD | SPR-T6 | SPR-T6-I15-PREP; partial SPR-T6-I15-CONTROLS evidence | Record evidence, concrete native command, limits, next action, and skill hygiene | complete | Eleven current hashes, 276 local links, new anchors, compilation, Ruff, privacy, and skill links pass | The report separates preparation, partial runtime evidence, and unrun native acceptance. Request one third controlled run, with a native attempt only if separately or conditionally authorized and all controls pass. Memory additions are skipped because tracked owners contain the facts. |
+
 ### Approved owner renewal, 2026-10-21
 
 The user approves the third nine-target SPR-T4 owner selection under WR-009.

@@ -23,7 +23,7 @@ SYSCALL_LIMIT = 256
 FRAME_LIMIT = 12
 
 
-def stack_counts(body):
+def stack_counts(body, *, observer_detached=False):
     """Reject unknown trace lines so missing stacks cannot become lock evidence."""
     counts = Counter()
     call = None
@@ -36,7 +36,8 @@ def stack_counts(body):
             if gil:
                 counts['take_gil_calls'] += 1
 
-    for line in body.splitlines():
+    lines = body.splitlines()
+    for index, line in enumerate(lines):
         if line.startswith(('--- ', '+++ ')):
             continue  # Signal and exit notices are not syscall stacks.
         if line == ' > too many stack frames':
@@ -54,7 +55,12 @@ def stack_counts(body):
         finish()
         assert line.startswith(('futex(', '<... futex resumed>')), 'Unknown trace line'
         call = bool(re.search(r'= .*<[0-9]+\.[0-9]+>$', line))
-        assert call or '<unfinished ...>' in line or '<detached ...>' in line, 'Unknown syscall result'
+        detached_tail = (observer_detached and index == len(lines) - 1
+                         and not body.endswith('\n') and line.startswith('futex(')
+                         and '=' not in line and not line.endswith(')'))
+        assert call or '<unfinished ...>' in line or '<detached ...>' in line or detached_tail, 'Unknown syscall result'
+        if detached_tail:
+            counts['unterminated_detach'] += 1
         gil = False
     finish()
     return dict(counts)
@@ -69,13 +75,21 @@ def parser_controls():
     assert stack_counts(call + other).get('take_gil_calls', 0) == 0
     assert stack_counts(call + ' > too many stack frames\n')['truncated_stacks'] == 1
     assert stack_counts('futex(0x123, FUTEX_WAIT_PRIVATE, 0, NULL <detached ...>\n')['incomplete'] == 1
-    for body in (frame, call + ' > broken\n', 'private unknown line\n'):
+    tail = 'futex(0x123, FUTEX_WAIT_PRIVATE, 0, NULL'
+    assert stack_counts(tail, observer_detached=True) == dict(calls=1, incomplete=1, unterminated_detach=1)
+    for body in (frame, call + ' > broken\n', 'private unknown line\n', tail):
         try:
             stack_counts(body)
         except AssertionError:
             continue  # Each malformed synthetic trace must fail closed.
         raise AssertionError('Malformed trace accepted')
-    return 7
+    try:
+        stack_counts(tail + '\n' + call, observer_detached=True)
+    except AssertionError:
+        pass  # Only an unterminated final record is a known detach boundary.
+    else:
+        raise AssertionError('Nonfinal truncated syscall accepted')
+    return 10
 
 
 def main(output, *, full=False):

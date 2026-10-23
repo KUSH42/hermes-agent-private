@@ -1306,3 +1306,28 @@ can consume the cap before writer creation. Next, prepare writer-targeted
 bounded observation before requesting another native attempt under WR-009.
 No native attempt runs here. Runtime, transactions, deadlines, performance
 gates, and series acceptance remain unchanged.
+
+## Writer-targeted stack preparation, 2026-10-23
+
+SPR-T6-I15 prepares attachment to one selected writer thread. The
+[report](session-presentation-verification/integration/SUMMARY.md#writer-targeted-stack-preparation-2026-10-23)
+owns commands, failures, and partial evidence. Six of seven runtime controls
+pass. Attachment from a background thread, database isolation, body errors,
+permission errors, and missing-writer rejection have passing evidence.
+The final control detaches and revokes permission, but strict parsing rejects
+its unterminated final futex line. The parser repair passes ten offline
+controls and reads five retained traces; the final runtime control remains
+unverified. WR-009 requires approval before a third runtime verification.
+
+The first attempt also exposes a control ordering error: queue removal
+precedes receipt Future completion. The new control waits for the original
+receipt acknowledgement before reading it. Runtime and native deadlines
+remain unchanged. CPU, scheduler, and default forwarding controls pass
+before and after dispatch changes. Native acceptance does not run.
+
+The observer verifies `TracerPid`, authorizes only its tracer PID, restores
+the constructor patch, detaches during cleanup, and revokes its permission.
+It reuses the I14 cap and parser. Earlier I14 parser hashes remain historical
+after the explicit detach-EOF extension. The new native flag requires CPU
+observation and its existing unforced-child-exit contract. A native attempt
+requires passing controlled verification and WR-009 authorization.

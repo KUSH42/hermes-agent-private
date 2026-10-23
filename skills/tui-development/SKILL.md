@@ -70,6 +70,11 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-23: Target one writer with exact-tracer permission and verified
+  `TracerPid`. Queue drain precedes receipt Future completion; explicit
+  detach can leave an unterminated trace. See
+  [writer observation](references/output-history.md#isolated-writer-blocking-traces).
+
 - 2026-10-23: Capped strace exits before detached children unless `-D`
   preserves child ownership. Verify actual status and truncated stacks. See
   [bounded stacks](references/output-history.md#isolated-writer-blocking-traces).
