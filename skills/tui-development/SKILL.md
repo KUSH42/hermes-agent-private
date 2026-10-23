@@ -70,6 +70,11 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: Real-provider startup checks must use an isolated profile and
+  preserve production credential, agent, and stream paths. Keep slow inference
+  bounds separate from startup and exit deadlines. See
+  [local-provider evidence](references/output-history.md#changelog).
+
 - 2026-10-23: Verify dependencies in a new snapshot-local virtual environment
   with isolated imports. Keep configured and configuration-neutral install
   results separate. See

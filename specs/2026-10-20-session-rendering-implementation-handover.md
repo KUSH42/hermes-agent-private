@@ -8,7 +8,7 @@ the TG-2 runtime. Both startup children pass synthetic acceptance on
 2026-10-22. The integration continuation repairs post-turn command admission,
 passes clean-source owner checks, and exercises startup recovery. Series
 integration stays partial: the writer-delay cause, historical resize event order,
-real providers, the separate 33 ms paint gate, the
+broader provider coverage, the separate 33 ms paint gate, the
 SPR-T3 spacer state, and historical fallback causes remain unverified.
 Two baseline continuity failures and a setup drain delay keep unverified
 causes. SPR-T2, SPR-T2-COPY, SPR-T3, and SPR-T4 are complete; the full
@@ -104,6 +104,15 @@ network volume is configured; model/cache paths and stored contents remain
 unverified. No inference or infrastructure change runs. Further runtime
 work needs the pending writer approval and an available provider or
 authorization for Runpod startup work.
+
+SPR-T6-I19 passes seven targeted writer controls and five forwarding checks
+on 2026-10-24. Its single approved native case fails the original setup
+drain with 77 operations pending; cleanup completes and the child exits
+zero. One real localhost lifecycle passes: exact response saved and visible
+after return to live, followed by working `/status` and `/quit`. The user
+excludes Runpod; no Runpod action runs. Writer acceptance and historical
+causation remain unresolved. The [latest report](session-presentation-verification/integration/SUMMARY.md#authorized-local-verification-2026-10-24)
+supersedes the earlier approval and provider-availability boundaries.
 
 ## Authorization and scope
 
@@ -1423,3 +1432,39 @@ startup work. The third writer verification still requires the earlier
 WR-009 approval. The integration goal therefore needs user input or an
 external provider-state change before further runtime evidence can pass.
 Series implementation and acceptance remain partial.
+
+## Authorized local verification, 2026-10-24
+
+SPR-T6-I19 completes the approved writer controls and localhost lifecycle
+check. The [report](session-presentation-verification/integration/SUMMARY.md#authorized-local-verification-2026-10-24)
+links sanitized results and exact commands. All seven writer controls and
+five forwarding checks pass. The one 160×48 effects-on native attempt
+fails its unchanged five-second setup drain with 77 operations pending.
+Targeted tracing detaches, revokes permission, and retains capped stacks;
+cleanup finishes with the actual child exiting zero. Navigation, resize,
+and complete-source checks do not run. Frames containing `take_gil` do
+not prove the timeout's cause or observer overhead. No repetition follows.
+
+The local server passes health and model-catalogue checks. A real public
+Textual turn uses a scratch profile and original credential, agent, and
+stream paths. The first attempt saves the exact response in 74.443 s, then
+fails because the probe expects visible output while browsing history.
+The probe now checks the saved response and explicitly returns to live
+output before checking visibility. The second attempt passes one API
+call in 71.151 s, visible output, `/status`, `/quit`, and exit zero.
+Verified resource limits hold, source hashes match, and memory-limit
+events remain zero. No user setting or server setting changes. Runpod
+remains excluded throughout this continuation.
+
+Synthetic startup checks pass before and after real-provider mode is
+added. The passing real case exercises the final follow repair. Compilation,
+focused Ruff, local links, privacy, whitespace, and skill links pass.
+Default pytest and single-test runs are skipped because only standalone
+diagnostics change. TUI skill guidance is updated; memory additions are
+skipped because code and tracked evidence own the facts.
+
+Real-provider lifecycle now has passing local evidence. Series acceptance
+stays partial because writer setup acceptance fails. Earlier historical
+diagnoses and external performance gates retain their owners. Narrow the
+writer diagnosis from retained evidence before another proposed runtime
+attempt; further native repetition requires new authorization.

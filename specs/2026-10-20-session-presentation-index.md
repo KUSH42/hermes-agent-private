@@ -22,12 +22,12 @@ Both startup children pass synthetic acceptance on 2026-10-22. The broader
 series retains partial implementation and acceptance under SPR-T6.
 
 The [current acceptance audit](session-presentation-verification/integration/SUMMARY.md#integration-acceptance-audit-2026-10-23)
-maps all twelve child criteria to their records. Final writer verification
-and real-provider lifecycle remain integration gaps. The pending WR-009
-approval governs writer reruns; earlier exclusions retain their owners.
-The [provider prerequisite check](session-presentation-verification/integration/SUMMARY.md#configured-provider-prerequisites-2026-10-23)
-finds the configured pod stopped. Provider verification needs an available
-service or authorization for billable startup work.
+maps all twelve child criteria to their records. The
+[2026-10-24 continuation](session-presentation-verification/integration/SUMMARY.md#authorized-local-verification-2026-10-24)
+passes all targeted writer controls and one real localhost lifecycle.
+The single approved native observation fails its unchanged setup drain;
+writer acceptance and historical cause remain unresolved. The user excludes
+Runpod. Earlier exclusions retain their owners.
 
 Three children separate presentation, geometry storage, and external-service
 readiness. Each can be reviewed and recovered separately. Geometry depends
@@ -235,7 +235,7 @@ No native repetition runs before separate WR-009 approval.
 | --- | --- | --- | --- | --- | --- | --- |
 | SPR-T6-I15-BASE | SPR-T6-I6 diagnostic boundary | SPR-T6-I14-FULL | Run existing scheduler and forwarding controls before changing diagnostic dispatch | complete | Existing controls pass before and after the dispatch change under verified resource limits | The [preparation record](session-presentation-verification/integration/writer-targeted-prepared.json) retains both runs. Default pytest does not exercise standalone diagnostics; runtime and pytest tests remain unchanged. |
 | SPR-T6-I15-PREP | SPR-T6-I6 diagnostic boundary | SPR-T6-I15-BASE | Attach only the selected writer with a temporary exact-tracer permission; retain bounded stacks and cleanup state | complete | Task attachment, database isolation, background initialization, permission revocation, and exception propagation have passing controlled evidence | Reuse I14's cap and parser; explicit observer-detach EOF handling passes ten parser controls and five retained traces. Five intercepted dispatch checks pass. No kernel setting or production code changes. |
-| SPR-T6-I15-CONTROLS | SPR-T6-I6 diagnostic boundary | SPR-T6-I15-PREP | Verify task selection, cleanup, exceptions, bounded trace delivery, and PTY flag forwarding without native acceptance | blocked | Six of seven runtime controls pass; the final deliberate-detach control fails parsing after safe detach and permission revocation | The [report](session-presentation-verification/integration/SUMMARY.md#writer-targeted-stack-preparation-2026-10-23) records two failed verifications and offline repairs. WR-009 requires approval before the third runtime run. Native cause and overhead remain unverified. |
+| SPR-T6-I15-CONTROLS | SPR-T6-I6 diagnostic boundary | SPR-T6-I15-PREP | Verify task selection, cleanup, exceptions, bounded trace delivery, and PTY flag forwarding without native acceptance | complete | Seven writer controls and five forwarding checks pass after user approval on 2026-10-24 | [I19 evidence](session-presentation-verification/integration/writer-targeted-verified.json) closes the earlier verification gap. The two failed attempts remain historical evidence; native cause and overhead remain unverified. |
 | SPR-T6-I15-RECORD | SPR-T6 | SPR-T6-I15-PREP; partial SPR-T6-I15-CONTROLS evidence | Record evidence, concrete native command, limits, next action, and skill hygiene | complete | Eleven current hashes, 276 local links, new anchors, compilation, Ruff, privacy, and skill links pass | The report separates preparation, partial runtime evidence, and unrun native acceptance. Request one third controlled run, with a native attempt only if separately or conditionally authorized and all controls pass. Memory additions are skipped because tracked owners contain the facts. |
 
 ### Independent installation verification, 2026-10-23
@@ -689,3 +689,17 @@ Startup review passes at pass 16; implementation awaits explicit authorization.
 Series integration, earlier paint gates, providers, clean-checkout checks,
 historical fallback
 causes, the SPR-T3 spacer state, recovery, and full suites remain unverified.
+
+## Authorized local verification, 2026-10-24
+
+The user approves the pending writer checks and supplies localhost for real
+provider verification. Runpod is excluded. Existing acceptance owners and
+deadlines remain unchanged. Provider inference can take up to ten minutes;
+this operational bound does not replace a product acceptance threshold.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I19-CONTROLS | SPR-T6-I15-CONTROLS | User approval on 2026-10-24 | Run the third targeted writer verification once | complete | Seven writer controls and five forwarding checks pass | [Targeted record](session-presentation-verification/integration/writer-targeted-verified.json); prior failures remain recorded. |
+| SPR-T6-I19-NATIVE | SPR-T6-I6 diagnostic boundary | SPR-T6-I19-CONTROLS | Run one 160×48 effects-on case with targeted stacks and CPU observations | complete | The five-second setup drain fails with 77 pending operations; cleanup completes and targeted observation passes | [Targeted record](session-presentation-verification/integration/writer-targeted-verified.json); the approved attempt is consumed. Navigation and resize checks do not run. |
+| SPR-T6-I19-PROVIDER | SPR-T6 real-provider lifecycle | User localhost instruction | Verify a real local-provider turn through public Textual startup in an isolated profile | complete | One real API call completes in 71.151 s; exact response is saved and visible after return to live; `/status` and `/quit` pass | [Local record](session-presentation-verification/integration/local-provider-verified.json). The first attempt retains a viewport-assumption failure after successful inference. No Runpod action. |
+| SPR-T6-I19-RECORD | SPR-T6 | SPR-T6-I19-NATIVE; SPR-T6-I19-PROVIDER | Record evidence, limits, remaining gaps, and hygiene | complete | Sanitized records, source hashes, links, compilation, focused Ruff, skill links, and whitespace pass | [Report](session-presentation-verification/integration/SUMMARY.md#authorized-local-verification-2026-10-24). Writer acceptance remains failed. Memory additions are skipped because code and tracked records own the facts. |

@@ -2241,3 +2241,126 @@ read-only commands, and storage rules. Project, feedback, user, and reference
 memory updates are skipped because this is transient external state and
 tracked evidence owns the result. Raw diagnostic logs stay local; committed
 evidence contains no credential, account identity, endpoint, or resource ID.
+
+## Authorized local verification, 2026-10-24
+
+The localhost provider lifecycle passes. The single approved native writer
+observation fails the unchanged setup-drain assertion. Series acceptance
+remains partial. The user grants the pending writer approvals, supplies
+`http://127.0.0.1:8080`, and then prohibits Runpod use. No Runpod command
+or infrastructure action runs during this continuation.
+
+### Writer verification and native result
+
+The [targeted record](writer-targeted-verified.json) retains the third
+verification and one native attempt at revision `75846e68721`. All seven
+writer controls and five forwarding checks pass. Source hashes match
+before and after; memory-limit events remain zero. The earlier two failed
+verifications remain historical evidence. SPR-T6-I15-CONTROLS is complete.
+
+The 160×48 effects-on native case fails its original five-second setup
+drain. It records 4,999.986 ms elapsed, 1,706.119 ms writer runtime,
+7.171 ms completed runqueue wait, 20,181 timeslices, 1,982 committed
+operations, and 77 pending operations. Cleanup drains the queue. The
+actual child exits zero without forced termination; the parent exits one
+because native acceptance fails. Navigation, resize, and complete-source
+checks do not run. This consumes the single authorized native attempt.
+
+Targeted attachment passes and permission is revoked. The writer stops
+with no pending operations or failure. The capped trace retains 256
+complete calls, 218 calls with `take_gil`, and 252 truncated stacks.
+These frames identify interpreter-lock participation within the capped
+interval. They do not establish the failed drain's cause or observer
+overhead. No production repair, deadline change, durability change, or
+additional native repetition follows from this result.
+
+The exact approved commands use the existing two-CPU, 6 GiB, zero-swap,
+Nice 15, idle-I/O systemd boundary:
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  -p WorkingDirectory="$PWD" -p CPUQuota=200% -p MemoryMax=6G \
+  -p MemorySwapMax=0 -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/integration/writer_targeted_verify.py \
+  /tmp/hermes-spr-i15/verified3.json
+systemd-run --user --quiet --wait --pipe --collect \
+  -p WorkingDirectory="$PWD" -p CPUQuota=200% -p MemoryMax=6G \
+  -p MemorySwapMax=0 -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/geometry/range/pty_probe.py \
+  /tmp/hermes-spr-i15/native 160x48-1 \
+  --observe-writer-cpu --observe-writer-stacks
+```
+
+### Local provider lifecycle
+
+The existing startup PTY probe gains an explicit `--real-provider` mode
+for localhost's single loaded model. Its scratch profile uses the real
+credential resolver, `AIAgent`, streaming path, session database, and
+public Textual executable. A subclass observes construction and calls the
+original conversation method. The held synthetic MCP handshake still
+proves deferred dispatch and the final schema. User configuration and the
+server remain unchanged. The command is:
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  -p WorkingDirectory="$PWD" -p CPUQuota=200% -p MemoryMax=6G \
+  -p MemorySwapMax=0 -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/startup/pty_probe.py \
+  /tmp/hermes-spr-i19-local2 80x24-send --commands --real-provider
+```
+
+The [first attempt](local-provider-first-attempt.json) completes one real
+API call in 74.443 s and saves the exact expected assistant response. It
+fails a probe assumption: earlier browsing leaves saved history visible,
+so the response is outside the viewport. Post-turn commands do not run.
+The probe now checks the saved assistant response, invokes the existing
+return-to-live action, and checks the visible response before commands.
+This preserves history browsing rather than forcing production auto-follow.
+
+The [second attempt](local-provider-verified.json) passes. Local readiness
+occurs at 3,436.892 ms. Exactly one real dispatch completes one API call
+in 71.151 s. The expected assistant message is saved and becomes visible
+after return to live. `/status` succeeds, `/quit` returns the public
+process to exit zero, and no stream admission is rejected. Source hashes
+match before and after; all memory-limit events remain zero.
+
+The operational inference bound is ten minutes because the user warns
+that localhost can be slow. Startup retains its 30-second trial deadline;
+exit retains its 23-second cleanup bound. No product latency threshold
+changes. This proves one local provider lifecycle, not a provider matrix.
+Composer submission follows `docs/composer-concept.md`, Keys by state.
+The production stream and archive paths retain `docs/streaming-concept.md`
+I-1 and I-2; the probe adds no content writer.
+
+### Verification, hygiene, and remaining work
+
+The synthetic 80×24 send-and-command case passes before modification and
+after adding real-provider mode. Compilation and focused Ruff checks pass.
+The final return-to-live repair is exercised by the passing real-provider
+case. Default-suite baseline/final and single-test runs are skipped:
+standalone verification scripts are outside default pytest discovery, and
+production code and pytest tests remain unchanged. No test is skipped
+inside an executed case. These results do not renew prior owner suites.
+The unchanged `TimeoutExpired` cleanup fallback kills and reaps the owned
+child without logging or re-raising the timeout; this existing catch remains
+unchanged. Other catches log or explain the expected closed-PTY condition.
+
+The TUI skill records isolated real-provider observation and separate
+inference bounds. Skill links pass. Project, feedback, user, and reference
+memory additions are skipped: tracked evidence and code own these facts;
+localhost selection and Runpod exclusion apply to this task. No durable
+project fact outside code or Git history is identified. No dependency,
+branch, user profile, server setting, or infrastructure change occurs.
+Raw terminal bytes, model identifiers, profiles, and provider responses
+stay in scratch directories. Committed records retain sanitized checks
+and hashes.
+
+SPR-T6 real-provider lifecycle now has passing local evidence. Writer setup
+acceptance remains failed, and its historical cause remains unverified.
+Earlier external performance gates and historical diagnoses retain their
+owners. The next diagnostic work must narrow attribution from retained
+evidence before proposing another runtime attempt. Further native
+repetition requires new authorization; this continuation starts none.

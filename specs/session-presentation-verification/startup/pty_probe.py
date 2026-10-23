@@ -44,7 +44,7 @@ def install():
 
     def ensure(instance):
         mark("credentials")
-        if os.environ.get("SPR_STARTUP_SEND") == "1":
+        if os.environ.get("SPR_STARTUP_SEND") == "1" and not real_provider:
             instance.api_key = "synthetic-fixture-key"
             return True
         return credentials(instance)
@@ -107,13 +107,32 @@ def install():
         def interrupt(self):
             mark("provider.interrupt")
 
-    cli.AIAgent = ProviderStub
+    real_provider = os.environ.get("SPR_STARTUP_REAL") == "1"
+    if real_provider:
+        class ObservedAgent(cli.AIAgent):
+            def __init__(self, **kwargs):
+                super().__init__(**kwargs)
+                mark("schema", tools=[tool["function"]["name"] for tool in self.tools])
+
+            def run_conversation(self, **kwargs):
+                mark("provider.real", prompt=kwargs["user_message"])
+                result = super().run_conversation(**kwargs)
+                mark("provider.return", api_calls=result.get("api_calls"),
+                     completed=result.get("completed"),
+                     response_present=bool(result.get("final_response")))
+                return result
+
+        cli.AIAgent = ObservedAgent
+    else:
+        cli.AIAgent = ProviderStub
     original = Screen._compositor_refresh
     announced = False
 
     def capture(app, phase):
         composer = app.query_one("#input-area")
         panel = app._output_panel
+        if phase == "provider.follow":
+            panel.action_scroll_end()
         rows = [strip.text for strip in app.screen._compositor.render_strips()]
         (case / f"{phase}.cells.json").write_text(json.dumps(rows), encoding="utf-8")
         gate = app.cli._tool_readiness
@@ -123,6 +142,9 @@ def install():
              gate=list(gate.snapshot()), scroll=float(panel.scroll_y),
              entries=list(panel.history_window.views) if panel.history_window else [],
              model_user_messages=sum(message["role"] == "user" for message in messages),
+             model_assistant_messages=sum(message["role"] == "assistant" for message in messages),
+             expected_assistant_saved=any(message["role"] == "assistant" and
+                 message.get("content") == "LOCAL_PROVIDER_OK" for message in messages),
              archive_turn=service.turn_id,
              agent_running=app.agent_running, cli_agent_running=app.cli._agent_running,
              selected=bool(app.theming.get_selected_text()),
@@ -178,7 +200,7 @@ def server(case):
             }]})), flush=True)
 
 
-def run(out, width, height, send, before=None, commands=False):
+def run(out, width, height, send, before=None, commands=False, *, real_model=None):
     from tests.tui.test_transcript_store import make_store, batch
     case = out / f"{width}x{height}-{'send' if send else 'held-exit'}"
     case.mkdir(parents=True, exist_ok=False)
@@ -203,6 +225,9 @@ def run(out, width, height, send, before=None, commands=False):
                       "args": [str(Path(__file__).resolve()), "--server", str(case)],
                       "env": {"PYTHONPATH": str(REPO)},
                       "sampling": {"enabled": False}}})
+    if real_model is not None:
+        assert send and commands and before is None
+        config["model"] = real_model
     (home / "config.yaml").write_text(json.dumps(config), encoding="utf-8")
     inject = case / "inject"
     inject.mkdir()
@@ -215,6 +240,7 @@ def run(out, width, height, send, before=None, commands=False):
     env.update(HERMES_HOME=str(home), XDG_CACHE_HOME=str(case / "cache"), TERM="xterm-256color",
                HERMES_CLIPBOARD="0", TIRITH_ENABLED="false", SPR_STARTUP_CASE=str(case),
                SPR_STARTUP_MARKERS=str(writer), SPR_STARTUP_SEND=str(int(send)),
+               SPR_STARTUP_REAL=str(int(real_model is not None)),
                PYTHONPATH=os.pathsep.join((str(inject), str(HERE), str(REPO))))
     started = time.monotonic()
     child = subprocess.Popen([str(REPO / "venv/bin/hermes"), "--resume", "synthetic-session"],
@@ -313,7 +339,9 @@ def run(out, width, height, send, before=None, commands=False):
         assert resized["size"] == ([160, 48] if width == 80 else [80, 24])
         assert not any(marker["stage"] in ("credentials", "schema", "provider.stub") for marker in markers)
         if send:
-            os.write(master, b"synthetic prompt\r")
+            prompt = ("Reply with exactly LOCAL_PROVIDER_OK. Do not use tools."
+                      if real_model is not None else "synthetic prompt")
+            os.write(master, (prompt + "\r").encode())
             for _ in range(25):
                 pump()
             held = snapshot("send.held")
@@ -327,16 +355,33 @@ def run(out, width, height, send, before=None, commands=False):
             assert not any(marker["stage"] == "credentials" for marker in markers)
             markers.append(dict(stage="harness.release", time=time.monotonic()))
             (case / "release").touch()
-            request = wait("provider.stub")
-            assert request["prompt"] == "synthetic prompt"
+            request = wait("provider.real" if real_model is not None else "provider.stub")
+            assert request["prompt"] == prompt
             schema = wait("schema")
             assert "mcp_synthetic_ping" in schema["tools"]
             for _ in range(25):
                 pump()
-            assert sum(marker["stage"] == "provider.stub" for marker in markers) == 1
+            provider_stage = "provider.real" if real_model is not None else "provider.stub"
+            assert sum(marker["stage"] == provider_stage for marker in markers) == 1
+            if real_model is not None:
+                trial_deadline = time.monotonic() + 600
+                returned = wait("provider.return")
+                assert returned["response_present"] and returned["api_calls"] >= 1
+                trial_deadline = time.monotonic() + 30
             wait("chat.return")
             finished = snapshot("send.finished")
             assert not finished["agent_running"] and not finished["cli_agent_running"]
+            if real_model is not None:
+                assert finished["model_assistant_messages"] >= 1
+                assert finished["expected_assistant_saved"]
+                snapshot("provider.follow")
+                while time.monotonic() < trial_deadline:
+                    snapshot("provider.visible")
+                    if "LOCAL_PROVIDER_OK" in (case / "provider.visible.cells.json").read_text(encoding="utf-8"):
+                        break
+                    pump()
+                else:
+                    raise AssertionError("Saved provider output stays invisible after return to live")
             if commands:
                 assert finished["archive_turn"] is None
                 os.write(master, b"/status")
@@ -368,6 +413,7 @@ def run(out, width, height, send, before=None, commands=False):
             assert not any(marker["stage"] == "stream.rejected" for marker in markers)
         return dict(case=case.name, local_ready_ms=(ready["time"] - started) * 1000,
                     returncode=child.returncode, post_turn_commands=commands,
+                    real_provider=real_model is not None,
                     markers=markers)
     finally:
         if child.poll() is None:
@@ -387,6 +433,16 @@ if __name__ == "__main__":
     if sys.argv[1] == "--server":
         server(Path(sys.argv[2]))
     else:
+        real_model = None
+        if "--real-provider" in sys.argv:
+            sys.argv.remove("--real-provider")
+            assert sys.argv[2:] == ["80x24-send", "--commands"]
+            from urllib.request import urlopen
+            with urlopen("http://127.0.0.1:8080/v1/models", timeout=15) as response:
+                models = json.load(response)["data"]
+            assert len(models) == 1, "Select the local server's single loaded model"
+            real_model = dict(default=models[0]["id"], provider="custom",
+                              base_url="http://127.0.0.1:8080/v1")
         commands = "--commands" in sys.argv
         if commands:
             sys.argv.remove("--commands")
@@ -408,7 +464,7 @@ if __name__ == "__main__":
                     continue
                 results.append(run(out, width, height, send,
                                    before=sys.argv[3] if len(sys.argv) > 3 else None,
-                                   commands=commands))
+                                   commands=commands, real_model=real_model))
                 record.update(source_hashes_after=hashes(targets),
                               memory_events=(boundary / "memory.events").read_text(encoding="utf-8"))
                 (out / "results.json").write_text(json.dumps(record, indent=2), encoding="utf-8")

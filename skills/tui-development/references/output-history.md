@@ -862,6 +862,17 @@ without tracing. See the [retention report](../../../specs/session-presentation-
 
 ## Changelog
 
+- 2026-10-24: `startup/pty_probe.py --real-provider` uses the single loaded
+  model from localhost port 8080 in a scratch profile. It keeps the real
+  credential resolver and `AIAgent`, observing construction and conversation
+  without replacing inference. Keep the held MCP handshake and final schema
+  checks. Separate the ten-minute inference observation bound from existing
+  30-second startup and 23-second exit checks. Raw model paths, responses,
+  terminal output, and profiles stay outside committed evidence. Earlier
+  scrolling can leave the response outside the viewport after a successful
+  turn. Verify the saved assistant response, invoke the existing panel
+  return-to-live action, and then verify visible output.
+
 - 2026-10-23: A clean source snapshot sharing the existing virtual environment
   does not verify dependency installation. Create a snapshot-local environment,
   check `pyvenv.cfg`, import with `-I`, verify module paths, and compare every

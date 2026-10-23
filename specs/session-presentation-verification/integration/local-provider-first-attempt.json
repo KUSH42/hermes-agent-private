@@ -1,0 +1,17 @@
+{
+  "recorded_at": "2026-10-23T22:27:45.082197Z",
+  "passed": false,
+  "inference_passed": true,
+  "api_calls": 1,
+  "completed": true,
+  "inference_seconds": 74.44288669695379,
+  "expected_assistant_saved": true,
+  "visible_before_return_to_live": false,
+  "post_turn_commands": "not run",
+  "reason": "Probe assumes output is visible while viewport remains on browsed history",
+  "raw_sha256": {
+    "terminal.bin": "a259bd1ca6f896c231f54400211f97bd1c66fb7621bfd6e280ea1634772ba769",
+    "markers.json": "d808e32ac20499d55a9533b45004f9fc54cf81b711ecc84b0fd0644efcc8f533",
+    "send.finished.cells.json": "a456e77363e32bb701d275c1d168e1d252fd21083209693576cc1b529915c9cd"
+  }
+}
