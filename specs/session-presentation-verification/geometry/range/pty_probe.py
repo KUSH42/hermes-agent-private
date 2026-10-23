@@ -46,6 +46,20 @@ def resize_target(width):
     return (160, 48) if width == 80 else (80, 24)
 
 
+def reap_child(pid, pump, grace):
+    """Retain child status and allow bounded diagnostic summary cleanup."""
+    deadline = time.monotonic() + grace
+    exited, status = os.waitpid(pid, os.WNOHANG)
+    while not exited and time.monotonic() < deadline:
+        pump()
+        exited, status = os.waitpid(pid, os.WNOHANG)
+    terminated = not exited
+    if terminated:
+        os.kill(pid, signal.SIGTERM)
+        _exited, status = os.waitpid(pid, 0)
+    return dict(exit_code=os.waitstatus_to_exitcode(status), terminated_by_parent=terminated)
+
+
 def child(out, effects, observe_writer=False, observe_costs=False):
     resources, _boundary = limits()
     os.environ['TVV_TRACE_DIR'] = str(out / 'frames')
@@ -233,7 +247,8 @@ def child(out, effects, observe_writer=False, observe_costs=False):
                        return_value=dict(stream_effect='flash' if effects else 'none')), (
                     observe_writer_failures(out / 'writer-timeout.json')
                     if observe_writer else nullcontext()), (
-                    observe_writer_costs(db, out / 'writer-costs.json')
+                    observe_writer_costs(db, out / 'writer-costs.json',
+                                         summary_path=out / 'writer-drains.json')
                     if observe_costs else nullcontext()):
                 app.run()
         finally:
@@ -303,13 +318,16 @@ def parent(out, selected=None, observe_writer=False, observe_costs=False):
                 save(case / 'advance.json', 'resized')
                 state('finished')
                 save(case / 'advance.json', 'exit')
-                print(name + ': passed', flush=True)
             finally:
-                if os.waitpid(pid, os.WNOHANG)[0] == 0:
-                    os.kill(pid, signal.SIGTERM)
-                    os.waitpid(pid, 0)
+                status = reap_child(pid, pump, 5 if observe_costs else 0)
+                if observe_costs:
+                    save(case / 'child-exit.json', status)
                 os.close(master)
                 (case / 'terminal.bytes').write_bytes(raw)
+            if observe_costs:
+                assert status == dict(exit_code=0, terminated_by_parent=False), status
+                assert (case / 'writer-drains.json').exists(), 'Writer summary missing after child exit'
+            print(name + ': passed', flush=True)
 
 
 if __name__ == '__main__':

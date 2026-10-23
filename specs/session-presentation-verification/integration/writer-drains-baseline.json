@@ -1,0 +1,176 @@
+{
+  "started_at": "2026-10-23T01:16:15.110419Z",
+  "resources": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "source_hashes": {
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "416b5b7cac36fe9349a368f8d710cbf5bb2d44fc9eef5c491e3a1d069c26130f",
+    "specs/session-presentation-verification/integration/writer_costs.py": "f9a550f6973547fb9a000eaf291f75a488497e9b13fee006ba2aaffaa44c927a",
+    "specs/session-presentation-verification/integration/writer_costs_verify.py": "f0dfd3c238fa57a90a81a3de7e45476ec1ccdbde035051e9c39795405ec4c2ac",
+    "specs/session-presentation-verification/integration/writer_observer.py": "c5e6f06bcd9d2d63f7a51fef37a3173a4371b752da87b48ed3458156aa79f7c6"
+  },
+  "revision": "516f38e3911248ba826b092b324bbb290ebae704",
+  "existing_controls": {
+    "passed": true,
+    "cases": [
+      {
+        "case": "success",
+        "returned": true,
+        "snapshots": 0
+      },
+      {
+        "case": "held-write",
+        "returned": false,
+        "snapshots": 1
+      },
+      {
+        "case": "failed-write",
+        "returned": false,
+        "snapshots": 1
+      },
+      {
+        "case": "held-callback",
+        "returned": false,
+        "snapshots": 1
+      },
+      {
+        "case": "expired-entry",
+        "returned": false,
+        "snapshots": 1
+      },
+      {
+        "case": "database-lock",
+        "returned": false,
+        "snapshots": 1
+      }
+    ]
+  },
+  "phase_controls": {
+    "passed": true,
+    "checks": [
+      "active-and-completed-intervals",
+      "exception-preservation",
+      "real-writer-phases",
+      "success-artifact-suppression",
+      "failed-drain-phases",
+      "held-commit",
+      "database-lock-wait",
+      "held-callback",
+      "first-failure-retention",
+      "sqlite-rollback",
+      "patch-restoration"
+    ]
+  },
+  "forwarding": {
+    "passed": true,
+    "checks": [
+      "parent-exec-forwarding",
+      "child-cli",
+      "parent-cli"
+    ]
+  },
+  "control_cost": {
+    "runs": [
+      {
+        "observed": false,
+        "operations": 256,
+        "elapsed_ns": 170600046,
+        "pragmas": {
+          "journal_mode": "wal",
+          "synchronous": 2,
+          "wal_autocheckpoint": 1000
+        },
+        "phases": null
+      },
+      {
+        "observed": true,
+        "operations": 256,
+        "elapsed_ns": 114890736,
+        "pragmas": {
+          "journal_mode": "wal",
+          "synchronous": 2,
+          "wal_autocheckpoint": 1000
+        },
+        "phases": {
+          "append": {
+            "completed": 256,
+            "completed_ns": 110103322,
+            "max_ns": 5005467,
+            "active_ns": 0,
+            "active": false
+          },
+          "transaction": {
+            "completed": 256,
+            "completed_ns": 105265244,
+            "max_ns": 4850422,
+            "active_ns": 0,
+            "active": false
+          },
+          "body": {
+            "completed": 256,
+            "completed_ns": 15060005,
+            "max_ns": 427255,
+            "active_ns": 0,
+            "active": false
+          },
+          "commit": {
+            "completed": 256,
+            "completed_ns": 80678159,
+            "max_ns": 4324545,
+            "active_ns": 0,
+            "active": false
+          },
+          "lock_wait": {
+            "completed": 261,
+            "completed_ns": 132735,
+            "max_ns": 4131,
+            "active_ns": 0,
+            "active": false
+          },
+          "lock_hold": {
+            "completed": 261,
+            "completed_ns": 103844733,
+            "max_ns": 4808711,
+            "active_ns": 0,
+            "active": false
+          },
+          "checkpoint": {
+            "completed": 5,
+            "completed_ns": 2922051,
+            "max_ns": 786183,
+            "active_ns": 0,
+            "active": false
+          },
+          "callback": {
+            "completed": 0,
+            "completed_ns": 0,
+            "max_ns": 0,
+            "active_ns": 0,
+            "active": false
+          }
+        }
+      }
+    ],
+    "elapsed_ratio": 0.6734507914493763
+  },
+  "ended_at": "2026-10-23T01:16:16.250555Z",
+  "source_hashes_after": {
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "416b5b7cac36fe9349a368f8d710cbf5bb2d44fc9eef5c491e3a1d069c26130f",
+    "specs/session-presentation-verification/integration/writer_costs.py": "f9a550f6973547fb9a000eaf291f75a488497e9b13fee006ba2aaffaa44c927a",
+    "specs/session-presentation-verification/integration/writer_costs_verify.py": "f0dfd3c238fa57a90a81a3de7e45476ec1ccdbde035051e9c39795405ec4c2ac",
+    "specs/session-presentation-verification/integration/writer_observer.py": "c5e6f06bcd9d2d63f7a51fef37a3173a4371b752da87b48ed3458156aa79f7c6"
+  },
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+}

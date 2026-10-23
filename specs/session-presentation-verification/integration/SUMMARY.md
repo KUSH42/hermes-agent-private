@@ -667,3 +667,138 @@ branch, user profile, or remote service changes. Pytest baseline, single-test,
 and full-suite checks are skipped for this evidence-only task. The approved
 native attempt is the only runtime verification. Recover by reverting this
 evidence commit; no stored user data requires recovery.
+
+## Successful-drain observation preparation, 2026-10-23
+
+SPR-T6-I8-PREP completes from `516f38e3911` on `dev`. All 29 controlled
+checks pass. No native repetition runs. Native summary delivery, child exit,
+the historical writer-delay cause, observer overhead, and series acceptance
+remain unverified. This preparation adds diagnostic evidence paths only.
+
+### Measurement contract and shutdown
+
+[writer_costs.py](writer_costs.py) adds optional `summary_path` to the
+existing cost observer. `WriterCosts.DRAIN_SAMPLES` owns the bound of two
+retained drain returns for the selected database. Each sample contains the
+return boolean, entry budget, elapsed time, remaining budget, entry and
+return phase counters, and interval costs. Later returns increment a fixed
+counter without growing the sample list. The final snapshot covers the
+observer lifetime. Samples retain no SQL, source content, identifiers,
+locals, or exception messages. Durations use monotonic clocks.
+
+The separate summary writes during context cleanup after patch restoration.
+Writers must stop before cleanup. No summary file I/O runs during a
+drain. The original drain calls, deadlines, exceptions, transaction owner,
+SQLite settings, and first failed artifact remain intact. Without
+`summary_path`, successful drains still write no artifact. Nested phase
+totals overlap; never add them. Completed maxima cover the installation
+lifetime. A success sample can have zero interval work if writes finish
+before entry; the final counters still retain completed work.
+
+The cost flag in [the native probe](../geometry/range/pty_probe.py) supplies
+`writer-drains.json`. Source inspection finds that its parent previously
+sent SIGTERM immediately after requesting exit if the child had not yet
+exited. That path could prevent context cleanup and summary delivery.
+Cost observation now allows a five-second cleanup grace before existing
+SIGTERM cleanup. `reap_child` retains the actual wait status, and the parent
+writes `child-exit.json`. Parent success requires unforced exit code 0 and
+the summary file. Other probe modes keep immediate cleanup. This separate
+exit grace changes no setup or navigation deadline, workload, or barrier
+order. A forced termination can still prevent summary delivery.
+
+These changes preserve the production transaction owner under
+[output history A, Owners and behavior](../../../docs/output-history-a.md#owners-and-behavior).
+No concept amendment or production repair follows. The observer still
+cannot distinguish storage latency from descheduling within SQLite commit.
+
+### Controlled evidence
+
+[The baseline record](writer-drains-baseline.json) retains 20 passing
+controls before the diagnostic changes. The
+[final verification record](writer-drains-verified.json) retains the exact
+revision, timestamps, eight source hashes before and after, resource
+limits, 29 control results, and zero memory-limit events.
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  --unit=hermes-spr-i8-final-20261023 \
+  -p WorkingDirectory="$PWD" \
+  -p CPUQuota=200% -p MemoryMax=6G -p MemorySwapMax=0 \
+  -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/integration/writer_costs_verify.py \
+  specs/session-presentation-verification/integration/writer-drains-verified.json
+```
+
+The baseline uses the same command with unit
+`hermes-spr-i8-baseline-20261023` and output
+`/tmp/hermes-spr-i8-baseline-20261023.json`; the linked record preserves it.
+The runner verifies limits before controls: two CPUs, 6 GiB RAM, zero added
+swap, Nice 15, and idle I/O. The host check reports 28 CPUs, 7,139 MiB
+available RAM, and 10,129 MiB existing swap use. Zero added swap applies
+to the test cgroup; it does not describe existing host swap. All workers
+stop and both services exit.
+
+| Control group | Final result |
+| --- | --- |
+| Existing failure observer | Six real-writer cases pass unchanged |
+| Existing phase observer | All 11 cases pass unchanged |
+| Drain summary | Six checks pass: successful costs, two-sample bound, first-failure preservation, other-database isolation, exceptional restoration, and context-exit-only file I/O |
+| Child exit | Three synthetic children retain exit 0, exit 7, and parent SIGTERM as separate results |
+| Flag forwarding | Three intercepted parent/CLI checks pass without launching the native case |
+
+The first focused summary control fails because its assertion expects two
+commits. Source inspection confirms a third commit closes the capture after
+the write and shutdown barrier. The corrected six-check focused run passes.
+The separate three-case child-exit check passes before final verification.
+The complete final run passes from 2026-10-23T01:19:24.773214Z through
+2026-10-23T01:19:26.195747Z; no native PTY starts in these controls.
+
+The existing 256-operation serial comparison takes 172.848 ms baseline
+and 153.227 ms observed, a ratio of 0.88649. This single pair exercises the
+existing observer without the optional summary. It proves no improvement
+and bounds neither summary overhead nor native overhead.
+
+Ruff, compilation, whitespace, 177 local links, evidence hashes, and shared
+skill links pass. The virtual environment has no `ruff` executable; the
+available host executable supplies the passing check. The canonical TUI
+skill and its output-history reference record the reusable details.
+Project, feedback, user, and reference memory writes are skipped because
+tracked source and evidence own the facts. No dependency or silent catch
+is added. The modified probe's existing OSError catch explains Linux PTY
+EIO; the new controlled exception consumes only its deliberate test error.
+
+### Prepared native command and stopping rule
+
+The command below is prepared and **not run**. It measures one 160×48
+effects-on case and retains successful drain costs plus child status.
+WR-009 requires approval because the historical case has exhausted its
+repeats and separately approved observations. The current continuation
+prepares the measurement; it does not grant a further native repetition.
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  --unit=hermes-spr-i8-native-drains-20261023 \
+  -p WorkingDirectory="$PWD" \
+  -p CPUQuota=200% -p MemoryMax=6G -p MemorySwapMax=0 \
+  -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/geometry/range/pty_probe.py \
+  specs/session-presentation-verification/integration/writer-drain-observed \
+  160x48-1 --observe-writer-costs
+```
+
+Retain the original native result and stop after one attempt. Inspect
+`writer-drains.json`, `child-exit.json`, and any first `writer-costs.json`
+under `writer-drain-observed/160x48-1/`. Verify phase intervals and final
+counters separately, retain source hashes and memory events, and preserve
+any failed drain. A passing result does not explain the earlier timeout.
+
+Pytest baseline, single-test, and full-suite runs are skipped because the
+default suite does not exercise this opt-in evidence harness; no pytest
+file changes. Standalone baseline, focused, and final controls provide the
+diagnostic checks. Native execution, provider requests, independent
+installation, performance renewal, and production acceptance do not run.
+The series remains partial. Recover by reverting this diagnostic change;
+stored user data needs no recovery. No production code, dependency,
+concept, schema, gateway, branch, user profile, or remote service changes.

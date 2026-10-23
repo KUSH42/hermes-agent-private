@@ -16,6 +16,7 @@ class WriterCosts:
 
     PHASES = ('append', 'transaction', 'body', 'commit', 'lock_wait',
               'lock_hold', 'checkpoint', 'callback')
+    DRAIN_SAMPLES = 2
 
     def __init__(self, clock=time.monotonic_ns):
         self.clock = clock
@@ -84,7 +85,7 @@ class _Lock:
 
 
 @contextmanager
-def observe_writer_costs(db, path):
+def observe_writer_costs(db, path, *, summary_path=None):
     """Install before writer startup; restore only after every writer stops."""
     from hermes_cli.tui.services.transcript import ArchiveWriter, TranscriptService
     from hermes_cli.tui.transcript.store import TranscriptStore
@@ -94,6 +95,7 @@ def observe_writer_costs(db, path):
     append, callback, drain = (TranscriptStore.append_batch,
                                TranscriptService._writer_committed, ArchiveWriter.drain)
     captured = False
+    samples, returned_drains = [], 0
 
     def transaction(function):
         def body(connection):
@@ -116,21 +118,30 @@ def observe_writer_costs(db, path):
         phases = {}
 
         def measured(target, limit):
+            nonlocal returned_drains
+            started = time.monotonic()
             phases['entry'] = costs.snapshot()
             result = drain(target, limit)
+            returned = time.monotonic()
             phases['return'] = costs.snapshot()
-            return result
-
-        def emit(value):
-            nonlocal captured
-            if captured:
-                return
             phases['interval_ns'] = {
                 name: (phases['return'][name]['completed_ns']
                        + phases['return'][name]['active_ns']
                        - phases['entry'][name]['completed_ns']
                        - phases['entry'][name]['active_ns'])
                 for name in costs.PHASES}
+            returned_drains += 1
+            if summary_path is not None and len(samples) < costs.DRAIN_SAMPLES:
+                samples.append(dict(returned=result, phases=phases,
+                                    budget_at_entry_ms=(limit - started) * 1000,
+                                    elapsed_ms=(returned - started) * 1000,
+                                    remaining_at_return_ms=(limit - returned) * 1000))
+            return result
+
+        def emit(value):
+            nonlocal captured
+            if captured:
+                return
             value['phases'] = phases
             temporary = path.with_suffix('.tmp')
             temporary.write_text(json.dumps(value, indent=2) + '\n', encoding='utf-8')
@@ -140,18 +151,27 @@ def observe_writer_costs(db, path):
         # observe holds the writer condition across measured() and state capture.
         return observe(measured, emit)(writer, deadline)
 
-    with ExitStack() as stack:
-        for owner, name, replacement in (
-            (db, '_conn', _Connection(db._conn, costs)),
-            (db, '_lock', _Lock(db._lock, costs)),
-            (db, '_execute_write', transaction),
-            (db, '_try_wal_checkpoint', lambda: costs.call('checkpoint', checkpoint)),
-            (TranscriptStore, 'append_batch', appended),
-            (TranscriptService, '_writer_committed', committed),
-            (ArchiveWriter, 'drain', drained),
-        ):
-            stack.enter_context(patch.object(owner, name, replacement))
-        yield costs
+    try:
+        with ExitStack() as stack:
+            for owner, name, replacement in (
+                (db, '_conn', _Connection(db._conn, costs)),
+                (db, '_lock', _Lock(db._lock, costs)),
+                (db, '_execute_write', transaction),
+                (db, '_try_wal_checkpoint', lambda: costs.call('checkpoint', checkpoint)),
+                (TranscriptStore, 'append_batch', appended),
+                (TranscriptService, '_writer_committed', committed),
+                (ArchiveWriter, 'drain', drained),
+            ):
+                stack.enter_context(patch.object(owner, name, replacement))
+            yield costs
+    finally:
+        if summary_path is not None:
+            # Writers must stop before context exit; no file I/O delays a drain.
+            value = dict(returned_drains=returned_drains, drains=samples,
+                         final_phases=costs.snapshot())
+            temporary = summary_path.with_suffix('.tmp')
+            temporary.write_text(json.dumps(value, indent=2) + '\n', encoding='utf-8')
+            temporary.replace(summary_path)
 
 
 def cost_check():
@@ -183,6 +203,97 @@ def cost_check():
             finally:
                 db.close()
     return dict(runs=runs, elapsed_ratio=runs[1]['elapsed_ns'] / runs[0]['elapsed_ns'])
+
+
+def summary_check():
+    """Keep costs after success without losing failures, bounds, or isolation."""
+    import tempfile
+    from hermes_cli.tui.services.transcript import ArchiveWriter
+    from tests.tui.test_transcript_store import make_store
+
+    original_drain = ArchiveWriter.drain
+    for boundary in ('success', 'held-commit', 'other-database', 'exception'):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            db, store = make_store(root)
+            connection, lock = db._conn, db._lock
+            failure_path, summary_path = root / 'failure.json', root / 'drains.json'
+            entered, release = threading.Event(), threading.Event()
+            other_db = None
+            retained = None
+            try:
+                try:
+                    with observe_writer_costs(db, failure_path, summary_path=summary_path) as costs:
+                        class HeldCommit:
+                            def __getattr__(self, name):
+                                return getattr(connection, name)
+
+                            def commit(self):
+                                entered.set()
+                                assert release.wait(2), 'Controlled commit release missing'
+                                return connection.commit()
+
+                        with ExitStack() as gates:
+                            if boundary == 'held-commit':
+                                gates.enter_context(patch.object(db._conn, 'connection', HeldCommit()))
+                            if boundary == 'other-database':
+                                (root / 'other').mkdir()
+                                other_db, store = make_store(root / 'other')
+                            writer = ArchiveWriter(store, 'synthetic-capture')
+                            try:
+                                receipt = writer.submit([])
+                                if boundary == 'held-commit':
+                                    assert entered.wait(2), 'Writer did not enter commit'
+                                    assert not writer.drain(time.monotonic() + .02)
+                                    retained = failure_path.read_bytes()
+                                    assert not writer.drain(time.monotonic() - .01)
+                                    assert failure_path.read_bytes() == retained
+                                    release.set()
+                                receipt.result(timeout=2)
+                                for _index in range(2 if retained else 4):
+                                    assert writer.drain(time.monotonic() + 2)
+                                assert not summary_path.exists(), 'Summary I/O ran before context exit'
+                            finally:
+                                release.set()
+                                assert writer.finish(time.monotonic() + 2)
+                        if boundary == 'exception':
+                            raise RuntimeError('Synthetic context exit')
+                except RuntimeError as error:
+                    # This control consumes only its deliberate context-exit exception.
+                    assert boundary == 'exception' and str(error) == 'Synthetic context exit'
+                assert db._conn is connection and db._lock is lock
+                assert ArchiveWriter.drain is original_drain
+                value = json.loads(summary_path.read_text(encoding='utf-8'))
+                assert not summary_path.with_suffix('.tmp').exists()
+                assert value['final_phases'] == costs.snapshot()
+                assert all(not row['active'] for row in value['final_phases'].values())
+                assert 'synthetic-capture' not in summary_path.read_text(encoding='utf-8')
+                if boundary == 'other-database':
+                    assert value['returned_drains'] == 0 and value['drains'] == []
+                    assert all(row['completed'] == 0 for row in value['final_phases'].values())
+                else:
+                    assert value['returned_drains'] == 5
+                    assert len(value['drains']) == WriterCosts.DRAIN_SAMPLES
+                    # One write, the shutdown barrier, and capture closure commit.
+                    assert value['final_phases']['commit']['completed'] == 3
+                    for sample in value['drains']:
+                        assert sample['returned'] == (boundary != 'held-commit')
+                        assert sample['elapsed_ms'] >= 0
+                        assert all(cost >= 0 for cost in sample['phases']['interval_ns'].values())
+                    if retained:
+                        assert failure_path.read_bytes() == retained
+                        assert value['drains'][0]['phases']['return']['commit']['active']
+                        assert value['drains'][0]['phases']['interval_ns']['commit'] > 0
+                    else:
+                        assert not failure_path.exists()
+            finally:
+                if other_db is not None:
+                    other_db.close()
+                db.close()
+    print(json.dumps(dict(passed=True, checks=[
+        'successful-drain-costs', 'bounded-retention', 'first-failure-preservation',
+        'other-database-isolation', 'exception-summary-and-restoration',
+        'context-exit-only-io'])))
 
 
 def self_check():

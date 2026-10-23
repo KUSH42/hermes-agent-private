@@ -22,6 +22,10 @@ SPR-T6-I7-PREP prepares cumulative writer-phase costs and passes 20 controls.
 SPR-T6-I7-RUN1 performs the approved native case; all navigation and resize
 checks pass. No failed-drain artifact is produced, so causal costs remain
 unverified. The approved attempt is consumed; series acceptance stays partial.
+SPR-T6-I8-PREP adds a separate summary for successful and failed drains.
+All 29 controlled checks pass on 2026-10-23. Native summary delivery,
+child exit, the writer-delay cause, and series acceptance remain unverified.
+The prepared native command still requires WR-009 approval.
 
 ## Authorization and scope
 
@@ -937,3 +941,36 @@ The approved attempt is consumed; no second repetition or runtime repair
 runs. Further investigation needs new user direction and a measurement
 target. Skill notes are updated; memory writes are skipped because tracked
 owners contain the facts. No production code or dependencies change.
+
+## Successful-drain observation preparation, 2026-10-23
+
+SPR-T6-I8-PREP completes from `516f38e3911` on `dev`. The
+[preparation report](session-presentation-verification/integration/SUMMARY.md#successful-drain-observation-preparation-2026-10-23)
+owns the measurement contract, commands, results, and exclusions. The
+[verification record](session-presentation-verification/integration/writer-drains-verified.json)
+retains matching source hashes and zero memory-limit events.
+
+The opt-in cost observer now accepts `summary_path`. It retains the first
+two selected-database drain returns, their phase costs, the total return
+count, and final phase counters. It writes this separate summary during
+context cleanup, outside drain calls and after patch restoration. The first
+failed-drain artifact remains unchanged. Ordinary probe runs remain
+uninstrumented; failure-only observer calls keep their earlier contract.
+
+The native parent previously sent SIGTERM immediately after requesting
+exit when the child had not exited. Cost observation now allows a five-
+second grace before that cleanup and retains `child-exit.json`. Parent
+success requires an unforced exit code 0 and `writer-drains.json`. The
+original setup deadline, workload, barrier order, and SQLite settings stay
+unchanged. Native delivery and shutdown remain unverified until execution.
+
+The 20 baseline controls pass. All 29 final controls pass, including six
+new summary controls and three synthetic child-exit controls. The first
+focused summary check used an incorrect commit count; capture closure
+adds the third commit. Its corrected focused check passes. No native
+repetition, provider request, or production repair runs. The report gives
+one prepared 160×48 effects-on command; WR-009 requires user approval.
+
+The canonical TUI skill records summary retention and shutdown limits.
+Memory writes are skipped because tracked source and evidence own the
+facts. Series implementation and acceptance stay partial.

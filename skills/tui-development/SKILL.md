@@ -70,6 +70,11 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-23: Opt-in writer-cost summaries retain two drain returns and
+  final counters even after success. Allow diagnostic child cleanup before
+  requiring exit code 0 and the summary. See
+  [drain summaries](references/output-history.md#successful-drain-summaries).
+
 - 2026-10-22: A passing native writer-cost observation emits no failure
   artifact and supplies no cumulative cost evidence. See the
   [observed result](../../specs/session-presentation-verification/integration/SUMMARY.md#approved-native-cost-observation-2026-10-22).

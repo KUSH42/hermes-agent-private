@@ -7,10 +7,13 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -58,6 +61,26 @@ def forwarding_check():
     return dict(passed=True, checks=['parent-exec-forwarding', 'child-cli', 'parent-cli'])
 
 
+def child_exit_check():
+    """Distinguish successful exit, failed exit, and parent termination."""
+    path = ROOT / 'specs/session-presentation-verification/geometry/range/pty_probe.py'
+    spec = importlib.util.spec_from_file_location('writer_costs_exit_control', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    results = []
+    for code in (0, 7, None):
+        pid = os.fork()
+        if pid == 0:
+            if code is None:
+                time.sleep(10)
+            os._exit(code or 0)
+        value = module.reap_child(pid, lambda: time.sleep(.005), .02 if code is None else 2)
+        assert value == dict(exit_code=-signal.SIGTERM if code is None else code,
+                             terminated_by_parent=code is None), value
+        results.append(value)
+    return dict(passed=True, checks=results)
+
+
 def main():
     path = Path(sys.argv[1])
     resources, boundary = limits()
@@ -75,18 +98,22 @@ def main():
     record = dict(started_at=timestamp(), resources=resources, source_hashes=hashes(),
                   revision=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip())
     for name, check in (('existing_controls', writer_observer.self_check),
-                        ('phase_controls', writer_costs.self_check)):
+                        ('phase_controls', writer_costs.self_check),
+                        ('summary_controls', writer_costs.summary_check)):
         output = io.StringIO()
         with redirect_stdout(output):
             check()
         record[name] = json.loads(output.getvalue())
-    record.update(forwarding=forwarding_check(), control_cost=writer_costs.cost_check(),
+    record.update(forwarding=forwarding_check(), child_exit=child_exit_check(),
+                  control_cost=writer_costs.cost_check(),
                   ended_at=timestamp(), source_hashes_after=hashes(),
                   memory_events=(boundary / 'memory.events').read_text(encoding='utf-8'))
     assert record['source_hashes'] == record['source_hashes_after']
     path.write_text(json.dumps(record, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(dict(passed=True, existing_controls=len(record['existing_controls']['cases']),
                          phase_controls=len(record['phase_controls']['checks']),
+                         summary_controls=len(record['summary_controls']['checks']),
+                         child_exit=record['child_exit'],
                          forwarding=record['forwarding'], control_cost=record['control_cost'])))
 
 

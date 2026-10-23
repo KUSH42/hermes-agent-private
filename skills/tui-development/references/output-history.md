@@ -697,7 +697,38 @@ PTY parent also does not retain the child's separate exit status. Keep
 parent success separate from child exit evidence. See the
 [observed result](../../../specs/session-presentation-verification/integration/SUMMARY.md#approved-native-cost-observation-2026-10-22).
 
+## Successful-drain summaries
+
+`observe_writer_costs(db, path, summary_path=...)` adds a separate summary;
+the failure artifact keeps its existing contract. `WriterCosts.DRAIN_SAMPLES`
+owns the two-sample bound. Retain the first selected-database returns,
+their booleans, timing budgets, phase snapshots and interval costs, total
+return count, and final phase counters. Later drains increment the count
+without growing the sample list. Other database drains remain excluded.
+Write the summary during context cleanup after patch restoration; stop
+writers before cleanup. No summary file I/O occurs during a drain. Exceptions still
+unwind the observer and produce the summary. Forced termination can prevent
+context cleanup, so an absent summary supplies no cost evidence.
+
+The range PTY cost flag supplies `writer-drains.json`. Its parent allows
+five seconds after requesting exit before existing SIGTERM cleanup,
+records `child-exit.json`, and requires unforced exit code 0 plus the
+summary before reporting success. Other probe modes keep immediate
+cleanup. This changes no setup drain deadline. Synthetic controls prove
+success, nonzero exit, and forced termination separately; they do not prove
+native shutdown. Archive shutdown commits the barrier and capture closure
+after the submitted operation; include all three in final-counter controls.
+
+The verifier adds six summary controls and three child-exit controls to
+the earlier 20. See the
+[preparation report](../../../specs/session-presentation-verification/integration/SUMMARY.md#successful-drain-observation-preparation-2026-10-23).
+The next native attempt still needs WR-009 approval. A successful summary
+cannot establish historical causation or native observer overhead.
+
 ## Changelog
+
+- 2026-10-23: Add bounded successful-drain summaries, context-exit-only
+  writes, selected-database isolation, and separate child cleanup evidence.
 
 - 2026-10-22: Record successful native cost observation without a failed
   artifact; preserve cost-attribution and separate child-exit limits.
