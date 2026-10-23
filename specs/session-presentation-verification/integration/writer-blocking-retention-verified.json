@@ -1,0 +1,277 @@
+{
+  "started_at": "2026-10-23T12:42:03.185038Z",
+  "resources": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "source_hashes": {
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+    "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+    "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+    "specs/session-presentation-verification/integration/writer_blocking_verify.py": "ea7ea4413abe61b1c8a9fa800751d9140190982ce7e712b42f99a550cc8a30d3"
+  },
+  "checks": [
+    {
+      "case": "success",
+      "passed": true,
+      "result": {
+        "mode": "idle",
+        "passed": true,
+        "stage": "complete",
+        "worker": {
+          "native_id": 3604384,
+          "cpu_ns": 4598626
+        },
+        "operations": 16,
+        "contiguous_receipts": true,
+        "complete_source": true,
+        "pragmas": {
+          "journal_mode": "wal",
+          "synchronous": 2,
+          "wal_autocheckpoint": 1000
+        },
+        "drain_returned": true,
+        "drain_elapsed_ns": 9980906,
+        "pending_at_entry": 16,
+        "pending_at_return": 0,
+        "scheduler_delta": {
+          "runtime_ns": 4304981,
+          "runqueue_wait_ns": 0,
+          "timeslices": 62,
+          "unavailable": null
+        },
+        "cleanup_returned": true,
+        "cleanup_state": {
+          "pending": 0,
+          "committed_operation": 16,
+          "failed": false
+        },
+        "source_bytes": 5532,
+        "finish_returned": true,
+        "final_state": {
+          "pending": 0,
+          "committed_operation": 17,
+          "failed": false,
+          "alive": false
+        }
+      }
+    },
+    {
+      "case": "initial-false",
+      "passed": true,
+      "result": {
+        "mode": "idle",
+        "passed": true,
+        "stage": "complete",
+        "worker": {
+          "native_id": 3604396,
+          "cpu_ns": 4591317
+        },
+        "operations": 16,
+        "contiguous_receipts": true,
+        "complete_source": true,
+        "pragmas": {
+          "journal_mode": "wal",
+          "synchronous": 2,
+          "wal_autocheckpoint": 1000
+        },
+        "drain_returned": false,
+        "drain_elapsed_ns": 1501,
+        "pending_at_entry": 16,
+        "pending_at_return": 16,
+        "scheduler_delta": {
+          "runtime_ns": 0,
+          "runqueue_wait_ns": 0,
+          "timeslices": 0,
+          "unavailable": null
+        },
+        "cleanup_returned": true,
+        "cleanup_state": {
+          "pending": 0,
+          "committed_operation": 16,
+          "failed": false
+        },
+        "source_bytes": 5532,
+        "finish_returned": true,
+        "final_state": {
+          "pending": 0,
+          "committed_operation": 17,
+          "failed": false,
+          "alive": false
+        }
+      }
+    },
+    {
+      "case": "cleanup-false",
+      "passed": true,
+      "result": {
+        "mode": "idle",
+        "passed": false,
+        "stage": "cleanup-drain",
+        "worker": {
+          "native_id": 3604399,
+          "cpu_ns": 3660041
+        },
+        "operations": 16,
+        "contiguous_receipts": null,
+        "complete_source": null,
+        "pragmas": {
+          "journal_mode": "wal",
+          "synchronous": 2,
+          "wal_autocheckpoint": 1000
+        },
+        "drain_returned": true,
+        "drain_elapsed_ns": 9117247,
+        "pending_at_entry": 16,
+        "pending_at_return": 0,
+        "scheduler_delta": {
+          "runtime_ns": 3411678,
+          "runqueue_wait_ns": 42515,
+          "timeslices": 74,
+          "unavailable": null
+        },
+        "cleanup_returned": false,
+        "cleanup_state": {
+          "pending": 0,
+          "committed_operation": 16,
+          "failed": false
+        },
+        "finish_returned": true,
+        "failure_type": "AssertionError",
+        "final_state": {
+          "pending": 0,
+          "committed_operation": 17,
+          "failed": false,
+          "alive": false
+        }
+      }
+    },
+    {
+      "case": "initial-error",
+      "passed": true,
+      "result": {
+        "mode": "idle",
+        "passed": false,
+        "stage": "initial-drain",
+        "worker": {
+          "native_id": 3604413,
+          "cpu_ns": 3707597
+        },
+        "operations": 16,
+        "contiguous_receipts": null,
+        "complete_source": null,
+        "pragmas": {
+          "journal_mode": "wal",
+          "synchronous": 2,
+          "wal_autocheckpoint": 1000
+        },
+        "finish_returned": true,
+        "failure_type": "RuntimeError",
+        "final_state": {
+          "pending": 0,
+          "committed_operation": 17,
+          "failed": false,
+          "alive": false
+        }
+      }
+    },
+    {
+      "case": "finish-false",
+      "passed": true,
+      "result": {
+        "mode": "idle",
+        "passed": false,
+        "stage": "finish",
+        "worker": {
+          "native_id": 3604416,
+          "cpu_ns": 3340584
+        },
+        "operations": 16,
+        "contiguous_receipts": true,
+        "complete_source": true,
+        "pragmas": {
+          "journal_mode": "wal",
+          "synchronous": 2,
+          "wal_autocheckpoint": 1000
+        },
+        "drain_returned": true,
+        "drain_elapsed_ns": 8849996,
+        "pending_at_entry": 16,
+        "pending_at_return": 0,
+        "scheduler_delta": {
+          "runtime_ns": 3183983,
+          "runqueue_wait_ns": 3712,
+          "timeslices": 69,
+          "unavailable": null
+        },
+        "cleanup_returned": true,
+        "cleanup_state": {
+          "pending": 0,
+          "committed_operation": 16,
+          "failed": false
+        },
+        "source_bytes": 5532,
+        "finish_returned": false,
+        "failure_type": "AssertionError",
+        "final_state": {
+          "pending": 0,
+          "committed_operation": 17,
+          "failed": false,
+          "alive": false
+        }
+      }
+    },
+    {
+      "case": "retained-result",
+      "passed": true,
+      "child_result": {
+        "mode": "idle",
+        "passed": false,
+        "stage": "cleanup-drain",
+        "failure_type": "AssertionError",
+        "worker": {
+          "native_id": 123
+        },
+        "cleanup_state": {
+          "pending": 7
+        },
+        "traced": false,
+        "child_exit_code": 7
+      }
+    },
+    {
+      "case": "missing-result",
+      "passed": true,
+      "child_result": {
+        "mode": "idle",
+        "passed": false,
+        "result_unavailable": "child-result-missing",
+        "traced": false,
+        "child_exit_code": 7
+      }
+    }
+  ],
+  "revision": "fec92fc0ffb76c00b3ec6b3766be94f9d7ac5dc1",
+  "passed": true,
+  "ended_at": "2026-10-23T12:42:04.692652Z",
+  "source_hashes_after": {
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+    "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+    "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+    "specs/session-presentation-verification/integration/writer_blocking_verify.py": "ea7ea4413abe61b1c8a9fa800751d9140190982ce7e712b42f99a550cc8a30d3"
+  },
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+}

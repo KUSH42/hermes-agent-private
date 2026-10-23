@@ -70,6 +70,10 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-23: Write isolated diagnostic results on failure as well as success.
+  Preserve partial checks and child status before propagating errors. See
+  [blocking traces](references/output-history.md#isolated-writer-blocking-traces).
+
 - 2026-10-23: Isolate writer syscall latency with frozen workloads and native
   thread IDs. Keep lifetime traces separate from drain samples; full C stack
   tracing can fail cleanup. See

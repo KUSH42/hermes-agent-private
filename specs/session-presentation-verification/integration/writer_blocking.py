@@ -51,6 +51,10 @@ def child(payload_path, mode, output):
     payload = json.loads(payload_path.read_text(encoding='utf-8'))
     operations, capture, source, text = payload
     worker = {}
+    writer = None
+    result = dict(mode=mode, passed=False, stage='setup', worker=worker,
+                  operations=len(operations), contiguous_receipts=None,
+                  complete_source=None)
     original = ArchiveWriter._run
 
     def run(writer):
@@ -70,68 +74,92 @@ def child(payload_path, mode, output):
     code = ('import sys,time; print("ready",flush=True); sys.stdin.readline(); '
             f'end=time.monotonic()+{LOAD_SECONDS}\n'
             'while time.monotonic()<end: pass\n')
-    with tempfile.TemporaryDirectory() as directory:
-        db, store = make_store(Path(directory))
-        try:
-            seed_range_archive(store, 160)
-            store.open_capture(capture)
-            pragmas = {name: db._conn.execute('PRAGMA ' + name).fetchone()[0]
-                       for name in ('journal_mode', 'synchronous', 'wal_autocheckpoint')}
-            with patch.object(ArchiveWriter, '_run', run):
-                writer = ArchiveWriter(store, capture)
-                competitor = None
-                try:
-                    receipts = [writer.submit(records) for records in operations]
-                    if mode == 'process':
-                        competitor = subprocess.Popen([sys.executable, '-c', code],
-                                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                                      text=True)
-                        import select
-                        assert select.select([competitor.stdout], [], [], 5)[0], 'Competitor did not start'
-                        assert competitor.stdout.readline().strip() == 'ready'
-                    with writer.condition:
-                        before = sample_writer(writer.thread)
-                        pending = len(writer.pending)
-                        if mode == 'thread':
-                            competitor = threading.Thread(target=compete, name='synthetic-cpu')
-                            competitor.start()
-                        elif mode == 'process':
-                            competitor.stdin.write('start\n')
-                            competitor.stdin.flush()
-                        started = time.monotonic_ns()
-                        drained = writer.drain(time.monotonic() + 5)
-                        elapsed = time.monotonic_ns() - started
-                        after = sample_writer(writer.thread)
-                        remaining = len(writer.pending)
-                    if isinstance(competitor, threading.Thread):
-                        competitor.join(5)
-                        assert not competitor.is_alive(), 'Competitor thread did not stop'
-                    elif competitor is not None:
-                        assert competitor.wait(timeout=5) == 0
-                    assert writer.drain(time.monotonic() + 5), 'Cleanup drain failed'
-                    committed = [receipt.result(timeout=0)['commit_seq'] for receipt in receipts]
-                    assert committed == list(range(committed[0], committed[0] + len(operations)))
-                    actual = store.read_source(source, 0, len(text.encode()) + 1)
-                    assert ''.join(row['text'] for row in actual.records) == text
-                    assert not writer.failed
-                    result = dict(mode=mode, drain_returned=drained, drain_elapsed_ns=elapsed,
-                                  pending_at_entry=pending, pending_at_return=remaining,
-                                  scheduler_delta=scheduler_delta(before, after),
-                                  operations=len(receipts), contiguous_receipts=True,
-                                  complete_source=True, source_bytes=len(text.encode()), pragmas=pragmas)
-                finally:
-                    if isinstance(competitor, subprocess.Popen):
-                        if competitor.poll() is None:
-                            competitor.terminate()
-                        competitor.communicate(timeout=5)
-                    elif competitor is not None:
-                        competitor.join(5)
-                        assert not competitor.is_alive()
-                    assert writer.finish(time.monotonic() + 5), 'Writer did not stop'
-            result['worker'] = worker
-            output.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
-        finally:
-            db.close()
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            db, store = make_store(Path(directory))
+            try:
+                seed_range_archive(store, 160)
+                store.open_capture(capture)
+                result['pragmas'] = {name: db._conn.execute('PRAGMA ' + name).fetchone()[0]
+                                     for name in ('journal_mode', 'synchronous', 'wal_autocheckpoint')}
+                with patch.object(ArchiveWriter, '_run', run):
+                    writer = ArchiveWriter(store, capture)
+                    competitor = None
+                    try:
+                        receipts = [writer.submit(records) for records in operations]
+                        if mode == 'process':
+                            competitor = subprocess.Popen([sys.executable, '-c', code],
+                                                          stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                                          text=True)
+                            import select
+                            assert select.select([competitor.stdout], [], [], 5)[0], 'Competitor did not start'
+                            assert competitor.stdout.readline().strip() == 'ready'
+                        result['stage'] = 'initial-drain'
+                        with writer.condition:
+                            before = sample_writer(writer.thread)
+                            pending = len(writer.pending)
+                            if mode == 'thread':
+                                competitor = threading.Thread(target=compete, name='synthetic-cpu')
+                                competitor.start()
+                            elif mode == 'process':
+                                competitor.stdin.write('start\n')
+                                competitor.stdin.flush()
+                            started = time.monotonic_ns()
+                            drained = writer.drain(time.monotonic() + 5)
+                            elapsed = time.monotonic_ns() - started
+                            after = sample_writer(writer.thread)
+                            remaining = len(writer.pending)
+                        result.update(drain_returned=drained, drain_elapsed_ns=elapsed,
+                                      pending_at_entry=pending, pending_at_return=remaining,
+                                      scheduler_delta=scheduler_delta(before, after))
+                        if isinstance(competitor, threading.Thread):
+                            competitor.join(5)
+                            assert not competitor.is_alive(), 'Competitor thread did not stop'
+                        elif competitor is not None:
+                            assert competitor.wait(timeout=5) == 0
+                        result['stage'] = 'cleanup-drain'
+                        result['cleanup_returned'] = writer.drain(time.monotonic() + 5)
+                        with writer.condition:
+                            result['cleanup_state'] = dict(pending=len(writer.pending),
+                                                           committed_operation=writer.committed_operation,
+                                                           failed=writer.failed)
+                        assert result['cleanup_returned'], 'Cleanup drain failed'
+                        result['stage'] = 'receipt-check'
+                        committed = [receipt.result(timeout=0)['commit_seq'] for receipt in receipts]
+                        assert committed == list(range(committed[0], committed[0] + len(operations)))
+                        result['contiguous_receipts'] = True
+                        result['stage'] = 'source-check'
+                        actual = store.read_source(source, 0, len(text.encode()) + 1)
+                        assert ''.join(row['text'] for row in actual.records) == text
+                        result.update(complete_source=True, source_bytes=len(text.encode()))
+                        assert not writer.failed
+                    finally:
+                        if isinstance(competitor, subprocess.Popen):
+                            if competitor.poll() is None:
+                                competitor.terminate()
+                            competitor.communicate(timeout=5)
+                        elif competitor is not None:
+                            competitor.join(5)
+                            assert not competitor.is_alive()
+                        if sys.exc_info()[0] is None:
+                            result['stage'] = 'finish'
+                        result['finish_returned'] = writer.finish(time.monotonic() + 5)
+                        assert result['finish_returned'], 'Writer did not stop'
+            finally:
+                db.close()
+        result.update(passed=True, stage='complete')
+    except BaseException as error:
+        result['failure_type'] = type(error).__name__
+        raise
+    finally:
+        if writer is not None:
+            with writer.condition:
+                result['final_state'] = dict(pending=len(writer.pending),
+                                             committed_operation=writer.committed_operation,
+                                             failed=writer.failed, alive=writer.thread.is_alive())
+        temporary = output.with_suffix('.tmp')
+        temporary.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
+        temporary.replace(output)
 
 
 def main(output):
@@ -177,14 +205,18 @@ def main(output):
                 if traced:
                     command = [tracer, '-ff', '-qq', '-T', '-e', 'trace=' + ','.join(SYSCALLS),
                                '-e', 'raw=pread64,pwrite64', '-o', str(prefix), *command]
-                subprocess.run(command, check=True, timeout=40)
-                result = json.loads(case.read_text(encoding='utf-8'))
-                result['traced'] = traced
+                completed = subprocess.run(command, check=False, timeout=40)
+                result = (json.loads(case.read_text(encoding='utf-8')) if case.exists()
+                          else dict(mode=mode, passed=False, result_unavailable='child-result-missing'))
+                result.update(traced=traced, child_exit_code=completed.returncode)
+                record['runs'].append(result)
+                output.write_text(json.dumps(record, indent=2) + '\n', encoding='utf-8')
+                completed.check_returncode()
+                assert result['passed'], 'Child result failed despite exit 0'
                 if traced:
                     trace = prefix.with_name(prefix.name + '.' + str(result['worker']['native_id']))
                     result['writer_syscalls'] = trace_totals(trace)
                     result['trace_sha256'] = hashlib.sha256(trace.read_bytes()).hexdigest()
-                record['runs'].append(result)
                 output.write_text(json.dumps(record, indent=2) + '\n', encoding='utf-8')
                 assert payload_path.read_text(encoding='utf-8') == frozen
                 print(f'{mode}, traced={traced}: drain={result["drain_returned"]}, '

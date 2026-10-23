@@ -1569,7 +1569,8 @@ The baseline runs from `2026-10-23T08:46:42.165685Z` through
 `2026-10-23T08:49:40.750926Z`. The
 [verified record](writer-blocking-verified.json) retains nine matching
 before/after hashes, exact counters, SQLite settings, and writer trace
-hashes. Current hashes still match. Both records use WAL, synchronous 2,
+hashes. Hashes match the I12 tree; I13 later changes diagnostic code.
+Both records use WAL, synchronous 2,
 and the same automatic-checkpoint setting.
 
 ### Drain results and syscall scope
@@ -1667,3 +1668,95 @@ tracked source, evidence, and history own the new facts. No dependency,
 concept, provider, user profile, gateway, branch, or remote service changes.
 Recover by reverting this diagnostic and evidence commit. Only temporary
 synthetic databases are written; durable user data needs no recovery.
+
+## Diagnostic failure retention, 2026-10-23
+
+SPR-T6-I13 repairs missing child and parent failure evidence. Seven
+controlled checks pass; the original writer-delay cause remains unverified.
+No native case, syscall trace, or failed C stack attempt repeats. Runtime,
+SQLite settings, transaction ownership, deadlines, and acceptance thresholds
+remain unchanged.
+
+The prior work stops after its failed stack attempt and evidence commit.
+That diagnostic failure does not prevent narrower preparation. Its child
+writes the result after cleanup assertions, so the failed cleanup bypasses
+result writing. The parent previously uses `subprocess.run(check=True)`,
+which also raises before retaining a failed child's result.
+
+### Bounded repair and controls
+
+The [diagnostic](writer_blocking.py) now writes atomic JSON in its exit
+path. It retains writer native ID, lifetime CPU, initial drain samples,
+cleanup return and state, finish return, final writer state, and failure
+stage. Unperformed receipt and complete-source checks stay null. Exceptions
+retain their type and propagate; source text and exception messages stay
+outside the result. Final writer state is separate from cleanup-boundary
+state because shutdown can commit further operations.
+
+The parent records the child status and available result before checking
+the exit code. Missing results get an explicit reason. A failed child
+still fails the parent. No failure becomes diagnostic success merely
+because JSON exists or shutdown completes.
+
+The [baseline](writer-blocking-retention-baseline.json) confirms success
+writing and cleanup-failure omission before repair at `fec92fc0ffb`.
+It runs from `2026-10-23T12:40:01.965818Z` through
+`2026-10-23T12:40:02.377540Z`. The
+[verifier](writer_blocking_verify.py) then runs five real-store child
+controls and two intercepted parent controls. Child controls use sixteen
+production-generated operations with the admitted complete source chunk.
+These bounded controls do not replace the full 2,059-operation workload
+or renew its timing evidence.
+
+| Control | Required result | Observed result |
+| --- | --- | --- |
+| Success | Preserve receipts, complete source, and shutdown | Passed; result stage is `complete` |
+| Initial drain returns false | Retain false; let original cleanup and verification proceed | Passed; false remains in the result, complete source and receipts pass |
+| Cleanup drain returns false | Raise, retain identity and cleanup state, leave later checks null | Passed; `AssertionError`, stage `cleanup-drain`, writer stopped |
+| Initial drain raises | Preserve exception type, omit private message, retain identity | Passed; `RuntimeError`, stage `initial-drain`, writer stopped |
+| Finish returns false after real shutdown | Preserve earlier byte/receipt checks but fail the child | Passed; `AssertionError`, stage `finish`, writer stopped |
+| Failed child with result | Retain result and exit 7 before raising | Passed; parent remains failed |
+| Failed child without result | Retain exit 7 and explicit missing-result reason | Passed; parent remains failed |
+
+The [verified record](writer-blocking-retention-verified.json) runs from
+`2026-10-23T12:42:03.185038Z` through
+`2026-10-23T12:42:04.692652Z`. All nine before/after hashes match.
+Both runs verify two CPUs, 6 GiB RAM, zero added swap, Nice 15, idle I/O,
+and zero memory events. The final command is:
+
+```bash
+systemd-run --user --quiet --wait --pipe --collect \
+  -p WorkingDirectory="$PWD" \
+  -p CPUQuota=200% -p MemoryMax=6G -p MemorySwapMax=0 \
+  -p Nice=15 -p IOSchedulingClass=idle \
+  "$PWD/venv/bin/python" \
+  specs/session-presentation-verification/integration/writer_blocking_verify.py \
+  specs/session-presentation-verification/integration/writer-blocking-retention-verified.json
+```
+
+Compilation and installed Ruff pass. Pytest baseline, single-test, and
+full-suite runs are skipped because the default suite does not exercise
+these standalone diagnostics; runtime and pytest tests remain unchanged.
+No test framework or dependency is added. Every added exception handler
+re-raises or names an expected injected control failure.
+
+### Evidence limits and next action
+
+I12's six-case record retains its tested diagnostic hash. The changed
+`writer_blocking.py` makes that record historical, rather than verification
+of the repaired diagnostic. Its runtime hashes remain unchanged. The
+failed C stack attempt retains its missing-result and attribution limits;
+this repair cannot recover those absent measurements.
+
+Next, prepare bounded lock-specific observation with verified task identity
+and durable failure state. The repaired result path removes the evidence
+gap; it does not establish storage or interpreter-lock causation. Further
+native repetition retains WR-009 approval requirements. Series acceptance
+remains partial.
+
+Skill notes capture failure-path writing, partial checks, boundary scope,
+and child-exit propagation. Project, feedback, user, and reference memory
+writes are skipped because tracked code and evidence own the facts.
+No provider, concept, user profile, gateway, branch, or remote service
+changes. Recover by reverting this diagnostic repair; durable user data
+needs no recovery.

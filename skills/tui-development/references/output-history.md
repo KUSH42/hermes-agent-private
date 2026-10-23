@@ -850,7 +850,20 @@ identity, receipts, and source checks. Narrow observation before repeating.
 See the [report](../../../specs/session-presentation-verification/integration/SUMMARY.md#isolated-writer-blocking-attribution-2026-10-23).
 Further native repetition retains WR-009 approval requirements.
 
+The blocking diagnostic writes atomic child results in `finally`. Retain
+writer identity, failed stage, initial and cleanup drains, shutdown result,
+and final writer state. Leave checks that did not run null. Cleanup-boundary
+state and final state have different scope because shutdown can commit more
+operations. Preserve exception types without storing private messages.
+The parent records child exit and available JSON before checking the exit
+code. Missing JSON has an explicit reason; a failed child still fails the
+parent. Five real-store and two intercepted parent controls verify this
+without tracing. See the [retention report](../../../specs/session-presentation-verification/integration/SUMMARY.md#diagnostic-failure-retention-2026-10-23).
+
 ## Changelog
+
+- 2026-10-23: Retain diagnostic failure state and partial checks before
+  child exit; preserve failed parent status and historical source hashes.
 
 - 2026-10-23: Add isolated syscall comparisons, writer identity, raw-buffer
   privacy, scope limits, parser controls, and failed full-stack evidence.

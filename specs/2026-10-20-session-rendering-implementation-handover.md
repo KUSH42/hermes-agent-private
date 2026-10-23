@@ -69,6 +69,12 @@ result; its receipt, source, and writer-identity checks stay unverified.
 No repetition or native case runs. Historical native causation, observer
 overhead, performance gates, and series acceptance remain unverified.
 
+SPR-T6-I13 repairs the isolated diagnostic's failure-result gap.
+Seven controlled checks preserve writer identity, partial verification,
+failed child status, and exception propagation. No native or stack attempt
+repeats. The original writer-delay cause and series acceptance remain
+unverified; I12 timing retains its historical diagnostic hash.
+
 ## Authorization and scope
 
 The user authorizes rendering implementation and its continuation through
@@ -1229,7 +1235,7 @@ The untraced idle, Python-thread, and separate-process drains take
 1.836 s, 4.385 s, and 1.913 s. All six comparison cases retain identical
 operations, contiguous receipts, complete source bytes, and writer cleanup.
 The traced thread case returns false at five seconds, then passes cleanup.
-Nine current source hashes match; memory-event counters remain zero.
+Nine I12 source hashes match; memory-event counters remain zero.
 Writer-lifetime syscall durations have different scope from drain samples
 and include tracing effects. Futex latency alone identifies no lock.
 
@@ -1245,3 +1251,24 @@ before repetition. Further native repetition requires WR-009 approval.
 No native acceptance, performance renewal, or runtime repair occurs.
 Series implementation and acceptance remain partial. Skill notes are
 updated; memory writes are skipped because tracked owners contain the facts.
+
+## Diagnostic failure retention, 2026-10-23
+
+SPR-T6-I13 repairs result writing after the I12 stack attempt loses its
+failure snapshot. The [report](session-presentation-verification/integration/SUMMARY.md#diagnostic-failure-retention-2026-10-23)
+owns the baseline, seven passing controls, verified limits, and evidence
+limits. The child now writes atomic partial results before exiting.
+The parent retains failed child status and available results before raising.
+Original assertions, deadlines, receipt checks, and runtime remain unchanged.
+
+The controls verify real-store success, initial false drain, cleanup false
+drain, initial exception, final shutdown failure, and two failed parent
+paths. Writer identity and completed checks survive each controlled failure.
+Unperformed receipt and complete-source checks remain null. Nine current
+hashes match; memory events stay zero. Compilation and Ruff pass.
+
+No native case or failed stack attempt repeats. I12's diagnostic hash is
+historical after this repair; its runtime hashes stay unchanged. The next
+check still needs bounded lock-specific observation. Historical native
+causation and series acceptance remain unverified. Skill notes are updated;
+memory writes are skipped because tracked code and evidence own the facts.
