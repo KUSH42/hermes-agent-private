@@ -784,7 +784,19 @@ Controlled busy/blocked writers verify the distinction without renewing
 native acceptance or establishing native overhead. See the
 [preparation report](../../../specs/session-presentation-verification/integration/SUMMARY.md#writer-cpu-observation-preparation-2026-10-23).
 
+A native timeout can coexist with unforced child exit 0 and a delivered
+summary. The fixture catches its acceptance assertion, writes failure
+state, then shuts down. Use the parent result and failure artifact for
+acceptance. Cleanup drain success does not prove complete source bytes.
+The single native CPU observation records 1.790 s writer CPU across
+4.999927 s elapsed, with 244 operations pending. That difference alone
+cannot distinguish scheduling, storage, locks, or observer effects. See
+[native observation](../../../specs/session-presentation-verification/integration/SUMMARY.md#native-writer-cpu-observation-2026-10-23).
+
 ## Changelog
+
+- 2026-10-23: Separate native acceptance from summary delivery and child
+  cleanup; retain failed-drain CPU evidence without assigning a wait cause.
 
 - 2026-10-23: Add bounded writer CPU observations, task-lifetime validation,
   counter granularity, sampling envelopes, and independent native mode.

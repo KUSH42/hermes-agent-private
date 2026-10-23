@@ -1,0 +1,76 @@
+{
+  "clock_ticks_per_second": 100,
+  "returned_drains": 2,
+  "drains": [
+    {
+      "returned": false,
+      "elapsed_ns": 4999927019,
+      "sample_span_ns": 5000176555,
+      "sampling_excess_ns": 249536,
+      "budget_at_entry_ms": 4999.848443025257,
+      "remaining_at_return_ms": -0.07857597665861249,
+      "entry": {
+        "counters": {
+          "user_ticks": 0,
+          "system_ticks": 0,
+          "start_ticks": 41809828
+        },
+        "unavailable": null,
+        "started_offset_ns": -113735,
+        "ended_offset_ns": -1249
+      },
+      "end": {
+        "counters": {
+          "user_ticks": 162,
+          "system_ticks": 17,
+          "start_ticks": 41809828
+        },
+        "unavailable": null,
+        "started_offset_ns": 4999928155,
+        "ended_offset_ns": 5000062820
+      },
+      "cpu_ns": 1790000000,
+      "unavailable": null,
+      "committed_at_entry": 2,
+      "committed_at_return": 1815,
+      "pending_at_entry": 2057,
+      "pending_at_return": 244,
+      "failed": false
+    },
+    {
+      "returned": true,
+      "elapsed_ns": 25960077,
+      "sample_span_ns": 26195248,
+      "sampling_excess_ns": 235171,
+      "budget_at_entry_ms": 1999.036925029941,
+      "remaining_at_return_ms": 1973.076848022174,
+      "entry": {
+        "counters": {
+          "user_ticks": 186,
+          "system_ticks": 19,
+          "start_ticks": 41809828
+        },
+        "unavailable": null,
+        "started_offset_ns": -148227,
+        "ended_offset_ns": -1037
+      },
+      "end": {
+        "counters": {
+          "user_ticks": 188,
+          "system_ticks": 19,
+          "start_ticks": 41809828
+        },
+        "unavailable": null,
+        "started_offset_ns": 25960632,
+        "ended_offset_ns": 26047021
+      },
+      "cpu_ns": 20000000,
+      "unavailable": null,
+      "committed_at_entry": 2050,
+      "committed_at_return": 2065,
+      "pending_at_entry": 15,
+      "pending_at_return": 0,
+      "failed": false
+    }
+  ]
+}

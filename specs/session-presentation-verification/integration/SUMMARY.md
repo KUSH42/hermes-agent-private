@@ -1150,3 +1150,113 @@ handlers in the two changed files retain explicit reasons for expected
 control and PTY exceptions. No silent catch is added. No concept,
 gateway, branch, user profile, or remote service changes. Recover by
 reverting this diagnostic and evidence commit; stored data needs no recovery.
+
+
+## Native writer CPU observation, 2026-10-23
+
+SPR-T6-I10-RUN1 completes its single diagnostic attempt at revision
+`a8e89386191` on `dev`. The current user continuation authorizes the
+prepared attempt under WR-009. Native acceptance fails at the unchanged
+five-second writer drain, before navigation. CPU summary delivery and
+unforced child exit pass. Historical causation, observer overhead,
+performance gates, and series acceptance remain unverified.
+
+### Procedure and evidence
+
+The run uses the prepared probe arguments above with an external recording
+wrapper, `/tmp/hermes-spr-i10-native-record.py`. The wrapper calls the
+existing `limits()` before `runpy.run_path` executes the unchanged probe.
+It retains UTC times, nine source hashes before and after, memory events,
+artifact hashes, the CPU summary, and separate child status. It adds no
+operation, transaction, commit, or callback hooks. The
+[run record](writer-cpu-observed-run.json) owns exact probe arguments,
+resource values, counters, hashes, and validation results.
+
+The attempt starts at 2026-10-23T08:04:57.234381Z and ends at
+2026-10-23T08:05:07.209701Z. Host checks report 28 logical CPUs,
+12,788,808 KiB available RAM, and 8,973,292 KiB existing swap use.
+Effective limits are `cpu.max=200000 100000`, `memory.max=6442450944`,
+`memory.swap.max=0`, Nice 15, and idle I/O. The wrapper verifies those
+limits before launch. Every cgroup memory-event counter remains zero.
+The service is inactive after the attempt.
+
+All nine source hashes match before and after the run and match the final
+source tree. The four hashes shared with the CPU preparation record also
+match. The child log retains this failure at `pty_probe.py:109`:
+
+```python
+assert await asyncio.to_thread(window.service.writer.drain, time.monotonic() + 5)
+```
+
+The parent exits 1 with `AssertionError: Native child failed; inspect
+child.log`. The native case records zero passes and one failure. No
+navigation, late-hint, late-body, resize, eligible-paint, or complete-source
+assertion runs. These checks remain unverified rather than counted as
+passes or pytest skips. No `result.json` exists.
+
+### Retained CPU measurements
+
+The [CPU summary](writer-cpu-observed/160x48-1/writer-cpu.json) retains
+both drain returns. The task start counter stays equal across each
+sample. Counters have 100 ticks per second, or 10 ms resolution.
+
+| Measurement | Setup drain | Cleanup drain |
+| --- | --- | --- |
+| Original return | false | true |
+| Original elapsed, ms | 4,999.927019 | 25.960077 |
+| Sampled writer CPU, ms | 1,790 | 20 |
+| Sampling excess, ms | 0.249536 | 0.235171 |
+| Budget at entry, ms | 4,999.848443 | 1,999.036925 |
+| Remaining at return, ms | -0.078576 | 1,973.076848 |
+| Committed operation at entry | 2 | 2,050 |
+| Committed operation at return | 1,815 | 2,065 |
+| Pending operations at entry | 2,057 | 15 |
+| Pending operations at return | 244 | 0 |
+| Writer failure flag | false | false |
+
+The first drain commits 1,813 operations while its queue falls by 1,813.
+Its deadline expires with 244 pending operations and no writer failure.
+The writer continues after the failed assertion. Cleanup starts with 15
+pending operations and commits all 15 before returning true.
+
+The [child status](writer-cpu-observed/160x48-1/child-exit.json) records
+exit code 0 and `terminated_by_parent=false`. The
+[failure record](writer-cpu-observed/160x48-1/failure.json) records the
+160×48 app and 160×43 pane before any resize trace exists. The parent
+failure remains authoritative for native acceptance; child exit 0 proves
+cleanup and summary delivery for this attempt.
+
+The sampled writer uses 1.790 s CPU across approximately five seconds of
+elapsed setup time. Writer CPU work alone does not account for this
+attempt's full drain interval. The wider sampling envelope and quantized
+counters prevent exact CPU/elapsed subtraction. The result does not
+separate storage waiting, lock waiting, scheduling, or observer effects.
+It does not explain the historical timeout or measure native observer
+overhead. Cleanup success does not prove the omitted complete-source check.
+
+### Verification and stopping point
+
+Read-only validation checks both CPU conversions, sampling envelopes,
+deadline arithmetic, operation-count differences, all three artifact
+hashes, source hashes, and zero memory events. All checks pass. Shared
+skill links, documentation links, and whitespace checks pass. Runtime,
+pytest tests, deadlines, SQLite settings, and dependencies remain unchanged.
+Pytest baseline, isolated-test, and full-suite runs are skipped because
+this continuation only executes the prepared diagnostic and records its
+result. The whole TUI suite remains excluded by project policy.
+
+SPR-T6-I10-RUN1 is complete as an observation; native acceptance fails.
+Series implementation and acceptance remain partial. The single approved
+attempt is consumed. No second attempt, matrix, performance renewal,
+transaction batching, or production repair runs. Further native repetition
+requires WR-009 approval. The next useful analysis must distinguish
+writer waiting from scheduling before selecting a runtime repair; retained
+CPU totals alone cannot select one.
+
+The canonical TUI skill records failed acceptance despite successful
+summary delivery and child shutdown. Project, feedback, user, and reference
+memory writes are skipped because tracked evidence and source history own
+these facts. Raw terminal bytes, logs, and generated homes stay local.
+No provider, user profile, concept, branch, gateway, or remote service
+changes. Recover by reverting this evidence commit; stored data needs no
+recovery.

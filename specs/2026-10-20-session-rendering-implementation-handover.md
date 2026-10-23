@@ -39,7 +39,12 @@ native observer overhead, and series acceptance remain unverified.
 SPR-T6-I10-PREP completes on 2026-10-23. The boundary-only writer CPU
 observer passes 21 new and 29 compatibility controls. Native delivery,
 observer overhead, historical causation, and series acceptance remain
-unverified. SPR-T6-I10-RUN1 awaits explicit WR-009 approval.
+unverified. SPR-T6-I10-RUN1 performs the single authorized attempt and
+fails at the five-second setup drain. The observer retains 1.790 s writer
+CPU across 4.999927 s elapsed, with 244 operations pending. Cleanup drains
+the queue; the summary arrives and the child exits 0 without forced
+termination. Native navigation, resize, and complete-source checks do not
+run. The approved attempt is consumed; no second run occurs.
 
 ## Authorization and scope
 
@@ -1085,3 +1090,37 @@ effects-on command and the stopping rule.
 No native repetition, production repair, dependency, or concept change
 runs. Series implementation and acceptance stay partial. Skill notes are
 updated; memory writes are skipped because tracked owners contain the facts.
+
+
+## Native writer CPU observation, 2026-10-23
+
+SPR-T6-I10-RUN1 completes its single diagnostic attempt at `a8e89386191`.
+Native acceptance fails at `pty_probe.py:109`, the unchanged five-second
+writer-drain assertion. The
+[observed report](session-presentation-verification/integration/SUMMARY.md#native-writer-cpu-observation-2026-10-23)
+and [run record](session-presentation-verification/integration/writer-cpu-observed-run.json)
+own commands, verified limits, measurements, hashes, and causal limits.
+
+The first drain records 4,999.927019 ms elapsed and 1,790 ms writer CPU.
+It commits 1,813 operations and returns false with 244 operations pending.
+The writer failure flag remains false. The second sampled drain runs during
+cleanup: it commits 15 operations in 25.960077 ms with 20 ms sampled CPU,
+and returns true with an empty queue. Counter resolution is 10 ms;
+sampling excesses are 0.249536 ms and 0.235171 ms. All CPU arithmetic,
+sampling envelopes, operation counts, artifact hashes, and nine source
+hashes pass validation. Effective limits hold and memory events stay zero.
+
+The parent exits 1. The child exits 0 without forced termination and
+retains its CPU summary. No navigation, eligible-paint, late-hint,
+late-body, resize, or complete-source assertion runs. The observed
+writer CPU does not account for the full setup interval. The measurement
+cannot distinguish storage waits, locks, scheduling, or observer effects,
+and cannot explain the historical timeout or bound observer overhead.
+
+The current continuation authorizes this prepared single attempt under
+WR-009. That attempt is consumed. No second run or runtime repair follows.
+Any further native repetition requires WR-009 approval. The next analysis
+must distinguish waiting from scheduling before selecting a runtime
+repair. Series implementation and acceptance remain partial; all earlier
+exclusions remain open. Skill notes are updated. Memory writes are skipped
+because tracked evidence and history own the facts.

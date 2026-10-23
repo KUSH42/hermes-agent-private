@@ -70,6 +70,10 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-23: Native writer CPU observation can retain a failed setup drain
+  and successful cleanup. Child exit 0 and summary delivery do not prove
+  native acceptance. See [CPU observation](references/output-history.md#writer-cpu-boundary-observation).
+
 - 2026-10-23: Observe writer CPU at drain boundaries without phase hooks.
   Linux task counters are quantized; retain sampling envelopes and missing
   counters explicitly. See [CPU observation](references/output-history.md#writer-cpu-boundary-observation).
