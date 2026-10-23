@@ -802,3 +802,104 @@ installation, performance renewal, and production acceptance do not run.
 The series remains partial. Recover by reverting this diagnostic change;
 stored user data needs no recovery. No production code, dependency,
 concept, schema, gateway, branch, user profile, or remote service changes.
+
+## Approved successful-drain observation, 2026-10-23
+
+SPR-T6-I8-RUN1 performs the one native observation approved after
+SPR-T6-I8-PREP. The 160×48 effects-on case **passes** and retains both
+successful drain samples. Parent and child exit 0 without forced child
+termination. The historical delay cause, native observer overhead,
+performance gates, and series acceptance remain unverified. No second
+attempt runs.
+
+### Procedure and native result
+
+The run uses revision `b466a4dd3ac` and the prepared command above. An
+inline wrapper verifies the existing `limits()` before calling the
+unchanged probe through `runpy.run_path`. The wrapper retains UTC times,
+eight source hashes before and after, artifact hashes, memory events,
+successful drain costs, and child status. It removes synthetic source
+identities from native result rows. The
+[run record](writer-drain-observed-run.json) owns these values and exact
+probe arguments.
+
+The attempt starts at 2026-10-23T01:25:18.364944Z and ends at
+2026-10-23T01:25:34.807567Z. Effective limits are two CPUs, 6 GiB RAM,
+zero added swap, Nice 15, and idle I/O. The host check reports 28 CPUs,
+12,332 MiB available RAM, and 9,288 MiB existing swap use. The runner
+verifies cgroup limits before launch; every memory-event counter stays
+zero. All eight source hashes match the preparation record and final tree.
+The service is inactive after the run.
+
+| Native phase | Recorded paints | Eligible paints passing source-row assertions |
+| --- | --- | --- |
+| Wheel | 10 | 10 |
+| Keyboard | 21 | 21 |
+| Stationary scrollbar grab | 9 | 9 |
+| Moving scrollbar drag | 10 | 10 |
+
+All 50 eligible paints pass. The output pane retains focus in every
+phase. Late hint reads, late body paging, pinned resize to 80×24, and
+complete source-byte comparison pass. The parent exits 0. The child exits
+0 with `terminated_by_parent=false`; successful summary delivery is
+verified for this selected native case. No `writer-costs.json` or
+`failure.json` exists.
+
+### Retained drain costs
+
+`writer-drains.json` retains two returned drains, both successful, and
+final counters with no active phase. The first drain has 4,999.839 ms
+remaining at entry, takes 4,885.004 ms, and leaves 114.834 ms. The second
+has 1,993.717 ms remaining at entry, takes 22.744 ms, and leaves
+1,970.973 ms. Entry budgets exclude time already spent before the observer
+enters its measured call; no deadline changes.
+
+| Phase | First drain interval, ms | Second drain interval, ms |
+| --- | --- | --- |
+| Append | 4,778.594 | 22.597 |
+| Transaction | 4,717.478 | 22.429 |
+| Body | 2,898.591 | 18.816 |
+| Commit | 1,068.458 | 3.398 |
+| Lock wait | 392.088 | 0.004 |
+| Lock hold | 4,312.091 | 22.388 |
+| Checkpoint | 70.985 | 0.000 |
+| Callback | 77.614 | 0.016 |
+
+Nested phase totals overlap; never add them. The first entry has append,
+transaction, and lock wait active. The second entry has append,
+transaction, body, and lock hold active. Both return snapshots have no
+active phase. The verified interval formula includes active time at
+entry and return. Final counters include 2,072 completed commits totaling
+1,085.795 ms, with a maximum of 10.126 ms. Completed maxima cover the
+observer lifetime, not only a retained drain interval.
+
+This case establishes near-deadline success with measured body, commit,
+and lock-wait costs. Body time exceeds commit time in the first interval.
+The measurements include scheduling and observer cost; they neither isolate
+disk latency nor explain the earlier failed deadline. No native overhead
+comparison runs, and no performance gate closes.
+
+### Verification and stopping point
+
+Record schema, both success booleans, exact phase-interval arithmetic,
+entry/return budget arithmetic, nondecreasing completed counts, inactive
+final counters, all five artifact presence states, retained artifact
+hashes, native result counts, eight current source hashes, and zero
+memory events pass verification. Local links, whitespace, and shared skill
+links pass. Raw terminal bytes, compositor frames, logs, generated home,
+and original artifacts remain local; the sanitized run record retains
+costs and hashes without source identities.
+
+The approved attempt is consumed. No native matrix, further repetition,
+provider request, production repair, deadline increase, transaction
+batching, or durability change follows. Any further native investigation
+needs new direction under WR-009. The canonical TUI skill records successful
+delivery and causal limits. Project, feedback, user, and reference memory
+writes are skipped because tracked source and evidence own the facts.
+
+This evidence-only task changes no runtime or diagnostic code. Pytest
+baseline, single-test, and full-suite checks are skipped; the approved
+native attempt is the only runtime verification. No dependency, concept,
+schema, gateway, branch, user profile, or remote service changes. Series
+implementation and acceptance stay partial. Recover by reverting this
+evidence commit; stored user data needs no recovery.

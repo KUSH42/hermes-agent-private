@@ -23,9 +23,13 @@ SPR-T6-I7-RUN1 performs the approved native case; all navigation and resize
 checks pass. No failed-drain artifact is produced, so causal costs remain
 unverified. The approved attempt is consumed; series acceptance stays partial.
 SPR-T6-I8-PREP adds a separate summary for successful and failed drains.
-All 29 controlled checks pass on 2026-10-23. Native summary delivery,
-child exit, the writer-delay cause, and series acceptance remain unverified.
-The prepared native command still requires WR-009 approval.
+All 29 controlled checks pass on 2026-10-23. SPR-T6-I8-RUN1 performs the
+approved native observation: all four navigation phases and 50 eligible
+paints pass, two successful drain samples are retained, and the child
+exits 0 without forced termination. The first drain takes 4.885 s and
+leaves 114.834 ms before its deadline. The historical writer-delay cause,
+native overhead, performance gates, and series acceptance remain
+unverified. The approved attempt is consumed; no second run occurs.
 
 ## Authorization and scope
 
@@ -974,3 +978,31 @@ one prepared 160×48 effects-on command; WR-009 requires user approval.
 The canonical TUI skill records summary retention and shutdown limits.
 Memory writes are skipped because tracked source and evidence own the
 facts. Series implementation and acceptance stay partial.
+
+## Approved successful-drain observation, 2026-10-23
+
+SPR-T6-I8-RUN1 completes the one approved 160×48 effects-on observation
+at `b466a4dd3ac`. The
+[observed report](session-presentation-verification/integration/SUMMARY.md#approved-successful-drain-observation-2026-10-23)
+and [run record](session-presentation-verification/integration/writer-drain-observed-run.json)
+retain the procedure, resource limits, eight matching source hashes,
+native result, drain costs, child exit status, and artifact hashes.
+
+Wheel, keyboard, stationary grab, and moving drag pass all 50 eligible
+source-row checks. Late hints, late body paging, pinned resize to 80×24,
+and complete source bytes pass. Parent and child exit 0; the child needs
+no forced termination. Both successful drain samples and final inactive
+phase counters survive context cleanup. Memory-limit events stay zero,
+and the service exits. No failed-drain or native-failure artifact exists.
+
+The first drain takes 4,885.004 ms and leaves 114.834 ms. Its body phase
+costs 2,898.591 ms, commit costs 1,068.458 ms, and lock waiting costs
+392.088 ms. These overlapping measurements include scheduling and observer
+cost. The lifetime's 2,072 completed commits total 1,085.795 ms, with a
+10.126 ms maximum. The second drain takes 22.744 ms. This passing case
+does not explain the earlier timeout or establish native observer overhead.
+
+The approved attempt is consumed; no second run or production repair runs.
+The historical cause, separate performance gates, and series acceptance
+stay unverified. Skill notes record successful delivery and causal limits.
+Memory writes are skipped because tracked source and evidence own the facts.

@@ -722,10 +722,19 @@ after the submitted operation; include all three in final-counter controls.
 The verifier adds six summary controls and three child-exit controls to
 the earlier 20. See the
 [preparation report](../../../specs/session-presentation-verification/integration/SUMMARY.md#successful-drain-observation-preparation-2026-10-23).
-The next native attempt still needs WR-009 approval. A successful summary
-cannot establish historical causation or native observer overhead.
+SPR-T6-I8-RUN1 consumes one approved native observation. Both successful
+drain samples and final inactive counters survive unforced child exit 0.
+The first drain takes 4,885.004 ms and leaves 114.834 ms of its budget.
+Its body cost exceeds its commit cost; nested phase totals overlap and
+cannot establish the historical timeout's cause. Do not infer storage
+latency or native observer overhead from this passing case. See the
+[observed result](../../../specs/session-presentation-verification/integration/SUMMARY.md#approved-successful-drain-observation-2026-10-23).
+Any further native repetition requires new direction under WR-009.
 
 ## Changelog
+
+- 2026-10-23: Record native successful-drain delivery, unforced child exit,
+  near-deadline success, and limits on phase-cost interpretation.
 
 - 2026-10-23: Add bounded successful-drain summaries, context-exit-only
   writes, selected-database isolation, and separate child cleanup evidence.

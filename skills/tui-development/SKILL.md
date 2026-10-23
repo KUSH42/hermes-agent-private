@@ -70,6 +70,11 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-23: A native drain summary survives unforced child exit 0.
+  A successful drain can consume 4.885 s of its five-second budget; retain
+  overlapping phase costs without assigning historical causation. See
+  [observed drain costs](references/output-history.md#successful-drain-summaries).
+
 - 2026-10-23: Opt-in writer-cost summaries retain two drain returns and
   final counters even after success. Allow diagnostic child cleanup before
   requiring exit code 0 and the summary. See
