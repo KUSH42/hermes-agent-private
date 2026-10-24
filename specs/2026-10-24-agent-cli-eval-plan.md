@@ -114,7 +114,7 @@ Hermes runs from the `dev` checkout through `venv/bin/hermes`.
 | ACE-3 | Smoke-test all four agents on the local llama-server. | ACE-2 | `smoke.sh` prints PASS for each agent; no connection other than the endpoint. | complete: all PASS; Hermes GitHub connections remain (see "Isolation and privacy") |
 | ACE-4 | Smoke-test all four agents on the Runpod endpoint. | ACE-3, a running pod | Same as ACE-3 with `EVAL_BASE_URL` on the pod. Read `~/.agents/skills/runpod-storage-policy/SKILL.md` before creating or changing the pod. | complete: all PASS, see "Evidence" (run 2026-10-24T02:57:05Z) |
 | ACE-5 | Choose the task set and metrics. | — | Decision recorded under "Task set and metrics"; each `check.sh` fails on the task files and passes on a reference solution. | complete |
-| ACE-6 | Run the timed comparison. | ACE-4, ACE-5 | `bench.sh` with `EVAL_ROUNDS=3` writes `meta.json` (model, server build, harness revision) and one `results.jsonl` line per agent, task and round. | pending |
+| ACE-6 | Run the timed comparison. | ACE-4, ACE-5 | `bench.sh` with `EVAL_ROUNDS=3` writes `meta.json` (model, server build, harness revision) and one `results.jsonl` line per agent, task and round. | complete: 60/60 PASS, see "Evidence" (run 2026-10-24T03:10:37Z) |
 
 ## Task set and metrics
 
@@ -209,3 +209,28 @@ negative value means the server dropped part of the request):
 Largest Hermes tools by JSON tokens: `cronjob` 1691, `delegate_task` 1559,
 `terminal` 1074, `session_search` 1009, `skill_manage` 887. Qwen Code puts its
 15 bundled skills in the first user message.
+
+ACE-6, run 2026-10-24T03:10:37Z, `bench.sh` with `EVAL_ROUNDS=3`. Harness: the
+working tree that became `d788649aa8b` (`meta.json` records `f4557cf642b` with
+uncommitted changes). Same pod, server build, and model as ACE-4;
+`EVAL_CONTEXT=131072`. All 60 runs passed. Medians per task, summed over the 5
+tasks; "Agent time" is wall time minus time waiting for the server.
+
+| Agent | Pass | Wall s | Agent time s | Start s (median) | CPU s (all runs) | Peak memory MiB | Prompt tokens |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| codex | 15/15 | 93.7 | 2.9 | 0.3 | 8.6 | 152 | 127067 |
+| gemini | 15/15 | 122.9 | 5.8 | 1.0 | 25.2 | 302 | 262901 |
+| hermes | 15/15 | 192.4 | 65.5 | 4.4 | 53.5 | 178 | 321394 |
+| qwen | 15/15 | 203.1 | 4.1 | 0.6 | 35.5 | 274 | 414793 |
+
+Codex is fastest on 4 of 5 tasks; Gemini CLI is fastest on `lookup` (14.7 s
+against 16.8 s). Qwen Code is slowest because it sends the most requests (11 on
+`rename`) and the most prompt tokens. Hermes waits for the server about as long
+as Gemini CLI (372 s against 360 s over all runs), but adds 11–15 s of its own
+per task: 4.1–4.9 s before the first request, 4.9–8.3 s during its first tool
+call whatever the tool is, and in `fix-test` and `rename` a second gap of
+2.9–7.6 s. The causes of the two gaps are not identified.
+
+Smoke rerun 2026-10-24T03:41:50Z at `d788649aa8b`: all four PASS.
+
+A later change to any file in `scripts/agent-cli-eval/` makes this evidence stale.
