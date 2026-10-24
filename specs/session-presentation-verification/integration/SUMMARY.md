@@ -2921,3 +2921,40 @@ fix the two reasoning failures first, then resume writer setup. Writer setup
 remains unresolved despite the earlier eight passing setup drains and the
 latest 4.622 s retry. Skill guidance records the publication boundary;
 separate memory is skipped because code and tracked evidence own the facts.
+
+
+## Reasoning frame probes, 2026-10-24
+
+I32 fixes two test ownership assumptions without changing runtime code.
+[The record](i32-reasoning.json) owns commands, source hashes, resource limits,
+counts, and failed attempts. SR-1 in the session-rendering regions spec owns
+reasoning-region assembly. Output history B owns source anchors;
+`docs/concept.md`, UX guarantee 8, owns fixed live-tool placement.
+
+The growth hook patched one store instance. Reasoning reads create a new
+source-session facade. The corrected hook observes the class method and
+filters by database, session, entry, and newer revision. Owned anchors omit
+the session ID, so the filter resolves that case through the viewing store.
+The first focused hook misses this implicit session and fails both growth
+variants; the corrected variants both pass. The hook remains active through
+`settle` so the final reconciliation completes before checking every paint.
+
+The region test selected a root body as the owner of child bodies and
+controls. The implemented region owns those bodies as siblings. The test now
+selects the controller-owned region and compares fixed live siblings after
+excluding passive entries and regions. Child IDs, reservations, one control,
+interaction pinning, source rows, tool parent, and sibling order remain checked.
+
+Baseline: 181 passed, three failed, zero errors or skips. Final: 182 passed,
+two failed, zero errors or skips. Both reasoning cases pass alone and in the
+final selection. The baseline effects-off resize, final effects-on resize,
+and final reader-position writer-drain failures each pass alone. Preserve all
+failed runs. No full TUI suite runs under project policy. Two CPUs, 6 GiB RAM,
+zero added swap, Nice 15, and idle I/O are verified before each test process;
+memory-limit events stay zero. No native, provider, or Runpod run belongs to
+I32. Writer setup and series acceptance remain partial.
+
+Ruff, whitespace, and skill links pass. The canonical TUI skill records the
+source-facade and region patterns. Memory updates are skipped because code,
+contracts, and this evidence contain the facts. No lasting preference or
+correction needs a separate memory.

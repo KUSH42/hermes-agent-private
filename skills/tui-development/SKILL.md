@@ -70,6 +70,10 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: Frame probes must observe `TranscriptStore.read_segments` on
+  source-session facades. An owned `LogicalAnchor` has an implicit session.
+  `ReasoningRegion` owns sibling entry bodies and the shared controls; the
+  root body does not own its child bodies. See output history.
 - 2026-10-24: Retire covered code previews inside the geometry transaction
   that exposes an archive view. Group reveal and replacement can paint before
   their caller resumes. See the publication regression and output history.

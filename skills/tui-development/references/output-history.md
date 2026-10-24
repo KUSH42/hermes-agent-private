@@ -28,6 +28,21 @@ history. Spec A owns capture and passive paging. Specs B and C own viewport
 bounds and session rollout. The archive display is the only mode; `display.output_history.mode` was removed
 (`transcript/policy.py`, 6fba54c3290).
 
+## Reasoning frame probes
+
+`TranscriptStore.for_session` creates a new facade. Patch the class method
+when observing reasoning-body reads, and filter by database, source session,
+entry, and revision. An owned `LogicalAnchor` omits `source_session_id`; use
+the viewing store's session for that case. Keep the hook active through
+`settle` so the final projection and reconciliation finish before assertions.
+
+SR-1 in the session-rendering regions spec owns the shared reasoning panel.
+Select the panel through `window.reasoning.regions`. Its `HistoricalEntry`
+bodies are siblings, including the root body. The region owns the shared
+controls and focus pin. Compare fixed live siblings after excluding both
+`HistoricalEntry` and `ReasoningRegion`, since passive replacements change
+identity. Keep child, charge, per-paint row, and live-tool placement assertions.
+
 ## Explicit fallback observation
 
 Observe `ArchiveParser._enter_plain_fallback` before it resets grammar state;

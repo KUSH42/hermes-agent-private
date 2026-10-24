@@ -924,8 +924,8 @@ passing native retry as a repair of the five-second setup failures.
 
 | Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SPR-T6-I32-REASONING | SPR-T6 reasoning integration; TPC-AC3 | SPR-T6-I31-CODE | Diagnose and repair the two reasoning failures before their frame assertions | pending | Reproduce each case alone, identify the missing source-read or child-entry transition, preserve existing assertions, then renew relevant owners | `test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]` finds no matching source reads; `test_reasoning_region_commit_preserves_children_controls_and_live_tool` finds no child IDs. Both fail in I31 final and predate the current repair. Diagnose before choosing runtime edits. |
-| SPR-T6-I33-WRITER | SPR-T6 writer integration; I27 acceptance | SPR-T6-I32-REASONING | Resume bounded writer setup diagnosis with the five-second deadline intact | blocked | Separate successful setup drains from failed deadlines, retain CPU/elapsed and queue evidence, and verify producer capacity before another writer repair | User order blocks this work until the reasoning failures are resolved. I29 and I30 retain failed setup attempts; the latest I30 retry takes 4.622 s. Earlier I27/I28 matrices pass all eight setup drains. The remaining delay cause is unverified. |
+| SPR-T6-I32-REASONING | SPR-T6 reasoning integration; TPC-AC3 | SPR-T6-I31-CODE | Diagnose and repair the two reasoning failures before their frame assertions | complete | Reproduce each case alone, identify the missing source-read or child-entry transition, preserve existing assertions, then renew relevant owners | `test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]` finds no matching source reads; `test_reasoning_region_commit_preserves_children_controls_and_live_tool` finds no child IDs. Both fail in I31 final and predate the current repair. Diagnose before choosing runtime edits. |
+| SPR-T6-I33-WRITER | SPR-T6 writer integration; I27 acceptance | SPR-T6-I32-REASONING | Resume bounded writer setup diagnosis with the five-second deadline intact | in-progress | Separate successful setup drains from failed deadlines, retain CPU/elapsed and queue evidence, and verify producer capacity before another writer repair | Both reasoning cases now pass alone and in owner renewal. I29 and I30 retain failed setup attempts; the latest I30 retry takes 4.622 s. Earlier I27/I28 matrices pass all eight setup drains. The remaining delay cause is unverified. |
 
 
 I31 closes its bounded code-row repair with 146 passing cases and two known
@@ -934,3 +934,54 @@ owns exact commands, source hashes, limits, and exclusions. Runtime source and
 acceptance assertions stay unchanged during renewal. No native matrix or
 writer-setup acceptance renewal runs for this repair. The user requests
 handover now; I32 and then I33 remain the next agent's order.
+
+
+I32 continuation starts on `1ef098c415a`. First reproduce both cases alone
+under verified resource limits. Trace source-read facades and controller-owned
+reasoning regions before selecting a repair. Preserve per-paint row assertions
+and live-tool placement. Run affected owner files serially before and after
+changes; the goal waiver permits local repetitions. I33 remains blocked until
+both reasoning cases pass. No provider or Runpod action belongs to this work.
+
+I32 baseline on `1ef098c415a` records 181 passed, three failed, zero errors
+or skips across frame continuity, panel integration, and session rendering.
+Both reasoning cases repeat their pre-frame failures. Rapid resize with
+effects off also fails; earlier I30/I31 records retain this failure class.
+Evidence: `integration/i32-baseline/command.json` and its three XML results.
+The wrapper verifies two CPUs, 6 GiB RAM, zero added swap, Nice 15, idle I/O,
+and zero memory-limit events. No full TUI suite runs under project policy.
+The first launch fails before Python starts because `.venv` is absent; the
+fallback `venv` runs the recorded checks. Individual reproduction is next.
+
+Both I32 cases fail alone before repair. The isolated effects-off resize
+case passes; its failed baseline remains recorded. The reasoning-region
+case passes after using the controller-owned region and excluding passive
+regions from the live-sibling comparison. The first class-level read hook
+filters out owned anchors because their source session is implicit; that
+focused attempt fails both growth variants. After resolving the implicit
+session through the viewing store, both growth variants pass alone.
+All original cursor, row, control, charge, and live-tool assertions remain.
+No runtime source changes. Evidence: `integration/i32-isolated/`,
+`i32-focused/`, and `i32-focused-corrected/`. Serial owner renewal is next.
+
+I32 owner renewal reports 182 passed, two failed, zero errors or skips.
+Both reasoning cases pass. The effects-on rapid-resize case fails a painted
+row check; the reader-position case fails its five-second writer drain.
+The effects-off resize fails in baseline and passes alone. Keep every result;
+renewal does not prove resize or writer acceptance. The two remaining cases
+run alone next, without repeating an owner file.
+
+I33 first measures the unchanged native setup with boundary-only CPU
+observation. The candidate then groups projection stage, segment, and publish
+records into bounded existing writer operations. Output history A retains
+transaction and receipt ownership. Preserve source ranges, revisions, queue
+capacity, Retry, Stop, and deadlines. Reuse I32 panel renewal as its pre-change
+baseline; run capture and resource owners before production edits. Add a
+small-projection receipt regression and an oversized multi-operation control.
+Verify both alone, then renew affected owner files and native settings.
+
+Both remaining I32 failures pass alone. The [I32 record](session-presentation-verification/integration/i32-reasoning.json)
+owns commands, counts, limits, and every failed attempt. I32 is complete;
+writer and resize stability remain unverified. No runtime change belongs
+to this repair. Skill notes are updated; memory additions are skipped because
+tracked owners contain the facts.

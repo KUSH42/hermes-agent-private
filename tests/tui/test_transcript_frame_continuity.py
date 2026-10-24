@@ -436,6 +436,8 @@ async def test_unchanged_anchor_roundtrip_cannot_move_reader(tmp_path, monkeypat
 @pytest.mark.parametrize("channel", ["assistant", "reasoning"])
 async def test_stream_growth_below_reader_keeps_source_row_each_paint(tmp_path, monkeypatch, channel):
     """Code appended below an anchored source marker must not move its painted row."""
+    from hermes_cli.tui.transcript.store import TranscriptStore
+
     async with mounted(tmp_path, monkeypatch, size=(80, 24), name=f"anchored-{channel}") as ctx:
         if channel == "reasoning":
             await produce(ctx, ctx.app.open_reasoning)
@@ -450,19 +452,22 @@ async def test_stream_growth_below_reader_keeps_source_row_each_paint(tmp_path, 
         start = len(ctx.recorder.frames)
         anchor = ctx.window.capture_anchor()
         previous = ctx.window.views[anchor.entry_id].descriptor["current_revision"]
-        read = ctx.service.store.read_segments
+        source_session = anchor.source_session_id or ctx.service.store.session_id
+        read = TranscriptStore.read_segments
         located_reads = []
 
-        def checked_read(entry_id, revision, cursor, limit, *, direction="forward"):
-            if entry_id == anchor.entry_id and revision > previous:
-                position = ctx.service.store.locate_segment(entry_id, revision, anchor.source_id, anchor.source_byte_offset)
+        def checked_read(store, entry_id, revision, cursor, limit, *, direction="forward"):
+            if (store.db is ctx.db and store.session_id == source_session
+                    and entry_id == anchor.entry_id and revision > previous):
+                position = store.locate_segment(entry_id, revision, anchor.source_id, anchor.source_byte_offset)
                 assert direction == "forward" and cursor is not None and cursor.position == position
                 located_reads.append(position)
-            return read(entry_id, revision, cursor, limit, direction=direction)
+            return read(store, entry_id, revision, cursor, limit, direction=direction)
 
-        with patch.object(ctx.service.store, "read_segments", checked_read):
+        with patch.object(TranscriptStore, "read_segments", checked_read):
             for number in range(120, 128):
                 await write(ctx, channel, f"print({number})\n")
+            await settle(ctx)
         assert located_reads
         bad = [frame for frame, rows in marker_frames(ctx, marker, start) if rows != [expected]]
         assert not bad, (marker, expected, bad)
@@ -796,8 +801,8 @@ async def test_delayed_old_region_cleanup_keeps_new_view_and_ledger_owned(tmp_pa
 
 @pytest.mark.asyncio
 async def test_reasoning_region_commit_preserves_children_controls_and_live_tool(tmp_path, monkeypatch):
-    """A reasoning-root replacement must preserve archive children and a live sibling tool's placement."""
-    from hermes_cli.tui.transcript.replay import HistoricalEntry
+    """A reasoning-region replacement must preserve archive children and a live sibling tool's placement."""
+    from hermes_cli.tui.transcript.replay import HistoricalEntry, ReasoningRegion
     async with mounted(tmp_path, monkeypatch, name="reasoning-region") as ctx:
         app, window = ctx.app, ctx.window
         await produce(ctx, app.open_reasoning)
@@ -809,9 +814,11 @@ async def test_reasoning_region_commit_preserves_children_controls_and_live_tool
         state = app._svc_tools._tool_views_by_id["synthetic-call"]
         tool = state.panel or state.block
         parent, siblings = tool.parent, list(tool.parent.children)
-        root = next(v for v in window.views.values() if v.descriptor["kind"] == "reasoning")
-        entry = root.descriptor["entry_id"]
-        child_ids = {key for key, view in window.views.items() if root in view.ancestors}
+        root = next(region for region in window.reasoning.regions.values()
+                    if region.root is not None and region.root["kind"] == "reasoning")
+        entry = root.root["entry_id"]
+        child_ids = {key for key, view in window.views.items()
+                     if root in view.ancestors and view.descriptor["entry_id"] != entry}
         assert child_ids
         button = root.query_one(".history-reasoning-toggle")
         button.focus(scroll_visible=False)
@@ -819,19 +826,19 @@ async def test_reasoning_region_commit_preserves_children_controls_and_live_tool
         await write(ctx, "reasoning", "Second reason\n\n")
         await asyncio.to_thread(ctx.service.update_metadata, entry, {"title": "Updated synthetic reasoning"})
         await settle(ctx)
-        assert window.views[entry] is root
+        assert window.reasoning.regions[root.key] is root
         from hermes_cli.tui.input.widget import HermesInput
         app.query_one(HermesInput).focus(scroll_visible=False)
         window.schedule()
         await window.task
         await ctx.pilot.pause(.1)
-        current = window.views[entry]
+        current = window.reasoning.regions[root.key]
         assert current is not root
         assert child_ids <= window.views.keys()
         assert all(current in window.views[key].ancestors for key in child_ids)
         assert len(current.query(".history-reasoning-toggle")) == 1
         assert tool.parent is parent
-        assert [v for v in parent.children if not isinstance(v, HistoricalEntry)] == [v for v in siblings if not isinstance(v, HistoricalEntry)]
+        assert [v for v in parent.children if not isinstance(v, (HistoricalEntry, ReasoningRegion))] == [v for v in siblings if not isinstance(v, (HistoricalEntry, ReasoningRegion))]
         assert all(not c.released for key in child_ids | {entry} for c in window.reservations[key])
         assert all(len(rows) == 1 for _, rows in marker_frames(ctx, "print(101)", start))
         await produce(ctx, app.close_reasoning)

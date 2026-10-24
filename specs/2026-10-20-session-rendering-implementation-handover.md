@@ -1,6 +1,39 @@
 # Session rendering implementation handover
 
-## Resume checkpoint, 2026-10-24
+## Resume checkpoint: reasoning, 2026-10-24
+
+Both reasoning failures are fixed in the frame tests. Runtime code is
+unchanged. Writer setup, rapid-resize stability, and series acceptance remain
+unverified. The current continuation resumes I33 after the reasoning repair.
+The index retains the goal-scoped local verification waiver and read waiver.
+No provider or Runpod work is required.
+
+The growth probe now observes `TranscriptStore.read_segments` across source
+facades and resolves an implicit owned session through the viewing store.
+The region replacement probe uses the controller-owned `ReasoningRegion`;
+its root and child bodies are siblings. The shared region owns controls and
+focus pinning. Preserve cursor, source-row, charge, control, and live-tool
+placement assertions. No runtime change is required for either failure.
+
+Baseline reports 181 passed, three failed, zero errors or skips. Renewal
+reports 182 passed, two failed, zero errors or skips. Both reasoning cases
+pass alone and in renewal. The remaining effects-on rapid-resize failure and
+reader-position writer-drain failure both pass alone. Their original failures
+remain evidence; isolated passes do not establish stability.
+[The I32 record](session-presentation-verification/integration/i32-reasoning.json)
+owns commands, counts, source hashes, verified limits, and failed attempts.
+The initial `.venv` launch starts no tests; the fallback `venv` runs all checks.
+Ruff, whitespace, and skill links pass. TUI skill notes retain both fixture
+patterns. Separate memory updates are skipped because source and tracked
+evidence own these facts.
+
+I33 next measures native setup with boundary-only CPU observation, then tests
+bounded grouping of projection stage, segment, and publish records. Keep
+existing transaction ownership, source bytes, revisions, receipts, producer
+capacity, Retry, Stop, and the five-second setup deadline. This is a candidate;
+no writer improvement or native acceptance is established by I32.
+
+## Earlier code-row checkpoint, 2026-10-24
 
 The observer checkpoint is committed as `3f05da21d9c` on `dev`. The code-row
 repair commit owns this updated checkpoint; use `git log -1` for its revision.
