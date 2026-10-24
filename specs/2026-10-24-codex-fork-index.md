@@ -36,8 +36,8 @@ its own rollback.
 
 1. Resolve the open decisions below. Approval of the child specs waits for them.
 2. CXF-R1 to CXF-R5: create the repository and its working files.
-3. CXF-R6 and CXF-R7: move the benchmark harness, build the unmodified fork,
-   and record baseline evidence on the Runpod endpoint.
+3. CXF-R7-T0: build the unmodified fork. Then CXF-R6 verifies the moved
+   harness; CXF-R7-T1 records baseline evidence on the Runpod endpoint.
 4. CXF-B1 to CXF-B3, each reproduced first on the baseline binary.
 5. Hermes feature ports, each in its own spec after D6.
 
@@ -127,7 +127,7 @@ No finding was rejected.
 | Review-3: tracing includes relay connections | HIGH | Addressed in CXF-B3-AC1; direct tracing checks recorded server and resolver destinations. |
 | Review-4: sync checks use the initial upstream base | HIGH | Addressed in CXF-R2; `FORK.md` owns the advancing base and sync checks use the incoming tag. |
 | Review-5: conflict rule needs missing table data | HIGH | Addressed in CXF-R2; rows identify symbols or config keys and their owning requirements. |
-| Review-6: first push precedes workflow suppression | HIGH | Partly addressed in CXF-R1-AC4 and CXF-R5. The GitHub workflow-registration procedure remains an approval blocker in CXF-R's open decisions. |
+| Review-6: first push precedes workflow suppression | HIGH | Addressed in CXF-R1-AC4, CXF-R2, and CXF-R5: remove inherited definitions before any push, verify repository disablement and remote trees, and repeat on sync. GitHub execution remains unverified. |
 | Review-7: D6 timing conflicts with approval order | HIGH | Resolved by D6: no ports in this milestone; later feature selection follows the baseline. |
 | Review-8: transferred Hermes executable path breaks | MEDIUM | Addressed in CXF-R6-AC4 with an explicit executable and all-agent smoke checks before deletion. |
 | Review-9: token ceiling lacks a measurement definition | MEDIUM | Resolved by user decision in CXF-B2-AC3: retain pass counts, record tokens and requests, and set a budget later. |
@@ -138,8 +138,34 @@ concept remains a recommendation; no concept is created or changed.
 
 Verification uses `git diff --check` and relative-link checks in this Hermes
 checkout on `dev`. Builds, tests, benchmarks, source behavior at 0.164.0,
-and GitHub settings checks are not run. Spec approval remains DRAFT while
-Review-6 is open. Acceptance remains unverified for both children.
+and GitHub settings checks are not run. Review-6's procedure is revised
+in pass 2. Acceptance remains unverified for both children.
+
+## Review pass 2 — 2026-10-24
+
+A fresh reviewer checked all three specs after the CI procedure fix.
+The pass returned 1 HIGH, 3 MEDIUM, and 0 LOW findings. Reviewed lengths:
+index 151, repository 450, backend 314 lines (915 total). No finding was
+rejected. This is one additional review; no review loop ran.
+
+| Finding | Severity | Disposition and owner |
+| --- | --- | --- |
+| Review-2-1: direct PASS blocks the baseline needed for backend fixes | HIGH | Addressed in CXF-R6-AC6 and the backend setup: CXF-R7-T0 builds before harness checks; wiring accepts a recorded baseline rejection; CXF-B2-AC2 owns direct PASS after fixes. |
+| Review-2-2: sync checks inspect main instead of the candidate | MEDIUM | Addressed in CXF-R5 steps 4–5: verify each remote ref and exact commit tree while disabled; enable once after all checks. |
+| Review-2-3: CI comparison and crate selection lack rules | MEDIUM | Addressed in CXF-R5: explicit event commits, first-run handling, metadata-based package selection, and all-workspace fallback for shared paths. |
+| Review-2-4: migration leaves historical links broken | MEDIUM | Addressed in CXF-R4: immutable Hermes links and file-and-anchor checks for all transferred documents, plans, specs, and pointers. |
+
+The reviewer accepted the inherited-workflow removal gate. GitHub's
+workflow syntax and permissions API document the required file location
+and repository switch; CXF-R5 cites those sources. The revised procedure
+requires no inherited workflow registration before enablement.
+
+All four findings have edits. The edits have not received a fresh review;
+the specs remain DRAFT. Implementation and acceptance fields are unchanged.
+Final lengths: index 178, repository 489, backend 316 lines (983 total).
+Verification in this checkout covers relative file links and whitespace.
+Code tests, builds, benchmarks, GitHub execution, and public naming checks
+are not run. Skill and memory changes are skipped under spec-only scope.
 
 ## Out of scope
 

@@ -47,8 +47,10 @@ Excluded:
 
 Depends on CXF-R1, CXF-R6 (`EVAL_CODEX_BIN`), and CXF-R7 (baseline).
 
-CXF-R6 also owns exact test-config injection and direct-server mode. Each
-acceptance run records the effective config and binary revision before
+CXF-R6 also owns exact test-config injection and direct-server wiring.
+CXF-R6-AC6 permits the baseline server failure; CXF-B2-AC2 owns the
+direct-server PASS after the fixes. Each acceptance run records the
+effective config and binary revision before
 launch. Direct-server mode starts no relay; relay runs remain measurement
 checks and do not prove compatibility without the relay.
 
