@@ -351,7 +351,7 @@ its existing STE-SH tasks in the original series plan.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SDE-T1 | SDE-1-AC1 through SDE-1-AC3 | SPL-T2; approval and implementation authority | Connect production input/reveal, clock, policy, and controls. | in-progress | Four mounted tests prove rates, input completeness, pause, and cleanup. | Review this spec and library boundary first. |
+| SDE-T1 | SDE-1-AC1 through SDE-1-AC3 | SPL-T2; approval and implementation authority | Connect production input/reveal, clock, policy, and controls. | pending | Four mounted tests prove rates, input completeness, pause, and cleanup. | User stops implementation on 2026-10-24 before executable changes. Review is complete; wait for explicit resume, then record the bounded baseline. |
 | SDE-T2 | SDE-2-AC1 through SDE-2-AC3 | SDE-T1, STE-GF-T1 | Add gradient finish-phase integration, final canonical repaint, and explicit continuous-preview lifecycle. | pending | Four lifecycle tests satisfy the completion table, including intermediate fade frames. | Baseline current completion before changes. |
 | SDE-T3 | SDE-3-AC1 | SDE-T1 | Export resolved typewriter settings and document controls. | pending | Export and invalid-input tests pass through production readers. | Record isolated configuration and overrides. |
 | SDE-T4 | SDE-3-AC2; integration of all child criteria | SDE-T2, SDE-T3; STE-SH-T1 for corrected shimmer | Run targeted final verification and the terminal matrix. | pending | Named tests and observed terminal cases pass, with every gap explicit. | Record revision, environment, settings, and evidence. |
@@ -376,7 +376,7 @@ specification and its tracking records; runtime acceptance remains unverified.
 
 | Task ID | Owner | Depends on | Bounded change | State | Verification | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SDE-R1 | SDE-1 through SDE-3 and shared integration contracts | User request on 2026-10-24 | Review once with a fresh reviewer; fix findings in severity order. | complete | Fix all findings; apply the user's no-HIGH/MEDIUM stop instruction after pass 5. | Pass 5 finds 0 HIGH, 0 MEDIUM, and 1 LOW issue. Remove the duplicated finding count; approve with no unresolved issue. No pass 6. |
+| SDE-R1 | SDE-1 through SDE-3 and shared integration contracts | User request on 2026-10-24 | Review with fresh reviewers; fix findings in severity order. | complete | Fix all findings; apply the user's no-HIGH/MEDIUM stop instruction after pass 5. | Pass 5 finds 0 HIGH, 0 MEDIUM, and 1 LOW issue. Remove the duplicated finding count; approve with no unresolved issue. No pass 6. |
 
 ### Review loop record
 
