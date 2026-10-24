@@ -154,6 +154,6 @@ Cloudflare in front of the Runpod proxy answers 403 to the user agent
 Connections outside 127.0.0.1: only the pod proxy addresses (104.18.6.228,
 104.18.7.228, 2606:4700::6812:6e4, 2606:4700::6812:7e4) and DNS. The IPv6
 entries are UDP `connect()` calls that glibc makes to sort DNS results. Hermes
-made no GitHub connection in this run; both GitHub calls seen in run 3 were
-inside their caches. One smoke task per agent is wiring evidence, not timing
+made no GitHub connection in this run. The update check was inside its 6-hour
+cache; why the `api.github.com` call did not occur is not known. One smoke task per agent is wiring evidence, not timing
 data.
