@@ -1,0 +1,5 @@
+{
+  "SAVE10": {"percent": 10},
+  "FIVEOFF": {"amount_cents": 500},
+  "BIG20": {"percent": 20, "min_subtotal_cents": 5000}
+}

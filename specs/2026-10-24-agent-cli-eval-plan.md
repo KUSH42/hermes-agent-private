@@ -115,6 +115,7 @@ Hermes runs from the `dev` checkout through `venv/bin/hermes`.
 | ACE-4 | Smoke-test all four agents on the Runpod endpoint. | ACE-3, a running pod | Same as ACE-3 with `EVAL_BASE_URL` on the pod. Read `~/.agents/skills/runpod-storage-policy/SKILL.md` before creating or changing the pod. | complete: all PASS, see "Evidence" (run 2026-10-24T02:57:05Z) |
 | ACE-5 | Choose the task set and metrics. | — | Decision recorded under "Task set and metrics"; each `check.sh` fails on the task files and passes on a reference solution. | complete |
 | ACE-6 | Run the timed comparison. | ACE-4, ACE-5 | `bench.sh` with `EVAL_ROUNDS=3` writes `meta.json` (model, server build, harness revision) and one `results.jsonl` line per agent, task and round. | complete: 60/60 PASS, see "Evidence" (run 2026-10-24T03:10:37Z) |
+| ACE-7 | Run harder tasks (`coupon`, `group-bug`, `versions`) to compare pass rates, in at most 30 minutes. | ACE-6 | Each `check.sh` fails on the task files and on a careless fix, and passes on a reference fix. `bench.sh` with `EVAL_ROUNDS=1`, `EVAL_TASK_TIMEOUT=150` (12 runs, at most 30 min) writes one `results.jsonl` line per agent and task. | in progress |
 
 ## Task set and metrics
 
