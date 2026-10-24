@@ -1,6 +1,6 @@
 # CHROME motion demo: host and phase scenes
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-24
@@ -108,7 +108,7 @@ configuration readers, frame sets, and widget initialization.
 | 5. Spinner / `SpinnerService(app)` | Construct `_svc_spinner`; provide `_frame_status_handles`, `_cached_input_area`, `_cached_spinner_overlay`, `_spinner_idx`, `_shimmer_tick`, and `_tool_start_time`. Start handles/caches empty, counters/time at zero. Keep `approval_state`, `clarify_state`, `sudo_state`, and `secret_state` at `None`; `spinner_label` holds only the scene label. Mount a Textual `Input` at `#input-area` with `_idle_placeholder`, and `Static` at `#spinner-overlay` in the production overlay arrangement. | Set frame selection through production `ThemeService._refresh_branding` after mount, with a real `ThemeService(app)` and the loaded skin. Missing composer/banner widgets are expected outside preview scope. Call `sync_frame_status` when running state changes and after mount. It owns all four status cadences (`spinner.py:41–62`), not only spinner ticks. Stop every retained status handle on retirement. |
 | 6. Status diagnostics / `SpinnerService` | Set `_event_loop_probe`, `_worker_watcher`, `_frame_probe`, `_spinner_perf_alarm`, and `_duration_perf_alarm` to `None`; keep `fps_hud_visible` false. Supply an empty demo-owned `asyncio.Queue` as `_output_queue` for the queue probe. Bind the production `HermesApp._refresh_live_response_metrics` method with `_response_metrics_active=False`; its early return avoids `OutputPanel` access (`app.py:2058–2061`). Importing the class is allowed; constructing it is prohibited. | No diagnostics worker, IO producer, or response-metrics session starts. The actual status callbacks run against inert host state; no no-op replacement service counts as production behavior. |
 | 7. Status / `StatusBar.on_mount` | Declare the reactive fields its watches name (`status_bar.py:715–746`), plus `status_cwd` and `status_attachment_count_hidden`. Use demo fixture values: empty strings for text, zero for counts/progress, false for booleans, and one for `session_count`; set `status_model` to `Demo`. `status_phase` starts at `Phase.IDLE`. Provide `_cfg` from the isolated profile and `_animations_enabled=True`. | These are synthetic fixture values, not copied product defaults. Do not install HermesApp's agent/watchers services. Widgets watch demo reactives directly. Nameplate transitions, error hooks, and frame-status synchronization use CMD-2's explicit host actions. |
-| 8. Nameplate/title and optional thinking | Construct production widgets with production configuration readers/constructor defaults; enable only the stated preview options. Keep the nameplate hidden and link the visible auto-title rule through normal mounting. TMD owns thinking activation and replacement. | Mount/removal are geometry events under M-9. Stop demo arrivals and invalidate identities before awaiting child removal. Retain real registration state for leak reporting; never erase a production leak to pass acceptance. |
+| 8. Nameplate/title and optional thinking | Construct production widgets with production configuration readers/constructor defaults; enable only the stated preview options. Keep the nameplate hidden and link the visible auto-title rule through normal mounting. TMD owns thinking activation and replacement. | Mount/removal are geometry events under M-9. CMD-2 owns scene-triggered STREAM retirement and automatic Idle preservation. On host retirement, stop demo arrivals and invalidate the STREAM identity before awaiting child removal. Thinking-only removal uses TMD-2's separate identity and preserves the active STREAM run and pending arrivals. Retain real registration state for leak reporting; never erase a production leak to pass acceptance. |
 
 The map resolves CMD-O2 at the design level. CMD-1-AC1 verifies it at runtime;
 an unexpected required field is a failed host check, not permission to start
@@ -153,8 +153,9 @@ handoffs and can imply that all motion runs together.
 ### Fix
 
 Add a scene selector using existing `agent_phase.Phase` values. Apply scene
-changes on the event loop. Retire the previous STREAM run before changing
-away from Streaming; invalidate its queued callbacks through the SDE owner.
+changes on the event loop. When the user selects a scene away from Streaming
+or its finishing/preview state, retire the previous STREAM run and invalidate
+its queued callbacks through the SDE owner before applying that scene.
 Do not infer scene completion from decorative renderer demand.
 
 Use this table as the demo's scene contract. "Running" means
@@ -173,8 +174,10 @@ the turn boundary, and fire existing error-set/clear hooks when the error
 changes. Do not invoke private tick functions or assign widget animation
 state. Use the existing hook names and `Phase` values; add no overlay signal.
 
-When the SDE run finishes reveal, return host phase to Idle while SDE-2
-retains control of finite settling or continuous preview. An SDE automatic
+When the SDE run finishes reveal, return host phase to Idle while preserving
+the STREAM identity and its finite-finish or continuous-preview callbacks.
+SDE-2 retains control of that work; this automatic Idle is not an explicit
+scene selection. An SDE automatic
 restart enters Streaming again. Restart and burst are enabled only in the
 Streaming scene or its SDE finishing/preview state. Other scenes show the
 controls disabled. Apply the same eligibility to every control whose SDE
@@ -208,8 +211,9 @@ into a demo label does not satisfy this criterion.
 CMD-2-AC2: With pending reveal, select Tool and then Streaming. Deliver an
 old-run callback after replacement. Require no old-run text or paint, one
 new run, and SDE canonical promotion/retirement behavior. Complete a finite
-run and a continuous run; require the scene transition above while SDE-2
-keeps its own finish and loop rules. Record generations and sampled output.
+run and a continuous run; require an unchanged STREAM generation at automatic
+Idle and continued finite finishing or continuous paint under SDE-2's finish
+and loop rules. Record generations and sampled output.
 
 ### Tests (3)
 
@@ -235,9 +239,15 @@ calls `MotionService.set_budget`; use its defined range without copying it.
 Show selected scene, motion setting, and observed channel registrations.
 Call `set_reduced_motion` for changes. Use real policy outcomes and report
 failed gates visibly; never patch `should_animate` or relabel a channel.
-For each surface, display its real channel/tier, current gate result,
-observed registration, and whether sampled output changes. Gate results are
-`allowed`, `denied`, or `unverified`; compliance results are `observed`,
+For each surface, display its real channel/tier, start-gate call, current
+gate result, observed registration, and whether sampled output changes.
+When production declares no channel or tier, show `not declared`; when it
+starts without a gate call, show `not called`. Never infer a channel/tier
+or call a substitute gate. Keep subscription and output observations even
+when admission metadata is absent. A missing start gate is an M-2 violation,
+including the status streaming subscription under D-8.
+Gate results are `allowed`, `denied`, or `unverified`; use `unverified` when
+no declared channel/tier supports a query. Compliance results are `observed`,
 `violation`, or `unverified`. Compare actual start/registration behavior
 with M-1/M-2, not only a later gate query: a registered channel can deny
 itself under D-9. Sample real output and retained handles on the shared
@@ -268,6 +278,10 @@ STREAM text. Record real motion, gate queries, registrations, and retained
 work separately. Require each observed M-1/M-2 violation to appear visibly
 and in evidence, including D-8/D-9 when reproduced. A failed production
 policy guarantee is a reported observation, not a demo-approval blocker.
+For status streaming without declared admission metadata, require
+`not declared` channel/tier, `not called` start gate, an `unverified` gate
+result, and a visible M-2/D-8 violation. Retain the actual subscription
+and sampled-output observations in the same report.
 An omitted or false report fails this criterion; an unmeasured case remains
 unverified. Do not require an already repaired widget to reproduce drift.
 

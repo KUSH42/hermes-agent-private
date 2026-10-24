@@ -1,6 +1,6 @@
 # CHROME motion demo: specification index
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-24
@@ -108,22 +108,28 @@ Unresolved behavior or ownership keeps the affected specs DRAFT.
 
 | Review task | Owner | Dependency | Scope | State | Verification | Evidence and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| CMD-R1 | Both children's open decisions and acceptance criteria | User review request | Review and correct the three documents within the pass limit. | pending | Fresh reviewers find zero unresolved issues, or record a user-requested stop. | User stops after pass 2; two MEDIUM findings remain. Resume only on explicit request. |
-| CMD-R2 | Document integrity | Pass 2 snapshot | Check links, criterion/evidence coverage, task IDs, and scope; commit the DRAFT snapshot and handover. | complete | Local links resolve, every criterion has an evidence row, and the task diff contains no executable changes. | Python document check passes: eight DRAFT headers, 34 local links, 16 criterion/evidence pairs; whitespace check passes. Runtime checks skipped: documents only. |
+| CMD-R1 | Both children's open decisions and acceptance criteria | User review request; continuation on 2026-10-24 | Review and correct the three documents within the pass limit. | complete | Fresh reviewers find zero unresolved issues, or record the stop condition. | Pass 6 finds zero HIGH, MEDIUM, or LOW issues in the last fix and shared contracts. All prior findings fixed; none rejected. Three demo specs APPROVED; implementation not started; runtime acceptance unverified. |
+| CMD-R2 | Document integrity | Pass 6 snapshot | Check links, criterion/evidence coverage, task IDs, and scope; commit the reviewed documents. | complete | Local links resolve, every criterion has an evidence row, and the task diff contains no executable changes. | Final Python check passes: three APPROVED headers, 17 local links, 11 unverified criterion/evidence pairs, 16 unique test names, five implementation tasks. Whitespace passes; this commit records the reviewed snapshot. Runtime checks skipped: documents only. |
 
 | Pass | HIGH | MEDIUM | LOW | Disposition | Lines after fixes: index / host / thinking |
 | --- | ---: | ---: | ---: | --- | --- |
 | 1 | 6 | 0 | 0 | Fixed all six: observational decision; dependency map; Auto resize replacement; rapid re-entry removal; early-output removal; restarting-control eligibility. None rejected. | 116 / 351 / 236 |
 | 2 | 0 | 2 | 0 | Both findings remain open at the user's stop; none rejected. No pass 3. | 167 / 351 / 236 |
+| 3 | 1 | 0 | 0 | Both pass-2 findings resolved. Fixed host/thinking retirement conflict: separate thinking identity, preserve active STREAM arrivals, assert later units survive. None rejected. | 193 / 361 / 254 |
+| 4 | 1 | 0 | 0 | Fixed automatic-Idle retirement conflict: CMD-2 owns explicit scene departure and preserves finish/preview callbacks at automatic Idle. None rejected. | 204 / 365 / 254 |
+| 5 | 1 | 0 | 0 | Fixed OFF retirement: remove never-active widgets directly; guard deactivation; assert OFF-to-Idle/Tool creates no delayed work or row. None rejected. | 217 / 365 / 263 |
+| 6 | 0 | 0 | 0 | Narrowed review of the pass-5 fix and shared contracts finds zero issues. All previous findings fixed; none rejected. Stop and approve the three demo specs. | 247 / 365 / 263 |
 
-## Handover — stopped after pass 2
+## Historical handover — stopped after pass 2
 
 The user requests handover and explicitly says no pass 3 on 2026-10-24.
 Two initial passes have run; the loop has not reached zero findings.
 Keep all three demo headers DRAFT, implementation not started, acceptance
 unverified. Start no further review until the user requests it.
 
-The next session must address these pass-2 findings before another review:
+The next session must address these pass-2 findings before another review.
+The continuation below records their resolution; this table preserves the
+stopped snapshot.
 
 | Finding | Severity / owner | Evidence | Exact pending fix |
 | --- | --- | --- | --- |
@@ -165,3 +171,77 @@ test targets exist. Tests are not executed. File accounting for this session:
 verification explain reads beyond twice the two handover/index links in the
 final response. The 25 existing review files and five new follow-up drafts
 supply that count. No production, test, concept, or skill file is written.
+
+## Continuation — 2026-10-24
+
+The user requests continuation after the pass-2 handover. Two initial
+passes remain counted. This request permits at most five additional passes,
+numbered 3 through 7; stop earlier at zero unresolved findings. Each pass
+uses a fresh reviewer without inherited conversation context.
+
+Before pass 3, CMD-RF2-1 is fixed in host CMD-3 and CMD-3-AC1: report absent
+admission metadata and missing start gates while retaining real observations.
+CMD-RF2-2 is fixed in thinking TMD-2 and TMD-2-AC1: clear the demo app class
+after awaited removal when no active thinking widget remains. No production
+repair or concept change is included. Both changes need fresh review;
+all runtime acceptance remains unverified.
+
+Pass 3 reviews the full demo scope and shared contracts. Its one HIGH
+finding, CMD-RF3-1, identifies a conflict between host dependency-map row 8
+and TMD-2's first-unit removal. The fix limits row 8's arrival stopping to
+host retirement or leaving Streaming and gives thinking callbacks a separate
+identity. TMD-2-AC1 and its handoff test require later units from the active
+STREAM run after thinking removal. Pass 4 verifies the revised integration.
+The finding count falls from six in pass 1 to one in pass 3, so review
+narrowing does not apply. No finding is rejected.
+
+Pass 4 finds one HIGH issue, CMD-RF4-1: dependency-map row 8 and CMD-2's
+departure wording conflict with automatic Idle preservation. CMD-2 now owns
+scene retirement in one place and distinguishes explicit scene selection
+from automatic reveal completion. CMD-2-AC2 requires unchanged generation
+and continued finish/preview paint at automatic Idle. Pass 5 reviews this
+fix and shared integration. The count remains one, centred on the shared
+retirement boundary; the existing host/thinking split already isolates the
+scopes. Another split would duplicate that host-owned contract rather than
+resolve the wording conflict. No finding is rejected.
+
+Pass 5 finds one HIGH issue, CMD-RF5-1: unconditional deactivation of an
+OFF widget schedules production hiding and creates a reserved row. TMD-2
+now guards deactivation through production classes and directly removes
+never-active widgets. TMD-2-AC1 adds OFF-to-Idle/Tool assertions for the
+existing mode/lifecycle tests. No finding is rejected.
+
+Pass 5's count equals pass 3's count. Apply the finding-trend rule to later
+passes: review the last fix diff plus shared contracts, stop at no HIGH or
+MEDIUM findings, and fix any LOW findings without another pass. This
+retirement issue belongs to the existing thinking child; no further split
+resolves it. Passes 6 and 7 remain available within this continuation.
+
+Pass 6 returns zero HIGH, MEDIUM, and LOW findings. It verifies the OFF
+removal guard against production lifecycle behavior and the shared
+retirement and STREAM completion contracts. The loop stops after four
+continuation passes, numbered 3 through 6; no pass 7 runs. All prior
+findings are fixed; none are rejected. The three demo specs are APPROVED,
+implementation remains not started, and acceptance remains unverified.
+Production repair drafts remain outside this review.
+
+### Continuation evidence and hygiene
+
+Review uses Linux at `0672b4e0bcf` plus the three demo document changes.
+The inline Python document check passes at `2026-10-24T05:24:21Z` with
+Python 3.13.11: three APPROVED headers, 17 local links, eleven unverified
+criterion/evidence pairs, sixteen unique test names, and five implementation
+task IDs. `git diff --check` passes. The final diff contains only the three
+demo specs. These checks establish document integrity only; all eleven
+runtime criteria remain unverified.
+
+Pytest baseline, individual tests, final tests, and real-PTY checks are
+skipped because no executable file changes. No dependency is added. Skill
+maintenance is skipped because no API or TUI behavior is implemented.
+Project, feedback, user, and reference memory writes are skipped: the
+specs and git history retain these contract fixes and review evidence;
+no additional durable fact needs another owner. Only the three demo specs
+change; production, tests, concepts, repair drafts, and skills have no diff.
+
+Continuation accounting: thirteen unique files read and three written.
+Extra reads verify shared contracts and production lifecycle paths.

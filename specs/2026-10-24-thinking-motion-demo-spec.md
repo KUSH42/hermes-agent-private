@@ -1,6 +1,6 @@
 # CHROME motion demo: thinking preview
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-24
@@ -125,11 +125,18 @@ work and schedules delayed hiding. `_do_hide` (`:962–992`) removes children
 and reserves a row until output starts or its existing fallback expires.
 `clear_reserve` (`:1002–1012`) is the production output handoff. Merely
 hiding a demo container can retain that work or let an old hide callback
-affect a new preview.
+affect a new preview. Forced removal cancels `_do_hide`, which normally
+clears the app's `thinking-active` class (`:971`). `on_unmount`
+(`:581–596`) does not clear that class.
 
 ### Fix
 
-On leaving Reasoning, call `deactivate()` and retire that widget identity.
+On leaving Reasoning, retire that widget identity. Call `deactivate()` only
+if the widget has the production `--active` class and is not already
+`--fading`. For a widget that never activated, including resolved OFF,
+await direct removal without deactivation. Do not start fade, hide, or
+reserve work for that widget. An already fading or reserved widget keeps
+its existing retirement work until removal; do not deactivate it again.
 The fading widget may remain mounted until output or its normal fallback.
 At the first displayed STREAM unit, remove the retired widget and await
 removal before the next scene activation. If the widget is already reserved,
@@ -137,18 +144,28 @@ call `clear_reserve()` first. Removal ends any remaining fade. This covers
 early output: `clear_reserve()` alone does nothing before `--reserved`, and
 a delayed `_do_hide` would otherwise reserve a row after output
 (`thinking.py:989–1012`). The reveal callback queues this removal without
-blocking source admission; it never targets an active replacement.
+blocking source admission; it never targets an active replacement. Preserve
+the active STREAM identity and pending arrivals during this thinking-only
+removal. Later units from that run remain admitted and displayed.
 If no source starts, retain the production fallback until re-entry or
 retirement. Do not duplicate its timing constants.
 
 Before every later activation, including rapid Reasoning re-entry, await
 removal of the old widget even if its fade or reserve is still pending.
 Mode replacement, Auto width change, reduced-motion/budget re-evaluation,
-screen retirement, and quit also deactivate and await removal before any
-replacement mounts. Use production unmount cleanup to cancel delayed
-hides and reserve timers. Advance the host's preview identity before removal
-so queued demo callbacks cannot address the replacement. Do not mutate
+screen retirement, and quit follow the same deactivation rule and await
+removal before any replacement mounts. Use production unmount cleanup to
+cancel delayed hides and reserve timers. Advance a separate thinking-preview
+identity before removal so queued thinking callbacks cannot address the replacement.
+Thinking-only removal preserves the STREAM identity; host and STREAM events
+retain CMD-1/CMD-2 and SDE retirement rules. Do not mutate
 private widget timer fields or clear the app's scheduler/channel sets.
+
+After awaited removal, clear the demo app's `thinking-active` class if no
+active thinking widget remains. Complete this host cleanup before mounting
+or activating a replacement. Apply it to every removal path, including
+Reasoning to OFF and output that arrives before `_do_hide`. The demo owns
+this cleanup; production widget behavior remains unchanged.
 
 After a policy change, rebuild the active Reasoning preview through TMD-1's
 requested-mode path; explicit selections remain explicit even when denied.
@@ -168,6 +185,15 @@ quit. Require no old-widget paint, one live replacement at most, correct
 reserve release, traceback evidence on failure, and baseline owned resource
 counts after final retirement. Record widget identities, callbacks, and
 handle counts here. Use real lifecycle entry points, not private tick calls.
+Include Reasoning to OFF and a first STREAM unit before delayed hiding.
+In the early-output case, require an unchanged STREAM identity and later
+units from the same run admitted and displayed after thinking removal.
+After removal, require `thinking-active` absent when no active widget remains;
+after a replacement activates in a non-OFF mode, require the class present.
+With OFF selected in Reasoning, select Idle and then repeat for Tool.
+Require direct removal with no hide/reserve timer, reserved row, or
+`thinking-active` class. Include these assertions in the existing mode and
+replacement lifecycle tests.
 
 TMD-2-AC2: In a real PTY, extend CMD-3-AC3 with Reasoning at 80x24 and
 160x48, Auto resolution, one permitted animated mode, reduced motion, mode
@@ -182,7 +208,8 @@ observed; headless samples do not replace this criterion.
 ### Tests (3)
 
 - `test_tmd_replacement_retires_delayed_callbacks` — prevents stale hiding.
-- `test_tmd_stream_handoff_releases_reserve` — prevents a stranded empty row.
+- `test_tmd_stream_handoff_releases_reserve` — prevents a stranded empty row
+  and verifies later units from the same STREAM run survive thinking removal.
 - `test_tmd_terminal_chroma_and_handoff` — owns the opt-in real-PTY procedure.
 
 ## Implementation order
