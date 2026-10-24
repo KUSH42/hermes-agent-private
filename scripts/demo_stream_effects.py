@@ -8,10 +8,14 @@ finite effects finish with canonical source text before a loop hold.
 The sidebar edits every terminal.stream_effect option; values go through
 normalize_stream_effect_config, so rejections show the real warning.
 
+--chrome adds the production nameplate, spinner, and status bar. It runs in
+real time under a temporary Hermes profile; pause and clock scale are off.
+
 Usage examples:
   python scripts/demo_stream_effects.py
   python scripts/demo_stream_effects.py --effects glitch_morph,nier,zalgo,generator
   python scripts/demo_stream_effects.py --text-file README.md --tps 60
+  python scripts/demo_stream_effects.py --chrome
 
 Keys: space pause, r restart, b burst arrival, a all effects, g glitch set,
 s solo target, c copy target YAML, q quit. Click a pane to make it the target.
@@ -21,15 +25,67 @@ and use left/right (shift for steps of 10).
 from __future__ import annotations
 
 import argparse
+import asyncio
 import dataclasses
 import logging
 import math
+import os
 import re
 import sys
+import tempfile
 import time
 from pathlib import Path
+from types import MethodType
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+
+def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, argparse.ArgumentParser]:
+    """Parse flags before Hermes imports, so --chrome can isolate the profile first."""
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--effects", help="comma list of terminal.stream_effect names "
+                                          "(default: glitch set, decrypt, cascade)")
+    parser.add_argument("--text-file", type=Path, help="stream this file instead of the preset")
+    parser.add_argument("--tps", type=float, default=30.0, help="token arrivals per second")
+    parser.add_argument("--chrome", action="store_true",
+                        help="add production CHROME widgets; runs in real time")
+    args = parser.parse_args(argv)
+    if not math.isfinite(args.tps) or args.tps <= 0:
+        parser.error("--tps must be a positive finite number")
+    return args, parser
+
+
+class ChromeProfile:
+    """Temporary Hermes profile for --chrome; the user's profile is never read."""
+
+    _ENV = ("HERMES_HOME", "HERMES_SKIN", "HERMES_DETERMINISTIC")
+    # Preview-only options. Product defaults stay with hermes_cli.config.
+    SETTINGS = "display:\n  nameplate_effects: true\n  running_indicator_pulse: true\n"
+
+    def __init__(self) -> None:
+        from hermes_constants import get_hermes_home_override
+        if get_hermes_home_override() is not None:
+            raise RuntimeError("CHROME preview refuses an existing Hermes home override")
+        self._saved = {key: os.environ.get(key) for key in self._ENV}
+        self._dir = tempfile.TemporaryDirectory(prefix="hermes-chrome-demo-")
+        self.home = Path(self._dir.name)
+        (self.home / "config.yaml").write_text(self.SETTINGS, encoding="utf-8")
+        os.environ["HERMES_HOME"] = str(self.home)
+        os.environ.pop("HERMES_SKIN", None)
+        os.environ.pop("HERMES_DETERMINISTIC", None)
+
+    def close(self) -> None:
+        for key, value in self._saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        self._dir.cleanup()
+
+
+if __name__ == "__main__":
+    _ARGS, _PARSER = parse_args()
+    _PROFILE = ChromeProfile() if _ARGS.chrome else None
 
 from rich.cells import split_graphemes
 from rich.text import Text
@@ -38,6 +94,7 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
 from textual.message import Message
+from textual.reactive import reactive
 from textual.widget import Widget
 from textual.widgets import Checkbox, Footer, Input, Label, Select, Static
 
@@ -48,11 +105,19 @@ from hermes_cli.stream_effects import (
     normalize_stream_effect_config,
 )
 
+from hermes_cli.tui.agent_phase import Phase
 from hermes_cli.tui.animation import AnimationClock, FRAME_POLICY
 from hermes_cli.tui.ansi import StreamPresentationInput
+from hermes_cli.tui.services.lifecycle_hooks import AgentLifecycleHooks
 from hermes_cli.tui.services.motion import Channel, MotionService, Tier
+from hermes_cli.tui.services.spinner import SpinnerService
+from hermes_cli.tui.services.theme import ThemeService
 from hermes_cli.tui.stream_presentation import StreamPresentation
+from hermes_cli.tui.theme_manager import ThemeManager
 from hermes_cli.tui.transcript.resources import CapacityError, ResidentLedger, utf8_size
+from hermes_cli.tui.widgets.nameplate import AssistantNameplate
+from hermes_cli.tui.widgets.renderers import TitledRule
+from hermes_cli.tui.widgets.status_bar import StatusBar
 from hermes_cli.tui.widgets.utils import (
     _typewriter_burst_threshold, _typewriter_cursor_enabled,
     _typewriter_delay_s, _typewriter_enabled,
@@ -545,9 +610,14 @@ class StreamEffectsDemo(App):
             yield Label("Config for target", classes="section")
             yield Static("", id="yaml")
         with Vertical(id="main"):
+            yield from self.compose_chrome()
             yield Static("", id="status")
             yield Grid(id="grid")
         yield Footer()
+
+    def compose_chrome(self) -> ComposeResult:
+        """Widgets above the STREAM status line; only CHROME mode adds any."""
+        return iter(())
 
     def on_mount(self) -> None:
         self.title = "Hermes stream effects"
@@ -910,22 +980,151 @@ class StreamEffectsDemo(App):
         self.notify("Target YAML copied (OSC 52)")
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--effects", default=",".join(_GLITCH_SET + ("decrypt", "cascade")),
-                        help=f"comma list from: {', '.join(VALID_EFFECTS)}")
-    parser.add_argument("--text-file", type=Path, help="stream this file instead of the preset")
-    parser.add_argument("--tps", type=float, default=30.0, help="token arrivals per second")
-    args = parser.parse_args()
-    if not math.isfinite(args.tps) or args.tps <= 0:
-        parser.error("--tps must be a positive finite number")
-    effects = [name.strip() for name in args.effects.split(",") if name.strip()]
-    unknown = [name for name in effects if name not in VALID_EFFECTS]
-    if unknown or not effects:
-        parser.error(f"unknown effects: {', '.join(unknown) or '(none)'}")
-    text = args.text_file.read_text(encoding="utf-8") if args.text_file else PRESETS["Uplink log"]
-    StreamEffectsDemo(effects, text, args.tps).run()
+class ChromeMotionDemo(StreamEffectsDemo):
+    """STREAM panes beside production CHROME widgets on one app, policy, and clock.
+
+    The reactive fields are the synthetic host state that the CHROME widgets
+    watch. Their values are demo fixtures, not product defaults.
+    """
+
+    REALTIME_REASON = "CHROME preview uses real time."
+    IDLE_PLACEHOLDER = "Type here; the spinner replaces this hint while running"
+
+    CSS = StreamEffectsDemo.CSS + """
+    /* Arrangement of hermes.tcss #input-row, #spinner-overlay, and AssistantNameplate. */
+    AssistantNameplate { display: none; }
+    #input-row { height: auto; padding: 0 1; }
+    #input-area { width: 1fr; height: 1; border: none; padding: 0; }
+    #spinner-overlay { display: none; height: 1; width: auto; color: $text-muted; }
+    #chrome-time { height: 1; padding: 0 1; color: $text-muted; }
+    """
+
+    agent_running = reactive(False)
+    command_running = reactive(False)
+    status_phase = reactive(Phase.IDLE)
+    status_streaming = reactive(False)
+    status_error = reactive("", repaint=False)
+    spinner_label = reactive("")
+    fps_hud_visible = reactive(False)
+    status_model = reactive("Demo")
+    status_reasoning_effort = reactive("")
+    status_context_tokens = reactive(0)
+    status_context_max = reactive(0)
+    status_compaction_progress = reactive(0.0)
+    status_compaction_enabled = reactive(False)
+    status_tok_s = reactive(0.0)
+    browse_mode = reactive(False)
+    browse_index = reactive(0)
+    _browse_total = reactive(0)
+    status_output_dropped = reactive(False)
+    status_active_file = reactive("")
+    tool_readiness = reactive("")
+    context_pct = reactive(0.0)
+    yolo_mode = reactive(False)
+    session_label = reactive("")
+    status_verbose = reactive(False)
+    status_active_file_offscreen = reactive(False)
+    session_count = reactive(1)
+    status_cwd = reactive("")
+    status_attachment_count_hidden = reactive(0)
+
+    def __init__(self, effects: list[str], text: str, tps: float) -> None:
+        # The STREAM base constructs the shared clock and MotionService.
+        super().__init__(effects, text, tps)
+        from hermes_cli.config import read_raw_config
+        from hermes_cli.tui.app import HermesApp
+        self._cfg = read_raw_config()
+        self._animations_enabled = True
+        self._css_variables_cache = None
+        self._theme_manager = ThemeManager(self)
+        if not self._theme_manager.load_skin("hermes"):
+            raise RuntimeError("CHROME preview could not load the bundled hermes skin")
+        self.hooks = AgentLifecycleHooks(self)
+        self._svc_theme = ThemeService(self)
+        self._svc_spinner = SpinnerService(self)
+        self._frame_status_handles = []
+        self._cached_input_area = None
+        self._cached_spinner_overlay = None
+        self._spinner_frames = ()
+        self._spinner_idx = 0
+        self._shimmer_tick = 0
+        self._tool_start_time = 0.0
+        self.approval_state = self.clarify_state = self.sudo_state = self.secret_state = None
+        self._event_loop_probe = self._worker_watcher = self._frame_probe = None
+        self._spinner_perf_alarm = self._duration_perf_alarm = None
+        self._output_queue = asyncio.Queue()
+        self._response_metrics_active = False
+        # Production method on this host; its early return avoids OutputPanel access.
+        self._refresh_live_response_metrics = MethodType(HermesApp._refresh_live_response_metrics, self)
+
+    def get_css_variables(self) -> dict[str, str]:
+        manager = getattr(self, "_theme_manager", None)
+        if manager is None:  # App.__init__ reads variables before the manager exists.
+            return super().get_css_variables()
+        if self._css_variables_cache is None:
+            self._css_variables_cache = {**super().get_css_variables(), **manager.css_variables}
+        return self._css_variables_cache
+
+    def compose_chrome(self) -> ComposeResult:
+        display = self._cfg.get("display", {})
+        yield AssistantNameplate(id="nameplate", effects_enabled=bool(display.get("nameplate_effects", True)))
+        yield TitledRule(id="chrome-rule")
+        with Horizontal(id="input-row"):
+            area = Input(placeholder=self.IDLE_PLACEHOLDER, id="input-area")
+            area._idle_placeholder = self.IDLE_PLACEHOLDER
+            yield area
+            yield Static("", id="spinner-overlay")
+        yield StatusBar(id="status-bar")
+        yield Static(f"Pause and clock scale are off: {self.REALTIME_REASON}", id="chrome-time")
+
+    def on_mount(self) -> None:
+        # Textual also runs StreamEffectsDemo.on_mount after this handler.
+        for widget in self.query("#in-scale, #sl-scale"):
+            widget.disabled = True
+        self._svc_theme._refresh_branding()
+        self._svc_spinner.sync_frame_status()
+
+    def on_unmount(self) -> None:
+        # Textual runs StreamEffectsDemo.on_unmount after this handler.
+        handles, self._frame_status_handles = self._frame_status_handles, []
+        for handle in handles:
+            handle.stop()
+        self._svc_theme.teardown()
+        self.hooks.shutdown()
+
+    def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
+        if action == "pause":
+            return None  # Shown disabled; REALTIME_REASON explains why.
+        return super().check_action(action, parameters)
+
+    def commit(self, key: str, value: str, *, from_slider: bool = False) -> None:
+        if key == "scale":
+            self.notify(self.REALTIME_REASON, severity="warning")
+            return
+        super().commit(key, value, from_slider=from_slider)
+
+    def step(self) -> None:
+        if not self.is_running:
+            return  # Shutdown removes the screen before App.on_unmount stops the frame timer.
+        if self._run_ready and self.required_ledger is not None:
+            super().step()
+        else:
+            self._anim_clock.frame()  # CHROME subscribers advance between STREAM runs.
+
+
+def main(args: argparse.Namespace, parser: argparse.ArgumentParser, profile: ChromeProfile | None) -> None:
+    try:
+        requested = args.effects if args.effects is not None else ",".join(_GLITCH_SET + ("decrypt", "cascade"))
+        effects = [name.strip() for name in requested.split(",") if name.strip()]
+        unknown = [name for name in effects if name not in VALID_EFFECTS]
+        if unknown or not effects:
+            parser.error(f"unknown effects: {', '.join(unknown) or '(none)'}; valid: {', '.join(VALID_EFFECTS)}")
+        text = args.text_file.read_text(encoding="utf-8") if args.text_file else PRESETS["Uplink log"]
+        (ChromeMotionDemo if args.chrome else StreamEffectsDemo)(effects, text, args.tps).run()
+    finally:
+        if profile is not None:
+            profile.close()
 
 
 if __name__ == "__main__":
-    main()
+    main(_ARGS, _PARSER, _PROFILE)

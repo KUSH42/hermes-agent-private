@@ -1178,3 +1178,16 @@ Quick facts for TUI work:
 - 2026-10-20: Textual 8.2.8 `Widget.arrange` caches by `(size, _nodes._updates, optimal)`, so a child's margin or class change does not invalidate the parent's arrangement. Only the child's `_check_refresh()` on its next idle clears the ancestor caches. An explicit `Screen._refresh_layout()` before that idle places the child at its old row (THQ-D10: a removed `history-paragraph-gap` moved the reader by one row). Call `_check_refresh()` on widgets with `_layout_required` first (`TranscriptWindowController._serve_pending_layouts`).
 - 2026-10-20: Textual 8.2.8 costs that grow with a widget's height, not with visible rows: `Widget._set_dirty()` without regions adds every row number to `StylesCache._dirty_lines` (`set_dirty(self.size.region)`), and `SpatialMap.insert` appends the region to one bucket per 100×20 grid cell. At 30,700 rows they take 0.21 ms and 0.39 ms plain, but 3.50 ms and 3.02 ms under `tracemalloc`. `StylesCache.render_widget` re-renders any row missing from `_cache`, so a `clear()` already invalidates every row. Do not time paint paths while `tracemalloc` runs: the history benchmark paints about four times slower under it (THQ-D8 profile).
 - 2026-10-20: Python generation 2 collections scan every tracked object; in the history benchmark, startup objects are 83% of each scan (about 27 ms per collection). `hermes_cli.tui.gc_policy.freeze_startup_heap()` runs once through `call_after_refresh` in `HermesApp.on_mount` and drops collections to about 5 ms; `on_unmount` calls `release_startup_heap()`. Never freeze after a history load: unloaded widgets have reference cycles that a freeze keeps forever (THQ-D13).
+- 2026-10-24: `scripts/demo_stream_effects.py --chrome` (`ChromeMotionDemo`) hosts production
+  `AssistantNameplate`, auto-title `TitledRule`, `StatusBar`, and `SpinnerService` outside
+  `HermesApp`. The host declares the app reactives that `StatusBar.on_mount` watches, plus
+  `status_cwd` and `status_attachment_count_hidden`; it binds
+  `HermesApp._refresh_live_response_metrics` with `MethodType` and
+  `_response_metrics_active=False`. Textual dispatches `on_mount`/`on_unmount` once per class
+  in the MRO, subclass first, so a subclass handler must not call `super()`. During shutdown
+  Textual removes the screen before `App.on_unmount`, so an app-owned frame timer can fire
+  against a missing DOM; return early when `not app.is_running`. Stopping
+  `_frame_status_handles` does not hide `#spinner-overlay`; `HermesApp.watch_agent_running`
+  hides it. Importing `run_agent` loads the repository `.env`, so construction guards in
+  tests check `sys.modules` instead of importing it. See
+  [CMD-T1 evidence](../../specs/chrome-motion-demo-verification/cmd-t1/SUMMARY.md).
