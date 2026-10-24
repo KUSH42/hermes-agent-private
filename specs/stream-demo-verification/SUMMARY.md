@@ -1,5 +1,10 @@
 # STREAM demo verification — 2026-10-24
 
+The [pane-readiness repair](rebuild-fix/SUMMARY.md) supersedes the original
+readiness result below. It owns the current source hashes, the reproduced
+CLI crash, 348 passing final cases, and renewed CLI evidence. CHROME remains
+unimplemented at the user's stop instruction.
+
 The demo implements SDE-T1 through SDE-T4. All eight scoped criteria pass.
 The base is `f64d68f8d75` plus the changes hashed in [results](results.json).
 Production performance, provider behavior, and the CHROME children remain

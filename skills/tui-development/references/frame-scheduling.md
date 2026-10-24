@@ -184,6 +184,13 @@ with partial implementation; C2 remains separate. See
 
 ## Changelog
 
+- 2026-10-24: `StreamEffectsDemo.rebuild` publishes new panes before its
+  `call_after_refresh(restart)` callback runs. `is_mounted` can become true
+  while each pane's input and reservation remain `None`. `_run_ready` gates
+  `step()` through that interval; restart waits for mounting and initializes
+  every pane before enabling admission. The mounted regression intercepts
+  only the restart callback, lets normal mounting finish, and injects a frame.
+
 - 2026-10-24: `scripts/demo_stream_effects.py` admits due arrivals before the
   shared clock processes even deferred projection work. One required ledger
   validates source replacements and reserves canonical reconstruction outside

@@ -70,6 +70,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: Mounted replacement panes can precede their deferred run setup.
+  The STREAM demo keeps `_run_ready` false during rebuild and enables it only
+  after mounted panes initialize inputs and reservations. A regression must
+  delay `restart` while allowing mount, then run an arrival frame; testing
+  only unmounted panes misses the reported `NoneType.resize` crash.
+
 - 2026-10-24: The STREAM demo drives arrivals before `AnimationClock.frame()`.
   Panes use `StreamPresentationInput` and `StreamPresentation`; one CURSOR
   admission covers every pane and stays valid against its own budget entry.

@@ -318,3 +318,31 @@ async def test_sde_invalid_reveal_controls_keep_last_valid_values():
         at(app, .3)
         assert app.panes[0].pending_count == 0
         assert app.panes[0].buf == app.source
+
+
+async def test_sde_rebuild_waits_for_panes_before_admitting_arrivals(monkeypatch):
+    """A frame during pane replacement must not feed uninitialized inputs."""
+    async with mounted(("glitch_morph", "nier", "zalgo", "generator"),
+                       source="abcde " * 80, tps=60) as (app, pilot):
+        at(app, .3)
+        old_panes = app.panes
+        accepted = app.accepted_raw
+        deferred = []
+        call_after_refresh = app.call_after_refresh
+        def defer_restart(callback, *args, **kwargs):
+            if callback == app.restart:
+                deferred.append(callback)
+                return True
+            return call_after_refresh(callback, *args, **kwargs)
+        monkeypatch.setattr(app, "call_after_refresh", defer_restart)
+        app.rebuild()
+        await pilot.pause()
+        assert all(p.is_mounted and p.charge is None for p in app.panes)
+        at(app, .6)
+        assert app.accepted_raw == accepted
+        assert all(p.ledger.payload_bytes == 0 for p in old_panes)
+        assert deferred
+        deferred[-1]()
+        at(app, app.now + .5)
+        assert app.accepted_raw > 0
+        assert all(p.input is not None and p.charge is not None for p in app.panes)

@@ -2,11 +2,28 @@
 
 **Updated:** 2026-10-24
 
-Current task: the user resumes STREAM/CHROME implementation with “continue
-handover” on 2026-10-24. STREAM SDE-T1 through SDE-T4 are complete with scoped
-acceptance passed. CHROME host and thinking remain APPROVED and unimplemented;
-their runtime acceptance is unverified. Continue with CMD-T1 through CMD-T3,
-then TMD-T1/TMD-T2. The stopped snapshot below is historical.
+Current task: the STREAM pane-readiness crash is fixed and verified on
+2026-10-24. The user directs: “fix error, stop before starting CHROME impl”.
+CHROME host and thinking remain APPROVED and unimplemented. Their runtime
+acceptance is unverified. Do not start CHROME without a new instruction.
+
+### STREAM crash repair checkpoint — 2026-10-24
+
+The [repair evidence](../specs/stream-demo-verification/rebuild-fix/SUMMARY.md)
+owns the current source hashes and renewed results. A mounted pane can exist
+before deferred restart creates its input and reservation. `_run_ready`
+blocks arrivals until all panes initialize. The new mounted regression
+reproduces the exact `NoneType.resize` exception before the fix and passes
+afterward. The final bounded selection passes 348 cases without failures or
+skips. The reported four-effect CLI survives real rebuild/restart keys,
+continues through virtual time 100.48 seconds, and exits zero. Terminal
+settings restore and the shell accepts input. The earlier twelve-cell
+terminal matrix covers the preceding source revision and is not repeated.
+The full repository suite and production performance remain unverified.
+No CHROME implementation or host baseline runs. No branch change or push
+runs. Preserve unrelated untracked files and older evidence directories.
+Skill entries capture readiness and the regression fixture. Memory writes
+are skipped because source, tests, and git retain these facts.
 
 ### STREAM implementation checkpoint — 2026-10-24
 
@@ -936,7 +953,7 @@ Report in the final message which of these you updated and which you skipped.
 |---|---|---|
 | Startup TTE timing | Implementation complete; acceptance failed. Locked TTE 0.14.0 gate: 17 pass. Regression: 741 pass, same 37 baseline failures. Real tmux starts take 7.25 s / 7.20 s and hit max_wall_s; the second start regenerates. D-1 requires a revised spec before changing rate. Local commit subject: `fix(tui): align startup TTE generation and playback timing`; unpushed. STP investigation is IMPLEMENTED with passed acceptance: 18 terminal starts across TTE 0.14.0 and 0.14.2 all hit max_wall_s; hero misses and logo hits on every second start. Composition and pacing consume the producer budget; callback stalls remain unattributed. No production optimization is selected. Next: sampled startup profile with garbage-collection timing. Archival remains open. | [STT spec](../specs/2026-10-16-startup-tte-timing-spec.md); [evidence](../specs/startup-tte-verification/SUMMARY.md); [STP spec](../specs/2026-10-16-startup-tte-performance-spec.md); [STP evidence](../specs/startup-tte-performance-verification/SUMMARY.md) |
 | Transcript history remediation | THQ is APPROVED and partially implemented. THQ-D2 renewal: 14 of 16 resource cases pass; cold 160×48 mixed-session and active-bash fail THQ-AC3. THQ-D3 measures the cause (per-view layouts and renders); the approved slice paint batch makes mixed-session pass, and active-bash passes with the user-approved 600-second case budget, so THQ-D3 is complete. The THQ-D4 matrix passes 15 of 16 cases; cold 160×48 active-bash fails at p95 1,309.9 ms. The combined run has not run. THS stays APPROVED and unstarted. Nothing is pushed. | [THQ](../specs/2026-10-18-transcript-query-scaling-spec.md); [Evidence](../specs/transcript-query-scaling-verification/SUMMARY.md); [THQ-D3](../specs/transcript-query-scaling-verification/cold-diagnosis-20261019/SUMMARY.md), [paint batch](../specs/transcript-query-scaling-verification/paint-batch-20261019/SUMMARY.md), [budget](../specs/transcript-query-scaling-verification/budget-600-20261019/SUMMARY.md); [THS](../specs/2026-10-18-transcript-history-search-spec.md) |
-| STREAM and CHROME demos | Resumed by the user on 2026-10-24. Shimmer and STREAM are complete with scoped acceptance passed. CHROME host and thinking are APPROVED and unimplemented; their runtime acceptance remains unverified. Continue CMD before TMD. | [Current handover](#stream-and-chrome-demo-handover--2026-10-24); [shimmer evidence](../specs/chrome-motion-demo-verification/shimmer/SUMMARY.md) |
+| STREAM and CHROME demos | Resumed by the user on 2026-10-24. Shimmer and STREAM are complete with scoped acceptance passed. CHROME host and thinking are APPROVED and unimplemented; their runtime acceptance remains unverified. User stops before CHROME implementation after the verified STREAM crash repair. | [Current handover](#stream-and-chrome-demo-handover--2026-10-24); [shimmer evidence](../specs/chrome-motion-demo-verification/shimmer/SUMMARY.md) |
 | Streaming text effects | STE-T1 configuration, STE-T2 TTE retirement, STE-T3 pacing, and STE-T7 nameplate preparation are complete. SET/SEN are IMPLEMENTED with passed scoped acceptance. SET passes both real PTY sizes; SEN passes four mounted checks and all 18 benchmark cells, with 90% fewer constructions at ten consumers. Bounded run: 376 passed / 12 failed; nine match baseline, three new annotation failures pass focused corrections; no skips. STE-T4 headless checks now pass; its bounded run has 468 passes / 8 failures, with four baseline IDs and four corrected by focused checks. STE-T4 commit: `c41ae30e7bc`. STE-T5 is complete: `transcript/presentation.py` is wired through the window controller, and 21 SEA cases pass; SEA-1-AC2 gaps are listed in archive.md. STE-T6 is complete: active-tail bound, style-run merging, and single-pass record render; 34/34 paired targets pass against `5a098579d6c`, with STE-T5 parity for unstyled settled renders (see rendering.md). STE-T8 is blocked (no valid run); state, review passes, and next steps are in "STE-T8 fixes: review-loop handover" below. Terminal acceptance remains unverified. Local renderer commit subject: `fix(tui): sample stream effects from elapsed time`. Local, unpushed SET: `b5efdf88aaa`; SEN commit subject: `perf(tui): reuse prepared nameplate frames across title rules`. | [Execution plan](../specs/2026-10-16-streaming-text-effects-plan.md); [SET evidence](../specs/stream-effects-verification/tte.md); [SEN evidence](../specs/stream-effects-verification/nameplate.md); [SEA evidence](../specs/stream-effects-verification/archive.md) |
 | Startup optimization (composition SBC, launch SLL) | SOP-T1..T3 complete: prepared-strip compositor committed `9e7af9513c1` (local, unpushed); 758 passed, 37 baseline failures, no new IDs; 12 of 12 terminal starts pass on TTE 0.14.0 and 0.14.2; 74.2% lower median composition time. Launch delay does not reproduce (30 starts, about 1 s takeover); callback cause unresolved. SOP-T4 waits for a reproduced delay (user decision 2026-10-17): measured owner is the AST scan in `discover_builtin_tools` (0.137 s, about 13% of takeover); it cannot meet the 70% target; user chose 2026-10-17 to wait until the delay reproduces, so no launch change is selected. Open: SOP-T4/T5 resume only on a reproduced delay, SOP-T5 (needs explicit user authorization), SOP-T6 (combined acceptance). Raw run data in `startup-launch-verification/{runs,verified-runs,attribution-runs,overlap-runs}` (34 MB) is untracked by choice. Acceptance unverified. | [Plan](../specs/2026-10-16-startup-optimization-plan.md); [composition evidence](../specs/startup-composition-verification/SUMMARY.md); [launch evidence](../specs/startup-launch-verification/SUMMARY.md) |
 | Agentic workflow assessment | Template/workflow review complete: pass 2 reports zero issues after two MEDIUM fixes. Link and catalog checks pass. Other reviews remain stopped. Automated evidence checks, CI alignment, and runtime acceptance remain open | `docs/reports/2026-10-15-agentic-workflow-gaps.md` |

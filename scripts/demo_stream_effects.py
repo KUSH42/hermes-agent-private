@@ -471,6 +471,7 @@ class StreamEffectsDemo(App):
         self._timers_owned = []
         self.frame_index = 0
         self.generation = 0
+        self._run_ready = False
         self.accepted_raw = 0
         self.required_ledger = None
         self.required_source = self.required_workspace = None
@@ -639,6 +640,7 @@ class StreamEffectsDemo(App):
         self.rebuild()
 
     def rebuild(self) -> None:
+        self._run_ready = False
         grid = self.query_one("#grid", Grid)
         for pane in getattr(self, "panes", []):
             pane.retire()
@@ -806,6 +808,10 @@ class StreamEffectsDemo(App):
     # -- stream --------------------------------------------------------------
 
     def restart(self) -> None:
+        self._run_ready = False
+        if any(not pane.is_mounted for pane in getattr(self, "panes", [])):
+            self.call_after_refresh(self.restart)
+            return
         if self.required_ledger is None and not self.accept_source(self.source):
             return
         for pane in getattr(self, "panes", []):
@@ -819,6 +825,7 @@ class StreamEffectsDemo(App):
         self.burst = False
         for pane in getattr(self, "panes", []):
             pane.start()
+        self._run_ready = True
         self.repaint = True
 
     def frame(self) -> None:
@@ -835,7 +842,7 @@ class StreamEffectsDemo(App):
 
     def step(self) -> None:
         """Admit required arrivals before all shared-clock projection callbacks."""
-        if self.required_ledger is None:
+        if not self._run_ready or self.required_ledger is None:
             return
         self.frame_index += 1
         arrived = False

@@ -475,3 +475,14 @@ The [verification report](stream-demo-verification/SUMMARY.md) maps all eight
 criteria to passing evidence and states the terminal font exclusion.
 The result manifest owns source hashes, environment, limits, and test counts.
 CHROME and thinking acceptance remain outside this result.
+
+### SDE-F1 — Pane replacement readiness
+
+The user reports `AttributeError: 'NoneType' object has no attribute 'resize'`
+from `EffectPane.feed` on 2026-10-24. The frame driver can admit arrivals
+after `rebuild` replaces the pane list but before deferred `restart` creates
+their inputs and reservations. Earlier scoped acceptance misses this interval.
+
+| Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SDE-F1 | SDE-1-AC3; SDE-2-AC3 | User error report and fix instruction | Gate arrival admission until every replacement pane is mounted and initialized. | complete | The new mounted regression reproduces the reported exception before the fix and passes afterward. Renew the bounded selection and run the reported CLI. | [Repair evidence](stream-demo-verification/rebuild-fix/SUMMARY.md): 348 final passes; the reported CLI survives rebuilds and exits cleanly. Stop before CHROME implementation. |
