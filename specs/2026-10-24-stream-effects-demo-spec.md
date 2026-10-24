@@ -1,6 +1,6 @@
 # Stream-effects demo: production presentation and completion
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-24
@@ -30,7 +30,7 @@ It adds no model/provider connection, archive, history window, Markdown
 renderer, tool block, skin picker, or scroll-smoothing engine.
 
 The [CHROME demo index](2026-10-24-chrome-motion-demo-spec.md) links separate
-drafts for optional nameplate/spinner/status and thinking previews in this
+specs for optional nameplate/spinner/status and thinking previews in this
 same demo app. CMD-1 owns the opt-in mode's real-time control exception;
 SDE-1's virtual-time pause/scale contract applies without CHROME enabled.
 SDE-2/SDE-3 retain STREAM completion and export in both modes. CHROME review,
@@ -72,8 +72,10 @@ Initialize typewriter settings through the same `_typewriter_*` readers
 that production uses. Keep effect normalization through SEC-1's owner.
 Add local controls for `terminal.typewriter.enabled`, `speed`,
 `burst_threshold`, and `cursor`. These controls affect every comparison pane.
-Use production semantics: positive finite speed means paced reveal; zero
-means immediate reveal; the burst threshold is an integer of at least one.
+Use production integer resolution: accept nonnegative finite speed and resolve
+it with `int(round(speed))`, as the archive adapter does. A resolved zero
+means immediate reveal; a resolved positive value means paced reveal. Export
+the resolved value. The burst threshold is an integer of at least one.
 Reject negative/nonfinite speed and invalid thresholds without changing the
 last accepted setting. Preserve existing valid CLI options and effect controls.
 
@@ -86,11 +88,11 @@ that existing setting; never use it as the typewriter speed.
 
 Use one app-owned `AnimationClock` under `FRAME_POLICY`; attach it as
 `_anim_clock` so the real pacer uses it. One tracked app timer calls the
-clock's `frame()` method. The arrival and effect callbacks subscribe to
-that clock. Do not copy its frequency into a literal or replay missed frames.
-Run arrival admission before pacing and effect paint for each due frame.
-Coalesce paint after those operations so all panes see the same arrival
-history and sampled time.
+clock's `frame()` method. Admit due arrivals immediately before calling `clock.frame()` in that driver.
+Pacing and effect callbacks subscribe to the shared clock. Do not copy its
+frequency into a literal or replay missed frames. Admission precedes even
+projection work deferred from the previous frame. Coalesce paint after
+`clock.frame()` so all panes see the same arrival history and sampled time.
 
 Retain the demo's monotonic virtual clock. Clock scale applies to arrivals,
 pacer deadlines, effects, and loop holds together. Pause freezes that clock
@@ -116,6 +118,8 @@ scheduler remains active because source delivery is required work.
 SDE-1-AC1: Through the mounted demo, feed the same timestamped chunk schedule
 to `none`, one finite effect, and shimmer. Toggle typewriter and cursor,
 then run at 30 and 120 cps with arrivals faster and slower than reveal.
+Include projection work deferred from the preceding frame and assert that
+all due arrivals reach every pane before any pacer callback runs.
 Require identical accepted source across panes, SEP-1's ordered reveal,
 independent arrival and reveal rates, and cursor behavior through the shared
 library. Inspect public counters and rendered output. Record the targeted
@@ -273,7 +277,9 @@ not a claim about production raw-source copy or transcript persistence.
 ### Acceptance criteria
 
 SDE-3-AC1: Set every typewriter control and effect parameters through mounted
-controls, including an invalid speed and threshold. Copy YAML, parse it,
+controls, including negative/nonfinite speed and invalid threshold. Include speeds
+`0.25`, `0.75`, and `30.5`; require resolved rates `0`, `1`, and `30`
+respectively, with immediate reveal at zero. Copy YAML, parse it,
 and normalize the effect through SEC-1. Require the last valid settings,
 correct nesting, and no demo-only keys or persistent config writes. Load the
 exported terminal settings through the production readers in an isolated
@@ -322,6 +328,27 @@ test file has no unchanged-code baseline because it does not exist yet.
 scripts/run_tests.sh tests/tui/test_demo_stream_effects.py -q
 ```
 
+## Implementation preparation — 2026-10-24
+
+The user requests a single review of this prerequisite before implementation.
+CHROME host task CMD-T1 remains blocked on SDE-T4. Review changes only this
+specification and its tracking records; runtime acceptance remains unverified.
+
+| Task ID | Owner | Depends on | Bounded change | State | Verification | Evidence or next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SDE-R1 | SDE-1 through SDE-3 and shared integration contracts | User request on 2026-10-24 | Review once with a fresh reviewer; fix findings in severity order. | complete | Record findings and document checks; approve only with zero unresolved issues. | One fresh pass finds 1 HIGH and 1 MEDIUM issue. Both fixed below; no unresolved finding. |
+
+### Single review result
+
+At `e08a94363b6`, the fresh reviewer finds one HIGH rate mismatch and one
+MEDIUM scheduling ambiguity. The fixes define production integer rate
+resolution and move required admission before the shared frame call.
+SDE-3-AC1 covers fractional inputs; SDE-1-AC1 covers deferred projections.
+Source checks confirm the archive adapter uses `int(round(1 / delay))`
+and the clock runs projection work before decoration. Both findings are
+fixed; none is rejected. This single review starts no further review loop.
+The spec is APPROVED; implementation and runtime acceptance remain pending.
+
 ## Verification evidence
 
 Draft inspection identifies the missing paths; it does not prove acceptance.
@@ -368,12 +395,12 @@ The proposed reading of "do not finish properly" is retained highlighting
 after the source finishes. SDE-2 defines canonical final output for that case.
 The user corrects the initial one-repaint gradient proposal on 2026-10-24.
 Gradient completion now references SER-4's multi-frame fade; flash retains
-next-frame canonical completion. Review must confirm the duration parameter
-proposal and the never-auto-restart continuous preview.
+next-frame canonical completion. The single review confirms the duration owner and the continuous-preview
+restart contract.
 
 The shared-library owner amendment requires approval under the library spec.
-No concept document changes during drafting. Other proposed behavior is
-concrete but remains DRAFT pending review. Drafting starts no review loop.
+No concept document changes during drafting. The single review resolves both findings and approves this child.
+The user requests implementation after approval on 2026-10-24.
 
 ## Change control
 

@@ -74,7 +74,7 @@ status claim.
 | Source file | First source status header |
 | --- | --- |
 | [Shared stream presentation library](../specs/2026-10-24-stream-presentation-library-spec.md) | IMPLEMENTED |
-| [Stream-effects demo presentation](../specs/2026-10-24-stream-effects-demo-spec.md) | DRAFT |
+| [Stream-effects demo presentation](../specs/2026-10-24-stream-effects-demo-spec.md) | APPROVED |
 | [CHROME motion demo index](../specs/2026-10-24-chrome-motion-demo-spec.md) | DRAFT |
 | [CHROME motion demo host](../specs/2026-10-24-chrome-motion-demo-host-spec.md) | DRAFT |
 | [Thinking motion demo](../specs/2026-10-24-thinking-motion-demo-spec.md) | DRAFT |

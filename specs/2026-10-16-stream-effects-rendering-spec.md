@@ -708,3 +708,13 @@ The earlier failed runs remain in the local evidence directory.
 The existing silent catch in `stream_effects.py::_get_accent_hex` remains
 unchanged; classic terminal color lookup is outside this amendment.
 Unrelated SER-2 and shimmer approval states and evidence remain unchanged.
+
+## Shimmer amendment review — 2026-10-24
+
+The user authorizes a review loop and implementation of SER-3-AC3 through
+SER-3-AC5. Fresh pass 1 at `e08a94363b6` finds zero HIGH, MEDIUM, or LOW
+issues. The loop stops; no finding needs a fix or rejection. The shimmer
+amendment alone is APPROVED. Other SER status and failed acceptance remain
+unchanged. Motion clauses M-2/M-3/M-6/M-8/M-9 and the streaming concept's
+I-1 preview boundary remain unchanged. Runtime and terminal acceptance remain
+unverified. STE-SH-R1 and STE-SH-T1 retain execution ownership in the plan.

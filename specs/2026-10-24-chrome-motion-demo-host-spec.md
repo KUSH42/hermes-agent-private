@@ -314,7 +314,7 @@ This child owns host execution. Drafting and approval authorize no code.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| CMD-T1 | CMD-1-AC1/AC2 | SDE-T4; approval and implementation authority | Add the optional isolated host and controls. | pending | Three named tests verify actual owners, timing, and profile isolation. | Record bounded baseline against the dependency map. |
+| CMD-T1 | CMD-1-AC1/AC2 | SDE-T4; approval and implementation authority | Add the optional isolated host and controls. | blocked | Three named tests verify actual owners, timing, and profile isolation. | 2026-10-24: SDE-T4 remains pending; its owner is DRAFT. Review and implement the STREAM prerequisite before the host baseline. |
 | CMD-T2 | CMD-2-AC1/AC2 | CMD-T1 | Add phase scenes and production handoffs. | pending | Three scene tests pass with stale callbacks rejected. | Record generation and source observations. |
 | CMD-T3 | CMD-3-AC1 through CMD-3-AC3 | CMD-T2 | Verify policy, cleanup, failure, and terminal cases. | pending | Four checks pass, with every terminal case observed. | Record each resource and policy result. |
 
