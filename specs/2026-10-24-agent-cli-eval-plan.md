@@ -96,8 +96,9 @@ Hermes runs from the `dev` checkout through `venv/bin/hermes`.
 - Codex sends the Responses API; llama.cpp converts it to chat completions.
   Codex sends two leading developer messages. llama.cpp maps each to a system
   message, and the Qwen chat template rejects the second with HTTP 500
-  ("System message must be at the beginning."). `codex_responses_proxy.py`
-  joins the leading developer messages into one; it changes nothing else.
+  ("System message must be at the beginning."). `backend_relay.py`
+  (`merge_leading_developer()`) joins the leading developer messages into
+  one; it changes nothing else.
 - Hermes sees the relay at `127.0.0.1`, so it applies its local-endpoint rules
   even when the server is a pod (`is_local_endpoint()` in
   `agent/model_metadata.py`): a longer stream read timeout and no stale-stream
