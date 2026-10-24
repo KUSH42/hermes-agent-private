@@ -29,7 +29,7 @@ its own rollback.
 
 | Child spec | Owns | Depends on |
 | --- | --- | --- |
-| [CXF-R: repository setup](2026-10-24-codex-fork-repo-setup-spec.md) | New repository, upstream tracking and sync rules, agent instruction files, spec and concept templates, CI, benchmark harness transfer, baseline evidence | D1, D2, D3, D5, D7, D8 |
+| [CXF-R: repository setup](2026-10-24-codex-fork-repo-setup-spec.md) | New repository, upstream tracking and sync rules, agent instruction files, spec and concept templates, CI, benchmark harness transfer, baseline evidence | D1–D8 |
 | [CXF-B: self-hosted backend compatibility](2026-10-24-codex-fork-backend-spec.md) | Leading developer messages, namespace tools, network defaults | CXF-R1, CXF-R6, CXF-R7 |
 
 ## Implementation order
@@ -80,23 +80,66 @@ parity is not checked.
 | Profiles (multi-instance) | `codex-home` (`CODEX_HOME`) | Keep or port |
 | Messaging gateways | none | Out of scope since 2026-10-11 (`AGENTS.md` "Scope: gateway support") |
 | Native tools (`docs/native-tools-concept.md`) | `file-search` | Port the concept or drop |
-| Runpod idle shutdown beacon (`agent/turn_beacon.py`) | none | Port the beacon or rely on llama.cpp `/slots` only |
+| Runpod idle shutdown beacon (`agent/turn_beacon.py`) | none | No port in this milestone; a later shutdown design must account for live agent turns |
 
-## Open decisions
+## Decisions
 
-Each decision blocks approval of the child spec named in the table above.
-The recommendation is advice, not a decision.
+Unresolved decisions block approval of the affected child specs. The
+recommendation is advice until the user accepts it. Decisions below record
+the user's answers on 2026-10-24; they authorize no implementation.
 
 | ID | Decision | Recommendation |
 | --- | --- | --- |
-| D1 | Repository name, host, owner, and visibility. A GitHub fork of a public repository cannot be private. | A new private GitHub repository under the configured account, not a GitHub fork. Name: the product name from D4. |
-| D2 | Upstream base tag. ACE evidence used `rust-v0.162.1`; `rust-v0.164.0` is the newest tag on 2026-10-24. | The newest `rust-v*` release tag on the creation day, with new baseline evidence (CXF-R7). |
-| D3 | Fork depth and sync method. Upstream released 6 tags between 2026-10-01 and 2026-10-23 and accepts no external pull requests (`docs/contributing.md`), so every fix stays in the fork. | Narrow fork: changes behind provider capability flags or fork-owned crates; merge upstream release tags into `main`, no rebase. |
-| D4 | Product direction. `docs/product-vision.md` names Rift as a Hermes fork; it changes only with user approval. | Update the vision to name the Codex fork as the base, then move it to the new repository. |
-| D5 | Benchmark harness ownership. | Move `scripts/agent-cli-eval/` to the new repository; delete it here in the same change; git history keeps the ACE evidence. |
-| D6 | Hermes features to port (table above). | Decide after CXF-R7; port none before the backend works. |
-| D7 | Apache-2.0 section 4 notices for modified upstream files, and use of the "Codex" and "OpenAI" names (section 6 grants no trademark rights). This needs the user's legal judgment. | Keep `LICENSE` and `NOTICE`; list every changed upstream file in `FORK.md` (CXF-R2); rename the binary and product under D4 before publication. |
-| D8 | Where these specs live after CXF-R1. | Move them to the new repository's `specs/`; leave a one-line pointer here. |
+| D1 | DECIDED: private GitHub repository `KUSH42/rift`, separate from the public fork network. | Use a separate local checkout; no repository is created by this review. |
+| D2 | DECIDED: pin `rust-v0.164.0` at `6aaac694803004a63c6f393d153c96d22521a6b9`. ACE evidence used `rust-v0.162.1`. | Record a new baseline under CXF-R7; changing this tag requires new source checks. |
+| D3 | DECIDED: small patches and manual release-tag merges. | Keep explicit provider flags and a change list. The user starts each sync; check the merge before promotion; preserve merge history and do not rebase. |
+| D4 | DECIDED: Codex becomes the product base; Rift stays the working name. Preserve the self-hosted focus and permissive open-source TUI and local harness. | Transfer the vision's ownership to the new repository during setup; leave a pointer here. This review records approval, not the migration. |
+| D5 | DECIDED: transfer the harness to the new repository's `eval/` after successful verification there. | Copy and verify the fork binary and comparison agents first; remove the old harness in a separate Hermes commit. Preserve historical evidence and a pointer. |
+| D6 | DECIDED: no Hermes ports in the backend milestone. | Assess Codex behavior after the baseline before proposing feature-port specs. Keep gateways excluded. No slots-only idle watcher is approved. |
+| D7 | DECIDED: Apache-2.0, retained upstream license and attribution, per-file modification notices, and independent Rift branding before publication. Public naming clearance remains open. | Keep `LICENSE` and `NOTICE`, add prominent change notices inside modified upstream files, and maintain `FORK.md`. Resolve public naming before publication. |
+| D8 | DECIDED: move the three CXF specs to the new repository; keep the historical eval plan and evidence here. | Keep one editable CXF copy and pointers here. Start a fork evaluation plan that links to the historical evidence. |
+
+D7 follows [Apache-2.0 sections 4 and 6](https://www.apache.org/licenses/LICENSE-2.0).
+A central change list does not replace notices in modified files. Public
+naming clearance is a publication gate, not an approval of the name.
+
+The repository task dependencies cite D4 as well as D1–D3 and D5–D8. D6
+sets the current milestone's scope; later feature choices do not block the
+repository baseline. The crate-name table proves no behavior parity.
+
+The user also decided on 2026-10-24 to disable Codex's built-in hosted
+search by default, with Exa or Firecrawl selected explicitly. CXF-B3 owns
+that change. CXF-B2-AC3 retains the task pass-count gate, records tokens
+separately, and leaves a token budget for work after the baseline.
+
+## Review pass 1 — 2026-10-24
+
+A fresh reviewer checked the three specs once and returned 7 HIGH and
+2 MEDIUM findings. No review loop ran. The reviewed lengths were 109,
+359, and 282 lines (750 total); revision `a6afdd70d1f` owns those locations.
+After fixes: index 152, repository 413, backend 314 lines (879 total).
+No finding was rejected.
+
+| Finding | Severity | Disposition and owner |
+| --- | --- | --- |
+| Review-1: harness replaces acceptance configs | HIGH | Addressed in CXF-R6-AC5 and the backend setup; exact config injection preserves flags and absent defaults. |
+| Review-2: no check proves operation without a relay | HIGH | Addressed in CXF-R6-AC6 and CXF-B2-AC2; direct mode must start no relay. |
+| Review-3: tracing includes relay connections | HIGH | Addressed in CXF-B3-AC1; direct tracing checks recorded server and resolver destinations. |
+| Review-4: sync checks use the initial upstream base | HIGH | Addressed in CXF-R2; `FORK.md` owns the advancing base and sync checks use the incoming tag. |
+| Review-5: conflict rule needs missing table data | HIGH | Addressed in CXF-R2; rows identify symbols or config keys and their owning requirements. |
+| Review-6: first push precedes workflow suppression | HIGH | Partly addressed in CXF-R1-AC4 and CXF-R5. The GitHub workflow-registration procedure remains an approval blocker in CXF-R's open decisions. |
+| Review-7: D6 timing conflicts with approval order | HIGH | Resolved by D6: no ports in this milestone; later feature selection follows the baseline. |
+| Review-8: transferred Hermes executable path breaks | MEDIUM | Addressed in CXF-R6-AC4 with an explicit executable and all-agent smoke checks before deletion. |
+| Review-9: token ceiling lacks a measurement definition | MEDIUM | Resolved by user decision in CXF-B2-AC3: retain pass counts, record tokens and requests, and set a budget later. |
+
+The primary review also corrected D7's missing per-file notices and removed
+the unapproved slots-only idle-watcher recommendation. The fork-boundary
+concept remains a recommendation; no concept is created or changed.
+
+Verification uses `git diff --check` and relative-link checks in this Hermes
+checkout on `dev`. Builds, tests, benchmarks, source behavior at 0.164.0,
+and GitHub settings checks are not run. Spec approval remains DRAFT while
+Review-6 is open. Acceptance remains unverified for both children.
 
 ## Out of scope
 

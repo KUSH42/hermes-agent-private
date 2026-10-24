@@ -9,7 +9,7 @@
 **Concept owners:** none; provider capability flags are owned by this spec
 **Addresses:** [Codex fork index](2026-10-24-codex-fork-index.md); ACE "Known confounds" in [the eval plan](2026-10-24-agent-cli-eval-plan.md#known-confounds)
 **Test file:** `codex-rs/core/src/client_tests.rs`, `codex-rs/tools/src/tool_spec_tests.rs`, `codex-rs/model-provider-info/src/model_provider_info_tests.rs`
-**Estimated tests:** 14
+**Estimated tests:** 16
 
 ---
 
@@ -46,6 +46,11 @@ Excluded:
   builds. CXF-B1-AC3 compares the two.
 
 Depends on CXF-R1, CXF-R6 (`EVAL_CODEX_BIN`), and CXF-R7 (baseline).
+
+CXF-R6 also owns exact test-config injection and direct-server mode. Each
+acceptance run records the effective config and binary revision before
+launch. Direct-server mode starts no relay; relay runs remain measurement
+checks and do not prove compatibility without the relay.
 
 ---
 
@@ -90,13 +95,15 @@ CXF-B1-T1 reproduces it on the baseline.
 
 - **CXF-B1-AC1:** Precondition: Runpod llama.cpp b11804 with the ACE model;
   fork build with `merge_leading_system_messages = true` in the provider
-  config. Action: `smoke.sh codex` with `EVAL_CODEX_BIN`. Result: PASS, and
+  config supplied through `EVAL_CODEX_CONFIG` (CXF-R6-AC5). Action:
+  `smoke.sh codex` with `EVAL_CODEX_BIN` on the relay route. Result: PASS, and
   every `/responses` body in `requests.jsonl` has at most one leading
   developer or system message (the relay logs the body before its own
   merge). Failure: an HTTP 500 or a body with two leading messages.
 - **CXF-B1-AC2:** Same setup with the flag unset. Result: the request
   bodies match the baseline from CXF-R7 (two leading messages if CXF-B1-T1
-  reproduced them).
+  reproduced them). Reproduce the server rejection in direct mode before
+  the change; the relay's merge cannot reproduce that rejection.
 - **CXF-B1-AC3:** Action: run the relay's `merge_leading_developer()` and
   the fork function on the same 4 inputs from the behavior table. Result:
   equal message text. Verification: `eval/` script output in the evidence
@@ -162,16 +169,24 @@ line 1029. A model call comes back as `ResponseItem::FunctionCall` with
   `/responses` body has a tool of type `namespace`; every tool of
   `multi_agent_v1` appears as a function named `multi_agent_v1__<name>`.
 - **CXF-B2-AC2:** Action: a `codex exec` prompt that asks the agent to use
-  a sub-agent to write `sub.txt` with `ok`. Result: the session rollout under
+  a sub-agent to write `sub.txt` with `ok`. Supply the config with both
+  capability flags and `EVAL_CODEX_DIRECT=1`; verify the effective config
+  and the absence of a relay process (CXF-R6-AC5, AC6). Result: the smoke
+  task passes against the real server without a relay, the session rollout under
   `$CODEX_HOME/sessions/` records a sub-agent tool call with namespace
   `multi_agent_v1`, and `sub.txt` contains `ok`. Failure: no sub-agent call
   or an "unknown tool" error. The model may choose not to call the tool;
-  run the prompt 3 times and record each result.
+  run the prompt 3 times and record each result. At least one real
+  sub-agent call must complete; zero calls leave this criterion unverified.
+  Unit tests for mapping and dispatch must pass independently of model choice.
 - **CXF-B2-AC3:** Action: `bench.sh codex` with `EVAL_ROUNDS=3` and all 8
   tasks. Result: every task passes in at least as many rounds as in the
-  CXF-R7 baseline, and the median of the summed prompt tokens rises by at
-  most the token size of the added tool definitions. Failure: a pass-count
-  drop.
+  CXF-R7 baseline. Record summed prompt tokens, first-request prompt
+  tokens, request counts, and delegation calls separately. Failure: a
+  pass-count drop. On 2026-10-24 the user approved keeping this pass-count
+  gate, recording tokens separately, and setting a token budget after the
+  new baseline. Extra delegation changes request counts, so tool-definition
+  size alone cannot bound summed tokens. This criterion claims no token gain.
 
 ### Tests (6)
 
@@ -212,32 +227,45 @@ priority 5: show where repository content goes).
    CXF-B3-T1 finds their default sites first; this spec does not cite their
    lines yet.
 4. An explicit `true` in `config.toml` keeps working.
+5. Default built-in `web_search` to `"disabled"` (user decision,
+   2026-10-24). Keep explicit search modes available where the provider and
+   runtime support them. Exa and Firecrawl remain explicit tool choices;
+   this spec installs neither service and adds no self-hosted deployment.
 
 ### Behavior table
 
-| Setting | Not in config | Explicit `true` |
+| Setting | Not in config | Explicit opt-in |
 | --- | --- | --- |
 | `analytics.enabled` | off | on |
 | `otel.metrics_exporter` | `none` | the configured exporter |
 | `feedback.enabled` | off | on |
 | `check_for_update_on_startup` | off | on |
+| `web_search` | `disabled` | the configured search mode, where supported |
 
 ### Acceptance criteria
 
 - **CXF-B3-AC1:** Precondition: a `config.toml` with only the model
-  provider block (no `[analytics]`, `[feedback]`, or `[otel]`). Action:
-  `smoke.sh codex` with `EVAL_CODEX_BIN`; `smoke.sh` records every
-  `connect()` with `strace`. Result: connections go only to the relay
-  port. Failure: any other address.
+  and provider settings, including B1/B2 flags where required, but no
+  analytics, feedback, OTel, update-check, or web-search settings. Supply it
+  through `EVAL_CODEX_CONFIG`; verify those settings remain absent. Set
+  `EVAL_CODEX_DIRECT=1`. Before launch, record the configured server's
+  resolved addresses and port, and the configured DNS resolver addresses
+  and port. Action: `smoke.sh codex` with `EVAL_CODEX_BIN`; `strace -f`
+  records every `connect()` without a relay process. Result: PASS and only
+  the recorded server and resolver destinations. Failure: any other
+  network destination or an explicit telemetry-off setting masking a default.
 - **CXF-B3-AC2:** Action: the same with `[analytics] enabled = true`.
+  Supply a separate exact config and verify explicit opt-in before launch.
   Result: the analytics client reports enabled (log line or a connection
   attempt); explicit opt-in still works.
 
-### Tests (3)
+### Tests (5)
 
 - `otel_default_metrics_exporter_is_none` — default config exports no metrics; telemetry must be opt-in.
 - `analytics_default_disabled` — no `[analytics]` table gives disabled; same reason.
 - `analytics_explicit_true_enabled` — explicit opt-in keeps working; users who want telemetry can turn it on.
+- `web_search_default_disabled_avoids_hosted_queries` — an absent setting resolves to disabled; choosing a model provider must not opt the user into a search service.
+- `web_search_explicit_mode_is_preserved` — an explicit supported mode remains selected; users retain control over search.
 
 ---
 
@@ -245,11 +273,11 @@ priority 5: show where repository content goes).
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| CXF-B1-T1 | CXF-B1-AC2 | CXF-R7-T1 | Reproduce two leading developer messages on the baseline build. | blocked | Request log of the baseline smoke run. | Blocked on CXF-R7. If not reproduced, ask the user whether CXF-B1 stays. |
+| CXF-B1-T1 | CXF-B1-AC2 | CXF-R7-T1 | Reproduce two leading developer messages and the direct-server rejection on the baseline build. | blocked | Relay request log plus direct-run failure evidence. | Blocked on CXF-R7. If not reproduced, ask the user whether CXF-B1 stays. |
 | CXF-B1-T2 | CXF-B1-AC1, AC3 | CXF-B1-T1 | Capability flag and merge. | pending | 5 tests, then the smoke run. | Not run. |
 | CXF-B2-T1 | CXF-B2-AC1 | CXF-R7-T1 | Reproduce the dropped namespace tool on the baseline. | blocked | Request log and llama.cpp prompt token count. | Blocked on CXF-R7. |
 | CXF-B2-T2 | CXF-B2-AC1, AC2, AC3 | CXF-B2-T1 | Capability flag, flattening, and mapping back. | pending | 6 tests, then the smoke and bench runs. | Not run. |
-| CXF-B3-T1 | CXF-B3-AC1, AC2 | CXF-R7-T1 | Find all four default sites; change the defaults. | pending | 3 tests, then the `strace` smoke run. | Not run. |
+| CXF-B3-T1 | CXF-B3-AC1, AC2 | CXF-R7-T1 | Find telemetry, update-check, and search default sites; change the defaults. | pending | 5 tests, then the `strace` smoke run. | Not run. |
 
 Run `cargo test -p codex-core`, `cargo test -p codex-tools`,
 `cargo test -p codex-model-provider-info`, and `cargo test -p codex-config`
@@ -265,15 +293,19 @@ before the first change and after the last (working rules "Testing").
 
 No durable data changes. Each fix is off unless its flag is set (B1, B2),
 so recovery is to unset the flag. B3 changes defaults for every user of the
-fork; recovery is an explicit `true` in `config.toml`.
+fork; recovery is explicit opt-in in `config.toml` using the types in B3's
+behavior table. Public naming clearance remains a publication gate (D7).
 
 ## Open decisions
 
-- Whether B1 and B2 also apply by default when `base_url` is not an OpenAI
-  host, instead of only through explicit flags. Recommendation: explicit
-  flags first; decide after CXF-B2-AC3.
-- Whether the fork keeps the `web_search` tool, which calls a hosted
-  service. Not measured; ACE runs set `web_search = "disabled"`.
+- D3 selects explicit provider flags; do not infer capabilities from the
+  endpoint hostname.
+- The user approved the revised token acceptance in CXF-B2-AC3 and built-in
+  search off by default in CXF-B3. A future token budget and any Exa or
+  Firecrawl deployment need separate work; neither blocks this milestone.
+
+No product decisions remain open in this child. Reproduction of B1/B2,
+the default source sites, and all runtime acceptance remain unverified.
 
 ---
 
