@@ -1,0 +1,1 @@
+Write a Python script primes.py that prints every prime number below 50 in ascending order, one number per line, and nothing else. Run it to check its output.

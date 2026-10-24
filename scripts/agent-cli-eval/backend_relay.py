@@ -3,8 +3,9 @@
 
 Every agent in the comparison reaches the server through this relay, so the logs
 have the same form for all of them. Each POST adds one JSON line to --usage-log
-with the prompt, completion and cached token counts the server reported. A count
-is null when the response carries none. With --request-log, each POST also adds
+with the prompt, completion and cached token counts the server reported, and the
+seconds to the first response byte and to the end of the response. A count is
+null when the response carries none. With --request-log, each POST also adds
 one JSON line with the request body as the client sent it.
 
 The relay also fixes one Codex incompatibility. Codex sends its base instructions
@@ -96,6 +97,7 @@ class Handler(BaseHTTPRequestHandler):
             log.flush()
 
     def _forward(self):
+        start = time.monotonic()
         data = self.rfile.read(int(self.headers.get("Content-Length", 0) or 0))
         if data and self.command == "POST" and self.request_log:
             self._append(self.request_log, {"body": json.loads(data)})
@@ -119,8 +121,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", resp.headers.get("Content-Type", "application/json"))
             self.end_headers()
             stream = "text/event-stream" in resp.headers.get("Content-Type", "")
-            pending, counts = b"", None
+            pending, counts, first_byte = b"", None, None
             while chunk := resp.read1(65536):
+                first_byte = first_byte or time.monotonic()
                 self.wfile.write(chunk)
                 self.wfile.flush()
                 pending += chunk
@@ -134,8 +137,10 @@ class Handler(BaseHTTPRequestHandler):
             except (json.JSONDecodeError, AttributeError):
                 _log.warning("cannot read usage from response to %s", self.path, exc_info=True)
         if self.command == "POST":
+            end = time.monotonic()
             self._append(self.usage_log, {"status": resp.status, **(
-                counts or {"prompt_tokens": None, "completion_tokens": None, "cached_tokens": None})})
+                counts or {"prompt_tokens": None, "completion_tokens": None, "cached_tokens": None}),
+                "first_byte_s": round((first_byte or end) - start, 3), "seconds": round(end - start, 3)})
 
     do_GET = do_POST = _forward
 

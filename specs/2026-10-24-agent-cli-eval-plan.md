@@ -16,6 +16,8 @@ selects no fork and changes no Hermes code.
 
 The harness lives in `scripts/agent-cli-eval/`. `run.sh` owns the per-agent
 configuration and usage text; `smoke.sh` owns the wiring check;
+`bench.sh` owns the timed comparison and `tasks/` owns its task set (see "Task set
+and metrics"); `agent_args.sh` owns the headless arguments of each agent;
 `gemini_openai_proxy.py` owns the Gemini-to-OpenAI translation;
 `backend_relay.py` owns the token usage log and the Codex request fix described
 under "Known confounds". All four agents reach the server through
@@ -111,14 +113,41 @@ Hermes runs from the `dev` checkout through `venv/bin/hermes`.
 | ACE-2 | Write the launcher and the Gemini proxy. | ACE-1 | Syntax checks pass; offline mapping check of the proxy. | complete |
 | ACE-3 | Smoke-test all four agents on the local llama-server. | ACE-2 | `smoke.sh` prints PASS for each agent; no connection other than the endpoint. | complete: all PASS; Hermes GitHub connections remain (see "Isolation and privacy") |
 | ACE-4 | Smoke-test all four agents on the Runpod endpoint. | ACE-3, a running pod | Same as ACE-3 with `EVAL_BASE_URL` on the pod. Read `~/.agents/skills/runpod-storage-policy/SKILL.md` before creating or changing the pod. | complete: all PASS, see "Evidence" (run 2026-10-24T02:57:05Z) |
-| ACE-5 | Choose the task set and metrics. | — | User decision recorded here. Proposed metrics: time to first token, wall time per task, task success, TUI CPU while streaming, size of the fixed prompt per request. | blocked: user decision |
-| ACE-6 | Run the timed comparison. | ACE-4, ACE-5 | Results file per agent and run, with model, server build, and harness revision. | pending |
+| ACE-5 | Choose the task set and metrics. | — | Decision recorded under "Task set and metrics"; each `check.sh` fails on the task files and passes on a reference solution. | complete |
+| ACE-6 | Run the timed comparison. | ACE-4, ACE-5 | `bench.sh` with `EVAL_ROUNDS=3` writes `meta.json` (model, server build, harness revision) and one `results.jsonl` line per agent, task and round. | pending |
+
+## Task set and metrics
+
+Decision, 2026-10-24: the user asked for "simple task w/ tool calls n stuff" and
+left the choice to the implementer. Each task is a directory in
+`scripts/agent-cli-eval/tasks/`; its `check.sh` decides the pass.
+
+| Task | What the agent must do | Tool calls the task needs |
+| --- | --- | --- |
+| `hello` | Write one file with fixed content. | write |
+| `new-script` | Write a script that prints the primes below 50, and run it. | write, shell |
+| `fix-test` | Run failing unit tests, find an off-by-one in `calc.py`, and fix it without changing the test file. The check runs one extra case. | shell, read, edit |
+| `lookup` | Find which of 6 files assigns `RETRY_LIMIT`, past a comment and a `RETRY_LIMIT_MS` decoy, and write the answer to a file. | search, read, write |
+| `rename` | Rename a function in 4 files and its tests, keep the different function `get_user_names`, and run the tests. | search, read, edit, shell |
+
+Metrics per run, from `bench.sh`: pass, exit code, wall seconds, seconds until
+the first model request (start time), seconds waiting for the server, the rest
+of the wall time (agent time: start, tool execution, and agent processing),
+agent CPU seconds and peak memory (GNU time on the agent process only), requests,
+tool calls, and the token sums from the relay log. `summary.jq` reports the
+median of each over the rounds.
+
+Not measured: TUI CPU while streaming. All runs are headless, so the TUI code of
+each agent does not run; a TUI measurement needs a separate task. The pod
+samples at temperature 1.0, so one round per task is not enough; ACE-6 uses
+3 rounds and reports medians.
 
 ## Evidence
 
 `backend_relay.py` writes one JSON line per POST to `EVAL_USAGE_LOG`, default
 `$EVAL_STATE/<agent>/usage.jsonl`, with `time`, `path`, `status`,
-`prompt_tokens`, `completion_tokens`, and `cached_tokens`. `smoke.sh` keeps a
+`prompt_tokens`, `completion_tokens`, `cached_tokens`, `first_byte_s`, and
+`seconds`. `smoke.sh` keeps a
 log per agent and run and prints its sums.
 
 Results of `smoke.sh` go to `$EVAL_STATE/smoke/<UTC time>/`; that directory is

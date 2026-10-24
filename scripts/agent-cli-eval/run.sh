@@ -15,6 +15,8 @@
 #   EVAL_USAGE_LOG   token usage log, one JSON line per request (default $EVAL_STATE/<agent>/usage.jsonl)
 #   EVAL_REQUEST_LOG request body log, one JSON line per request (default $EVAL_STATE/<agent>/requests.jsonl);
 #                    it holds full prompts, including local paths, so keep it out of the repository
+#   EVAL_TIME_LOG    when set, GNU time writes the agent's "<wall s> <user CPU s> <system CPU s> <max RSS KiB>"
+#                    to this file; the relay and the gemini proxy are not counted
 #
 # Every agent reaches the server through backend_relay.py, which logs the token
 # usage of each request. Each run rewrites the agent's config from these values.
@@ -62,6 +64,8 @@ unset OPENAI_API_KEY OPENROUTER_API_KEY ANTHROPIC_API_KEY GEMINI_API_KEY GOOGLE_
 start_proxy "$port" backend_relay.py --backend "${base_url%/v1}" --usage-log "${EVAL_USAGE_LOG:-$state/usage.jsonl}" \
   --request-log "${EVAL_REQUEST_LOG:-$state/requests.jsonl}"
 relay=http://127.0.0.1:$port/v1
+launch=()
+[[ -n ${EVAL_TIME_LOG:-} ]] && launch=(/usr/bin/time -o "$EVAL_TIME_LOG" -f '%e %U %S %M')
 
 case $agent in
 codex)
@@ -97,7 +101,7 @@ wire_api = "responses"
 stream_idle_timeout_ms = 600000
 $env_key
 EOF
-  CODEX_HOME=$state "$bin/codex" "$@"
+  CODEX_HOME=$state "${launch[@]}" "$bin/codex" "$@"
   ;;
 gemini)
   [[ -x $bin/gemini ]] || { echo "run 'npm ci --ignore-scripts' in $here first" >&2; exit 1; }
@@ -114,7 +118,7 @@ EOF
   start_proxy $((port + 1)) gemini_openai_proxy.py --backend "$relay" --model "$EVAL_MODEL"
   # The proxy ignores this key; Gemini CLI needs a non-empty value to use API-key auth.
   GEMINI_CLI_HOME=$state GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:$((port + 1)) GEMINI_API_KEY=eval-proxy \
-    "$bin/gemini" -m "$EVAL_MODEL" "$@"
+    "${launch[@]}" "$bin/gemini" -m "$EVAL_MODEL" "$@"
   ;;
 qwen)
   [[ -x $bin/qwen ]] || { echo "run 'npm ci --ignore-scripts' in $here first" >&2; exit 1; }
@@ -130,7 +134,7 @@ EOF
   # Qwen Code needs a non-empty key; llama.cpp ignores it when started without --api-key.
   # QWEN_CODE_MODELS_DEV=off stops the model-catalog fetch from https://models.dev/api.json.
   QWEN_CODE_MODELS_DEV=off QWEN_HOME=$state OPENAI_BASE_URL=$relay OPENAI_MODEL=$EVAL_MODEL OPENAI_API_KEY=${EVAL_API_KEY:-no-key} \
-    "$bin/qwen" "$@"
+    "${launch[@]}" "$bin/qwen" "$@"
   ;;
 hermes)
   cat >"$state/config.yaml" <<EOF
@@ -144,7 +148,7 @@ providers:
     request_timeout_seconds: 600
 EOF
   [[ -n ${EVAL_API_KEY:-} ]] && export OPENAI_API_KEY=$EVAL_API_KEY
-  HERMES_HOME=$state "$repo/venv/bin/hermes" "$@"
+  HERMES_HOME=$state "${launch[@]}" "$repo/venv/bin/hermes" "$@"
   ;;
 *)
   echo "unknown agent: $agent (expected codex, gemini, qwen or hermes)" >&2
