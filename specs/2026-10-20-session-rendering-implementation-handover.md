@@ -1,6 +1,106 @@
 # Session rendering implementation handover
 
-## Resume checkpoint: reasoning, 2026-10-24
+## Resume checkpoint: writer repair, 2026-10-24
+
+Both reasoning failures are fixed in `47a92b6f33b`. The writer repair groups
+small projection records within the existing operation byte limit. All four
+native settings pass the unchanged five-second setup deadline. Historical
+setup causation, rapid-resize stability, broader performance gates, and series
+acceptance remain unverified. No provider or Runpod work repeats.
+
+`TranscriptService.project` inspects two bounded results from the existing
+slicer. A one-slice projection groups its stage, segment, and publication
+records when the full envelope fits. Multi-slice projections and oversized
+combined envelopes retain separate operations. The final receipt still owns
+the published revision and source cursor. Producer queue bounds, Retry, Stop,
+record types, schema, SQLite settings, and deadlines stay unchanged.
+
+The first native pair falls from 4.890 s to 3.070 s (37.2% lower). Committed
+operations fall from 2,059 to 1,033. The complete-source hash matches. The
+renewed native matrix passes with 2.096 s, 2.580 s, 1.805 s, and 2.256 s setup
+drains. Every parent and unforced child exits zero. These measurements do not
+establish a latency distribution or explain earlier failed setup attempts.
+
+Writer-owner renewal reports 138 passed, zero failures/errors, and 32 existing
+opt-in benchmark skips. Rendering-owner renewal reports 123 passed, one known
+effects-on rapid-resize failure, zero errors or skips. Both reasoning cases
+pass. The grouped full-queue case and failed resize case pass alone. The
+capture owner covers 24 cases before the queue case is added; that case
+passes separately on the same runtime source. Keep the failed owner result.
+
+[The I33 record](session-presentation-verification/integration/i33-projection-batches.json)
+owns commands, source hashes, counts, failed controls, native results, limits,
+recovery, and exclusions. Raw native records remain under
+`/tmp/hermes-spr-i33-native-*` and `/tmp/hermes-spr-i33-matrix-*`. The canonical
+TUI skill records the grouping and capacity checks. Separate memory updates
+are skipped because source and tracked evidence own the facts. No dependency
+file changes. Reverting the production change restores separate operations
+without a data migration. The index keeps overall series acceptance partial.
+
+The unresolved local failure is
+`test_rapid_expand_resize_keeps_mapped_reader_visible[True]`. It fails in both
+I32 and I33 owner renewal and passes each isolated rerun. Keep its retained
+per-paint evidence in the next assessment. I32 and I33 add no resize repair.
+No further resize repetition runs in this task.
+
+### Next task: plan the TUI simplification assessment
+
+On 2026-10-24, the user asks for a plan to check all TUI frontend classes for
+low-risk optimizations and simplifications. Create the durable assessment
+plan in `specs/`, then link it from the presentation index. The plan owns its
+task list, dependencies, progress, and evidence. Follow
+`docs/spec-workflow.md` and `docs/spec-template.md`. Keep planning separate
+from implementation.
+
+Use the supplied source-and-git critique as review input. Its counts, risk
+claims, and rendering recommendation remain unverified. The reviewer states
+that the output-history specs were not read. Verify each retained finding
+against current source, callers, history, and its owning contract before
+turning it into work. Do not treat commit volume alone as proof of a defect.
+
+The assessment plan must cover these scopes and checks:
+
+1. Inventory every class in the supported `hermes_cli/tui/` frontend and its
+   frontend-facing launch, output, and streaming adapters. Group classes by
+   owner and record a disposition for each: retain, simplify, measure, or
+   defer. Include evidence for a class that needs no change. Exclude the
+   unsupported Ink trees and gateway-only code under project scope rules.
+2. Read each affected concept and output-history contract before assessing
+   its classes. Cite exact clauses. Preserve byte and widget budgets,
+   source-backed bodies, immutable revisions and cutoffs, logical source
+   anchors, cancellation-held reservations, stale-result rejection, focus,
+   accessible controls, and fixed live-tool parent/sibling order.
+3. Start with `TranscriptWindowController`. Check page selection, placement,
+   live tail, geometry estimates, seek publication/rollback, and paint
+   compensation for clear ownership and bounded interfaces. Propose extractions
+   only when the dependency and lifecycle evidence supports them. A mechanical
+   file split is not automatically low risk. Keep independent state dimensions;
+   use one state value only for states that are mutually exclusive.
+4. Check the other frontend classes for repeated work, duplicate facts,
+   unclear ownership, unnecessary state, and unused abstractions. Prefer
+   measured reductions in parsing, layout, allocation, database work, or
+   invalidation. For a proposed cache, name its bounded size, key, invalidation
+   owner, and measured benefit. Keep the current memory contract until an
+   explicitly authorized contract change replaces it.
+5. Rank each candidate by expected benefit, behavior risk, dependencies, and
+   verification cost. Separate small behavior-preserving changes from
+   architectural experiments. Define stable task IDs, acceptance criteria,
+   baseline commands, expected results, resource limits, and recovery for
+   each implementation scope. Reuse existing tests; add tests for actual
+   invariants or failure modes. Preserve failed and skipped evidence.
+6. Put a `ScrollView.render_line` archive-prose experiment in a separate scope.
+   Set a time budget and stop criteria before starting. Test copy, toggles,
+   focus, selection, live tools, source anchors, paging, resize, and memory
+   bounds without one widget subtree per entry. Compare measured paint work
+   and complexity against the current model before recommending migration.
+
+The first deliverable is the assessment plan and its inventory method. The
+plan must distinguish verified findings, hypotheses, and open decisions.
+Use the known resize failure as a concrete check of any proposed paint-layer
+simplification. Preserve Textual as the supported frontend. This continuation
+records the next planning task; it does not run that assessment.
+
+## Earlier reasoning checkpoint, 2026-10-24
 
 Both reasoning failures are fixed in the frame tests. Runtime code is
 unchanged. Writer setup, rapid-resize stability, and series acceptance remain

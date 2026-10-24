@@ -88,6 +88,20 @@ Only publication advances the selected revision. Stage operations preserve
 immutable source and segment bytes; unchanged segments reuse their references.
 Explicit historical reads cannot select unpublished revisions.
 
+`TranscriptService.project` groups a one-slice projection's existing stage,
+segment, and publication records into one writer operation when its complete
+envelope fits `writer_batch_bytes`. Look ahead through the bounded
+`projection_slices` iterator; do not copy its text or row rules. Check the
+envelope and submit under the writer condition. Keep separate operations for
+multiple slices and oversized combined envelopes. The final receipt still
+owns the revision and projected cursor. The existing workspace bounds the
+lookahead and candidate records; no full-body buffer or new cache is needed.
+
+Tests must cover a single receipt with exact source bytes, multiple bounded
+stages, metadata that prevents grouping, and blocked producer notifications.
+Native comparisons must retain both the setup deadline and complete-source
+checks. Reduced transaction count does not explain historical setup failures.
+
 `ArchiveParser` shares `ResponseFlowEngine` decisions with passive destinations.
 It captures accepted append and correction operations. Code destinations never
 mount widgets or start timers. Source bytes precede the display queue.

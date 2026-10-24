@@ -25,9 +25,11 @@ The [current acceptance audit](session-presentation-verification/integration/SUM
 maps all twelve child criteria to their records. The
 [2026-10-24 continuation](session-presentation-verification/integration/SUMMARY.md#authorized-local-verification-2026-10-24)
 passes all targeted writer controls and one real localhost lifecycle.
-The single approved native observation fails its unchanged setup drain;
-writer acceptance and historical cause remain unresolved. The user excludes
-Runpod. Earlier exclusions retain their owners.
+Earlier native observations retain failed setup drains. The
+[I33 writer repair](session-presentation-verification/integration/SUMMARY.md#bounded-projection-transactions-2026-10-24)
+passes the current four-setting native matrix with unchanged deadlines.
+Historical causation and rapid-resize stability remain unverified. The user
+excludes Runpod. Earlier exclusions retain their owners.
 
 The [explicit fallback observation](session-presentation-verification/integration/SUMMARY.md#explicit-fallback-observation-2026-10-24)
 passes four synthetic live/resume cases at both sizes. Ordinary text, Python,
@@ -831,7 +833,7 @@ and stopping behavior retain their existing owners in `ArchiveWriter`.
 | --- | --- | --- | --- | --- | --- | --- |
 | SPR-T6-I27-BASE | SPR-T6 writer integration; existing capture/resource contracts | SPR-T6-I26-NOTIFY | Run serial owner baseline before production changes | complete | Three serial files report 132 passed, zero failures/errors, and 32 skipped | All skips are opt-in local latency and retained-allocation acceptance cases. Targeted TUI files follow project workflow; the full default selection is excluded. |
 | SPR-T6-I27-REPAIR | SPR-T6 writer integration | SPR-T6-I27-BASE | Avoid partial-commit notifications without blocked submitters | complete | The regression first fails on notifications at queue sizes 2, 1, and 0. After repair, both focused regressions pass: only the empty queue notifies drainers without blocked submitters; a blocked producer gets a partial-commit capacity notification | `ArchiveWriter._submit_waiters` counts blocked submitters under the condition and balances through `finally`. Retry, failure, stopping, admission, receipts, and all other notifications remain unchanged. |
-| SPR-T6-I27-VERIFY | SPR-T6 writer integration | SPR-T6-I27-REPAIR | Run focused regressions, serial owner renewal, and native verification | in-progress | Owner renewal reports 134 passed, zero failures/errors, and 32 opt-in skips. All four native setup drains meet five seconds; three cases pass fully | The 160×48 effects-on case fails one moving-drag row assertion. Old-source and repaired-source isolated cases pass. Keep that failure and producer-capacity coverage; I28 investigates recorder eligibility before further native acceptance. Experimental suppression is disabled in runtime verification. |
+| SPR-T6-I27-VERIFY | SPR-T6 writer integration | SPR-T6-I27-REPAIR | Run focused regressions, serial owner renewal, and native verification | complete | Owner renewal reports 134 passed, zero failures/errors, and 32 opt-in skips. All four native setup drains meet five seconds; three cases pass fully | The 160×48 effects-on case fails one moving-drag row assertion. Old-source and repaired-source isolated cases pass. Keep that failure and producer-capacity coverage; I28 investigates recorder eligibility before further native acceptance. Experimental suppression is disabled in runtime verification. I33 later groups small projections and passes all four native settings; earlier failed matrices remain failed. |
 
 ## Display recorder eligibility repair
 
@@ -925,7 +927,7 @@ passing native retry as a repair of the five-second setup failures.
 | Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | SPR-T6-I32-REASONING | SPR-T6 reasoning integration; TPC-AC3 | SPR-T6-I31-CODE | Diagnose and repair the two reasoning failures before their frame assertions | complete | Reproduce each case alone, identify the missing source-read or child-entry transition, preserve existing assertions, then renew relevant owners | `test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]` finds no matching source reads; `test_reasoning_region_commit_preserves_children_controls_and_live_tool` finds no child IDs. Both fail in I31 final and predate the current repair. Diagnose before choosing runtime edits. |
-| SPR-T6-I33-WRITER | SPR-T6 writer integration; I27 acceptance | SPR-T6-I32-REASONING | Resume bounded writer setup diagnosis with the five-second deadline intact | in-progress | Separate successful setup drains from failed deadlines, retain CPU/elapsed and queue evidence, and verify producer capacity before another writer repair | Both reasoning cases now pass alone and in owner renewal. I29 and I30 retain failed setup attempts; the latest I30 retry takes 4.622 s. Earlier I27/I28 matrices pass all eight setup drains. The remaining delay cause is unverified. |
+| SPR-T6-I33-WRITER | SPR-T6 writer integration; I27 acceptance | SPR-T6-I32-REASONING | Group small projection records within existing writer bounds and verify setup | complete | Small projections use one receipt; multi-slice and oversized envelopes retain bounded stages. Full-queue admission and producer wakeups pass. All four native settings meet the unchanged setup deadline | The first pair falls from 4.890 s to 3.070 s; operations fall from 2,059 to 1,033. Matrix drains take 1.805–2.580 s. Writer owners: 138 passed, 32 opt-in skips. Rendering owners: 123 passed, one known resize failure. The new queue case and resize case pass alone. [Evidence](session-presentation-verification/integration/i33-projection-batches.json). Historical cause, resize stability, and series acceptance remain unverified. |
 
 
 I31 closes its bounded code-row repair with 146 passing cases and two known
@@ -985,3 +987,81 @@ owns commands, counts, limits, and every failed attempt. I32 is complete;
 writer and resize stability remain unverified. No runtime change belongs
 to this repair. Skill notes are updated; memory additions are skipped because
 tracked owners contain the facts.
+
+I33 native baseline passes all 160×48 effects-on assertions. The unchanged
+setup drain takes 4,890.089 ms, commits operation 2,059, and records
+1,860 ms writer CPU. Parent and unforced child exit zero. The small remaining
+budget motivates fewer commits, not a longer deadline. Exact command and
+verified limits: `integration/i33-projection-batches.json`, `native_before`; raw CPU samples remain
+in `/tmp/hermes-spr-i33-native-before/160x48-1/`.
+
+The bounded candidate groups only projections that fit one existing text
+slice and row slice. Build the existing stage, segment, and publish records,
+then submit them together only when their full operation envelope fits the
+writer batch limit. Check and submit under the writer condition. If the
+envelope does not fit, submit the original separate operations. Larger
+projections retain streaming stages and bounded workspace. Add no cache,
+transaction owner, record type, dependency, timer, or deadline.
+
+I33 capture/resource baseline reports 53 passed, zero failures/errors, and
+32 opt-in benchmark skips. Two small-projection cases fail before repair
+with three operations each. The multi-slice control passes. The first
+metadata-limit control uses two text slices and fails its expected count;
+a one-slice correction passes before repair. All four corrected cases pass
+after repair. Both existing producer-wakeup controls also pass.
+
+The candidate looks ahead through two bounded `projection_slices` results;
+the existing slicer remains the text/row owner. It groups at most one
+segment with its stage and publication, after checking the complete envelope
+under the writer condition. Multi-slice projections and oversized combined
+envelopes keep separate operations. No exception handler changes.
+
+The first repaired 160×48 effects-on native case passes every assertion.
+Setup falls from 4,890.089 ms to 3,069.714 ms in this pair (37.2% lower);
+committed operations fall from 2,059 to 1,033. Writer CPU falls from 1,860 ms
+to 1,320 ms. Both parents and unforced children exit zero. This single pair
+does not establish a latency distribution or historical causation. Commands
+and hashes: `integration/i33-projection-batches.json`, `native_before` and
+`native_after`.
+Serial writer-owner renewal is in progress; per-paint and native settings
+remain to verify before claiming I33 acceptance.
+
+I33 closes its bounded writer work after the full-queue admission case and
+all four native settings pass. Native setup drains take 2,095.612 ms,
+2,580.373 ms, 1,804.998 ms, and 2,255.720 ms in the existing matrix order.
+Every parent and unforced child exits zero. Source hashes match and all
+memory-limit events stay zero. The first comparison preserves the same
+complete-source hash and reduces elapsed setup time by 37.2%. This is one
+comparison, not a latency distribution or proof of historical causation.
+
+Writer-owner renewal reports 138 passed, zero failures/errors, and 32 opt-in
+benchmark skips. Rendering-owner renewal reports 123 passed, one known
+effects-on rapid-resize failure, zero errors or skips. Both reasoning cases
+pass. The added grouped-queue case passes alone on the same runtime source.
+The rapid-resize case passes its second isolated rerun in this continuation;
+no further resize repetition runs. Keep both failed owner results.
+
+The [I33 record](session-presentation-verification/integration/i33-projection-batches.json)
+owns commands, source hashes, counts, native results, controls, recovery, and
+exclusions. Small projection grouping changes no schema or record type.
+Reverting the production change restores separate operations without a data
+migration. The TUI skill notes capture bounded lookahead and envelope checks;
+memory additions are skipped because tracked owners contain the facts.
+Historical setup causation, rapid-resize stability, broader performance gates,
+and series acceptance remain unverified.
+
+
+### Next planning task: frontend simplification, 2026-10-24
+
+The user requests handover instructions to create a plan for checking all TUI
+frontend classes for low-risk optimizations and simplifications. The
+[handover](2026-10-20-session-rendering-implementation-handover.md#next-task-plan-the-tui-simplification-assessment)
+owns the requested scope and assessment instructions. The supplied critique
+is review input; its counts and conclusions remain unverified against the
+output-history specs. Preserve existing contracts while evaluating simpler
+owners and measured reductions in work. Keep a rendering-model experiment
+separate from behavior-preserving changes.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I34-PLAN | User request, 2026-10-24; owning TUI concepts and output-history contracts | SPR-T6-I32-REASONING; SPR-T6-I33-WRITER | Create the durable plan and inventory method for a supported TUI frontend class assessment | pending | The plan covers all frontend classes and adapters, contract checks, risk ranking, bounded implementation scopes, evidence, and a separate rendering-model experiment | Follow the handover instructions. The assessment and implementation have not run. The known rapid-resize failure remains retained evidence. |

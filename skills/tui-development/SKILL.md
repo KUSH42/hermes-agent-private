@@ -70,6 +70,10 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: `TranscriptService.project` groups one-slice stage, segment,
+  and publish records when the complete writer operation fits. The existing
+  slicer owns size/row boundaries; multi-slice or oversized envelopes keep
+  separate operations. Preserve queue-capacity and receipt checks.
 - 2026-10-24: Frame probes must observe `TranscriptStore.read_segments` on
   source-session facades. An owned `LogicalAnchor` has an implicit session.
   `ReasoningRegion` owns sibling entry bodies and the shared controls; the

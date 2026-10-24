@@ -8,6 +8,7 @@ from concurrent.futures import Future
 import logging
 import hashlib
 import json
+from itertools import chain
 import traceback
 import weakref
 import threading
@@ -960,8 +961,8 @@ class TranscriptService(AppService):
             revision = entry["revision"] + 1
             self.policy.validate_identities(self.store.session_id, self.capture_id,
                 entry_id=entry_id, source_id=source_id or entry_id, revision=revision, position=position)
-            self._submit([dict(record="stage_revision", entry_id=entry_id, revision=revision,
-                               sealed=sealed, inherit=True, metadata=metadata, ranges=ranges)], internal=internal)
+            stage = dict(record="stage_revision", entry_id=entry_id, revision=revision,
+                         sealed=sealed, inherit=True, metadata=metadata, ranges=ranges)
             # JSON escaping can expand each source character to six bytes.
             text_limit = min(policy.source_chunk_bytes, (policy.read_page_bytes - 2048) // 6,
                              (policy.writer_batch_bytes - policy.descriptor_metadata_bytes - 2048) // 6)
@@ -970,7 +971,14 @@ class TranscriptService(AppService):
             exact_range = source_id is not None and end - start == utf8_size(text)
             hashes = dict(entry["segment_hashes"])
             total_bytes = utf8_size(text)
-            parts = projection_slices(text, max(4, text_limit), policy.segment_rows) if text else ("",) if remaining_consumed else ()
+            # Inspect two bounded slices; projection_slices owns text and row limits.
+            parts = iter(projection_slices(text, max(4, text_limit), policy.segment_rows) if text else ("",) if remaining_consumed else ())
+            first, second = next(parts, None), next(parts, None)
+            staged = [stage] if second is None else None
+            if staged is None:
+                self._submit([stage], internal=internal)
+            parts = chain((first,) if first is not None else (),
+                          (second,) if second is not None else (), parts)
             for part in parts:
                 clipped = [dict(annotation, start=max(0, annotation["start"] - character_offset),
                                 end=min(len(part), annotation["end"] - character_offset))
@@ -1025,8 +1033,12 @@ class TranscriptService(AppService):
                 semantic["source_ids"] = [value["source_id"] for value in ranges]
                 fingerprint = hashlib.sha256(canonical_json(semantic).encode()).hexdigest()
                 if not replace or hashes.get(position) != fingerprint:
-                    self._submit([dict(record="stage_segment", entry_id=entry_id, revision=revision,
-                                       segments=[segment])], internal=internal)
+                    record = dict(record="stage_segment", entry_id=entry_id, revision=revision,
+                                  segments=[segment])
+                    if staged is None:
+                        self._submit([record], internal=internal)
+                    else:
+                        staged.append(record)
                     hashes[position] = fingerprint
                 hashes = {key: value for key, value in hashes.items() if key >= position - 1}
                 position += 1
@@ -1036,7 +1048,18 @@ class TranscriptService(AppService):
                             truncate_segments=position, segments=[])]
             if advance_cursor and source_id is not None and end is not None:
                 records.append(dict(record="projected", source_id=source_id, entry_id=entry_id, end_byte=end))
-            last = self._submit(records, internal=internal)
+            if staged is None:
+                last = self._submit(records, internal=internal)
+            else:
+                # Keep the envelope check and admission on the same operation number.
+                with self.writer.condition:
+                    if operation_size(self.store.session_id, self.capture_id,
+                                      self.writer.operation + 1, staged + records) <= policy.writer_batch_bytes:
+                        last = self._submit(staged + records, internal=internal)
+                    else:
+                        for record in staged:
+                            self._submit([record], internal=internal)
+                        last = self._submit(records, internal=internal)
             entry["revision"] = revision
             entry["sealed"] = sealed
             entry["segments"] = position

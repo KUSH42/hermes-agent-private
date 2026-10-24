@@ -2958,3 +2958,63 @@ Ruff, whitespace, and skill links pass. The canonical TUI skill records the
 source-facade and region patterns. Memory updates are skipped because code,
 contracts, and this evidence contain the facts. No lasting preference or
 correction needs a separate memory.
+
+
+## Bounded projection transactions, 2026-10-24
+
+I33 reduces small projection transactions while preserving output history A's
+receipt and transaction ownership. [The record](i33-projection-batches.json)
+owns commands, limits, source hashes, test counts, controls, native results,
+and recovery. The five-second setup deadline stays unchanged.
+
+`TranscriptService.project` uses bounded lookahead through
+`projection_slices`. The existing slicer owns text and row limits. If one
+slice and the complete operation envelope fit, the service submits the
+existing stage, segment, and publication records together under the writer
+condition. Otherwise, the service retains separate operations. Larger
+projections retain streaming stages. Source bytes, revisions, queue capacity,
+Retry, Stop, schema, SQLite settings, record types, and deadlines stay unchanged.
+No cache or dependency is added.
+
+The new small-projection cases fail before repair because each needs three
+operations. Both pass with one receipt after repair and retain exact source
+and segment bytes. The multi-slice control passes before and after repair.
+The first metadata control incorrectly expects one text slice; its corrected
+one-slice form passes before repair and verifies fallback afterward. Both
+existing producer-wakeup controls pass. A further full-queue case proves that
+grouped admission releases the recursive writer condition while waiting; the
+writer drains, admission resumes, and the source segment remains exact.
+
+The first 160×48 effects-on native pair reduces setup drain time from
+4,890.089 ms to 3,069.714 ms (37.2%). Operations fall from 2,059 to 1,033;
+writer CPU falls from 1,860 ms to 1,320 ms. Both cases preserve the same
+complete-source hash and pass all native assertions. This single pair does
+not establish a latency distribution or prove historical causation.
+
+The complete renewed matrix passes all four settings. Setup drains take
+2,095.612 ms at 80×24 with effects off, 2,580.373 ms with effects on,
+1,804.998 ms at 160×48 with effects off, and 2,255.720 ms with effects on.
+Navigation, delayed hint/body reads, pinned resize, complete-source checks,
+and unforced child exit all pass. Every parent and child exits zero.
+
+Writer-owner renewal reports 138 passed, zero failures/errors, and 32 existing
+opt-in benchmark skips. Rendering-owner renewal reports 123 passed, one known
+effects-on rapid-resize failure, zero errors or skips. Both reasoning cases
+pass. The grouped full-queue case passes alone after its addition to the
+capture file; all 25 capture cases have passing coverage. The known resize
+case also passes alone. Its failed owner result remains failed. No further
+resize rerun occurs. The full repository and full TUI suites remain excluded
+by the targeted TUI workflow.
+
+Every bounded run verifies two CPUs, 6 GiB RAM, zero added swap, Nice 15, and
+idle I/O. Source hashes remain stable within each run; memory-limit events
+remain zero. Ruff, whitespace, and skill links pass. No exception handler
+changes; inspection finds no silent handler in the changed Python files.
+Canonical TUI skill notes record lookahead, envelope, receipt, and capacity
+rules. Memory additions are skipped because tracked owners contain the facts.
+
+Reverting this production change restores separate small-projection
+operations. Existing readers support the same record types and durable data;
+no migration or data rollback is required. Historical setup causation,
+rapid-resize stability, broader performance gates, and series acceptance remain
+unverified. No provider or Runpod work repeats.

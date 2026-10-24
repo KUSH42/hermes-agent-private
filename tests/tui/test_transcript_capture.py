@@ -47,6 +47,134 @@ def finish(db, service):
     db.close()
 
 
+@pytest.mark.parametrize("text", ["print(101)\n", "print('λ')\nprint('synthetic')\n"])
+def test_small_projection_uses_one_receipt_to_avoid_redundant_commits(tmp_path, text):
+    """A small revision must need one durable transaction while preserving source and segment bytes."""
+    db, service = make_capture(tmp_path)
+    try:
+        entry = service.reserve_entry("code")
+        source = service.reserve_source(entry, "assistant")
+        start, end = service.append_source(source, text)
+        drain(service)
+        before = service.writer.operation
+        receipt = service.project(entry, text, source_id=source, start=start, end=end)
+        assert service.writer.operation - before == 1
+        assert receipt.result(timeout=5)["revisions"]
+        descriptor = service.store.lookup_entry(service.store.session_id, entry)
+        page = service.store.read_segments(entry, descriptor["current_revision"], None, POLICY.read_page_bytes)
+        assert "".join(segment["text"] for segment in page.records) == text
+        assert page.records[0]["source_ranges"] == [dict(source_id=source, start_byte=start, end_byte=end)]
+        assert service.store.read_source(source, 0, POLICY.read_page_bytes).records[0]["text"] == text
+    finally:
+        finish(db, service)
+
+
+def test_large_projection_keeps_stages_bounded_before_publication(tmp_path, monkeypatch):
+    """Multi-slice revisions must retain bounded staging and preserve every source row."""
+    policy = replace(POLICY, segment_rows=1)
+    db, service = make_capture(tmp_path, policy)
+    try:
+        text = "first\nsecond\nthird\n"
+        entry = service.reserve_entry("code")
+        source = service.reserve_source(entry, "assistant")
+        start, end = service.append_source(source, text)
+        drain(service)
+        submit = service.writer.submit
+        operations = []
+
+        def checked(records, **kwargs):
+            operations.append(records)
+            assert operation_size(service.store.session_id, service.capture_id,
+                                  service.writer.operation + 1, records) <= policy.writer_batch_bytes
+            return submit(records, **kwargs)
+
+        monkeypatch.setattr(service.writer, "submit", checked)
+        receipt = service.project(entry, text, source_id=source, start=start, end=end)
+        assert receipt.result(timeout=5)["revisions"]
+        assert len(operations) > 1
+        assert operations[0][0]["record"] == "stage_revision"
+        assert operations[-1][0]["record"] == "publish_revision"
+        page = service.store.read_segments(entry, 1, None, policy.read_page_bytes)
+        assert [segment["text"] for segment in page.records] == text.splitlines(keepends=True)
+        assert all(segment["logical_rows"] <= policy.segment_rows for segment in page.records)
+    finally:
+        finish(db, service)
+
+
+def test_small_projection_falls_back_when_combined_metadata_exceeds_batch_capacity(tmp_path):
+    """Grouping a small body must not exceed the existing full operation byte limit."""
+    policy = replace(POLICY, writer_batch_bytes=16_384)
+    db, service = make_capture(tmp_path, policy)
+    try:
+        entry = service.reserve_entry("code", metadata={"caption": "s" * 12_000})
+        source = service.reserve_source(entry, "assistant")
+        text = "v"
+        start, end = service.append_source(source, text)
+        drain(service)
+        before = service.writer.operation
+        receipt = service.project(entry, text, source_id=source, start=start, end=end,
+                                  continuation={"synthetic": "s" * 6_000})
+        assert service.writer.operation - before == 3
+        assert receipt.result(timeout=5)["revisions"]
+        page = service.store.read_segments(entry, 1, None, policy.read_page_bytes)
+        assert "".join(segment["text"] for segment in page.records) == text
+        assert not service.writer.failed
+    finally:
+        finish(db, service)
+
+
+def test_grouped_projection_releases_the_condition_while_waiting_for_capacity(tmp_path, monkeypatch):
+    """A full queue must let the writer drain while a grouped projection waits for admission."""
+    db, service = make_capture(tmp_path)
+    entered, release, blocked = threading.Event(), threading.Event(), threading.Event()
+    executor = ThreadPoolExecutor(max_workers=1)
+    try:
+        blocker = service.reserve_entry("prose")
+        entry = service.reserve_entry("code")
+        source = service.reserve_source(entry, "assistant")
+        start, end = service.append_source(source, "v")
+        drain(service)
+        policy = replace(POLICY, writer_batch_bytes=4096, writer_queue_bytes=4096)
+        service.store.policy = service.writer.policy = policy
+        record = dict(record="revision", entry_id=blocker, revision=1,
+                      sealed=True, metadata={"caption": ""})
+        size = operation_size(service.store.session_id, service.capture_id,
+                              service.writer.operation + 1, [record])
+        record["metadata"]["caption"] = "s" * (policy.writer_queue_bytes - size)
+        append, wait = service.store.append_batch, service.writer.condition.wait
+
+        def held(*args):
+            if not entered.is_set():
+                entered.set()
+                assert release.wait(5)
+            return append(*args)
+
+        def waiting(timeout=None):
+            if threading.current_thread() is not service.writer.thread:
+                blocked.set()
+            return wait(timeout)
+
+        monkeypatch.setattr(service.store, "append_batch", held)
+        monkeypatch.setattr(service.writer.condition, "wait", waiting)
+        first = service.writer.submit([record])
+        assert entered.wait(5)
+        with service.writer.condition:
+            assert service.writer.pending_bytes == policy.writer_queue_bytes
+        projected = executor.submit(service.project, entry, "v", source_id=source, start=start, end=end)
+        assert blocked.wait(5)
+        assert not projected.done()
+        release.set()
+        assert first.result(timeout=5)["revisions"]
+        assert projected.result(timeout=5).result(timeout=5)["revisions"]
+        with service.writer.condition:
+            assert service.writer.pending_bytes <= policy.writer_queue_bytes
+        assert service.store.read_segments(entry, 1, None, policy.read_page_bytes).records[0]["text"] == "v"
+    finally:
+        release.set()
+        executor.shutdown(wait=True)
+        finish(db, service)
+
+
 def test_partial_commits_do_not_wake_drainers_without_blocked_producers(tmp_path, monkeypatch):
     """Drainers need the empty queue, so partial commits must not create repeated wakeups."""
     db, store = make_store(tmp_path)
