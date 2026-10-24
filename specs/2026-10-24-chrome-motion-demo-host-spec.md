@@ -314,7 +314,7 @@ This child owns host execution. Drafting and approval authorize no code.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| CMD-T1 | CMD-1-AC1/AC2 | SDE-T4; approval and implementation authority | Add the optional isolated host and controls. | blocked | Three named tests verify actual owners, timing, and profile isolation. | 2026-10-24: SDE is APPROVED; SDE-T4 remains pending and unimplemented. The user stops implementation. After explicit resume, implement and verify STREAM before the host baseline. |
+| CMD-T1 | CMD-1-AC1/AC2 | SDE-T4; approval and implementation authority | Add the optional isolated host and controls. | pending | Three named tests verify actual owners, timing, and profile isolation. | 2026-10-24: User requests implementation, baseline repairs, then handover. SDE-T4 is complete. Baseline repairs at `6bf89e14ccc` pass 148 tests without skips; see [repair evidence](chrome-demo-verification/preexisting-repair.md). Next: implement the isolated host. No CHROME executable change exists. |
 | CMD-T2 | CMD-2-AC1/AC2 | CMD-T1 | Add phase scenes and production handoffs. | pending | Three scene tests pass with stale callbacks rejected. | Record generation and source observations. |
 | CMD-T3 | CMD-3-AC1 through CMD-3-AC3 | CMD-T2 | Verify policy, cleanup, failure, and terminal cases. | pending | Four checks pass, with every terminal case observed. | Record each resource and policy result. |
 

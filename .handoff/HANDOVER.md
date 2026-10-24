@@ -2,10 +2,56 @@
 
 **Updated:** 2026-10-24
 
-Current task: the STREAM pane-readiness crash is fixed and verified on
-2026-10-24. The user directs: “fix error, stop before starting CHROME impl”.
-CHROME host and thinking remain APPROVED and unimplemented. Their runtime
-acceptance is unverified. Do not start CHROME without a new instruction.
+Current task: the user requests “start chrome impl”, then “fix preexisting”,
+then “handover”. The baseline assertion repairs are committed as
+`6bf89e14ccc` on `dev`. All 148 host-baseline tests pass without skips.
+CHROME host and thinking remain APPROVED and unimplemented. CHROME runtime
+acceptance and the full repository suite remain unverified.
+
+### CHROME preparation checkpoint — 2026-10-24
+
+The implementation request supersedes the earlier stop before CHROME.
+SDE-T4 is complete, and `6377fc0d1cb` fixes pane readiness. The host's old
+SDE blocker is stale and is replaced with the current preparation evidence.
+No executable demo or production file changes in this session. The user
+requests handover before CHROME host implementation starts.
+
+The [baseline repair report](../specs/chrome-demo-verification/preexisting-repair.md)
+owns the four stale assertions, baseline failures, focused checks, and final
+results. The unchanged production contracts select a resolved thinking label
+effect, create an SDF baker on the first frame, and warn on shorthand hex.
+Each repaired test passes alone. The final serial selection passes 24 STREAM
+demo, 63 nameplate, 29 nameplate/thinking, and 32 animation-polish tests.
+Ruff and whitespace checks pass. The canonical TUI skill records the test
+contracts; `agents-links check` passes. Memory writes are skipped because
+source, tests, specs, and git history retain these facts.
+
+Continue from CMD-T1 in the
+[host spec](../specs/2026-10-24-chrome-motion-demo-host-spec.md).
+Use its existing execution table and the verified baseline. Implement the
+isolated optional host, then phase scenes, then policy/cleanup/terminal
+acceptance. Add the
+[thinking child](../specs/2026-10-24-thinking-motion-demo-spec.md) after CMD-T3.
+The approved scope observes and reports production policy defects; the
+separate DRAFT repair specs remain outside implementation authority.
+Motion concept M-1/M-2/M-3/M-9 and the standalone dependency map govern
+host setup. Parse flags and isolate the profile before configuration imports.
+Do not construct an agent, CLI, provider, archive, or HermesApp instance.
+
+The baseline uses one CPU, 4 GiB RAM, zero added swap, Nice 19, idle I/O,
+serial files, `HERMES_TEST_WORKERS=0`, and unchanged wrapper timeouts.
+The verified cgroup values are recorded in the repair report. Use
+`systemd-run --user --expand-environment=no` with an explicit working
+directory: its default argument expansion otherwise consumes shell loop
+variables, and its default working directory does not locate the test runner.
+Hermes terminal tools are unavailable in this harness; tracked exec sessions
+run the bounded checks. `venv/bin/python -m ruff` is unavailable; the native
+`ruff` command works. No dependency installation runs.
+
+The user approves up to 15 additional file reads beyond the initial
+25-file scope. Preserve unrelated untracked files and older evidence.
+Stay on `dev`; no push or branch change runs. The earlier STREAM sections
+below retain historical evidence and stop instructions, not current status.
 
 ### STREAM crash repair checkpoint — 2026-10-24
 
