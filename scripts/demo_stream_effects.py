@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Textual showcase for the stream effects in hermes_cli/stream_effects.py.
 
-Every pane drives a real StreamEffectRenderer through the TUI API
-(register_token_tui, advance_tui, render_tui) with a shared, scalable clock.
+This text-presentation preview uses production input, pacing, cursor, and
+effects. Arrivals/s and revealed clusters/s are independent. Pause and clock
+scale affect all STREAM deadlines. Continuous previews need explicit restart;
+finite effects finish with canonical source text before a loop hold.
 The sidebar edits every terminal.stream_effect option; values go through
 normalize_stream_effect_config, so rejections show the real warning.
 
@@ -43,9 +45,20 @@ from hermes_cli import stream_effects as se_mod
 from hermes_cli.stream_effects import (
     STREAM_EFFECT_SCHEMA,
     VALID_EFFECTS,
-    make_stream_effect,
     normalize_stream_effect_config,
 )
+
+from hermes_cli.tui.animation import AnimationClock, FRAME_POLICY
+from hermes_cli.tui.ansi import StreamPresentationInput
+from hermes_cli.tui.services.motion import Channel, MotionService, Tier
+from hermes_cli.tui.stream_presentation import StreamPresentation
+from hermes_cli.tui.transcript.resources import CapacityError, ResidentLedger, utf8_size
+from hermes_cli.tui.widgets.utils import (
+    _typewriter_burst_threshold, _typewriter_cursor_enabled,
+    _typewriter_delay_s, _typewriter_enabled,
+)
+
+_log = logging.getLogger(__name__)
 
 _FINITE = se_mod._FINITE_EFFECTS
 _CONTINUOUS = se_mod._CONTINUOUS_EFFECTS
@@ -238,30 +251,160 @@ class EffectPane(VerticalScroll):
     EffectPane > Static { width: 1fr; height: auto; }
     """
 
-    def __init__(self, effect: str, cfg: dict, clock) -> None:
+    def __init__(self, effect: str) -> None:
         super().__init__()
         self.effect = effect
-        self.renderer = make_stream_effect({**cfg, "enabled": effect}, clock=clock)
-        self.buf = ""
         kind = "finite" if effect in _FINITE else "continuous" if effect in _CONTINUOUS else "static"
         self.border_title = f"{effect} · {kind}"
         self.body = Static()
+        self.presentation = None
+        self.input = None
+        self.subscription = None
+        self.ledger = ResidentLedger()
+        self.charge = None
+        self.canonical = Text()
+        self.revealed_clusters = 0
+        self.state = "complete"
+        self.promoted = False
+        self.ended = False
+        self.finish_frame = None
+        self.dirty = True
+        self.reason = ""
+
+    @property
+    def buf(self) -> str:
+        return self.canonical.plain
+
+    @property
+    def pending_count(self) -> int:
+        return self.presentation.pending_count if self.presentation is not None else 0
 
     def compose(self) -> ComposeResult:
         yield self.body
 
-    def feed(self, token: str) -> None:
-        self.buf += token
-        self.renderer.register_token_tui(token)
+    def start(self) -> None:
+        self.retire()
+        self.canonical = Text()
+        self.revealed_clusters = 0
+        self.state, self.reason = "receiving", ""
+        self.promoted = self.ended = False
+        self.finish_frame = None
+        self.dirty = True
+        app = self.app
+        try:
+            self.charge = self.ledger.reserve("demo-units")
+            self.input = StreamPresentationInput(self.ledger)
+            self.presentation = StreamPresentation(
+                {**app.raw, "enabled": self.effect}, paced=app.typewriter_enabled,
+                cps=app.typewriter_speed, cursor=app.typewriter_cursor,
+                app=app, owner=self, clock=app.clock,
+                before_reveal=self.allowed, on_reveal=self.reveal,
+                on_failure=lambda error: self.promote("presentation failure"))
+        except CapacityError:
+            _log.debug("Demo optional input has no capacity", exc_info=True)
+            self.promote("optional capacity")
+
+    def allowed(self) -> bool:
+        if self.app.motion_allowed(self):
+            return True
+        self.promote("motion denied")
+        return False
+
+    def reveal(self, units) -> None:
+        for unit in units:
+            self.canonical.append_text(unit.text)
+            self.revealed_clusters += bool(unit.text.plain)
+        self.dirty = True
+
+    def feed(self, raw: str, *, end: bool = False) -> None:
+        self.ended |= end
+        if self.promoted:
+            self.canonical = self.app.required_text()
+            self.dirty = True
+            return
+        if not self.allowed():
+            return
+        try:
+            self.charge.resize(self.charge.payload_bytes + utf8_size(raw))
+            units = self.input.feed(raw)
+            if end:
+                units.extend(self.input.finish())
+                self.input.close()
+            if self.pending_count + len(units) > self.app.typewriter_burst_threshold:
+                self.promote("burst threshold")
+                return
+            self.presentation.feed(units)
+        except CapacityError:
+            # Required input survives even when feed consumed units before refusal.
+            _log.debug("Demo optional assembly refused capacity", exc_info=True)
+            self.promote("optional capacity")
+            return
+        if not self.promoted and self.subscription is None:
+            self.subscription = self.app._anim_clock.subscribe(
+                1, self.sample, owner=self, kind="projection", visible=lambda: self.is_mounted)
+
+    def sample(self) -> None:
+        if not self.promoted and self.presentation is not None and self.allowed():
+            self.dirty |= self.presentation.advance(self.app.now)
+
+    def promote(self, reason: str) -> None:
+        self.retire()
+        self.promoted = True
+        self.reason = reason
+        self.state = "complete"
+        self.canonical = self.app.required_text()
+        self.dirty = True
+
+    def retire(self) -> None:
+        if self.subscription is not None:
+            self.subscription.stop()
+            self.subscription = None
+        if self.presentation is not None:
+            self.presentation.close()
+        if self.input is not None:
+            self.input.close()
+        if self.charge is not None:
+            self.charge.release()
 
     def paint(self, now: float, accent: str, text: str, force: bool) -> None:
-        changed = self.renderer.advance_tui(now)
-        if changed or force:
-            self.body.update(self.renderer.render_tui(self.buf, accent, text))
-        records = len(self.renderer._records)
-        self.border_subtitle = (f"{records} active" if self.effect in _FINITE else
-                                f"φ {self.renderer._phase:.2f}" if self.effect in _CONTINUOUS else
-                                f"{len(self.buf)} chars")
+        app = self.app
+        presentation = self.presentation
+        if not self.promoted and self.state != "complete":
+            if not self.allowed():
+                presentation = None
+            elif not self.ended:
+                self.state = "receiving"
+            elif self.pending_count:
+                self.state = "revealing"
+            else:
+                presentation.set_open(False)
+                if self.finish_frame is None:
+                    self.finish_frame = app.frame_index
+                    presentation.begin_finish(now)
+                if self.effect == "flash" and app.frame_index == self.finish_frame:
+                    self.state = "finalizing"
+                elif presentation.continuous and self.buf:
+                    self.state = "previewing"
+                elif presentation.needs_frame:
+                    self.state = "finishing" if self.effect == "gradient_tail" else "settling"
+                else:
+                    self.state = "complete"
+                    self.retire()
+                    self.dirty = True
+        if self.dirty or force:
+            content = self.canonical.copy()
+            content.style = text
+            if self.state != "complete" and presentation is not None:
+                content = presentation.render(self.buf, accent, text)
+                content = presentation.append_cursor(content)
+            self.body.update(content)
+            self.dirty = False
+        self.border_subtitle = (
+            f"{self.revealed_clusters} revealed clusters · {self.pending_count} pending · "
+            f"{self.state}" + (f" · {self.reason}" if self.reason else ""))
+
+    def on_unmount(self) -> None:
+        self.retire()
 
     def on_click(self) -> None:
         self.app.set_target(self.effect)
@@ -306,6 +449,8 @@ class StreamEffectsDemo(App):
         self.source = text
         self.capture = _WarningCapture()
         logger = logging.getLogger(se_mod.__name__)
+        self._logger_propagate = logger.propagate
+        self._original_effect_policy = se_mod.STREAM_EFFECT_POLICY
         logger.addHandler(self.capture)
         logger.propagate = False  # Rejection warnings show in the sidebar, not on the TUI's stderr.
         self.raw: dict[str, str] = {key: str(field.default) for key, field in STREAM_EFFECT_SCHEMA.items()}
@@ -319,6 +464,21 @@ class StreamEffectsDemo(App):
         self.loop = True
         self.paused = False
         self.now = 0.0
+        self._anim_clock = AnimationClock(clock=self.clock, app=self)
+        self.motion = MotionService(self)
+        self._reduced_motion = False
+        self._registered = False
+        self._timers_owned = []
+        self.frame_index = 0
+        self.generation = 0
+        self.accepted_raw = 0
+        self.required_ledger = None
+        self.required_source = self.required_workspace = None
+        self.typewriter_enabled = _typewriter_enabled()
+        delay = _typewriter_delay_s()
+        self.typewriter_speed = int(round(1 / delay)) if delay > 0 else 0
+        self.typewriter_burst_threshold = _typewriter_burst_threshold()
+        self.typewriter_cursor = _typewriter_cursor_enabled()
         self.tokens: list[str] = []
         self.index = 0
         self.next_at = 0.0
@@ -353,10 +513,18 @@ class StreamEffectsDemo(App):
                                 (field.minimum, field.maximum, field.value_type is float))
                 yield Static(f"{', '.join(field.effects)} · {field.minimum:g}–{field.maximum:g}", classes="hint")
             yield Static("", id="warn")
-            yield Label("Stream", classes="section")
+            yield Label("Text-presentation preview", classes="section")
+            yield Checkbox("Typewriter reveal", self.typewriter_enabled, id="typewriter-enabled")
+            yield self._row("typewriter-speed", "clusters/s", str(self.typewriter_speed), "number",
+                            (0, 240, False))
+            yield self._row("typewriter-threshold", "burst threshold", str(self.typewriter_burst_threshold),
+                            "integer", (1, 4096, False))
+            yield Checkbox("Cursor during reveal", self.typewriter_cursor, id="typewriter-cursor")
+            yield Checkbox("Reduced motion (experiment)", False, id="reduced-motion")
+            yield Label("Arrivals", classes="section")
             yield self._row("speed", "speed", "1.0", "number")
-            yield Static("terminal-mode delay multiplier; scales arrivals here", classes="hint")
-            yield self._row("tps", "tokens/s", f"{self.tps:g}", "number")
+            yield Static("terminal-mode arrival delay; no TUI reveal-rate effect", classes="hint")
+            yield self._row("tps", "arrivals/s", f"{self.tps:g}", "number")
             yield self._row("scale", "clock scale", "1.0", "number")
             yield Select([("LLM-like pieces", "word"), ("one char", "char"), ("one line", "line")],
                          value="word", allow_blank=False, id="mode")
@@ -367,7 +535,7 @@ class StreamEffectsDemo(App):
             yield self._row("text", "text", self.text_hex, "text")
             yield Static("The widget reads $accent and $text CSS vars; "
                          "the config `color` key is not read by the TUI path.", classes="hint")
-            yield Label("Policy constants", classes="section")
+            yield Label("Policy experiments (not exported)", classes="section")
             policy = se_mod.STREAM_EFFECT_POLICY
             yield self._row("nominal_hz", "nominal_hz", str(policy.nominal_hz), "integer")
             yield self._row("max_duration_s", "max_duration_s", str(policy.max_duration_s), "number")
@@ -383,7 +551,80 @@ class StreamEffectsDemo(App):
     def on_mount(self) -> None:
         self.title = "Hermes stream effects"
         self.apply_config()
-        self.set_interval(1 / 30, self.frame)
+        self._timers_owned.append(self.set_interval(1 / FRAME_POLICY.hz, self.frame))
+
+    def on_unmount(self) -> None:
+        for timer in self._timers_owned:
+            timer.stop()
+        for timer in self._debounce.values():
+            timer.stop()
+        self._debounce.clear()
+        for pane in getattr(self, "panes", []):
+            pane.retire()
+        self.release_group()
+        self._anim_clock.dispose()
+        self.release_required()
+        logging.getLogger(se_mod.__name__).removeHandler(self.capture)
+        logging.getLogger(se_mod.__name__).propagate = self._logger_propagate
+        se_mod.STREAM_EFFECT_POLICY = self._original_effect_policy
+
+    def release_group(self) -> None:
+        if self._registered:
+            self.motion.unregister(Channel.CURSOR)
+            self._registered = False
+
+    def motion_allowed(self, pane) -> bool:
+        if self.motion._reduced_motion or not pane.is_mounted or not pane.display or not pane.visible:
+            return False
+        if not self._registered:
+            if not self.motion.should_animate(Channel.CURSOR, Tier.EXPRESSIVE):
+                return False
+            self.motion.register(Channel.CURSOR)
+            self._registered = True
+        return True
+
+    def release_required(self) -> None:
+        for reservation in (self.required_source, self.required_workspace):
+            if reservation is not None:
+                reservation.release()
+
+    def accept_source(self, source: str) -> bool:
+        ledger = ResidentLedger()
+        source_charge = workspace = assembler = None
+        try:
+            size = utf8_size(source)
+            source_charge = ledger.reserve("demo-required-source", size)
+            workspace = ledger.reserve("demo-required-canonical", size)
+            # A separate required ledger leaves decoder headroom unavailable to panes.
+            with ledger.reserve("demo-required-decoder", ledger.policy.descriptor_metadata_bytes):
+                assembler = StreamPresentationInput(ledger)
+                assembler.feed(source)
+                assembler.finish()
+        except CapacityError:
+            _log.debug("Demo source validation refused capacity", exc_info=True)
+            if source_charge is not None:
+                source_charge.release()
+            if workspace is not None:
+                workspace.release()
+            self.notify("Source exceeds presentation capacity; previous source retained", severity="error")
+            return False
+        finally:
+            if assembler is not None:
+                assembler.close()
+        self.release_required()
+        self.required_ledger, self.required_source, self.required_workspace = ledger, source_charge, workspace
+        self.source = source
+        return True
+
+    def required_text(self) -> Text:
+        assembler = StreamPresentationInput(self.required_ledger)
+        try:
+            result = Text()
+            for unit in assembler.feed(self.source[:self.accepted_raw]) + assembler.finish():
+                result.append_text(unit.text)
+            return result
+        finally:
+            assembler.close()
 
     # -- config --------------------------------------------------------------
 
@@ -399,16 +640,19 @@ class StreamEffectsDemo(App):
 
     def rebuild(self) -> None:
         grid = self.query_one("#grid", Grid)
+        for pane in getattr(self, "panes", []):
+            pane.retire()
+        self.release_group()
         grid.remove_children()
         count = len(self.enabled)
         grid.set_class(count == 1, "cols-1")
         grid.set_class(count in (2, 4), "cols-2")
-        self.panes = [EffectPane(name, self.raw, self.clock) for name in self.enabled]
+        self.panes = [EffectPane(name) for name in self.enabled]
         for pane in self.panes:
             pane.set_class(pane.effect == self.target, "target")
         grid.mount_all(self.panes)
         self.capture.messages.clear()  # Pane construction repeats the warnings shown above.
-        self.restart()
+        self.call_after_refresh(self.restart)
         self.render_yaml()
 
     def clock(self) -> float:
@@ -419,6 +663,10 @@ class StreamEffectsDemo(App):
         for key, field in STREAM_EFFECT_SCHEMA.items():
             if self.target in field.effects:
                 lines.append(f"    {key}: {self.cfg.get(field.internal_key, field.default):g}")
+        lines.extend(["  typewriter:", f"    enabled: {str(self.typewriter_enabled).lower()}",
+                      f"    speed: {self.typewriter_speed}",
+                      f"    burst_threshold: {self.typewriter_burst_threshold}",
+                      f"    cursor: {str(self.typewriter_cursor).lower()}"])
         self.yaml_text = "\n".join(lines)
         self.query_one("#yaml", Static).update(self.yaml_text)
 
@@ -441,6 +689,19 @@ class StreamEffectsDemo(App):
     @on(Checkbox.Changed)
     def _checkbox(self, event: Checkbox.Changed) -> None:
         cb_id = event.checkbox.id or ""
+        if cb_id == "reduced-motion":
+            self.motion.set_reduced_motion(event.value)
+            for pane in self.panes:
+                if pane.state != "complete":
+                    pane.allowed()
+            self.release_group()
+            self.repaint = True
+            return
+        if cb_id in ("typewriter-enabled", "typewriter-cursor"):
+            setattr(self, cb_id.replace("-", "_"), event.value)
+            self.restart()
+            self.render_yaml()
+            return
         if cb_id == "loop":
             self.loop = event.value
             return
@@ -486,6 +747,23 @@ class StreamEffectsDemo(App):
 
     def commit(self, key: str, value: str, *, from_slider: bool = False) -> None:
         """Apply one sidebar value typed in an input or set by a slider."""
+        if key in ("typewriter-speed", "typewriter-threshold"):
+            try:
+                number = float(value) if key == "typewriter-speed" else int(value)
+                valid = math.isfinite(number) and number >= (0 if key == "typewriter-speed" else 1)
+            except (ValueError, OverflowError):
+                # Invalid user input retains the accepted setting and displays a notice.
+                valid = False
+            if not valid:
+                self.notify(f"{key}: invalid reveal setting", severity="error")
+                return
+            attr = "typewriter_speed" if key == "typewriter-speed" else "typewriter_burst_threshold"
+            resolved = int(round(number))
+            if getattr(self, attr) != resolved:
+                setattr(self, attr, resolved)
+                self.restart()
+                self.render_yaml()
+            return
         if key in STREAM_EFFECT_SCHEMA:
             if self.raw[key] != value:
                 self.raw[key] = value
@@ -513,7 +791,7 @@ class StreamEffectsDemo(App):
         else:
             setattr(self, key, number)
             # The next arrival keeps the old gap otherwise; a 20 s gap would stall the stream.
-            self.next_at = min(self.next_at, self.now + self.speed / self.tps)
+            self.next_at = min(self.next_at, self.now + 1 / self.tps)
             self.render_yaml()
 
     @on(Select.Changed)
@@ -521,72 +799,84 @@ class StreamEffectsDemo(App):
         if event.select.id == "mode":
             self.mode = str(event.value)
         elif event.select.id == "preset" and event.value in PRESETS:
-            self.source = PRESETS[event.value]
+            if not self.accept_source(PRESETS[event.value]):
+                return
         self.restart()
 
     # -- stream --------------------------------------------------------------
 
     def restart(self) -> None:
+        if self.required_ledger is None and not self.accept_source(self.source):
+            return
+        for pane in getattr(self, "panes", []):
+            pane.retire()
+        self.release_group()
+        self.generation += 1
         self.tokens = tokenize(self.source, self.mode, self.rng)
-        self.index = 0
+        self.index = self.accepted_raw = 0
         self.next_at = self.now + 0.25
         self.done_at = None
         self.burst = False
         for pane in getattr(self, "panes", []):
-            pane.buf = ""
-            pane.renderer.clear_tui()
-            pane.body.update("")
+            pane.start()
+        self.repaint = True
 
     def frame(self) -> None:
         current = time.monotonic()
-        delta = min(0.1, current - self._last)
+        delta = current - self._last
         self._last = current
-        arrived = False
         if not self.paused:
             self.now += delta * self.scale
-            if self.burst and self.index < len(self.tokens):
-                chunk = "".join(self.tokens[self.index:])
-                self.index = len(self.tokens)
-                for pane in self.panes:
-                    pane.feed(chunk)
-                arrived = True
-            self.burst = False
-            interval = self.speed / self.tps
-            while self.index < len(self.tokens) and self.now >= self.next_at:
-                token = self.tokens[self.index]
-                self.index += 1
-                self.next_at += interval
-                for pane in self.panes:
-                    pane.feed(token)
-                arrived = True
-        busy = False
-        self.repaint, repaint = False, self.repaint
+            self.step()
+        elif self.repaint:
+            for pane in self.panes:
+                pane.paint(self.now, self.accent, self.text_hex, True)
+            self.repaint = False
+
+    def step(self) -> None:
+        """Admit required arrivals before all shared-clock projection callbacks."""
+        if self.required_ledger is None:
+            return
+        self.frame_index += 1
+        arrived = False
+        while self.index < len(self.tokens) and (self.burst or self.now >= self.next_at):
+            raw = "".join(self.tokens[self.index:]) if self.burst else self.tokens[self.index]
+            self.index = len(self.tokens) if self.burst else self.index + 1
+            self.accepted_raw += len(raw)
+            self.next_at += 1 / self.tps
+            for pane in self.panes:
+                pane.feed(raw)
+            arrived = True
+        self.burst = False
+        if self.index == len(self.tokens):
+            for pane in self.panes:
+                if not pane.ended:
+                    pane.feed("", end=True)
+        self._anim_clock.frame()
+        repaint, self.repaint = self.repaint, False
         for pane in self.panes:
             pane.paint(self.now, self.accent, self.text_hex, arrived or repaint)
-            busy = busy or pane.renderer.needs_frame_tui() and pane.effect in _FINITE
             if arrived:
                 pane.scroll_end(animate=False)
-        streaming = self.index < len(self.tokens)
-        if not streaming and not busy:
+        complete = all(pane.state == "complete" for pane in self.panes)
+        if complete:
+            self.release_group()
+        if complete and self.index == len(self.tokens):
             if self.done_at is None:
                 self.done_at = self.now
-            elif self.loop and not self.paused and self.now - self.done_at > 2.5:
+            elif self.source and self.loop and self.now - self.done_at > 2.5:
                 self.restart()
-        policy = se_mod.STREAM_EFFECT_POLICY
-        state = ("paused" if self.paused else "streaming" if streaming else
-                 "settling" if busy else "settled")
-        status = Text.assemble(
-            ("tokens ", "dim"), f"{self.index}/{len(self.tokens)}   ",
-            ("clock ", "dim"), f"{self.now:6.2f}s   ",
-            ("tick ", "dim"), f"{int(self.now * policy.nominal_hz)} @ {policy.nominal_hz} Hz   ",
-            ("state ", "dim"), (state, "bold"),
-        )
-        self.query_one("#status", Static).update(status)
+        state = ", ".join(dict.fromkeys(pane.state for pane in self.panes))
+        hint = " · continuous preview: explicit restart" if any(p.state == "previewing" for p in self.panes) else ""
+        self.query_one("#status", Static).update(
+            f"arrivals {self.index}/{len(self.tokens)} · arrived {self.accepted_raw} raw units · "
+            f"clock {self.now:.2f}s · {state}{hint}")
 
     # -- actions -------------------------------------------------------------
 
     def action_pause(self) -> None:
         self.paused = not self.paused
+        self._last = time.monotonic()
 
     def action_restart(self) -> None:
         self.restart()

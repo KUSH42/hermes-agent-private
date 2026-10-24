@@ -1,8 +1,8 @@
 # Stream-effects demo: production presentation and completion
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-24
 **Branch base:** `dev`
 **Source revision:** `cd516847074606482e3a15345056440dccc5eb17`
@@ -351,10 +351,10 @@ its existing STE-SH tasks in the original series plan.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SDE-T1 | SDE-1-AC1 through SDE-1-AC3 | SPL-T2; approval and implementation authority | Connect production input/reveal, clock, policy, and controls. | pending | Four mounted tests prove rates, input completeness, pause, and cleanup. | User stops implementation on 2026-10-24 before executable changes. Review is complete; wait for explicit resume, then record the bounded baseline. |
-| SDE-T2 | SDE-2-AC1 through SDE-2-AC3 | SDE-T1, STE-GF-T1 | Add gradient finish-phase integration, final canonical repaint, and explicit continuous-preview lifecycle. | pending | Four lifecycle tests satisfy the completion table, including intermediate fade frames. | Baseline current completion before changes. |
-| SDE-T3 | SDE-3-AC1 | SDE-T1 | Export resolved typewriter settings and document controls. | pending | Export and invalid-input tests pass through production readers. | Record isolated configuration and overrides. |
-| SDE-T4 | SDE-3-AC2; integration of all child criteria | SDE-T2, SDE-T3; STE-SH-T1 for corrected shimmer | Run targeted final verification and the terminal matrix. | pending | Named tests and observed terminal cases pass, with every gap explicit. | Record revision, environment, settings, and evidence. |
+| SDE-T1 | SDE-1-AC1 through SDE-1-AC3 | SPL-T2; approval and implementation authority | Connect production input/reveal, clock, policy, and controls. | complete | Four mounted tests prove rates, input completeness, pause, and cleanup. | [STREAM evidence](stream-demo-verification/SUMMARY.md): baseline 324; combined final 346; strengthened focused cases pass. Real-terminal matrix and cleanup pass. |
+| SDE-T2 | SDE-2-AC1 through SDE-2-AC3 | SDE-T1, STE-GF-T1 | Add gradient finish-phase integration, final canonical repaint, and explicit continuous-preview lifecycle. | complete | Four lifecycle tests satisfy the completion table, including intermediate fade frames. | [STREAM evidence](stream-demo-verification/SUMMARY.md): baseline 324; combined final 346; strengthened focused cases pass. Real-terminal matrix and cleanup pass. |
+| SDE-T3 | SDE-3-AC1 | SDE-T1 | Export resolved typewriter settings and document controls. | complete | Export and invalid-input tests pass through production readers. | [STREAM evidence](stream-demo-verification/SUMMARY.md): baseline 324; combined final 346; strengthened focused cases pass. Real-terminal matrix and cleanup pass. |
+| SDE-T4 | SDE-3-AC2; integration of all child criteria | SDE-T2, SDE-T3; STE-SH-T1 for corrected shimmer | Run targeted final verification and the terminal matrix. | complete | Named tests and observed terminal cases pass, with every gap explicit. | [STREAM evidence](stream-demo-verification/SUMMARY.md): baseline 324; combined final 346; strengthened focused cases pass. Real-terminal matrix and cleanup pass. |
 
 Before changes, run the existing relevant library/renderer/pacer checks named
 in the library child and record a demo completion baseline. After changes,
@@ -467,3 +467,11 @@ without another pass when no HIGH or MEDIUM issue remains.
 Keep requirement and task ownership in these two children. Reference the
 existing shimmer and performance owners. Record changed criteria and stale
 evidence after later edits; approval and implementation remain separate.
+
+## Implementation evidence — 2026-10-24
+
+The user resumes with “continue handover”. SDE-T1 through SDE-T4 are complete.
+The [verification report](stream-demo-verification/SUMMARY.md) maps all eight
+criteria to passing evidence and states the terminal font exclusion.
+The result manifest owns source hashes, environment, limits, and test counts.
+CHROME and thinking acceptance remain outside this result.

@@ -184,6 +184,18 @@ with partial implementation; C2 remains separate. See
 
 ## Changelog
 
+- 2026-10-24: `scripts/demo_stream_effects.py` admits due arrivals before the
+  shared clock processes even deferred projection work. One required ledger
+  validates source replacements and reserves canonical reconstruction outside
+  optional pane capacity. Preserve the accepted raw-character watermark before
+  optional `feed()`; refusal can lose already-emitted return units. Rebuild
+  that prefix with `StreamPresentationInput`, not `Text.from_ansi`, to retain
+  final newlines and unfinished-control behavior. Flash completes on the next
+  frame; gradient tail uses `begin_finish`; continuous grids require explicit
+  restart. Textual 8.2.8 exposes `Static.content`, not `Static.renderable`.
+  For real xterm blink evidence under Xvfb, focus the window; unfocused
+  captures can show no alternating cursor pixels.
+
 - 2026-10-24: Shimmer anchors elapsed travel at source mutations, not each
   frame. Sample against the preceding source length before append, prefix
   removal, or phase-preserving clear. Fixed anchors prevent frame-schedule

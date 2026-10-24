@@ -70,6 +70,14 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: The STREAM demo drives arrivals before `AnimationClock.frame()`.
+  Panes use `StreamPresentationInput` and `StreamPresentation`; one CURSOR
+  admission covers every pane and stays valid against its own budget entry.
+  Keep accepted raw prefixes in required capacity separate from optional
+  decoders. A failed `feed()` can consume units before raising, so reconstruct
+  from that prefix through a fresh production input, including `finish()`.
+  See the frame reference and `specs/stream-demo-verification/SUMMARY.md`.
+
 - 2026-10-24: Shimmer anchors elapsed travel at source mutations, not each
   frame. Sample against the preceding source length before append, prefix
   removal, or phase-preserving clear. Fixed anchors prevent frame-schedule
