@@ -99,6 +99,8 @@ class Handler(BaseHTTPRequestHandler):
         if data and self.path.split("?", 1)[0].endswith("/responses"):
             data = json.dumps(merge_leading_developer(json.loads(data))).encode()
         headers = {k: v for k, v in self.headers.items() if k.lower() in ("content-type", "accept", "authorization")}
+        # The Cloudflare proxy in front of Runpod pods answers 403 to the default "Python-urllib/3.x" user agent.
+        headers["User-Agent"] = "agent-cli-eval-relay"
         req = urllib.request.Request(self.backend + self.path, data or None, headers, method=self.command)
         try:
             resp = urllib.request.urlopen(req, timeout=self.timeout)

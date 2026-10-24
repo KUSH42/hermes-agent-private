@@ -91,6 +91,8 @@ Hermes runs from the `dev` checkout through `venv/bin/hermes`.
 - Hermes refuses a context window below 64,000 tokens. `EVAL_CONTEXT` must be at
   least 64000, and the server must serve that context.
 - All results depend on one model and one server build; record both per run.
+- The pod server's default temperature is 1.0. An agent that sends no
+  temperature gets that default; which agents send one is not yet checked.
 
 ## Tasks
 
@@ -99,7 +101,7 @@ Hermes runs from the `dev` checkout through `venv/bin/hermes`.
 | ACE-1 | Install the three npm CLIs from the lockfile. | — | `node_modules/.bin/{codex,gemini,qwen} --version` print the pinned versions. | complete |
 | ACE-2 | Write the launcher and the Gemini proxy. | ACE-1 | Syntax checks pass; offline mapping check of the proxy. | complete |
 | ACE-3 | Smoke-test all four agents on the local llama-server. | ACE-2 | `smoke.sh` prints PASS for each agent; no connection other than the endpoint. | complete: all PASS; Hermes GitHub connections remain (see "Isolation and privacy") |
-| ACE-4 | Smoke-test all four agents on the Runpod endpoint. | ACE-3, a running pod | Same as ACE-3 with `EVAL_BASE_URL` on the pod. Read `~/.agents/skills/runpod-storage-policy/SKILL.md` before creating or changing the pod. | pending |
+| ACE-4 | Smoke-test all four agents on the Runpod endpoint. | ACE-3, a running pod | Same as ACE-3 with `EVAL_BASE_URL` on the pod. Read `~/.agents/skills/runpod-storage-policy/SKILL.md` before creating or changing the pod. | complete: all PASS, see "Evidence" |
 | ACE-5 | Choose the task set and metrics. | — | User decision recorded here. Proposed metrics: time to first token, wall time per task, task success, TUI CPU while streaming, size of the fixed prompt per request. | blocked: user decision |
 | ACE-6 | Run the timed comparison. | ACE-4, ACE-5 | Results file per agent and run, with model, server build, and harness revision. | pending |
 
@@ -134,3 +136,24 @@ run 3 result was still in its 6-hour cache. Run 3 (2026-10-24T02:04:55Z, before
 the relay) also passed for all four agents and showed the SSH connection.
 
 A later change to any file in `scripts/agent-cli-eval/` makes this evidence stale.
+
+ACE-4, run 2026-10-24T02:33:23Z, same harness with the relay user-agent fix.
+Pod `3xhqvhd09tjj0s` (network volume attached), llama.cpp b11804-c7fc50941,
+model alias `qwen3.8-27b` (Q6_K), server context 196608, `EVAL_CONTEXT=196608`,
+API key required. The first attempt at 02:32:43Z failed for all four agents:
+Cloudflare in front of the Runpod proxy answers 403 to the user agent
+`Python-urllib/3.11`. `backend_relay.py` now sends `agent-cli-eval-relay`.
+
+| Agent | Result | Seconds | Requests | prompt_first | prompt_max | prompt_sum | cached_sum | completion_sum |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| codex | PASS | 11 | 3 | 10110 | 10316 | 30634 | 20411 | 141 |
+| gemini | PASS | 16 | 2 | 11578 | 11745 | 23323 | 11574 | 398 |
+| qwen | PASS | 19 | 3 | 20088 | 20289 | 46623 | 19572 | 280 |
+| hermes | PASS | 23 | 2 | 17178 | 17303 | 34481 | 17174 | 158 |
+
+Connections outside 127.0.0.1: only the pod proxy addresses (104.18.6.228,
+104.18.7.228, 2606:4700::6812:6e4, 2606:4700::6812:7e4) and DNS. The IPv6
+entries are UDP `connect()` calls that glibc makes to sort DNS results. Hermes
+made no GitHub connection in this run; both GitHub calls seen in run 3 were
+inside their caches. One smoke task per agent is wiring evidence, not timing
+data.
