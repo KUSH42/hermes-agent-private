@@ -1,0 +1,14 @@
+{
+  "revision": "daa1ffb9b90da962d845c1f44d45fd1fc94c2b83",
+  "branch": "dev",
+  "os": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "logical_cpus": 28,
+  "runtime_source_and_tests_match_revision": true,
+  "dirty_tracked_paths": [
+    "docs/reports/2026-10-13-web-markdown/web_extract-100.svg",
+    "docs/reports/2026-10-13-web-markdown/web_search-100.svg",
+    "specs/2026-10-18-transcript-query-scaling-spec.md"
+  ],
+  "resource_service": "ControlGroup=/user.slice/user-1000.slice/user@1000.service/app.slice/thq-d4-final-matrix.service\nCPUQuotaPerSecUSec=2s\nMemoryMax=6442450944\nMemorySwapMax=0\nNice=15\nIOSchedulingClass=3\n"
+}

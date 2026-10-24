@@ -1,0 +1,10 @@
+{
+  "size": [
+    90,
+    28
+  ],
+  "follow": "anchored",
+  "marker": "print(64)",
+  "expected_row": 0,
+  "frames": 60
+}

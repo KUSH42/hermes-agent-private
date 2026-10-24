@@ -1,0 +1,31 @@
+{
+  "checked_at": "2026-10-18T19:44:52.014980Z",
+  "platform": "Linux x86_64",
+  "real_core_results": [
+    {
+      "tool": "rg",
+      "asset_hash_matches": true,
+      "upstream_digest_matches": true,
+      "license_matches": true,
+      "status": "pinned",
+      "capability_exit": 0
+    },
+    {
+      "tool": "fd",
+      "asset_hash_matches": true,
+      "upstream_digest_matches": true,
+      "license_matches": true,
+      "status": "pinned",
+      "capability_exit": 0
+    },
+    {
+      "tool": "fzf",
+      "asset_hash_matches": true,
+      "upstream_digest_matches": true,
+      "license_matches": true,
+      "status": "pinned",
+      "capability_exit": 0
+    }
+  ],
+  "real_recovery_status_and_capability": "passed"
+}

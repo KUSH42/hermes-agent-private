@@ -1,0 +1,12 @@
+RuntimeMaxUSec=10min
+ControlGroup=/user.slice/user-1000.slice/user@1000.service/app.slice/aod-capacity-continuation-20261019-1085510-50.service
+MemoryCurrent=122949632
+MemorySwapCurrent=0
+CPUQuotaPerSecUSec=2s
+MemoryHigh=4294967296
+MemoryMax=6442450944
+MemorySwapMax=0
+TasksMax=256
+Nice=15
+IOSchedulingClass=3
+ActiveState=active

@@ -103,6 +103,17 @@ model:
 #     models:
 #       gpt-5.4:
 #         stale_timeout_seconds: 1800  # Longer non-stream stale timeout for slow large-context turns
+#
+# Per-model sampling values for a custom OpenAI-compatible provider (main chat
+# calls only; auxiliary calls keep the server default).  Keys: temperature,
+# top_p, presence_penalty, frequency_penalty, top_k, min_p, repetition_penalty,
+# chat_template_kwargs.  A per-turn override (fast mode) wins over these.
+#   runpod-a40:
+#     models:
+#       qwen3.8-27b:
+#         request_params:
+#           top_p: 0.95
+#           top_k: 20
 
 # =============================================================================
 # OpenRouter Provider Routing (only applies when using OpenRouter)
@@ -587,7 +598,15 @@ agent:
   # primaries (default 3). The OpenAI SDK does its own low-level retries
   # underneath this wrapper — this is the Hermes-level loop.
   # api_max_retries: 3
-  
+
+  # Limit in seconds for one concurrent tool batch, measured monotonically.
+  # Tools still running at the limit get a timeout error result and the
+  # agent moves on; their threads may still finish in the background.
+  # Owner: agent.agent_init.init_agent (agent.tool_call_timeout).
+  # Finite positive numbers enable the limit. Other values disable it.
+  # 0 = no limit (default). Quoted numbers and booleans disable the limit.
+  # tool_call_timeout: 120
+
   # Enable verbose logging
   verbose: false
   
@@ -975,6 +994,13 @@ display:
   #   false: Hide reasoning (default)
   show_reasoning: false
 
+  # Apply rich markdown rendering inside reasoning/thinking blocks.
+  # When enabled, fenced code blocks, tables, lists, headings, and inline
+  # markdown are rendered inside the reasoning box with the same pipeline
+  # used for normal responses. Requires show_reasoning: true to have effect.
+  # Automatically disabled if the rich rendering engine failed to load.
+  rich_reasoning: true
+
   # Stream tokens to the terminal as they arrive instead of waiting for the
   # full response. The response box opens on first token and text appears
   # line-by-line. Tool calls are still captured silently.
@@ -984,6 +1010,47 @@ display:
 
   # Show [HH:MM] timestamps on user input and assistant response labels.
   # timestamps: false
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Syntax Highlighting & Rich Rendering
+  # ───────────────────────────────────────────────────────────────────────────
+
+  # Enable syntax-highlighted code previews for execute_code, read_file, and
+  # terminal tool output. Uses the active skin's syntax_scheme.
+  # Toggle at runtime with /highlight.
+  code_highlight: true
+
+  # Bold keywords and type names in syntax-highlighted output.
+  syntax_bold: true
+
+  # Max lines to render in inline diff previews (write_file / patch responses).
+  # Diffs longer than this are truncated with a "N more lines" note.
+  diff_max_lines: 80
+
+  # Max files to show in a multi-file diff preview.
+  diff_max_files: 6
+
+  # Max lines for fenced code block previews in streamed responses.
+  preview_max_lines: 40
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Terminal Title
+  # ───────────────────────────────────────────────────────────────────────────
+
+  # Animate the terminal tab title while the agent is running.
+  title_spinner: true
+
+  # Base text used in the terminal tab title (e.g. "Hermes | thinking…").
+  title_base: "Hermes"
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Spinner
+  # ───────────────────────────────────────────────────────────────────────────
+
+  # Animation style for the CLI spinner shown during API calls and tool runs.
+  # Skins can override this per-theme via spinner.style.
+  # Options: dots | bounce | grow | arrows | star | moon | pulse | clock | none
+  spinner_style: dots
 
   # ───────────────────────────────────────────────────────────────────────────
   # Skin / Theme
@@ -1016,6 +1083,7 @@ display:
   #     ui_accent: "#HEX"        # UI accent color
   #     response_border: "#HEX"  # Response box border color
   #   spinner:
+  #     style: dots              # Override display.spinner_style for this skin
   #     waiting_faces: ["(⚔)", "(⛨)"]       # Faces shown while waiting
   #     thinking_faces: ["(⚔)", "(⌁)"]      # Faces shown while thinking
   #     thinking_verbs: ["forging", "plotting"]  # Verbs for spinner messages
@@ -1028,6 +1096,32 @@ display:
   #     response_label: " ⚔ Agent "         # Response box header label
   #     prompt_symbol: "⚔"                  # Prompt symbol (bare token; renderers add trailing space)
   #   tool_prefix: "╎"                       # Tool output line prefix (default: ┊)
+  #   syntax_scheme: monokai                 # Syntax color scheme for this skin
+  #     # Built-in schemes: hermes | monokai | dracula | one-dark | github-dark |
+  #     #                   nord | catppuccin | tokyo-night | gruvbox | solarized-dark
+  #   syntax_overrides:                      # Per-token color overrides
+  #     keyword: "bold #FF79C6"
+  #     comment: "italic #6272A4"
+  #   diff:                                  # Inline diff color overrides
+  #     deletion_bg: "#781414"
+  #     addition_bg: "#145a14"
+  #     deletion_fg: "#ffffff"
+  #     addition_fg: "#ffffff"
+  #     deletion_marker_fg: "#FF7B72"
+  #     addition_marker_fg: "#56D364"
+  #   markdown:                              # Markdown rendering style overrides
+  #     link: "#58A6FF underline"
+  #     heading_1: "bold bright_white"
+  #     heading_2: "bold white"
+  #     code_span: "bright_white"
+  #     blockquote_marker: "▌"
+  #     bullets: ["•", "◦", "▸", "·"]
+  #   ui_ext:                                # Extended UI color overrides
+  #     context_bar_normal: "#5f87d7"
+  #     context_bar_warn: "#ffa726"
+  #     context_bar_crit: "#ef5350"
+  #     menu_cursor: ["fg_green", "bold"]
+  #     panel_border: "cyan"
   #
   skin: default
 

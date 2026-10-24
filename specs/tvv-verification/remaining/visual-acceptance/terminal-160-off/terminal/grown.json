@@ -1,0 +1,20 @@
+{
+  "before": {
+    "scroll": 47,
+    "follow": "anchored",
+    "anchor": {
+      "entry_id": "f80fa10a-b680-43c8-9325-6f9e54222e03",
+      "source_id": "2e211d25-ecdc-4834-9f70-3d54cffb1e22",
+      "source_byte_offset": 400,
+      "segment_key": 40,
+      "visual_subrow": 0,
+      "viewport_row": 0
+    }
+  },
+  "scroll": 47,
+  "follow": "anchored",
+  "maximum": 74,
+  "marker": "print(42)",
+  "expected_row": 2,
+  "bad_frames": []
+}

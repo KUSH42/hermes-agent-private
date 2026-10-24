@@ -2,6 +2,25 @@
 
 Instructions for AI coding assistants and developers working on the hermes-agent codebase.
 
+## Project memory
+
+For durable project-specific context that should survive across sessions, use
+`~/.hermes/project-memory.md` as the primary memory file.
+
+Keep `docs/project-memory.md` as the repo-local mirror for important project
+context that should travel with the repository.
+
+For Codex sessions, also keep
+`~/.codex/memories/hermes-agent-project-memory.md` synchronized with the same
+project-memory index so the same durable context is available outside this
+repository checkout.
+
+## Project Directory
+
+```bash
+cd ~/.hermes/hermes-agent
+```
+
 ## Development Environment
 
 ```bash
@@ -12,6 +31,359 @@ source .venv/bin/activate   # or: source venv/bin/activate
 `scripts/run_tests.sh` probes `.venv` first, then `venv`, then
 `$HOME/.hermes/hermes-agent/venv` (for worktrees that share a venv with the
 main checkout).
+
+## Additional workflow rules
+
+### Commit and PR language
+
+- Never mention `Claude` or `Claude Code` in git commit messages or pull
+  request text.
+- Use the configured Git identity for authorship and committer metadata.
+  Never override that identity with Codex or another AI identity. Never add
+  Codex or other AI attribution, co-author trailers, or generated-by notices
+  to commits.
+
+### Product direction
+
+`docs/product-vision.md` owns the product direction (user decision,
+2026-10-19, updated 2026-10-20). Read it before you propose features or scope.
+It owns the audience, deployment direction, permissive licensing boundary,
+candidate optimizations, and open decisions. Do not treat proposed
+capabilities as implemented or as authorization to implement them.
+
+### Scope: gateway support
+
+Gateway support is currently out of scope (user decision, 2026-10-11). This
+covers `gateway/`, messaging menus in `hermes_cli/commands.py` (Telegram,
+Discord, Slack), and `tui_gateway/`. Do not recover or fix gateway-only gaps
+unless the user asks. Record a deferred gateway gap in the recovery ledger. Do
+not delete gateway code. Removal is a separate, optional task.
+
+### Skills
+
+- Before installing any Claude-oriented skill from an external source, scan it
+  with Snyk Agent Scan first. Do not install it unless the scan returns safe.
+- After every implementation that touches TUI code, update the
+  `tui-development` skill files before closing the task:
+  `skills/tui-development/SKILL.md` and any relevant reference files inside
+  that skill directory. The repo directory is the canonical source to edit.
+  `~/.agents/skills/tui-development` links to that directory. The skill paths
+  under `~/.claude`, `~/.codex`, and `~/.hermes` link through `~/.agents`.
+  Do not copy between these paths. `~/.agents/bin/agents-links` owns the
+  link table; run `agents-links check` through that path to find drift.
+- TUI skill updates must capture reusable details such as new APIs or methods,
+  changed behavior, gotchas hit during implementation, non-obvious test
+  patterns, module-level constants or maps, changed dispatch logic,
+  Rich/Textual API quirks, and mocking patterns.
+- Update memory files under `~/.claude/projects/.../memory/` when a TUI change
+  creates durable project context, including spec entries and reusable feedback
+  entries. Mirror the resulting memory index into `~/.hermes/project-memory.md`,
+  `docs/project-memory.md`, and
+  `~/.codex/memories/hermes-agent-project-memory.md`.
+
+### Agents / subagents
+
+- Agent tool subagents are allowed without per-turn approval. Use one when
+  the work splits into independent parts, or when a fresh context helps, such
+  as a spec review pass.
+- Do not spawn a subagent when a good reason applies: the task is small enough
+  to finish directly, the parts share files or state, the work needs the
+  current conversation context, or the user said not to.
+- Keep each delegated task concrete and scoped to a disjoint file or
+  responsibility. Prefer inheriting the current model unless a stronger model
+  is explicitly requested or clearly needed.
+
+### Specs
+
+- Spec template: `docs/spec-template.md`
+- Concept template: `docs/concept-template.md`. Use it for new shared
+  contracts; existing concept owners keep their approval requirements.
+- Follow `docs/spec-workflow.md` for template selection and execution
+  tracking. The spec template owns the task and evidence format.
+- Specs and plans live in `specs/`. Files not modified for 30 days go to
+  `specs/archive/`
+- Every spec header must include `**Status:** DRAFT | APPROVED | IMPLEMENTED`
+- Status meanings: `DRAFT` is being written or under review. `APPROVED` means
+  the review loop ended with zero remaining issues. `IMPLEMENTED` means code
+  and tests are merged.
+- The template also has `Implementation` (`not started | partial | complete`)
+  and `Acceptance` (`unverified | partial | passed | failed`) fields. Set
+  `Acceptance` from evidence, not from `Status`. A behavior change to an
+  `APPROVED` spec returns it to `DRAFT`.
+- Update the spec header when a lifecycle transition completes. Do not leave a
+  reviewed spec at `DRAFT`, or an implemented spec at `APPROVED`.
+- During "review spec / fix spec / loop" work, edit only the spec, its
+  resulting child specs, and the plans that track them (for example
+  `specs/tool-placement-completion-plan.md`) when a finding requires it.
+  Before editing a concept document, request the user's approval. Do not
+  write production code or tests until the user explicitly asks for
+  implementation. (User decision 2026-10-15.)
+- In a spec review loop, fix all HIGH issues before MEDIUM before LOW. Stop
+  at zero remaining issues or after 10 passes for the initial review. Each
+  user-requested continuation permits at most 5 additional passes. A
+  continuation does not reset the initial allowance.
+- If a spec is still `DRAFT` in a later session, confirm with the user before
+  implementing it.
+- Split a spec before writing the body if it touches more than two independent
+  subsystems, if it likely needs more than about 35 tests, or if it contains a
+  risky phase that may need independent rollback.
+- Spec issue sections must stay concrete: include the problem with file and
+  line, the exact fix, behavior tables when needed, named tests with expected
+  assertions, and an implementation order section when issues depend on each
+  other.
+- Spec issue sections must avoid vague language such as "handle X" or
+  "improve Y"; each fix must be precise enough to implement without guessing.
+- Add an implementation order section when spec issues depend on each other.
+
+### Spec structure and concepts
+
+<!-- Shared spec rules mirror ~/.codex/AGENTS.md,
+"Spec structure and concepts". Keep this copy synchronized. -->
+
+Split a spec automatically during drafting or an authorized review when
+independently reviewable scopes make the combined spec too large to review
+effectively. Split along behavior or ownership boundaries. Follow any
+project-specific thresholds for splitting before drafting.
+
+If two consecutive review passes repeat unresolved findings, assess the
+cause. Split only when scope or coupling causes the repeated findings.
+Unresolved decisions or conflicting requirements need resolution; splitting
+alone does not resolve them.
+
+Give each child spec explicit scope, dependencies, acceptance criteria, and
+unresolved findings. Keep shared contracts in one named owner document.
+Keep the original spec as an index with links and implementation order.
+Preserve every requirement and finding. Review shared contracts and
+integration behavior before declaring the review complete.
+
+Splitting must not reset the review-pass limit, start an unrequested review
+loop, or authorize implementation. The existing pass limit applies across
+the parent and child specs; creating a child does not grant more passes.
+Report the reason for the split and the resulting structure.
+
+Before drafting or reviewing a terminal UI (TUI) spec, identify and read the
+concept documents that own the affected surfaces. Cite the relevant clauses.
+A concept defines shared vocabulary, ownership, lifecycle rules, and
+invariants. A spec defines a concrete change and its acceptance criteria.
+
+If no matching concept exists, assess whether the spec introduces shared
+vocabulary, state dimensions, ownership boundaries, lifecycle rules, or
+invariants. If those rules apply beyond the current change, recommend a
+concept document. State its proposed scope and explain which decisions need
+a shared owner. A split alone does not require a concept document.
+
+If an existing concept covers the surface but its rules no longer fit,
+recommend an update. Follow the document's approval requirements.
+During spec-only work, record the recommendation in the spec. Do not create
+or change a concept document without explicit authorization.
+
+A missing concept alone does not block a spec. Unresolved behavior or
+ownership blocks approval. Keep requirements in one owner document and
+reference them elsewhere.
+
+### Testing workflow
+
+- Before a large local test run, check available CPU, RAM, and swap. Use low
+  CPU and I/O priority, one test worker, and serial file execution. Apply
+  CPU and memory limits that leave capacity for desktop use, and prevent
+  the test processes from adding swap pressure. Verify that the limits work
+  before starting. Record the limits with the results; do not claim desktop
+  responsiveness or shorter runtime from serial execution alone. Report a
+  resource-limit stop as failed or incomplete evidence. Keep test timeouts
+  and acceptance thresholds unchanged.
+- Never run `python -m pytest tests/tui/` as a full suite. It times out in this
+  repo. Run only targeted TUI test files relevant to the changed modules.
+- Example TUI test targets: changes to `drawbraille_overlay.py` should use
+  `test_anim_overlay.py` and `test_drawille_v2.py`; changes to `tool_blocks/`
+  should use `test_tool_blocks.py`, `test_tool_panel.py`, and
+  `test_invariants.py`; changes to `tool_panel/` should use
+  `test_tool_panel.py`, `test_density_resolver.py`, and `test_invariants.py`;
+  changes to `body_renderers/` should use
+  `test_tool_body_renderer_regression.py`,
+  `test_renderer_registry_streaming.py`, and `test_invariants.py`; changes to
+  `services/tools.py`, `services/plan_sync.py`, or `services/feedback.py`
+  should use `test_tool_call_state_machine.py`,
+  `test_tool_call_lifecycle_regression.py`, and `test_invariants.py`; changes
+  to `app.py` should use `test_app.py` if it exists, not the whole TUI suite.
+- If no relevant test file exists yet, use an import check as the fallback:
+  `python3 -c "from hermes_cli.tui.xxx import Foo; print('OK')"`
+- Use `pytest path/to/test.py::TestClass::test_name` to verify an individual
+  fix.
+- If a non-TUI full suite is truly needed, use a timeout of at least 1200000 ms
+  and run it in the background.
+- Use one discovery run to collect failures, fix the full batch, then run one
+  verification pass. Use targeted single-test runs between those passes instead
+  of rerunning whole suites repeatedly.
+
+### Background terminal processes
+
+Use Hermes terminal background mode so Hermes can track long-lived processes.
+The command checks live in
+`tools/terminal_tool.py::_foreground_background_guidance`.
+
+- For long-lived processes, use `terminal(background=true)`.
+- Do not use shell backgrounding with `&`, `nohup`, `disown`, or `setsid`.
+- Check process readiness in a separate terminal call before running tests.
+- If Hermes rejects a background command, retry with `background=true`.
+  Do not try another shell wrapper.
+
+### Native tools
+
+The shared working rules own general use of `rg`, `fd`, `jq`, `fzf`,
+`bat`, and `delta` in agent shell work (rule 17). This section adds
+repository facts only.
+
+- Exclude verification evidence from searches unless the task needs it:
+  `rg -g '!specs/*-verification/**' PATTERN`. On 2026-10-18 these
+  directories held 1,056 of 7,309 files that `rg --files` lists.
+- `docs/native-tools-concept.md` owns product code that runs these
+  binaries. Read it before you add or change such a call. Do not add a new
+  call site; extend one that the concept's authority table lists, and
+  update that table.
+- Agent tools such as `search_files` run in the execution environment, not
+  on the host. A binary on the host may be absent in Docker, SSH, or Modal
+  (NT-I7).
+
+### Runpod idle shutdown
+
+`~/.hermes/scripts/runpod_idle_stop.py POD_ID [IDLE_SECONDS=600] [POLL_SECONDS=30]`
+stops a Runpod pod that serves llama.cpp after 600 s of idle time. The script
+runs on the local machine, not on the pod. It is outside this repository.
+
+- The pod is busy if a live agent turn exists or a llama.cpp slot reports
+  `is_processing` on `GET /slots`. Both must be quiet for the idle limit.
+- `agent/turn_beacon.py` owns the beacon layout
+  (`<HERMES_HOME>/active_turns/<pid>-<uuid>`). The script repeats that layout.
+  If you change the layout, change the script too.
+- An unreachable server does not count as idle.
+- Start the script with `terminal(background=true)`. A local sleep or network
+  loss stops the watcher, and the pod keeps running.
+- A stop keeps the network volume. Follow
+  `~/.claude/skills/runpod-storage-policy/SKILL.md` before any other pod action.
+
+Shell wrappers sit beside the Python script in `~/.hermes/scripts/`. Each takes
+`POD_ID` as the first argument and falls back to `$RUNPOD_POD_ID`.
+
+- `runpod_start.sh [POD_ID] [WAIT_SECONDS=300]` starts the pod and waits for
+  `desiredStatus` `RUNNING`. It exits 1 on timeout.
+- `runpod_stop.sh [POD_ID]` stops the pod. It refuses if `volumeInGb` is 0.
+  `FORCE=1` overrides the refusal.
+- `runpod_idle_stop.sh [POD_ID] [IDLE_SECONDS=600] [POLL_SECONDS=30]` runs
+  `runpod_idle_stop.py`. Run it again after each `runpod_start.sh`, because
+  the watcher exits when the pod leaves `RUNNING`.
+
+### Concept docs
+
+The TUI has several concept and spec docs in `docs/`. Do not assume
+`docs/concept.md` is the only one. Before you work on a surface, read the
+matching doc. This table is the owner of the list. Other instruction files
+cite it.
+
+| Doc | Surface owned | Status |
+|---|---|---|
+| `docs/concept.md` | Tool block subsystem (PHASE x KIND x DENSITY, placement stability, independent tool blocks, feedback contract, error recovery, hint pipeline, user overrides) | Active, v3.12, freeze lifted 2026-05-11 |
+| `docs/tool-call-identity-concept.md` | Shared agent-to-CLI identity vocabulary, protocol responsibilities, response lifecycle, and delivery invariants. Its reconciliation record maps concrete spec owners; runtime acceptance remains unverified. | APPROVED v0.2 |
+| `docs/composer-concept.md` | Composer and input (MODE x KIND x ASSIST frame, ASSIST single write site, locked stash/restore) | Active |
+| `docs/streaming-concept.md` | Streaming response pipeline (chunk, line, paragraph, commit; KIND x SHAPE axes; invariants I-1 to I-4; failure modes FM-1 to FM-6) | APPROVED v0.1 |
+| `docs/renderers-concept.md` | BodyRenderer author surface in `hermes_cli/tui/body_renderers/` (ClassVar contract, tier opt-in, `_swap_renderer` lifecycle, registry order, FM-R-1 to FM-R-7). It does not redefine PHASE x KIND x DENSITY. | APPROVED v0.1 |
+| `docs/reference_output_panel_mount_order.md` | OutputPanel mount and anchor contract. `docs/project_output_pane_spec.md` redirects here. It has no follow-state clauses. | Active |
+| `docs/spec_thinking_chroma_gradient.md` | ThinkingWidget chroma gradient | Active |
+| `docs/project_skin_palette_spec.md` | Skin palette and DESIGN.md SkinPayload | Active |
+| `docs/prompt-manager-concept.md` | Prompt manager product direction. Proposals only, not shipped behavior. | DRAFT |
+| `docs/native-tools-concept.md` | Host-side native binaries (`rg`, `fd`, `fzf`, `xclip`, `bat`, `delta`): capability and backend registry, probe and selection, bench and parity, skin theme bridge, pinned binaries, host and environment planes. Proposals only. | DRAFT v0.3 |
+| `docs/motion-concept.md` | Animation and motion (LAYER x TIER x TRIGGER frame; `MotionService` policy gate; `AnimationClock` frame owner; owners for TTE banner, braille overlay, chrome, stream effects; invariants M-1 to M-9). Tool-block motion stays owned by `docs/concept.md`. | DRAFT v0.6 |
+
+Audits, specs, and reviews must cite the specific concept doc whose clause is
+in play. A frame name such as "concept G" is ambiguous. Quote the file path.
+
+### Tool call system
+
+`docs/concept.md` is the canonical concept note for the tool call system:
+PHASE x KIND x DENSITY, plus surrounding surfaces such as PHASE transitions,
+placement stability, independent tool blocks, feedback contract, error recovery, hint pipeline, and
+user overrides.
+
+- Always read `docs/concept.md` before working on `tool_blocks/`,
+  `tool_panel/`, `body_renderers/`, `services/tools.py`,
+  `services/plan_sync.py`, `services/feedback.py`, or the renderer registry.
+- Use the frame's vocabulary in specs and reviews, including questions such as
+  which axis a change touches and whether the change is vocabulary or resolver
+  work.
+- Suggest `docs/concept.md` updates when implementation drifts from the doc,
+  when a new surface needs naming, or when the frame stops fitting cleanly.
+  Flag drift to the user; do not edit the concept doc silently.
+
+#### Concept doc changes
+
+The freeze on `docs/concept.md` lifted on 2026-05-11. The file is at v3.12.
+New clauses, new contract surfaces, new axis values, and a version bump
+require explicit user approval before you write them. Typo fixes, broken
+cross-reference fixes, factual corrections, and changelog entries do not need
+approval. Redirect new clause requests to
+`specs/archive/tool_block_convergence_plan.md`.
+
+#### Tool block definition of done
+
+The tool block subsystem is done, and auditing should stop, only when all four
+conditions hold simultaneously for 14 consecutive days:
+
+- `tests/tui/test_invariants.py` passes on every PR touching `tool_blocks/`,
+  `tool_panel/`, `body_renderers/`, `services/tools.py`,
+  `services/plan_sync.py`, or `services/feedback.py`.
+- `docs/concept.md` has no edits other than typo fixes and changelog entries.
+- Targeted tests for the owner paths are green on every PR, with no skipped or
+  xfail-tagged tests.
+- Audit produces at most 3 MED issues and 0 HIGH issues against the current
+  concept.
+
+When all four hold, close `specs/archive/tool_block_convergence_plan.md`.
+Re-open only when targeted tests fail or the concept version bumps
+intentionally.
+
+#### UX audit freeze
+
+As of April 28, 2026, UX audit Specs A, B, D, E, and F are
+`IMPLEMENTED`. Their soft freezes are lifted. Spec C
+(`specs/archive/2026-04-28-ux-audit-C-affordance-discoverability-spec.md`)
+is still `DRAFT`, so only its owned surface remains soft-frozen; unrelated PRs
+touching it are review blocks:
+
+| Surface | Owner spec | Lift freeze when |
+|---|---|---|
+| `_remediation_hint` field on `ToolHeader` and remediation lookup table | C (C1) | Spec C is IMPLEMENTED |
+
+Allowed during the freeze: bug fixes inside Spec C's scope, read-only
+references to the frozen surface, and tests that exercise it.
+
+Rejected during the freeze: unrelated `_remediation_hint` behavior changes or a
+new remediation lookup shape outside Spec C.
+
+### Code quality
+
+- Every `except` block must re-raise, log with `exc_info=True`, or include an
+  explicit comment explaining why swallowing the exception is correct.
+- `except Exception: pass` is always wrong. Narrow `except SomeType: pass` is
+  acceptable only when that type is the only expected failure mode and
+  swallowing is genuinely correct.
+- `@work(thread=True)` bodies must wrap top-level logic in a `try`/`except`
+  that logs, because worker exceptions are otherwise easy to miss.
+- User-facing "see log for details" messages require the enclosing exception
+  path to call `_log.exception(...)` or an equivalent full-traceback log.
+- Every module that catches recoverable exceptions must define
+  `import logging` and `_log = logging.getLogger(__name__)` at module top.
+- Use `_log.exception(...)` or `_log.error(..., exc_info=True)` for unexpected
+  errors, `_log.warning(...)` for expected-but-recoverable failures that leave
+  inconsistent state, and `_log.debug(...)` for teardown or best-effort
+  failures where partial failure is acceptable.
+
+### Quality bar
+
+- Each spec issue section must include the problem with file and line, the
+  exact fix, a behavior table when multiple cases exist, and named tests with
+  expected assertions.
+- Avoid vague language such as "handle X" or "improve Y"; each fix must be
+  precise enough to implement without guessing.
+- Add an implementation order section when issues depend on each other.
 
 ## Project Structure
 
@@ -51,9 +423,9 @@ hermes-agent/
 │                         #   spotify, strike-freedom-cockpit, ...
 ├── optional-skills/      # Heavier/niche skills shipped but NOT active by default
 ├── skills/               # Built-in skills bundled with the repo
-├── ui-tui/               # Ink (React) terminal UI — `hermes --tui`
+├── ui-tui/               # Unsupported upstream Ink tree; prohibited in this fork
 │   └── src/              # entry.tsx, app.tsx, gatewayClient.ts + app/components/hooks/lib
-├── tui_gateway/          # Python JSON-RPC backend for the TUI
+├── tui_gateway/          # Unsupported upstream Ink backend
 ├── acp_adapter/          # ACP server (VS Code / Zed / JetBrains integration)
 ├── cron/                 # Scheduler — jobs.py, scheduler.py
 ├── scripts/              # run_tests.sh, release.py, auxiliary scripts
@@ -194,69 +566,35 @@ if canonical == "mycommand":
 
 ---
 
-## TUI Architecture (ui-tui + tui_gateway)
+## TUI architecture (Textual only)
 
-The TUI is a full replacement for the classic (prompt_toolkit) CLI, activated via `hermes --tui` or `HERMES_TUI=1`.
+Textual is the only supported TUI in this fork. Ink is prohibited. Do not
+implement, test, or recommend the Ink TUI for this project. The user confirmed
+this requirement on 2026-10-08.
 
-### Process Model
+`hermes_cli/tui/app.py` defines `HermesApp`. `HermesCLI.run()` in `cli.py`
+constructs the Textual application. Tool rendering uses `tool_blocks/`,
+`tool_panel/`, `body_renderers/`, and the services under `hermes_cli/tui/`.
 
-```
-hermes --tui
-  └─ Node (Ink)  ──stdio JSON-RPC──  Python (tui_gateway)
-       │                                  └─ AIAgent + tools + sessions
-       └─ renders transcript, composer, prompts, activity
-```
+Start with `docs/README.md` for development references and
+`docs/tool-rendering.md` for tool-rendering owners and visual-style work.
+Read the matching doc from the "Concept docs" table before you change a
+TUI surface.
 
-TypeScript owns the screen. Python owns sessions, tools, model calls, and slash command logic.
+The inherited `ui-tui/` and `tui_gateway/` trees are unsupported Ink code.
+`hermes_cli/main.py` still contains Ink dispatch for `hermes --tui`. Do not
+infer the supported UI from those files or use that command for Textual
+acceptance without checking dispatch. This instruction does not remove or
+change launcher code.
 
-### Transport
+Use the targeted Textual test mapping and test wrapper defined in this file.
+Do not use npm build, lint, or test commands as verification of Textual work.
 
-Newline-delimited JSON-RPC over stdio. Requests from Ink, events from Python. See `tui_gateway/server.py` for the full method/event catalog.
-
-### Key Surfaces
-
-| Surface | Ink component | Gateway method |
-|---------|---------------|----------------|
-| Chat streaming | `app.tsx` + `messageLine.tsx` | `prompt.submit` → `message.delta/complete` |
-| Tool activity | `thinking.tsx` | `tool.start/progress/complete` |
-| Approvals | `prompts.tsx` | `approval.respond` ← `approval.request` |
-| Clarify/sudo/secret | `prompts.tsx`, `maskedPrompt.tsx` | `clarify/sudo/secret.respond` |
-| Session picker | `sessionPicker.tsx` | `session.list/resume` |
-| Slash commands | Local handler + fallthrough | `slash.exec` → `_SlashWorker`, `command.dispatch` |
-| Completions | `useCompletion` hook | `complete.slash`, `complete.path` |
-| Theming | `theme.ts` + `branding.tsx` | `gateway.ready` with skin data |
-
-### Slash Command Flow
-
-1. Built-in client commands (`/help`, `/quit`, `/clear`, `/resume`, `/copy`, `/paste`, etc.) handled locally in `app.tsx`
-2. Everything else → `slash.exec` (runs in persistent `_SlashWorker` subprocess) → `command.dispatch` fallback
-
-### Dev Commands
-
-```bash
-cd ui-tui
-npm install       # first time
-npm run dev       # watch mode (rebuilds hermes-ink + tsx --watch)
-npm start         # production
-npm run build     # full build (hermes-ink + tsc)
-npm run type-check # typecheck only (tsc --noEmit)
-npm run lint      # eslint
-npm run fmt       # prettier
-npm test          # vitest
-```
-
-### TUI in the Dashboard (`hermes dashboard` → `/chat`)
-
-The dashboard embeds the real `hermes --tui` — **not** a rewrite.  See `hermes_cli/pty_bridge.py` + the `@app.websocket("/api/pty")` endpoint in `hermes_cli/web_server.py`.
-
-- Browser loads `web/src/pages/ChatPage.tsx`, which mounts xterm.js's `Terminal` with the WebGL renderer, `@xterm/addon-fit` for container-driven resize, and `@xterm/addon-unicode11` for modern wide-character widths.
-- `/api/pty?token=…` upgrades to a WebSocket; auth uses the same ephemeral `_SESSION_TOKEN` as REST, via query param (browsers can't set `Authorization` on WS upgrade).
-- The server spawns whatever `hermes --tui` would spawn, through `ptyprocess` (POSIX PTY — WSL works, native Windows does not).
-- Frames: raw PTY bytes each direction; resize via `\x1b[RESIZE:<cols>;<rows>]` intercepted on the server and applied with `TIOCSWINSZ`.
-
-**Do not re-implement the primary chat experience in React.** The main transcript, composer/input flow (including slash-command behavior), and PTY-backed terminal belong to the embedded `hermes --tui` — anything new you add to Ink shows up in the dashboard automatically. If you find yourself rebuilding the transcript or composer for the dashboard, stop and extend Ink instead.
-
-**Structured React UI around the TUI is allowed when it is not a second chat surface.** Sidebar widgets, inspectors, summaries, status panels, and similar supporting views (e.g. `ChatSidebar`, `ModelPickerDialog`, `ToolCall`) are fine when they complement the embedded TUI rather than replacing the transcript / composer / terminal. Keep their state independent of the PTY child's session and surface their failures non-destructively so the terminal pane keeps working unimpaired.
+Do not reimplement the primary transcript, composer, or terminal in React.
+Extend Textual for primary chat behavior. Supporting dashboard widgets can
+complement the terminal, but must keep independent state and report failures
+without disrupting the terminal. Verify the dashboard's child-process dispatch
+before claiming that a dashboard change uses Textual.
 
 ---
 
@@ -402,8 +740,8 @@ The skin engine (`hermes_cli/skin_engine.py`) provides data-driven CLI visual cu
 ### Architecture
 
 ```
-hermes_cli/skin_engine.py    # SkinConfig dataclass, built-in skins, YAML loader
-~/.hermes/skins/*.yaml       # User-installed custom skins (drop-in)
+hermes_cli/skin_engine.py    # SkinConfig dataclass, DESIGN.md loader
+~/.hermes/skins/*/DESIGN.md  # User-installed custom skins (drop-in)
 ```
 
 - `init_skin_from_config()` — called at CLI startup, reads `display.skin` from config
@@ -442,42 +780,31 @@ hermes_cli/skin_engine.py    # SkinConfig dataclass, built-in skins, YAML loader
 
 ### Adding a built-in skin
 
-Add to `_BUILTIN_SKINS` dict in `hermes_cli/skin_engine.py`:
+Add `hermes_cli/skins/<name>/DESIGN.md` and add the name to `BUNDLED_SKIN_NAMES` in `hermes_cli/skin_engine.py`. Use an existing bundled skin as the key reference.
 
-```python
-"mytheme": {
-    "name": "mytheme",
-    "description": "Short description",
-    "colors": { ... },
-    "spinner": { ... },
-    "branding": { ... },
-    "tool_prefix": "┊",
-},
-```
+### User skins (DESIGN.md)
 
-### User skins (YAML)
-
-Users create `~/.hermes/skins/<name>.yaml`:
+Users create `~/.hermes/skins/<name>/DESIGN.md`. YAML skins (`<name>.yaml`) are no longer loaded:
 
 ```yaml
+---
 name: cyberpunk
-description: Neon-soaked terminal theme
-
+description: Neon terminal theme
 colors:
-  banner_border: "#FF00FF"
-  banner_title: "#00FFFF"
-  banner_accent: "#FF1493"
-
-spinner:
-  thinking_verbs: ["jacking in", "decrypting", "uploading"]
-  wings:
-    - ["⟨⚡", "⚡⟩"]
-
-branding:
-  agent_name: "Cyber Agent"
-  response_label: " ⚡ Cyber "
-
-tool_prefix: "▏"
+  foreground: "#E0E0FF"
+  background: "#0A0014"
+  accent: "#FF1493"
+  banner-border: "#FF00FF"
+  banner-title: "#00FFFF"
+  banner-accent: "#FF1493"
+x-hermes:
+  spinner:
+    thinking_verbs: ["jacking in", "decrypting", "uploading"]
+  branding:
+    agent_name: "Cyber Agent"
+    response_label: " ⚡ Cyber "
+  tool_prefix: "▏"
+---
 ```
 
 Activate with `/skin cyberpunk` or `display.skin: cyberpunk` in config.yaml.
@@ -799,7 +1126,7 @@ Per-job fields include `skills` (load specific skills), `model` /
 stdout is injected into the prompt; `no_agent=True` turns the script
 into the entire job), `context_from` (chain job A's last output into
 job B's prompt), `workdir` (run in a specific directory with its
-`AGENTS.md`/`CLAUDE.md` loaded), and multi-platform delivery.
+`AGENTS.md` loaded), and multi-platform delivery.
 
 Hardening invariants:
 - **3-minute hard interrupt** on cron sessions — runaway agent loops

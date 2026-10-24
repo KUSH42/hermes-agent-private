@@ -4,7 +4,7 @@ import time
 import pytest
 from pathlib import Path
 
-from hermes_state import SessionDB
+from hermes_state import SCHEMA_VERSION, SessionDB
 
 
 @pytest.fixture()
@@ -161,16 +161,17 @@ class TestMessageStorage:
         session = db.get_session("s1")
         assert session["message_count"] == 2
 
-    def test_tool_response_does_not_increment_tool_count(self, db):
-        """Tool responses (role=tool) should not increment tool_call_count.
+    def test_tool_response_increments_tool_count_without_adding_chat_message(self, db):
+        """Result entries count as tool activity while chat message counts stay stable.
 
-        Only assistant messages with tool_calls should count.
+        The counter contract is also tested in tests/hermes_state/test_session_db.py.
         """
         db.create_session(session_id="s1", source="cli")
         db.append_message("s1", role="tool", content="result", tool_name="web_search")
 
         session = db.get_session("s1")
-        assert session["tool_call_count"] == 0
+        assert session["tool_call_count"] == 1
+        assert session["message_count"] == 0
 
     def test_assistant_tool_calls_increment_by_count(self, db):
         """An assistant message with N tool_calls should increment by N."""
@@ -183,8 +184,8 @@ class TestMessageStorage:
         session = db.get_session("s1")
         assert session["tool_call_count"] == 1
 
-    def test_tool_call_count_matches_actual_calls(self, db):
-        """tool_call_count should equal the number of tool calls made, not messages."""
+    def test_tool_call_count_includes_call_and_result_entries_for_activity_totals(self, db):
+        """Activity totals include call entries and results without inflating chat counts."""
         db.create_session(session_id="s1", source="cli")
 
         # Assistant makes 2 parallel tool calls in one message
@@ -199,11 +200,8 @@ class TestMessageStorage:
         db.append_message("s1", role="tool", content="ok", tool_name="ha_call_service")
 
         session = db.get_session("s1")
-        # Should be 2 (the actual number of tool calls), not 3
-        assert session["tool_call_count"] == 2, (
-            f"Expected 2 tool calls but got {session['tool_call_count']}. "
-            "tool responses are double-counted and multi-call messages are under-counted"
-        )
+        assert session["tool_call_count"] == 4
+        assert session["message_count"] == 1
 
     def test_tool_calls_serialization(self, db):
         db.create_session(session_id="s1", source="cli")
@@ -1462,9 +1460,10 @@ class TestSchemaInit:
         assert "schema_version" in tables
 
     def test_schema_version(self, db):
+        """New databases must record the schema version owned by SessionDB."""
         cursor = db._conn.execute("SELECT version FROM schema_version")
         version = cursor.fetchone()[0]
-        assert version == 11
+        assert version == SCHEMA_VERSION
 
     def test_title_column_exists(self, db):
         """Verify the title column was created in the sessions table."""
@@ -1709,7 +1708,7 @@ class TestSchemaInit:
         db.close()
 
     def test_migration_from_v2(self, tmp_path):
-        """Simulate a v2 database and verify migration adds title column."""
+        """A v2 database must reach the current schema and preserve session data."""
         import sqlite3
 
         db_path = tmp_path / "migrate_test.db"
@@ -1756,12 +1755,12 @@ class TestSchemaInit:
         conn.commit()
         conn.close()
 
-        # Open with SessionDB — should migrate to v9
+        # Open with SessionDB to migrate to the current schema.
         migrated_db = SessionDB(db_path=db_path)
 
         # Verify migration
         cursor = migrated_db._conn.execute("SELECT version FROM schema_version")
-        assert cursor.fetchone()[0] == 11
+        assert cursor.fetchone()[0] == SCHEMA_VERSION
 
         # Verify title column exists and is NULL for existing sessions
         session = migrated_db.get_session("existing")
@@ -2870,7 +2869,8 @@ class TestFTS5ToolCallMigration:
     def test_v10_to_v11_upgrade_backfills_tool_fields(self, tmp_path):
         """Simulate an existing user: build a v10-shaped DB by hand, insert a
         row with tool_calls, then open via SessionDB (which runs migrations).
-        After upgrade, the tool_calls token must be searchable."""
+        After upgrade, the tool_calls token must be searchable and the stored
+        schema version must match the current SessionDB contract."""
         import sqlite3
 
         db_path = tmp_path / "legacy.db"
@@ -2956,7 +2956,7 @@ class TestFTS5ToolCallMigration:
                 "SELECT version FROM schema_version LIMIT 1"
             ).fetchone()
             version = row["version"] if hasattr(row, "keys") else row[0]
-            assert version == 11
+            assert version == SCHEMA_VERSION
         finally:
             session_db.close()
 

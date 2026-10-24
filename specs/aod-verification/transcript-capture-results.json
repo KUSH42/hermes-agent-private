@@ -1,0 +1,20 @@
+[
+  {"test": "tests.tui.test_transcript_capture::test_parser_corrections_do_not_duplicate_history", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_writer_backpressure_keeps_input_responsive", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_retry_identity_prevents_stale_result_replacement", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_display_pressure_cannot_drop_admitted_source", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_final_result_does_not_duplicate_stream_content", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_archive_precedes_tool_display_truncation", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_retry_restores_backlog_without_duplicate_output", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_turn_close_waits_for_admitted_content", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_archive_failure_does_not_repeat_tool_side_effects", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_context_replacement_cannot_erase_ui_history", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_archive_uses_profile_database_owner", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_crash_recovery_labels_incomplete_history", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_mixed_surfaces_replay_in_original_order", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_archive_fixture_and_error_logs_exclude_content", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_empty_terminal_capture_preserves_raw_source_without_display_json", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_mutation_archive_records_execution_outcome_without_losing_diagnostics", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_shutdown_cannot_resurrect_widgets", "outcome": "passed"},
+  {"test": "tests.tui.test_transcript_capture::test_write_failure_never_evicts_uncommitted_content", "outcome": "passed"}
+]

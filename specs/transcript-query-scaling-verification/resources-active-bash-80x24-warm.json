@@ -1,0 +1,335 @@
+{
+  "workload": "active-bash",
+  "fixture": {
+    "workload": "active-bash",
+    "turns": 10000,
+    "user_bytes": 256,
+    "assistant_bytes": 4096,
+    "tool_bytes": 2048,
+    "reasoning_bytes": 1024,
+    "large_bytes": 33554432,
+    "bash_lines": 100,
+    "bash_line_bytes": 4096,
+    "earlier_turn": 100,
+    "later_turn": 9900,
+    "later_source_byte": 16777216
+  },
+  "mode": "windowed",
+  "terminal_size": [
+    80,
+    24
+  ],
+  "preparation": "warm",
+  "targets": [
+    {
+      "entry_id": "turn-100-user",
+      "source_id": "turn-100-user-source",
+      "source_offset": 0,
+      "revision": 1,
+      "segment": 0
+    },
+    {
+      "entry_id": "turn-9900-user",
+      "source_id": "turn-9900-user-source",
+      "source_offset": 0,
+      "revision": 1,
+      "segment": 0
+    }
+  ],
+  "event_contract": "Scrollbar frozen range cursor",
+  "acceptance_complete": false,
+  "initial_anchor": {
+    "entry_id": "turn-100-user",
+    "source_id": "turn-100-user-source",
+    "source_byte_offset": 0,
+    "segment_key": 0,
+    "visual_subrow": 0,
+    "viewport_row": 0
+  },
+  "samples_ms": [
+    [
+      98.18769399862504,
+      117.19916199945146,
+      99.18361499876482,
+      99.64877200036426,
+      100.1655820000451,
+      137.39236499895924,
+      100.79408999808948,
+      103.48353899826179,
+      122.27758199878735,
+      95.25754300193512,
+      121.72572499912349,
+      96.03189900008147,
+      120.68889999864041,
+      97.33171400148422,
+      120.72829799944884,
+      95.8526009999332,
+      121.33761900258833,
+      1078.4031990006042,
+      134.35496000238345,
+      682.4956899981771,
+      200.02664599815034,
+      633.2117150013801,
+      172.60879899913562,
+      610.4564310007845,
+      221.61998900264734,
+      111.20650200246018,
+      116.667239999515,
+      103.4734139975626,
+      154.38097300284426,
+      96.39984399836976,
+      119.56024000028265,
+      98.24474899869529,
+      137.77870700141648,
+      1110.1446699976805,
+      202.68790099726175,
+      697.4996819990338,
+      204.17064999855938,
+      629.925192999508
+    ],
+    []
+  ],
+  "p95_ms": [
+    1078.4031990006042,
+    null
+  ],
+  "cycle_retained_bytes": [],
+  "allocation_growth_top20": [],
+  "traced_current": 11265097,
+  "traced_peak": 16869092,
+  "accounting": [
+    {
+      "payload": 686780,
+      "widgets": 65,
+      "metadata": 41,
+      "queue": 0
+    },
+    {
+      "payload": 725812,
+      "widgets": 79,
+      "metadata": 51,
+      "queue": 0
+    },
+    {
+      "payload": 725812,
+      "widgets": 79,
+      "metadata": 51,
+      "queue": 0
+    },
+    {
+      "payload": 756928,
+      "widgets": 92,
+      "metadata": 59,
+      "queue": 0
+    },
+    {
+      "payload": 756928,
+      "widgets": 92,
+      "metadata": 59,
+      "queue": 0
+    },
+    {
+      "payload": 782304,
+      "widgets": 104,
+      "metadata": 67,
+      "queue": 0
+    },
+    {
+      "payload": 782304,
+      "widgets": 104,
+      "metadata": 67,
+      "queue": 0
+    },
+    {
+      "payload": 803524,
+      "widgets": 110,
+      "metadata": 71,
+      "queue": 0
+    },
+    {
+      "payload": 794740,
+      "widgets": 104,
+      "metadata": 69,
+      "queue": 0
+    },
+    {
+      "payload": 818292,
+      "widgets": 113,
+      "metadata": 75,
+      "queue": 0
+    },
+    {
+      "payload": 792561,
+      "widgets": 104,
+      "metadata": 72,
+      "queue": 0
+    },
+    {
+      "payload": 815860,
+      "widgets": 113,
+      "metadata": 78,
+      "queue": 0
+    },
+    {
+      "payload": 787794,
+      "widgets": 104,
+      "metadata": 75,
+      "queue": 0
+    },
+    {
+      "payload": 811091,
+      "widgets": 113,
+      "metadata": 81,
+      "queue": 0
+    },
+    {
+      "payload": 796511,
+      "widgets": 104,
+      "metadata": 78,
+      "queue": 0
+    },
+    {
+      "payload": 812244,
+      "widgets": 109,
+      "metadata": 82,
+      "queue": 0
+    },
+    {
+      "payload": 805545,
+      "widgets": 103,
+      "metadata": 80,
+      "queue": 0
+    },
+    {
+      "payload": 832652,
+      "widgets": 115,
+      "metadata": 87,
+      "queue": 0
+    },
+    {
+      "payload": 800776,
+      "widgets": 103,
+      "metadata": 83,
+      "queue": 0
+    },
+    {
+      "payload": 854703,
+      "widgets": 124,
+      "metadata": 93,
+      "queue": 0
+    },
+    {
+      "payload": 802914,
+      "widgets": 103,
+      "metadata": 86,
+      "queue": 0
+    },
+    {
+      "payload": 864139,
+      "widgets": 128,
+      "metadata": 95,
+      "queue": 0
+    },
+    {
+      "payload": 808483,
+      "widgets": 104,
+      "metadata": 87,
+      "queue": 0
+    },
+    {
+      "payload": 864139,
+      "widgets": 128,
+      "metadata": 95,
+      "queue": 0
+    },
+    {
+      "payload": 809840,
+      "widgets": 103,
+      "metadata": 87,
+      "queue": 0
+    },
+    {
+      "payload": 832871,
+      "widgets": 112,
+      "metadata": 90,
+      "queue": 0
+    },
+    {
+      "payload": 809840,
+      "widgets": 103,
+      "metadata": 87,
+      "queue": 0
+    },
+    {
+      "payload": 833126,
+      "widgets": 112,
+      "metadata": 90,
+      "queue": 0
+    },
+    {
+      "payload": 809840,
+      "widgets": 103,
+      "metadata": 87,
+      "queue": 0
+    },
+    {
+      "payload": 832873,
+      "widgets": 112,
+      "metadata": 90,
+      "queue": 0
+    },
+    {
+      "payload": 809528,
+      "widgets": 103,
+      "metadata": 87,
+      "queue": 0
+    },
+    {
+      "payload": 832559,
+      "widgets": 112,
+      "metadata": 90,
+      "queue": 0
+    },
+    {
+      "payload": 807656,
+      "widgets": 103,
+      "metadata": 87,
+      "queue": 0
+    },
+    {
+      "payload": 834497,
+      "widgets": 115,
+      "metadata": 91,
+      "queue": 0
+    },
+    {
+      "payload": 803713,
+      "widgets": 103,
+      "metadata": 87,
+      "queue": 0
+    },
+    {
+      "payload": 857374,
+      "widgets": 124,
+      "metadata": 94,
+      "queue": 0
+    },
+    {
+      "payload": 805585,
+      "widgets": 103,
+      "metadata": 87,
+      "queue": 0
+    }
+  ],
+  "rss_peak_bytes": 159875072,
+  "allocation_scope": "All allocation sites after fixture producer input is released; includes Textual, Rich, workers, DB adapter, and benchmark sample arrays conservatively; no unexplained growth subtraction",
+  "python": "3.11.13 (main, Aug  8 2025, 17:07:28) [Clang 20.1.4 ]",
+  "textual": "8.2.8",
+  "machine": "x86_64",
+  "cpu": "Intel(R) Core(TM) i7-14700K",
+  "logical_cpus": 28,
+  "physical_memory_bytes": 33400266752,
+  "revision": "5539d29ed50e6170a92c507df055daf989060ab1",
+  "working_tree_clean": false,
+  "error": "TimeoutError"
+}

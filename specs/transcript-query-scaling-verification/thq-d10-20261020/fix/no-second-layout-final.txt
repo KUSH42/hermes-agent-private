@@ -1,0 +1,80 @@
+▶ running pytest with 4 workers, hermetic env, in /home/xush/.hermes/hermes-agent
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+============================= test session starts ==============================
+platform linux -- Python 3.11.13, pytest-9.0.2, pluggy-1.6.0
+rootdir: /home/xush/.hermes/hermes-agent
+configfile: pyproject.toml
+plugins: split-0.11.0, timeout-2.4.0, rerunfailures-16.1, anyio-4.13.0, platformdirs-4.12.3, xdist-3.8.0, asyncio-1.3.0
+timeout: 30.0s
+timeout method: signal
+timeout func_only: False
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+created: 4/4 workers
+4 workers [620 items]
+
+........................................................................ [ 11%]
+........................................................................ [ 23%]
+.....................F.................................................s [ 34%]
+sssssssssssssss......................................................... [ 46%]
+........................................................................ [ 58%]
+........................................................................ [ 69%]
+........................................................................ [ 81%]
+........................................................................ [ 92%]
+............................................                             [100%]
+=================================== FAILURES ===================================
+___________ test_regression_user_scroll_during_history_pass_is_kept ____________
+[gw1] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+
+ctx = namespace(app=HermesApp(title='HermesApp', classes={'reduced-motion', '-dark-mode', 'density-compact', '--phase-stream...b=<hermes_state.SessionDB object at 0x7613b054b1d0>, shell=MessagePanel(), turn='40dac139-8777-43af-a6b9-1ee76a0ff1c9')
+
+    @pytest.mark.asyncio
+    async def test_regression_user_scroll_during_history_pass_is_kept(ctx):
+        """A wheel scroll during a history pass must move the view and stay.
+    
+        A pass runs for each stream commit. The pass marked every scroll as its
+        own, so a scroll during a pass left the panel pinned and the next follow
+        returned the view to the bottom. An anchored reader returned to the
+        position that the pass captured before the scroll.
+        """
+        await paragraphs(ctx, 60)
+        window, panel, store = ctx.window, ctx.app._output_panel, ctx.service.store
+        assert panel.scroll_state.value == 'pinned' and panel.max_scroll_y > 20
+        original = store.history_extent
+        for expected in ('anchored', 'anchored'):
+            gate, entered = threading.Event(), threading.Event()
+    
+            def slow_extent(*, token=None):
+                entered.set()
+                gate.wait(5)
+                return original(token=token)
+    
+            with patch.object(store, 'history_extent', slow_extent):
+                window.schedule()
+                assert await asyncio.to_thread(entered.wait, 5)
+                # A follow scroll from the last mount can still be pending. Read the rows after it.
+                await ctx.pilot.pause(.1)
+                top = panel.content_region.y
+                probe = next(widget for view in window.views.values() for widget in view.query(HistoricalSegment)
+                             if widget.region.y >= top + 4)
+                row = probe.region.y
+                panel._scroll_by_user(panel.scroll_y - 6, animate=False)
+                await ctx.pilot.pause(.05)
+                gate.set()
+                await window.task
+                await ctx.pilot.pause(.2)
+            assert panel.scroll_state.value == expected
+            # The pass can move the window. The row on screen states what the reader sees.
+>           assert probe.is_attached and probe.region.y == row + 6
+E           assert (True and 9 == (4 + 6))
+E            +  where True = HistoricalSegment().is_attached
+E            +  and   9 = Region(x=0, y=9, width=79, height=1).y
+E            +    where Region(x=0, y=9, width=79, height=1) = HistoricalSegment().region
+
+tests/tui/test_transcript_panel_integration.py:1227: AssertionError
+------------------------------ Captured log setup ------------------------------
+INFO     hermes_cli.tui.kitty_graphics:kitty_graphics.py:371 kitty_graphics: TTY unavailable (errno=25); skipping further probes this process
+--------------------------- Captured stdout teardown ---------------------------
+_Ga=d,d=A;\
+=========================== short test summary info ============================
+FAILED tests/tui/test_transcript_panel_integration.py::test_regression_user_scroll_during_history_pass_is_kept
+============ 1 failed, 603 passed, 16 skipped in 187.50s (0:03:07) =============

@@ -1,0 +1,79 @@
+▶ running pytest with 4 workers, hermetic env, in <checkout>
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+============================= test session starts ==============================
+platform linux -- Python 3.11.13, pytest-9.0.2, pluggy-1.6.0
+rootdir: <checkout>
+configfile: pyproject.toml
+plugins: split-0.11.0, timeout-2.4.0, rerunfailures-16.1, anyio-4.13.0, platformdirs-4.12.3, xdist-3.8.0, asyncio-1.3.0
+timeout: 30.0s
+timeout method: signal
+timeout func_only: False
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+created: 4/4 workers
+4 workers [563 items]
+
+...................................................F..............F..... [ 12%]
+..................s..................................................... [ 25%]
+.......F................................................................ [ 38%]
+........................................................................ [ 51%]
+........................................................................ [ 63%]
+........................................................................ [ 76%]
+........................................................................ [ 89%]
+...........................................................              [100%]
+=================================== FAILURES ===================================
+________ TestB1ActionChipsRow.test_action_chip_copy_err_has_error_class ________
+[gw0] linux -- Python 3.11.13 <checkout>/venv/bin/python
+
+self = <tests.tui.test_tool_body_compose.TestB1ActionChipsRow object at 0x71f7d63f1ed0>
+
+    def test_action_chip_copy_err_has_error_class(self):
+        """Label for copy_err carries -error class."""
+        from hermes_cli.tui.tool_blocks._block import _action_class
+>       assert _action_class("copy_err") == "error"
+E       AssertionError: assert 'copy' == 'error'
+E
+E         - error
+E         + copy
+
+tests/tui/test_tool_body_compose.py:84: AssertionError
+______________ TestB1ActionChipsRow.test_action_chip_text_format _______________
+[gw0] linux -- Python 3.11.13 <checkout>/venv/bin/python
+
+self = <tests.tui.test_tool_body_compose.TestB1ActionChipsRow object at 0x71f7d63f2510>
+
+    def test_action_chip_text_format(self):
+        """Label text == ' [c] copy body ' (bracketed hotkey, space, label, padded)."""
+        from hermes_cli.tui.tool_blocks._block import ActionChipsRow
+        from textual.widgets import Label
+        actions = (_make_action("copy body", "c", "copy_body"),)
+        row = ActionChipsRow(actions)
+        children = list(row.compose())
+        assert len(children) == 1
+        lbl = children[0]
+        assert isinstance(lbl, Label)
+        # Label stores raw string in _Static__content (name-mangled from Static)
+>       assert str(lbl._Static__content) == " [c] copy body "
+E       AssertionError: assert ' c copy body ' == ' [c] copy body '
+E
+E         -  [c] copy body
+E         ?  - -
+E         +  c copy body
+
+tests/tui/test_tool_body_compose.py:97: AssertionError
+_______________ test_web_result_open_url_shown_when_url_present ________________
+[gw0] linux -- Python 3.11.13 <checkout>/venv/bin/python
+
+    def test_web_result_open_url_shown_when_url_present():
+        """open_url action must appear when body contains a URL."""
+        from hermes_cli.tui.tool_result_parse import web_result_v4
+        ctx = _make_web_ctx('loaded https://example.invalid/page', name="web_extract")
+        summary = web_result_v4(ctx)
+>       assert "open_url" in {a.kind for a in summary.actions}
+E       AssertionError: assert 'open_url' in {'copy_body'}
+
+tests/tui/test_tool_result_parse.py:90: AssertionError
+=========================== short test summary info ============================
+FAILED tests/tui/test_tool_body_compose.py::TestB1ActionChipsRow::test_action_chip_copy_err_has_error_class
+FAILED tests/tui/test_tool_body_compose.py::TestB1ActionChipsRow::test_action_chip_text_format
+FAILED tests/tui/test_tool_result_parse.py::test_web_result_open_url_shown_when_url_present
+================== 3 failed, 559 passed, 1 skipped in 22.69s ===================

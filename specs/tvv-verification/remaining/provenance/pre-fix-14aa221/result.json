@@ -1,0 +1,706 @@
+{
+  "cases": [
+    {
+      "message": "AssertionError: [(12, [7]), (13, [7]), (14, [7]), (15, [7]), (16, [7]), (17, [7]), ...]\nassert False\n +  where False = all(<generator object test_existing_code_rows_survive_each_revision_paint.<locals>.<genexpr> at 0x716bb00bbe60>)",
+      "name": "test_existing_code_rows_survive_each_revision_paint[False-size0-assistant]",
+      "outcome": "failed",
+      "seconds": "3.253"
+    },
+    {
+      "message": "AssertionError: [(10, [7]), (11, [7]), (12, [7]), (13, [7]), (14, [7]), (15, [7]), ...]\nassert False\n +  where False = all(<generator object test_existing_code_rows_survive_each_revision_paint.<locals>.<genexpr> at 0x73cfb97f2ea0>)",
+      "name": "test_existing_code_rows_survive_each_revision_paint[True-size1-assistant]",
+      "outcome": "failed",
+      "seconds": "3.268"
+    },
+    {
+      "message": "AssertionError: [(12, [7]), (13, [7]), (14, [7]), (15, [7]), (16, [7]), (17, [7]), ...]\nassert False\n +  where False = all(<generator object test_existing_code_rows_survive_each_revision_paint.<locals>.<genexpr> at 0x7e927b389000>)",
+      "name": "test_existing_code_rows_survive_each_revision_paint[False-size1-assistant]",
+      "outcome": "failed",
+      "seconds": "3.262"
+    },
+    {
+      "message": "AssertionError: [(13, [7]), (14, [7]), (15, [7]), (16, [7]), (17, [7]), (18, [7]), ...]\nassert False\n +  where False = all(<generator object test_existing_code_rows_survive_each_revision_paint.<locals>.<genexpr> at 0x72f6ceb54820>)",
+      "name": "test_existing_code_rows_survive_each_revision_paint[True-size0-assistant]",
+      "outcome": "failed",
+      "seconds": "3.343"
+    },
+    {
+      "message": "AssertionError: [(16, [8]), (17, [8]), (18, [8]), (19, [8]), (20, [8]), (21, [8]), ...]\nassert False\n +  where False = all(<generator object test_existing_code_rows_survive_each_revision_paint.<locals>.<genexpr> at 0x73d00c314d60>)",
+      "name": "test_existing_code_rows_survive_each_revision_paint[True-size1-reasoning]",
+      "outcome": "failed",
+      "seconds": "2.368"
+    },
+    {
+      "message": "AssertionError: [(7, [8]), (8, []), (9, [8]), (10, [8]), (11, [8]), (12, [8]), ...]\nassert False\n +  where False = all(<generator object test_existing_code_rows_survive_each_revision_paint.<locals>.<genexpr> at 0x7e927942ef80>)",
+      "name": "test_existing_code_rows_survive_each_revision_paint[False-size1-reasoning]",
+      "outcome": "failed",
+      "seconds": "2.343"
+    },
+    {
+      "message": "AssertionError: [(8, [8]), (9, []), (10, [8]), (11, [8]), (12, [8]), (13, [8]), ...]\nassert False\n +  where False = all(<generator object test_existing_code_rows_survive_each_revision_paint.<locals>.<genexpr> at 0x716bb1cac2e0>)",
+      "name": "test_existing_code_rows_survive_each_revision_paint[False-size0-reasoning]",
+      "outcome": "failed",
+      "seconds": "2.344"
+    },
+    {
+      "message": "AssertionError: [(13, [8]), (14, [8]), (15, []), (16, [8]), (17, [8]), (18, [8]), ...]\nassert False\n +  where False = all(<generator object test_existing_code_rows_survive_each_revision_paint.<locals>.<genexpr> at 0x72f6cea49000>)",
+      "name": "test_existing_code_rows_survive_each_revision_paint[True-size0-reasoning]",
+      "outcome": "failed",
+      "seconds": "2.407"
+    },
+    {
+      "message": "assert (19.0, <Scrol...ewport_row=0)) == (29, <ScrollS...ewport_row=0))\n  \n  At index 0 diff: 19.0 != 29\n  Use -v to get more diff",
+      "name": "test_unchanged_anchor_roundtrip_cannot_move_reader[reasoning]",
+      "outcome": "failed",
+      "seconds": "1.839"
+    },
+    {
+      "message": "assert (18.0, <Scrol...ewport_row=0)) == (28, <ScrollS...ewport_row=0))\n  \n  At index 0 diff: 18.0 != 28\n  Use -v to get more diff",
+      "name": "test_unchanged_anchor_roundtrip_cannot_move_reader[assistant]",
+      "outcome": "failed",
+      "seconds": "1.986"
+    },
+    {
+      "message": "assert []",
+      "name": "test_stream_growth_below_reader_keeps_source_row_each_paint[assistant]",
+      "outcome": "failed",
+      "seconds": "3.230"
+    },
+    {
+      "message": "assert []",
+      "name": "test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]",
+      "outcome": "failed",
+      "seconds": "3.016"
+    },
+    {
+      "message": null,
+      "name": "test_investigation_flows_retain_painted_frame_traces[False-size0-turns]",
+      "outcome": "passed",
+      "seconds": "2.455"
+    },
+    {
+      "message": null,
+      "name": "test_investigation_flows_retain_painted_frame_traces[False-size0-overflow]",
+      "outcome": "passed",
+      "seconds": "3.185"
+    },
+    {
+      "message": null,
+      "name": "test_investigation_flows_retain_painted_frame_traces[False-size0-delays]",
+      "outcome": "passed",
+      "seconds": "3.624"
+    },
+    {
+      "message": null,
+      "name": "test_investigation_flows_retain_painted_frame_traces[False-size0-paging]",
+      "outcome": "passed",
+      "seconds": "3.101"
+    },
+    {
+      "message": null,
+      "name": "test_investigation_flows_retain_painted_frame_traces[False-size1-turns]",
+      "outcome": "passed",
+      "seconds": "2.513"
+    },
+    {
+      "message": null,
+      "name": "test_investigation_flows_retain_painted_frame_traces[False-size1-overflow]",
+      "outcome": "passed",
+      "seconds": "3.692"
+    },
+    {
+      "message": null,
+      "name": "test_investigation_flows_retain_painted_frame_traces[False-size1-delays]",
+      "outcome": "passed",
+      "seconds": "3.613"
+    },
+    {
+      "message": null,
+      "name": "test_investigation_flows_retain_painted_frame_traces[False-size1-paging]",
+      "outcome": "passed",
+      "seconds": "3.539"
+    },
+    {
+      "message": null,
+      "name": "test_investigation_flows_retain_painted_frame_traces[True-size0-turns]",
+      "outcome": "passed",
+      "seconds": "2.651"
+    },
+    {
+      "message": null,
+      "name": "test_investigation_flows_retain_painted_frame_traces[True-size0-overflow]",
+      "outcome": "passed",
+      "seconds": "3.166"
+    },
+    {
+      "message": null,
+      "name": "test_investigation_flows_retain_painted_frame_traces[True-size1-turns]",
+      "outcome": "passed",
+      "seconds": "2.650"
+    },
+    {
+      "message": null,
+      "name": "test_investigation_flows_retain_painted_frame_traces[True-size0-paging]",
+      "outcome": "passed",
+      "seconds": "2.674"
+    },
+    {
+      "message": null,
+      "name": "test_investigation_flows_retain_painted_frame_traces[True-size0-delays]",
+      "outcome": "passed",
+      "seconds": "3.254"
+    },
+    {
+      "message": "textual._context.NoActiveAppError",
+      "name": "test_investigation_flows_retain_painted_frame_traces[True-size1-overflow]",
+      "outcome": "failed",
+      "seconds": "13.146"
+    },
+    {
+      "message": null,
+      "name": "test_investigation_flows_retain_painted_frame_traces[True-size1-paging]",
+      "outcome": "passed",
+      "seconds": "2.906"
+    },
+    {
+      "message": null,
+      "name": "test_investigation_flows_retain_painted_frame_traces[True-size1-delays]",
+      "outcome": "passed",
+      "seconds": "3.116"
+    }
+  ],
+  "counts": {
+    "error": 0,
+    "failed": 13,
+    "passed": 15,
+    "skipped": 0
+  },
+  "elapsed_seconds": 33.07983475800029,
+  "end": "2026-10-18T15:58:41.129354Z",
+  "exit_status": 1,
+  "exported_files": 6796,
+  "historical_provenance": "unverified",
+  "runner_timeout_cases": [],
+  "source_hashes_unchanged": true,
+  "start": "2026-10-18T15:58:08.049524Z",
+  "traces": [
+    {
+      "path": "traces/anchored-assistant.jsonl.gz",
+      "phases": [
+        "startup"
+      ],
+      "raw_sha256": "c773c8db10ab514042a6ca285c66b33241fb1143f686771a35b6a288fed27412",
+      "records": 90,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/anchored-assistant.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "52a5f06e67e1b566980803210c405f9ceec92bb416092b0b51890f922a32465a",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/anchored-reasoning.jsonl.gz",
+      "phases": [
+        "startup"
+      ],
+      "raw_sha256": "29b2cecca89b093563e493676ee6d60c67c22c1a00d95d414243533a3040bd81",
+      "records": 58,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/anchored-reasoning.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "fc98c21456c0e0e11fa628db50014d7916f24aef877f9bd1c1c76d72e070accd",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/code-assistant-100-False.jsonl.gz",
+      "phases": [
+        "startup",
+        "revision-growth"
+      ],
+      "raw_sha256": "fe29a88f48d01fed579b83a6e9ee0212824a8c480a45bd8d2072f187083c348e",
+      "records": 45,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/code-assistant-100-False.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "32b5e74f2cd548b83e888f274b5bba6f34958da79f7760d08833b33b50125e31",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/code-assistant-100-True.jsonl.gz",
+      "phases": [
+        "startup",
+        "revision-growth"
+      ],
+      "raw_sha256": "a4f93e59074cdc8f58fbee54dc16c423b3f63585f806b44b9b7961bb125808f7",
+      "records": 63,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/code-assistant-100-True.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "6286370eaf7296c92cf6b4fc8df5ce49f0c5b54640cb1d4028bb311611ffe671",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/code-assistant-80-False.jsonl.gz",
+      "phases": [
+        "startup",
+        "revision-growth"
+      ],
+      "raw_sha256": "fac11ea806e2526f172af557ce9ad49b946015b59a795376033ac5e99441366b",
+      "records": 41,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/code-assistant-80-False.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "942423d6a41517652a3f4b2364eb2dce5a8d92268d426dc0c46819d3a087f10c",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/code-assistant-80-True.jsonl.gz",
+      "phases": [
+        "startup",
+        "revision-growth"
+      ],
+      "raw_sha256": "8c294db4251832dea3a04bf1e72220111ba27e5e5d76eaa8d32becc422866a5c",
+      "records": 57,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/code-assistant-80-True.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "f788c8fb3eac0af62887d11805154c34ef1d0d5cbe91fd8444ecf800cff4c11e",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/code-reasoning-100-False.jsonl.gz",
+      "phases": [
+        "startup",
+        "revision-growth"
+      ],
+      "raw_sha256": "69706ce4379b9dbc8f7c1d658578f41d219a854476d79245c405ca938cc7a61c",
+      "records": 38,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/code-reasoning-100-False.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "08c0d08a576f7fd94e071f6f3c94fb9470a85ae3bf891d31c5bb558ca392b2ef",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/code-reasoning-100-True.jsonl.gz",
+      "phases": [
+        "startup",
+        "revision-growth"
+      ],
+      "raw_sha256": "75cd76a82e392c12f7721a816ae2ac7621e5c5853e16984d809cf045bd884b49",
+      "records": 51,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/code-reasoning-100-True.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "3e9e1cddbfe455ed0f2af9aef859ee7f5b5c34e37fd8cfb5fce82d02129893cc",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/code-reasoning-80-False.jsonl.gz",
+      "phases": [
+        "startup",
+        "revision-growth"
+      ],
+      "raw_sha256": "b8a6853002db51dfb532d0096506ee2d8728fee6a1b8371214d1aa7a270c5821",
+      "records": 39,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/code-reasoning-80-False.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "7bc3b63e2c002b12fc1eceb5e5c921b73cad0c0b3565f0937eba228e44592fbc",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/code-reasoning-80-True.jsonl.gz",
+      "phases": [
+        "startup",
+        "revision-growth"
+      ],
+      "raw_sha256": "0a224b57af6f4dd4fde09d71b0e9782c4582cc6648adad366d6e2f3c63ee3432",
+      "records": 58,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/code-reasoning-80-True.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "9cb047a89f0c28328a34da4a99c4fe7982a84743b5ecec7e0c3a372e7d40b246",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/delays-160-False.jsonl.gz",
+      "phases": [
+        "delays-initial-stream",
+        "delays-initial-settle",
+        "forced-readiness",
+        "forced-storage",
+        "forced-capacity",
+        "delays-final-settle"
+      ],
+      "raw_sha256": "fd150844ec670be876cadd7a66a6dfaa5a1302274fa713e9737076a20b63e150",
+      "records": 53,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/delays-160-False.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "2f41985e9cddf4219c933db5521acdbe960b6064ce8179a3b4ee49bbb4be4f88",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/delays-160-True.jsonl.gz",
+      "phases": [
+        "delays-initial-stream",
+        "delays-initial-settle",
+        "forced-readiness",
+        "forced-storage",
+        "forced-capacity",
+        "delays-final-settle"
+      ],
+      "raw_sha256": "cd321c023486afb0caa3f866cfb608ea3bcfcb92258703acd49fe2740585df85",
+      "records": 53,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/delays-160-True.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "abee15b12d2c1986e839f05e3120ae8bfb84f04c3dbff091f3d3d3eb02888936",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/delays-80-False.jsonl.gz",
+      "phases": [
+        "delays-initial-stream",
+        "delays-initial-settle",
+        "forced-readiness",
+        "forced-storage",
+        "forced-capacity",
+        "delays-final-settle"
+      ],
+      "raw_sha256": "84704ab4fd14b64c59ac8c49967e377d6ff74ea0aaa0f1f75ccffcef052ba01c",
+      "records": 69,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/delays-80-False.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "362b76d995d47a426dcf3c810e76d64d98377d484d25f2df4756a3caaf7945b2",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/delays-80-True.jsonl.gz",
+      "phases": [
+        "delays-initial-stream",
+        "delays-initial-settle",
+        "forced-readiness",
+        "forced-storage",
+        "forced-capacity",
+        "delays-final-settle"
+      ],
+      "raw_sha256": "40ab0a981f58cd270337db3fb6caf2f732358bb896b1dc021f15a3f6f2a5cc0c",
+      "records": 63,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/delays-80-True.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "43451952c15df9972f55e51a3fbcda93139fbbf27b413d7303dcc554c066b87c",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/overflow-160-False.jsonl.gz",
+      "phases": [
+        "overflow-initial-stream",
+        "overflow-initial-settle",
+        "overflow-user-input",
+        "overflow-final-settle"
+      ],
+      "raw_sha256": "4ca44fe1448780992b8c676b214788504e077f4e1019e6390aa806940a21f7d5",
+      "records": 67,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/overflow-160-False.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "1a5bf5f0a15e1eaae1ff4702a1e7dc168ce3112797bc3ceee0077f9c5b69198b",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/overflow-160-True.jsonl.gz",
+      "phases": [
+        "overflow-initial-stream",
+        "overflow-initial-settle"
+      ],
+      "raw_sha256": "2e1879578db9f29f64f0a9a6de13838279e30d8660715cc16d35bca323d17463",
+      "records": 62,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/overflow-160-True.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "3d89a27e155b86a13034faabd6ca525bf545eddae2d8c93ecee23a3ac3e6dae8",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/overflow-80-False.jsonl.gz",
+      "phases": [
+        "overflow-initial-stream",
+        "overflow-initial-settle",
+        "overflow-user-input",
+        "overflow-final-settle"
+      ],
+      "raw_sha256": "6b2e95c183f6eadf9e6b4c2c6f946c7acb04f490c8034aa822c0d3476ef608e0",
+      "records": 67,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/overflow-80-False.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "8319524ac90aec9b442b2e013dd8a71e9871d58b8a68a9817af3549c30277cf0",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/overflow-80-True.jsonl.gz",
+      "phases": [
+        "overflow-initial-stream",
+        "overflow-initial-settle",
+        "overflow-user-input",
+        "overflow-final-settle"
+      ],
+      "raw_sha256": "1ebdad252099becf98583bcae03fec74574b691b649617dc23377904e7b73d14",
+      "records": 75,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/overflow-80-True.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "4bec1948cfdf884c0cb448d2657b72015a219844b9fb90129d1e8f583bf1a628",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/paging-160-False.jsonl.gz",
+      "phases": [
+        "paging-initial-stream",
+        "paging-initial-settle",
+        "paging-backward",
+        "paging-live",
+        "resize-pinned",
+        "resize-anchored",
+        "paging-final-settle"
+      ],
+      "raw_sha256": "0b8b6219c2f1bc5104f379c108c38258db5150d0d2a36c28c5d564db93d4c2f7",
+      "records": 73,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/paging-160-False.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "408b7e455b241283274b10960933f4a1ddce7d4f1273955c0f2d0a4db6b9e376",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/paging-160-True.jsonl.gz",
+      "phases": [
+        "paging-initial-stream",
+        "paging-initial-settle",
+        "paging-backward",
+        "paging-live",
+        "resize-pinned",
+        "resize-anchored",
+        "paging-final-settle"
+      ],
+      "raw_sha256": "555fb7c258e0304a63f8e1010d2ef5a74c7e233372764984f99cb2d5b03f8b18",
+      "records": 65,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/paging-160-True.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "8105d2cdf7348ec962617b1a72f11e0757b97d4f0fbee35d55f0709a8b74dc05",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/paging-80-False.jsonl.gz",
+      "phases": [
+        "paging-initial-stream",
+        "paging-initial-settle",
+        "paging-backward",
+        "paging-live",
+        "resize-pinned",
+        "resize-anchored",
+        "paging-final-settle"
+      ],
+      "raw_sha256": "78cecc25f7de6d7979f076177e12d4273a4d0b19417308b015191bc4a9950bf5",
+      "records": 75,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/paging-80-False.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "225cd075f45dd003c8a82b84b723295fd0ff3f1ea70fedef9ddf5c238645761f",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/paging-80-True.jsonl.gz",
+      "phases": [
+        "paging-initial-stream",
+        "paging-initial-settle",
+        "paging-backward",
+        "paging-live",
+        "resize-pinned",
+        "resize-anchored",
+        "paging-final-settle"
+      ],
+      "raw_sha256": "f3df6eb009c031bfe199d215a9911d5e607670429f611847ca777872d9e2a44d",
+      "records": 67,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/paging-80-True.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "28f851faa5e9d1ed10aec3f928292a84f69d4035cfc43f8b22bc315d4c28f964",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/roundtrip-assistant.jsonl.gz",
+      "phases": [
+        "startup"
+      ],
+      "raw_sha256": "d3cbb50cc8199a35639ed3cc7de460f2bde46870e534007db6a4790a3c427d5a",
+      "records": 34,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/roundtrip-assistant.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "ab8ee6316976b98608c7a3710637d7605a04857f170f6e7b8bad41b71ec5eac4",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/roundtrip-reasoning.jsonl.gz",
+      "phases": [
+        "startup"
+      ],
+      "raw_sha256": "9e37a0e2d4042b4c2016b52f0eaf5e462900a6070fe4c1eb72cb708e4e1fc318",
+      "records": 29,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/roundtrip-reasoning.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "8aa853fa6291b61db6ea67215a1355e63ac86fc40c1707de3b67fa187d39a508",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/turns-160-False.jsonl.gz",
+      "phases": [
+        "turns",
+        "turns-final-settle"
+      ],
+      "raw_sha256": "53f5e7f27073beb40349148bc3865282fa3ac1a8737710c97bc24cc3367415bd",
+      "records": 41,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/turns-160-False.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "bdc4ef5cb8e9919805c4aebc588a157751a8d18fb24f103b14b614d67983d4bb",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/turns-160-True.jsonl.gz",
+      "phases": [
+        "turns",
+        "turns-final-settle"
+      ],
+      "raw_sha256": "ceb57aae1decc43a1bbafc8184c87eba639ea8b6cc53a0f7e1ffcf01fe9eef48",
+      "records": 50,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/turns-160-True.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "e72d8d9eea2c266f2f4ae1e8c6d65117bdf351fd4aa177112b71e60e6f9ca5d4",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/turns-80-False.jsonl.gz",
+      "phases": [
+        "turns",
+        "turns-final-settle"
+      ],
+      "raw_sha256": "abce536cba23168bb45f26096465b989db699fd100bc98cb9ce0705a8de6f7a0",
+      "records": 44,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/turns-80-False.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "ede68d1e6a94577f933b187791d5e074931cbba7614e384a3e4ce0883c555116",
+      "records": null,
+      "sequence_valid": null
+    },
+    {
+      "path": "traces/turns-80-True.jsonl.gz",
+      "phases": [
+        "turns",
+        "turns-final-settle"
+      ],
+      "raw_sha256": "cbd4cc1e8220150dcdf9834bb58d17794fd705d4c7514c4e3c6d0d08a3f4b676",
+      "records": 50,
+      "sequence_valid": true
+    },
+    {
+      "path": "traces/turns-80-True.sources.json.gz",
+      "phases": null,
+      "raw_sha256": "8b2f34ad957b83c217f4ee66118781641b106f25c933a70551c4529ba8cfc80e",
+      "records": null,
+      "sequence_valid": null
+    }
+  ],
+  "watchdog_abort_cases": [
+    "test_investigation_flows_retain_painted_frame_traces[True-size1-overflow]"
+  ],
+  "watchdog_seconds": 12
+}

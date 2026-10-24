@@ -1,0 +1,8 @@
+{"event": "start", "nodeid": "tests/tui/test_aud_c_core_services.py::TestPendingExecOrder::test_pending_exec_called_after_teardown", "monotonic": 89570.897336445}
+{"event": "passed", "nodeid": "tests/tui/test_aud_c_core_services.py::TestPendingExecOrder::test_pending_exec_called_after_teardown", "monotonic": 89571.34892469}
+{"event": "finish", "nodeid": "tests/tui/test_aud_c_core_services.py::TestPendingExecOrder::test_pending_exec_called_after_teardown", "monotonic": 89571.349401234}
+{"event": "start", "nodeid": "tests/tui/test_aud_c_core_services.py::TestPendingExecOrder::test_pending_exec_oserror_exits", "monotonic": 89571.34967126}
+{"event": "passed", "nodeid": "tests/tui/test_aud_c_core_services.py::TestPendingExecOrder::test_pending_exec_oserror_exits", "monotonic": 89571.351794239}
+{"event": "finish", "nodeid": "tests/tui/test_aud_c_core_services.py::TestPendingExecOrder::test_pending_exec_oserror_exits", "monotonic": 89571.352105567}
+{"event": "start", "nodeid": "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_resets_first_chunk_flag", "monotonic": 89571.352204497}
+{"event": "watchdog", "nodeid": "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_resets_first_chunk_flag", "monotonic": 89616.439781923}

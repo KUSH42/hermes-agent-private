@@ -1,0 +1,1754 @@
+[
+  {
+    "file": "cli.py",
+    "line": 74,
+    "handler": "except Exception:",
+    "commented": true
+  },
+  {
+    "file": "cli.py",
+    "line": 888,
+    "handler": "except Exception:",
+    "commented": true
+  },
+  {
+    "file": "cli.py",
+    "line": 895,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 902,
+    "handler": "except Exception:",
+    "commented": true
+  },
+  {
+    "file": "cli.py",
+    "line": 912,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 994,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 1894,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 932,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 1235,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 2212,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 2623,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 18299,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 18320,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 1750,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 2319,
+    "handler": "except Exception:",
+    "commented": true
+  },
+  {
+    "file": "cli.py",
+    "line": 2952,
+    "handler": "except (OSError, NotImplementedError):",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 3134,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 3541,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 3545,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 3647,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 4017,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 7357,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 7611,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8107,
+    "handler": "except Exception:",
+    "commented": true
+  },
+  {
+    "file": "cli.py",
+    "line": 8633,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8807,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8821,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8869,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8995,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 9514,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 10282,
+    "handler": "except SystemExit:",
+    "commented": true
+  },
+  {
+    "file": "cli.py",
+    "line": 11497,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 11530,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 12948,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13620,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13913,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13957,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14682,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15436,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15513,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15676,
+    "handler": "except Exception:",
+    "commented": true
+  },
+  {
+    "file": "cli.py",
+    "line": 15687,
+    "handler": "except Exception:",
+    "commented": true
+  },
+  {
+    "file": "cli.py",
+    "line": 15702,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15796,
+    "handler": "except ImportError:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15811,
+    "handler": "except Exception:",
+    "commented": true
+  },
+  {
+    "file": "cli.py",
+    "line": 18339,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 974,
+    "handler": "except ValueError:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 2327,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 3685,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 4038,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 4060,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 4090,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 4109,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 4974,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 5157,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 5297,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8184,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8656,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8711,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8989,
+    "handler": "except Exception:",
+    "commented": true
+  },
+  {
+    "file": "cli.py",
+    "line": 9040,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 9194,
+    "handler": "except (KeyboardInterrupt, EOFError):",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 10914,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 11243,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 11294,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13645,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13716,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13746,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14076,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14160,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14702,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15098,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15535,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15636,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 17409,
+    "handler": "except Exception:",
+    "commented": true
+  },
+  {
+    "file": "cli.py",
+    "line": 17425,
+    "handler": "except OSError:",
+    "commented": true
+  },
+  {
+    "file": "cli.py",
+    "line": 17833,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 987,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 2268,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 4313,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 4986,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 6703,
+    "handler": "except Exception:",
+    "commented": true
+  },
+  {
+    "file": "cli.py",
+    "line": 7009,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 7189,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8677,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8693,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8834,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 9022,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 9562,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 11017,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 12476,
+    "handler": "except Exception:",
+    "commented": true
+  },
+  {
+    "file": "cli.py",
+    "line": 12890,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 12915,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13698,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13829,
+    "handler": "except OSError:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14899,
+    "handler": "except (ImportError, OSError):",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14901,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14958,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15184,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15362,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15391,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15674,
+    "handler": "except Exception:",
+    "commented": true
+  },
+  {
+    "file": "cli.py",
+    "line": 7825,
+    "handler": "except ValueError:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 9212,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 11323,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13232,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14083,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14167,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14999,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15984,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 16424,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 11349,
+    "handler": "except (ValueError, IndexError):",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14262,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 17580,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 17590,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 17692,
+    "handler": "except Exception:",
+    "commented": true
+  },
+  {
+    "file": "cli.py",
+    "line": 14093,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14178,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15043,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15966,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 17649,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 17653,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14270,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 17482,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 17533,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 17636,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 10469,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "cli.py",
+    "line": 10484,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1072,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception reading config reduced_motion; setting stays at env-var value, tui.reduced_motion key ignored",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1082,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1126,
+    "handler": "except Exception:  # il-ex-1-exempt: fallback to default split \u2014 Exception on pane layout blob deserialisation; malformed blob skipped, app continues with default layout",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1287,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception querying InlineMediaWidget on unmount; teardown continues, TGP delete-all still runs",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1297,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception writing TGP delete-all sequence on teardown; terminal driver may be gone, pane persist still runs",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1309,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception on layout blob persist; OSError on session dir write, next session starts with default layout",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1316,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception from reset_all_events on teardown; ImportError or RuntimeError, event state already irrelevant at shutdown",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1506,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1565,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception on screen.query(\".error-banner\"); screen detached during dismiss, no banners to clear",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1574,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1677,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception querying #input-chevron; widget not yet mounted, class toggle skipped, flash still fires below",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1785,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1815,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1883,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception from osc_progress_start/end; OSC sequence write failed, progress indicator silently skipped",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 2044,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception from desktop notify; ImportError or OSError, notification silently dropped, turn continues",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 2144,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception on DrawbrailleOverlay signal(\"token\"); overlay detached or unavailable, heat animation skipped this chunk",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 2229,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 2238,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 2246,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 2253,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 2279,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 2299,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 2322,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception from OutputPanel focus; widget not yet mounted, focus action silently dropped",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 2338,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception from HermesInput focus; widget not yet mounted, focus action silently dropped",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 2359,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception reading cli._cfg; AttributeError on None cli, auto_mini_mode flag not persisted but flash still fires",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 2373,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception disabling auto-mini; AttributeError on None cli or NoMatches on ToolPanel query, minified class left in place",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 2386,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 2392,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 2398,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 780,
+    "handler": "except Exception:  # il-ex-1-exempt: best-effort suppression removal; widget may be unmounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1049,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1439,
+    "handler": "except AttributeError:  # il-ex-1-exempt: attribute already removed by service teardown; safe to skip",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1704,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception on DrawbrailleOverlay signal(\"thinking\"); overlay detached or import failed, animation skipped",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1717,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1727,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception on DrawbrailleOverlay signal(\"complete\") at turn end; overlay detached, animation skipped",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1744,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1755,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception on DrawbrailleOverlay v2 heat signal(\"complete\"); overlay absent or detached, animation optional",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1765,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1867,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 2212,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1061,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception reading terminal size; compact reactive stays None, auto-detect skipped this startup",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1263,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception on named-timer stop(); timer already stopped or handle invalid, teardown loop continues",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1285,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception stopping media poller/ctrl; remaining players still swept in loop",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1563,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception on banner.remove(); widget already detached, remaining banners still removed in loop",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1584,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1636,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception removing empty-state hint; widget already detached, UserMessagePanel still mounts below",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1715,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1807,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1850,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception accessing prev_engine._block_buf._pending; attribute absent on engine variant, stolen_pending stays None",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/app.py",
+    "line": 1858,
+    "handler": "except Exception:  # il-ex-1-exempt: safe to skip Exception accessing prev_engine._partial; attribute absent, stolen_partial stays None, no content lost",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/bash_service.py",
+    "line": 79,
+    "handler": "except subprocess.TimeoutExpired:  # il-ex-1-exempt: best-effort wait \u2014 escalate to SIGTERM after 1s timeout",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/bash_service.py",
+    "line": 85,
+    "handler": "except subprocess.TimeoutExpired:  # il-ex-1-exempt: best-effort wait \u2014 escalate to SIGKILL after 2s timeout",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/browse.py",
+    "line": 88,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/browse.py",
+    "line": 169,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/browse.py",
+    "line": 344,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/browse.py",
+    "line": 487,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/browse.py",
+    "line": 370,
+    "handler": "except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow AttributeError/NoMatches from remove_class on widget unmounted mid-pip-clear; skip safely, next apply_browse_pips re-applies",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/browse.py",
+    "line": 379,
+    "handler": "except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow AttributeError/NoMatches from _browse_badge write on unmounted widget; skip safely, badge list cleared on next line",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/browse.py",
+    "line": 434,
+    "handler": "except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow AttributeError/NoMatches from _browse_badge write on unmounted code-block widget; badge skipped, pip already applied",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/browse.py",
+    "line": 442,
+    "handler": "except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow AttributeError/NoMatches from diff badge write on unmounted widget; badge skipped, pip class already applied",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/browse.py",
+    "line": 267,
+    "handler": "except (ImportError, AttributeError):  # il-ex-1-exempt: swallow ImportError/AttributeError from SubAgentPanel import; widget absent from build or unmounted, anchor skipped safely",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/browse.py",
+    "line": 256,
+    "handler": "except (AttributeError, TypeError):  # il-ex-1-exempt: swallow AttributeError/TypeError from str(hdr_label.renderable); hdr_text stays empty string, anchor label falls back to plain \"Agent\"",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 147,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 155,
+    "handler": "except (NoMatches, ImportError):  # il-ex-1-exempt: safe to skip \u2014 NoMatches or ImportError relaying PathSearchProvider.Batch to HermesInput; sibling absent, message dropped intentionally",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 561,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 575,
+    "handler": "except Exception:  # il-ex-1-exempt: intentional_fire_and_forget \u2014 Exception from osc8.is_supported check; assumes unsupported and shows plain path-open hint to user",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 104,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 137,
+    "handler": "except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 190,
+    "handler": "except ImportError:  # il-ex-1-exempt: safe to skip \u2014 ImportError loading ToolBlock during context walk; module absent in test harness, walker continues to next widget type",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 199,
+    "handler": "except ImportError:  # il-ex-1-exempt: safe to skip \u2014 ImportError loading ToolHeader during context walk; module absent in test harness, walker continues to next widget type",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 212,
+    "handler": "except ImportError:  # il-ex-1-exempt: safe to skip \u2014 ImportError loading StreamingCodeBlock during context walk; module absent in test harness, walker continues to next widget type",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 223,
+    "handler": "except ImportError:  # il-ex-1-exempt: safe to skip \u2014 ImportError loading UserMessagePanel during context walk; module absent in test harness, walker continues to next widget type",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 238,
+    "handler": "except ImportError:  # il-ex-1-exempt: safe to skip \u2014 ImportError loading MessagePanel during context walk; module absent in test harness, walker continues to fallback selection handler",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 259,
+    "handler": "except ImportError:  # il-ex-1-exempt: safe to skip \u2014 ImportError loading HermesInput during context walk; module absent in test harness, walker continues to input-row id fallback",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 267,
+    "handler": "except ImportError:  # il-ex-1-exempt: safe to skip \u2014 ImportError loading _PlanEntry during context walk; module absent in test harness, walker continues to input-row id fallback",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 520,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 632,
+    "handler": "except Exception:  # il-ex-1-exempt: intentional_fire_and_forget \u2014 Exception from remove_class(\"--modal\") in dismiss_all fallback; CSS strip best-effort, pop_modal still attempted below",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 636,
+    "handler": "except Exception:  # il-ex-1-exempt: intentional_fire_and_forget \u2014 Exception from pop_modal in dismiss_all fallback; widget already removed from stack, focus chain restored by remove_class",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 677,
+    "handler": "except Exception:  # il-ex-1-exempt: intentional_fire_and_forget \u2014 Exception from remove_class(\"--modal\") in heal_stale fallback; CSS strip best-effort, pop_modal still attempted below",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/context_menu.py",
+    "line": 681,
+    "handler": "except Exception:  # il-ex-1-exempt: intentional_fire_and_forget \u2014 Exception from pop_modal in heal_stale fallback; widget already removed from stack, focus chain restored by remove_class",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/io.py",
+    "line": 257,
+    "handler": "except RuntimeError:  # il-ex-1-exempt: loop closed during shutdown \u2014 intentional swallow; event loop already exiting",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/io.py",
+    "line": 311,
+    "handler": "except RuntimeError:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/io.py",
+    "line": 500,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/io.py",
+    "line": 143,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/io.py",
+    "line": 148,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/io.py",
+    "line": 172,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 197,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 230,
+    "handler": "except NoMatches:  # il-ex-1-exempt: bar still absent after compose; next poll tick will update",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 254,
+    "handler": "except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 271,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 376,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 543,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 687,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 171,
+    "handler": "except Exception:  # il-ex-1-exempt: best-effort teardown, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 505,
+    "handler": "except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 142,
+    "handler": "except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 628,
+    "handler": "except OSError:  # il-ex-1-exempt: process may have died on its own; kill is best-effort",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 633,
+    "handler": "except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 653,
+    "handler": "except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 437,
+    "handler": "except OSError:  # il-ex-1-exempt: process may have died on its own; kill is best-effort",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 447,
+    "handler": "except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 460,
+    "handler": "except OSError:  # il-ex-1-exempt: best-effort terminate; proc may already be dead",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/sessions.py",
+    "line": 716,
+    "handler": "except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/tools.py",
+    "line": 263,
+    "handler": "except ValueError:  # il-ex-1-exempt: watcher already removed; safe to ignore",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/tools.py",
+    "line": 647,
+    "handler": "except Exception:  # il-ex-1-exempt: overlay absent during startup; signal is optional; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/tools.py",
+    "line": 1112,
+    "handler": "except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/tools.py",
+    "line": 1206,
+    "handler": "except Exception:  # il-ex-1-exempt: overlay absent; signal is optional; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/tools.py",
+    "line": 1267,
+    "handler": "except Exception:  # il-ex-1-exempt: overlay absent; signal is optional; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/tools.py",
+    "line": 671,
+    "handler": "except Exception:  # il-ex-1-exempt: overlay absent during startup; signal is optional; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/tools.py",
+    "line": 1097,
+    "handler": "except Exception:  # il-ex-1-exempt: best-effort class addition; panel may not be attached; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/tools.py",
+    "line": 1105,
+    "handler": "except Exception:  # il-ex-1-exempt: overlay absent during startup; signal is optional; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/tools.py",
+    "line": 1196,
+    "handler": "except Exception:  # il-ex-1-exempt: malformed duration string; dur_ms stays at current value; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/tools.py",
+    "line": 1257,
+    "handler": "except Exception:  # il-ex-1-exempt: malformed duration string; dur_ms stays at current value; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/tools.py",
+    "line": 1539,
+    "handler": "except Exception:  # il-ex-1-exempt: best-effort panel update; panel may not be fully mounted; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/tools.py",
+    "line": 2175,
+    "handler": "except Exception:  # il-ex-1-exempt: preemption flash is decorative; safe to skip; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/tools.py",
+    "line": 290,
+    "handler": "except ValueError:  # il-ex-1-exempt: watcher already removed; safe to skip",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/tools.py",
+    "line": 2015,
+    "handler": "except Exception:  # il-ex-1-exempt: malformed start timestamp; dur_ms=0 fallback is correct; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/services/tools.py",
+    "line": 2440,
+    "handler": "except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/tool_panel/_core.py",
+    "line": 375,
+    "handler": "except Exception:  # il-ex-1-exempt: OutputPanel may not be mounted yet; best-effort badge update; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/tool_panel/_core.py",
+    "line": 394,
+    "handler": "except Exception:  # il-ex-1-exempt: FeedbackService unavailable on unmount; deregistration best-effort, safe; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/tool_panel/_core.py",
+    "line": 404,
+    "handler": "except Exception:  # il-ex-1-exempt: best-effort eviction; safe to swallow; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/tool_panel/_core.py",
+    "line": 424,
+    "handler": "except Exception:  # il-ex-1-exempt: best-effort; axis watcher is an enhancement; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/tool_panel/_core.py",
+    "line": 613,
+    "handler": "except Exception:  # il-ex-1-exempt: ERR class is decorative rhythm aid; safe to skip; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/tool_panel/_core.py",
+    "line": 342,
+    "handler": "except Exception:  # il-ex-1-exempt: FeedbackService not yet registered; header channel optional; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/tool_panel/_core.py",
+    "line": 413,
+    "handler": "except Exception:  # il-ex-1-exempt: best-effort on unmount; intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/tool_panel/_core.py",
+    "line": 489,
+    "handler": "except AttributeError:  # il-ex-1-exempt: add/remove_class fails on partially initialized widget; CSS best-effort",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/bash_output_block.py",
+    "line": 97,
+    "handler": "except (AttributeError, ProcessLookupError, OSError):  # il-ex-1-exempt: best-effort process teardown; service may be torn down or process already exited",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/message_panel.py",
+    "line": 524,
+    "handler": "except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/message_panel.py",
+    "line": 532,
+    "handler": "except NoMatches:",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/message_panel.py",
+    "line": 879,
+    "handler": "except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/message_panel.py",
+    "line": 891,
+    "handler": "except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/message_panel.py",
+    "line": 512,
+    "handler": "except NoMatches:  # il-ex-1-exempt: detached; LiveLineWidget absent in some test harnesses",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/message_panel.py",
+    "line": 812,
+    "handler": "except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/message_panel.py",
+    "line": 478,
+    "handler": "except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/message_panel.py",
+    "line": 488,
+    "handler": "except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/message_panel.py",
+    "line": 510,
+    "handler": "except Exception:  # il-ex-1-exempt: swallow, replay best-effort",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/message_panel.py",
+    "line": 505,
+    "handler": "except Exception:  # il-ex-1-exempt: swallow, replay best-effort",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/output_panel.py",
+    "line": 573,
+    "handler": "except NoMatches:  # il-ex-1-exempt: live-line absent in test harnesses",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/output_panel.py",
+    "line": 635,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/output_panel.py",
+    "line": 189,
+    "handler": "except Exception:  # il-ex-1-exempt: timer already expired; safe to ignore, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/output_panel.py",
+    "line": 629,
+    "handler": "except Exception:  # il-ex-1-exempt: timer already expired; safe to ignore, intentional_fire_and_forget",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/overlays.py",
+    "line": 477,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/overlays.py",
+    "line": 616,
+    "handler": "except Exception:  # il-ex-1-exempt: fallback to _max_results=50 already set in __init__; AttributeError/TypeError reading app.cli._cfg is expected pre-auth, no regression",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/overlays.py",
+    "line": 634,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/overlays.py",
+    "line": 646,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/overlays.py",
+    "line": 686,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/overlays.py",
+    "line": 841,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/overlays.py",
+    "line": 920,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/overlays.py",
+    "line": 950,
+    "handler": "except Exception:  # il-ex-1-exempt: NoMatches/AttributeError when search query widget absent pre-mount \u2014 previous query not restored, filter not applied this tick",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/overlays.py",
+    "line": 968,
+    "handler": "except Exception:  # il-ex-1-exempt: NoMatches when mode bar widget absent \u2014 visual indicator skipped, mode toggle still applied to _mode field",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/overlays.py",
+    "line": 991,
+    "handler": "except Exception:  # il-ex-1-exempt: NoMatches/AttributeError when HintBar absent during cross-session jump \u2014 hint update skipped, navigation still proceeds normally",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/overlays.py",
+    "line": 1056,
+    "handler": "except NoMatches:  # il-ex-1-exempt: swallow",
+    "commented": true
+  },
+  {
+    "file": "hermes_cli/tui/widgets/overlays.py",
+    "line": 1074,
+    "handler": "except Exception:  # il-ex-1-exempt: non-critical; timer may already be expired, safe to ignore",
+    "commented": true
+  },
+  {
+    "file": "tests/tui/test_aud2_st_streaming_tools.py",
+    "line": 314,
+    "handler": "except Exception:",
+    "commented": true
+  },
+  {
+    "file": "tests/tui/test_aud2_st_streaming_tools.py",
+    "line": 508,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "tests/tui/test_aud2_st_streaming_tools.py",
+    "line": 500,
+    "handler": "except Exception:",
+    "commented": false
+  },
+  {
+    "file": "tests/tui/test_aud2_st_streaming_tools.py",
+    "line": 841,
+    "handler": "except Exception:",
+    "commented": true
+  },
+  {
+    "file": "tests/tui/test_aud_c_core_services.py",
+    "line": 365,
+    "handler": "except (asyncio.CancelledError, asyncio.TimeoutError):",
+    "commented": false
+  },
+  {
+    "file": "tests/tui/test_aud_h_services_resource.py",
+    "line": 586,
+    "handler": "except asyncio.CancelledError:",
+    "commented": false
+  },
+  {
+    "file": "tests/tui/test_aud_h_services_resource.py",
+    "line": 610,
+    "handler": "except ValueError:",
+    "commented": false
+  },
+  {
+    "file": "tests/tui/test_aud_h_services_resource.py",
+    "line": 483,
+    "handler": "except asyncio.CancelledError:",
+    "commented": false
+  },
+  {
+    "file": "tests/tui/test_aud_h_services_resource.py",
+    "line": 539,
+    "handler": "except asyncio.CancelledError:",
+    "commented": false
+  },
+  {
+    "file": "tests/tui/test_aud_h_services_resource.py",
+    "line": 73,
+    "handler": "except OSError:",
+    "commented": false
+  },
+  {
+    "file": "tests/tui/test_aud_h_services_resource.py",
+    "line": 106,
+    "handler": "except OSError:",
+    "commented": false
+  }
+]

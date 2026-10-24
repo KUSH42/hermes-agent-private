@@ -1,0 +1,707 @@
+{
+  "base_revision": "1ef098c415a03173b48a70336caa7a42500d8c25",
+  "criterion": "SPR-T6-I32-REASONING; SR-1 region ownership; TPC-AC3 per-paint rows",
+  "runtime_changes": false,
+  "initial_launch_failure": "The .venv executable is absent; no test starts. The fallback venv runs every recorded check.",
+  "runs": {
+    "baseline": {
+      "execution": {
+        "revision": "1ef098c415a03173b48a70336caa7a42500d8c25",
+        "started_at": "2026-10-24T00:50:45.892565Z",
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "source_hashes": {
+          "hermes_cli/tui/hermes.tcss": "73f9ce504bddc6ba584040075af6b71c293bca1e9ed5e16bf3d75b2c844febc4",
+          "hermes_cli/tui/services/transcript.py": "2973dca06ae76d9a6b9eb493521b42f5af6014f6158af8c38ed9f4f0eb1b54a2",
+          "hermes_cli/tui/transcript/anchor.py": "8d3706e7f414c7488e23b6a709f84e091b164967833f8494f32b7b09ab39215c",
+          "hermes_cli/tui/transcript/copy.py": "cb4d1cd45de1ccd40b66f62827bccec82a0db69bdd4c03877d10541afa9fa19f",
+          "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+          "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+          "hermes_cli/tui/transcript/snapshot.py": "4f3fec7618a61fd4355ecdf5ea89074631e18a029652e76e90bf56fe521ae967",
+          "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+          "hermes_cli/tui/transcript/window.py": "f3e992a6bed7883161c14a4095647261a67bf40da1b5442dc78f2078eecb1586",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+          "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f"
+        },
+        "runs": [
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "-q",
+              "--tb=short",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=${REPO}/specs/session-presentation-verification/rendering/../integration/i32-baseline/0.xml",
+              "tests/tui/test_transcript_frame_continuity.py"
+            ],
+            "returncode": 1
+          },
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "-q",
+              "--tb=short",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=${REPO}/specs/session-presentation-verification/rendering/../integration/i32-baseline/1.xml",
+              "tests/tui/test_transcript_panel_integration.py"
+            ],
+            "returncode": 0
+          },
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "-q",
+              "--tb=short",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=${REPO}/specs/session-presentation-verification/rendering/../integration/i32-baseline/2.xml",
+              "tests/tui/test_session_rendering.py"
+            ],
+            "returncode": 0
+          }
+        ],
+        "ended_at": "2026-10-24T00:58:25.163312Z",
+        "source_hashes_after": {
+          "hermes_cli/tui/hermes.tcss": "73f9ce504bddc6ba584040075af6b71c293bca1e9ed5e16bf3d75b2c844febc4",
+          "hermes_cli/tui/services/transcript.py": "2973dca06ae76d9a6b9eb493521b42f5af6014f6158af8c38ed9f4f0eb1b54a2",
+          "hermes_cli/tui/transcript/anchor.py": "8d3706e7f414c7488e23b6a709f84e091b164967833f8494f32b7b09ab39215c",
+          "hermes_cli/tui/transcript/copy.py": "cb4d1cd45de1ccd40b66f62827bccec82a0db69bdd4c03877d10541afa9fa19f",
+          "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+          "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+          "hermes_cli/tui/transcript/snapshot.py": "4f3fec7618a61fd4355ecdf5ea89074631e18a029652e76e90bf56fe521ae967",
+          "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+          "hermes_cli/tui/transcript/window.py": "f3e992a6bed7883161c14a4095647261a67bf40da1b5442dc78f2078eecb1586",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+          "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f"
+        },
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+      },
+      "results": [
+        {
+          "file": "0.xml",
+          "tests": "62",
+          "failures": "3",
+          "errors": "0",
+          "skipped": "0",
+          "time": "211.300",
+          "failed_cases": [
+            "test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]",
+            "test_reasoning_region_commit_preserves_children_controls_and_live_tool",
+            "test_rapid_expand_resize_keeps_mapped_reader_visible[False]"
+          ]
+        },
+        {
+          "file": "1.xml",
+          "tests": "81",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "209.609",
+          "failed_cases": []
+        },
+        {
+          "file": "2.xml",
+          "tests": "41",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "36.242",
+          "failed_cases": []
+        }
+      ]
+    },
+    "isolated": {
+      "execution": {
+        "revision": "1ef098c415a03173b48a70336caa7a42500d8c25",
+        "started_at": "2026-10-24T00:58:35.667832Z",
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "source_hashes": {
+          "hermes_cli/tui/hermes.tcss": "73f9ce504bddc6ba584040075af6b71c293bca1e9ed5e16bf3d75b2c844febc4",
+          "hermes_cli/tui/services/transcript.py": "2973dca06ae76d9a6b9eb493521b42f5af6014f6158af8c38ed9f4f0eb1b54a2",
+          "hermes_cli/tui/transcript/anchor.py": "8d3706e7f414c7488e23b6a709f84e091b164967833f8494f32b7b09ab39215c",
+          "hermes_cli/tui/transcript/copy.py": "cb4d1cd45de1ccd40b66f62827bccec82a0db69bdd4c03877d10541afa9fa19f",
+          "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+          "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+          "hermes_cli/tui/transcript/snapshot.py": "4f3fec7618a61fd4355ecdf5ea89074631e18a029652e76e90bf56fe521ae967",
+          "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+          "hermes_cli/tui/transcript/window.py": "f3e992a6bed7883161c14a4095647261a67bf40da1b5442dc78f2078eecb1586",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+          "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f"
+        },
+        "runs": [
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "-q",
+              "--tb=short",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=${REPO}/specs/session-presentation-verification/rendering/../integration/i32-isolated/0.xml",
+              "tests/tui/test_transcript_frame_continuity.py::test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]"
+            ],
+            "returncode": 1
+          },
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "-q",
+              "--tb=short",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=${REPO}/specs/session-presentation-verification/rendering/../integration/i32-isolated/1.xml",
+              "tests/tui/test_transcript_frame_continuity.py::test_reasoning_region_commit_preserves_children_controls_and_live_tool"
+            ],
+            "returncode": 1
+          },
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "-q",
+              "--tb=short",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=${REPO}/specs/session-presentation-verification/rendering/../integration/i32-isolated/2.xml",
+              "tests/tui/test_transcript_frame_continuity.py::test_rapid_expand_resize_keeps_mapped_reader_visible[False]"
+            ],
+            "returncode": 0
+          }
+        ],
+        "ended_at": "2026-10-24T00:58:47.120208Z",
+        "source_hashes_after": {
+          "hermes_cli/tui/hermes.tcss": "73f9ce504bddc6ba584040075af6b71c293bca1e9ed5e16bf3d75b2c844febc4",
+          "hermes_cli/tui/services/transcript.py": "2973dca06ae76d9a6b9eb493521b42f5af6014f6158af8c38ed9f4f0eb1b54a2",
+          "hermes_cli/tui/transcript/anchor.py": "8d3706e7f414c7488e23b6a709f84e091b164967833f8494f32b7b09ab39215c",
+          "hermes_cli/tui/transcript/copy.py": "cb4d1cd45de1ccd40b66f62827bccec82a0db69bdd4c03877d10541afa9fa19f",
+          "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+          "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+          "hermes_cli/tui/transcript/snapshot.py": "4f3fec7618a61fd4355ecdf5ea89074631e18a029652e76e90bf56fe521ae967",
+          "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+          "hermes_cli/tui/transcript/window.py": "f3e992a6bed7883161c14a4095647261a67bf40da1b5442dc78f2078eecb1586",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+          "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f"
+        },
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+      },
+      "results": [
+        {
+          "file": "0.xml",
+          "tests": "1",
+          "failures": "1",
+          "errors": "0",
+          "skipped": "0",
+          "time": "3.858",
+          "failed_cases": [
+            "test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]"
+          ]
+        },
+        {
+          "file": "1.xml",
+          "tests": "1",
+          "failures": "1",
+          "errors": "0",
+          "skipped": "0",
+          "time": "2.526",
+          "failed_cases": [
+            "test_reasoning_region_commit_preserves_children_controls_and_live_tool"
+          ]
+        },
+        {
+          "file": "2.xml",
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "3.722",
+          "failed_cases": []
+        }
+      ]
+    },
+    "focused": {
+      "execution": {
+        "revision": "1ef098c415a03173b48a70336caa7a42500d8c25",
+        "started_at": "2026-10-24T00:58:57.172135Z",
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "source_hashes": {
+          "hermes_cli/tui/hermes.tcss": "73f9ce504bddc6ba584040075af6b71c293bca1e9ed5e16bf3d75b2c844febc4",
+          "hermes_cli/tui/services/transcript.py": "2973dca06ae76d9a6b9eb493521b42f5af6014f6158af8c38ed9f4f0eb1b54a2",
+          "hermes_cli/tui/transcript/anchor.py": "8d3706e7f414c7488e23b6a709f84e091b164967833f8494f32b7b09ab39215c",
+          "hermes_cli/tui/transcript/copy.py": "cb4d1cd45de1ccd40b66f62827bccec82a0db69bdd4c03877d10541afa9fa19f",
+          "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+          "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+          "hermes_cli/tui/transcript/snapshot.py": "4f3fec7618a61fd4355ecdf5ea89074631e18a029652e76e90bf56fe521ae967",
+          "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+          "hermes_cli/tui/transcript/window.py": "f3e992a6bed7883161c14a4095647261a67bf40da1b5442dc78f2078eecb1586",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+          "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f"
+        },
+        "runs": [
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "-q",
+              "--tb=short",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=${REPO}/specs/session-presentation-verification/rendering/../integration/i32-focused/0.xml",
+              "tests/tui/test_transcript_frame_continuity.py::test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]"
+            ],
+            "returncode": 1
+          },
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "-q",
+              "--tb=short",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=${REPO}/specs/session-presentation-verification/rendering/../integration/i32-focused/1.xml",
+              "tests/tui/test_transcript_frame_continuity.py::test_reasoning_region_commit_preserves_children_controls_and_live_tool"
+            ],
+            "returncode": 0
+          },
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "-q",
+              "--tb=short",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=${REPO}/specs/session-presentation-verification/rendering/../integration/i32-focused/2.xml",
+              "tests/tui/test_transcript_frame_continuity.py::test_stream_growth_below_reader_keeps_source_row_each_paint[assistant]"
+            ],
+            "returncode": 1
+          }
+        ],
+        "ended_at": "2026-10-24T00:59:09.825797Z",
+        "source_hashes_after": {
+          "hermes_cli/tui/hermes.tcss": "73f9ce504bddc6ba584040075af6b71c293bca1e9ed5e16bf3d75b2c844febc4",
+          "hermes_cli/tui/services/transcript.py": "2973dca06ae76d9a6b9eb493521b42f5af6014f6158af8c38ed9f4f0eb1b54a2",
+          "hermes_cli/tui/transcript/anchor.py": "8d3706e7f414c7488e23b6a709f84e091b164967833f8494f32b7b09ab39215c",
+          "hermes_cli/tui/transcript/copy.py": "cb4d1cd45de1ccd40b66f62827bccec82a0db69bdd4c03877d10541afa9fa19f",
+          "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+          "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+          "hermes_cli/tui/transcript/snapshot.py": "4f3fec7618a61fd4355ecdf5ea89074631e18a029652e76e90bf56fe521ae967",
+          "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+          "hermes_cli/tui/transcript/window.py": "f3e992a6bed7883161c14a4095647261a67bf40da1b5442dc78f2078eecb1586",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+          "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f"
+        },
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+      },
+      "results": [
+        {
+          "file": "0.xml",
+          "tests": "1",
+          "failures": "1",
+          "errors": "0",
+          "skipped": "0",
+          "time": "3.935",
+          "failed_cases": [
+            "test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]"
+          ]
+        },
+        {
+          "file": "1.xml",
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "3.164",
+          "failed_cases": []
+        },
+        {
+          "file": "2.xml",
+          "tests": "1",
+          "failures": "1",
+          "errors": "0",
+          "skipped": "0",
+          "time": "4.219",
+          "failed_cases": [
+            "test_stream_growth_below_reader_keeps_source_row_each_paint[assistant]"
+          ]
+        }
+      ]
+    },
+    "focused-corrected": {
+      "execution": {
+        "revision": "1ef098c415a03173b48a70336caa7a42500d8c25",
+        "started_at": "2026-10-24T00:59:29.066379Z",
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "source_hashes": {
+          "hermes_cli/tui/hermes.tcss": "73f9ce504bddc6ba584040075af6b71c293bca1e9ed5e16bf3d75b2c844febc4",
+          "hermes_cli/tui/services/transcript.py": "2973dca06ae76d9a6b9eb493521b42f5af6014f6158af8c38ed9f4f0eb1b54a2",
+          "hermes_cli/tui/transcript/anchor.py": "8d3706e7f414c7488e23b6a709f84e091b164967833f8494f32b7b09ab39215c",
+          "hermes_cli/tui/transcript/copy.py": "cb4d1cd45de1ccd40b66f62827bccec82a0db69bdd4c03877d10541afa9fa19f",
+          "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+          "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+          "hermes_cli/tui/transcript/snapshot.py": "4f3fec7618a61fd4355ecdf5ea89074631e18a029652e76e90bf56fe521ae967",
+          "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+          "hermes_cli/tui/transcript/window.py": "f3e992a6bed7883161c14a4095647261a67bf40da1b5442dc78f2078eecb1586",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+          "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f"
+        },
+        "runs": [
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "-q",
+              "--tb=short",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=${REPO}/specs/session-presentation-verification/rendering/../integration/i32-focused-corrected/0.xml",
+              "tests/tui/test_transcript_frame_continuity.py::test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]"
+            ],
+            "returncode": 0
+          },
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "-q",
+              "--tb=short",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=${REPO}/specs/session-presentation-verification/rendering/../integration/i32-focused-corrected/1.xml",
+              "tests/tui/test_transcript_frame_continuity.py::test_stream_growth_below_reader_keeps_source_row_each_paint[assistant]"
+            ],
+            "returncode": 0
+          }
+        ],
+        "ended_at": "2026-10-24T00:59:38.160344Z",
+        "source_hashes_after": {
+          "hermes_cli/tui/hermes.tcss": "73f9ce504bddc6ba584040075af6b71c293bca1e9ed5e16bf3d75b2c844febc4",
+          "hermes_cli/tui/services/transcript.py": "2973dca06ae76d9a6b9eb493521b42f5af6014f6158af8c38ed9f4f0eb1b54a2",
+          "hermes_cli/tui/transcript/anchor.py": "8d3706e7f414c7488e23b6a709f84e091b164967833f8494f32b7b09ab39215c",
+          "hermes_cli/tui/transcript/copy.py": "cb4d1cd45de1ccd40b66f62827bccec82a0db69bdd4c03877d10541afa9fa19f",
+          "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+          "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+          "hermes_cli/tui/transcript/snapshot.py": "4f3fec7618a61fd4355ecdf5ea89074631e18a029652e76e90bf56fe521ae967",
+          "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+          "hermes_cli/tui/transcript/window.py": "f3e992a6bed7883161c14a4095647261a67bf40da1b5442dc78f2078eecb1586",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+          "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f"
+        },
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+      },
+      "results": [
+        {
+          "file": "0.xml",
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "4.071",
+          "failed_cases": []
+        },
+        {
+          "file": "1.xml",
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "4.162",
+          "failed_cases": []
+        }
+      ]
+    },
+    "final": {
+      "execution": {
+        "revision": "1ef098c415a03173b48a70336caa7a42500d8c25",
+        "started_at": "2026-10-24T01:00:01.718619Z",
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "source_hashes": {
+          "hermes_cli/tui/hermes.tcss": "73f9ce504bddc6ba584040075af6b71c293bca1e9ed5e16bf3d75b2c844febc4",
+          "hermes_cli/tui/services/transcript.py": "2973dca06ae76d9a6b9eb493521b42f5af6014f6158af8c38ed9f4f0eb1b54a2",
+          "hermes_cli/tui/transcript/anchor.py": "8d3706e7f414c7488e23b6a709f84e091b164967833f8494f32b7b09ab39215c",
+          "hermes_cli/tui/transcript/copy.py": "cb4d1cd45de1ccd40b66f62827bccec82a0db69bdd4c03877d10541afa9fa19f",
+          "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+          "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+          "hermes_cli/tui/transcript/snapshot.py": "4f3fec7618a61fd4355ecdf5ea89074631e18a029652e76e90bf56fe521ae967",
+          "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+          "hermes_cli/tui/transcript/window.py": "f3e992a6bed7883161c14a4095647261a67bf40da1b5442dc78f2078eecb1586",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+          "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f"
+        },
+        "runs": [
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "-q",
+              "--tb=short",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=${REPO}/specs/session-presentation-verification/rendering/../integration/i32-final/0.xml",
+              "tests/tui/test_transcript_frame_continuity.py"
+            ],
+            "returncode": 1
+          },
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "-q",
+              "--tb=short",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=${REPO}/specs/session-presentation-verification/rendering/../integration/i32-final/1.xml",
+              "tests/tui/test_transcript_panel_integration.py"
+            ],
+            "returncode": 1
+          },
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "-q",
+              "--tb=short",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=${REPO}/specs/session-presentation-verification/rendering/../integration/i32-final/2.xml",
+              "tests/tui/test_session_rendering.py"
+            ],
+            "returncode": 0
+          }
+        ],
+        "ended_at": "2026-10-24T01:07:40.425481Z",
+        "source_hashes_after": {
+          "hermes_cli/tui/hermes.tcss": "73f9ce504bddc6ba584040075af6b71c293bca1e9ed5e16bf3d75b2c844febc4",
+          "hermes_cli/tui/services/transcript.py": "2973dca06ae76d9a6b9eb493521b42f5af6014f6158af8c38ed9f4f0eb1b54a2",
+          "hermes_cli/tui/transcript/anchor.py": "8d3706e7f414c7488e23b6a709f84e091b164967833f8494f32b7b09ab39215c",
+          "hermes_cli/tui/transcript/copy.py": "cb4d1cd45de1ccd40b66f62827bccec82a0db69bdd4c03877d10541afa9fa19f",
+          "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+          "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+          "hermes_cli/tui/transcript/snapshot.py": "4f3fec7618a61fd4355ecdf5ea89074631e18a029652e76e90bf56fe521ae967",
+          "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+          "hermes_cli/tui/transcript/window.py": "f3e992a6bed7883161c14a4095647261a67bf40da1b5442dc78f2078eecb1586",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+          "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f"
+        },
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+      },
+      "results": [
+        {
+          "file": "0.xml",
+          "tests": "62",
+          "failures": "1",
+          "errors": "0",
+          "skipped": "0",
+          "time": "208.315",
+          "failed_cases": [
+            "test_rapid_expand_resize_keeps_mapped_reader_visible[True]"
+          ]
+        },
+        {
+          "file": "1.xml",
+          "tests": "81",
+          "failures": "1",
+          "errors": "0",
+          "skipped": "0",
+          "time": "211.734",
+          "failed_cases": [
+            "test_regression_reader_position_survives_new_stream_output"
+          ]
+        },
+        {
+          "file": "2.xml",
+          "tests": "41",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "36.494",
+          "failed_cases": []
+        }
+      ]
+    },
+    "remaining": {
+      "execution": {
+        "revision": "1ef098c415a03173b48a70336caa7a42500d8c25",
+        "started_at": "2026-10-24T01:08:10.759887Z",
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "source_hashes": {
+          "hermes_cli/tui/hermes.tcss": "73f9ce504bddc6ba584040075af6b71c293bca1e9ed5e16bf3d75b2c844febc4",
+          "hermes_cli/tui/services/transcript.py": "2973dca06ae76d9a6b9eb493521b42f5af6014f6158af8c38ed9f4f0eb1b54a2",
+          "hermes_cli/tui/transcript/anchor.py": "8d3706e7f414c7488e23b6a709f84e091b164967833f8494f32b7b09ab39215c",
+          "hermes_cli/tui/transcript/copy.py": "cb4d1cd45de1ccd40b66f62827bccec82a0db69bdd4c03877d10541afa9fa19f",
+          "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+          "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+          "hermes_cli/tui/transcript/snapshot.py": "4f3fec7618a61fd4355ecdf5ea89074631e18a029652e76e90bf56fe521ae967",
+          "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+          "hermes_cli/tui/transcript/window.py": "f3e992a6bed7883161c14a4095647261a67bf40da1b5442dc78f2078eecb1586",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+          "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f"
+        },
+        "runs": [
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "-q",
+              "--tb=short",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=${REPO}/specs/session-presentation-verification/rendering/../integration/i32-remaining/0.xml",
+              "tests/tui/test_transcript_frame_continuity.py::test_rapid_expand_resize_keeps_mapped_reader_visible[True]"
+            ],
+            "returncode": 0
+          },
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "-q",
+              "--tb=short",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=${REPO}/specs/session-presentation-verification/rendering/../integration/i32-remaining/1.xml",
+              "tests/tui/test_transcript_panel_integration.py::test_regression_reader_position_survives_new_stream_output"
+            ],
+            "returncode": 0
+          }
+        ],
+        "ended_at": "2026-10-24T01:08:23.893209Z",
+        "source_hashes_after": {
+          "hermes_cli/tui/hermes.tcss": "73f9ce504bddc6ba584040075af6b71c293bca1e9ed5e16bf3d75b2c844febc4",
+          "hermes_cli/tui/services/transcript.py": "2973dca06ae76d9a6b9eb493521b42f5af6014f6158af8c38ed9f4f0eb1b54a2",
+          "hermes_cli/tui/transcript/anchor.py": "8d3706e7f414c7488e23b6a709f84e091b164967833f8494f32b7b09ab39215c",
+          "hermes_cli/tui/transcript/copy.py": "cb4d1cd45de1ccd40b66f62827bccec82a0db69bdd4c03877d10541afa9fa19f",
+          "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+          "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+          "hermes_cli/tui/transcript/snapshot.py": "4f3fec7618a61fd4355ecdf5ea89074631e18a029652e76e90bf56fe521ae967",
+          "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+          "hermes_cli/tui/transcript/window.py": "f3e992a6bed7883161c14a4095647261a67bf40da1b5442dc78f2078eecb1586",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+          "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f"
+        },
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+      },
+      "results": [
+        {
+          "file": "0.xml",
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "3.840",
+          "failed_cases": []
+        },
+        {
+          "file": "1.xml",
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "8.250",
+          "failed_cases": []
+        }
+      ]
+    }
+  },
+  "source_hashes": {
+    "tests/tui/test_transcript_frame_continuity.py": "85511182f7beb75fa5185527b01f0c15752725ca8fd5b6187fb69bfcf1004a52",
+    "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b"
+  },
+  "findings": [
+    "Reasoning reads use source-session facades; observe the class method and resolve an owned anchor through the viewing session.",
+    "ReasoningRegion owns its root and child bodies as siblings, plus shared controls and interaction pinning.",
+    "The first corrected hook incorrectly excludes implicit owned sessions. Both growth variants pass after fixing that filter.",
+    "Baseline: 181 passed and three failed. Final: 182 passed and two failed. Zero errors or skips in both selections.",
+    "Both final failures pass alone: effects-on rapid resize and reader-position writer drain. Preserve their original failures."
+  ],
+  "exclusions": [
+    "The full TUI suite is excluded by project policy.",
+    "No native, provider, Runpod, or writer acceptance renewal belongs to I32.",
+    "The historical resize and writer failures remain unexplained."
+  ]
+}

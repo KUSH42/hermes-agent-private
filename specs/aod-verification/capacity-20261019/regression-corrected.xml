@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.704" timestamp="2026-10-19T13:37:31.743398+00:00" hostname="host"><testcase classname="tests.tui.test_transcript_lifecycle" name="test_shutdown_capacity_preserves_raw_tail_and_stops_writer" time="0.455"><failure message="hermes_cli.tui.transcript.resources.CapacityError: Output capacity reached">tests/tui/test_transcript_lifecycle.py:228: in test_shutdown_capacity_preserves_raw_tail_and_stops_writer
+    await service.finish_close()
+hermes_cli/tui/services/transcript.py:1699: in finish_close
+    await asyncio.wait_for(asyncio.to_thread(project_tails), max(0, deadline - time.monotonic()))
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/tasks.py:489: in wait_for
+    return fut.result()
+           ^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/threads.py:25: in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/concurrent/futures/thread.py:58: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/transcript.py:1687: in project_tails
+    parser.finish()
+hermes_cli/tui/transcript/parser.py:487: in finish
+    self.flush()
+hermes_cli/tui/response_flow.py:2585: in flush
+    self._flush_block_buf()
+hermes_cli/tui/response_flow.py:3001: in _flush_block_buf
+    self._stash_or_commit_prose(line, inline_ansi, rich_text, plain)
+hermes_cli/tui/response_flow.py:1730: in _stash_or_commit_prose
+    self._commit_prose_line(inline_ansi, plain)
+hermes_cli/tui/transcript/parser.py:310: in _commit_prose_line
+    super()._commit_prose_line(inline_ansi, plain)
+hermes_cli/tui/response_flow.py:2855: in _commit_prose_line
+    self._write_prose(rich_text, plain)
+hermes_cli/tui/response_flow.py:1654: in _write_prose
+    self._commit_to_log(rich_text, plain)
+hermes_cli/tui/response_flow.py:1340: in _commit_to_log
+    self.commit_paragraph(rich_text, plain, kind="prose")  # il-stream-2-exempt: chokepoint call site required by ILSTREAM-2 gate
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/transcript/parser.py:254: in commit_paragraph
+    entry = self.new_entry("prose") if plain.strip() else None
+            ^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/transcript/parser.py:189: in new_entry
+    entry = self.service.reserve_entry(entry_kind, parent=self.initial_entry
+hermes_cli/tui/services/transcript.py:745: in reserve_entry
+    self._capture_cache.resize((len(self._entries) + 1) * self.policy.descriptor_metadata_bytes,
+hermes_cli/tui/transcript/resources.py:53: in resize
+    raise CapacityError(CAPACITY_TEXT)
+E   hermes_cli.tui.transcript.resources.CapacityError: Output capacity reached</failure></testcase></testsuite></testsuites>

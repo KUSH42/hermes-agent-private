@@ -1,0 +1,38 @@
+{
+  "revision": "e53e999cce44aa213fc5a531ab90756770116efd",
+  "cwd": "<repo>",
+  "command": [
+    "scripts/run_tests.sh",
+    "tests/tui/test_transcript_anchor.py",
+    "tests/tui/test_transcript_copy.py",
+    "tests/tui/test_transcript_window.py",
+    "tests/tui/test_transcript_replay.py",
+    "tests/tui/test_transcript_panel_integration.py",
+    "tests/tui/test_archive_stream_effects.py",
+    "tests/tui/test_transcript_resources.py",
+    "tests/tui/test_transcript_frame_continuity.py",
+    "tests/tui/test_tool_mount_order.py",
+    "tests/tui/test_archive_code_controls.py",
+    "tests/tui/test_scroll_integration.py",
+    "tests/tui/test_scroll_rejoin_pinned.py",
+    "tests/tui/test_invariants.py",
+    "tests/tui/test_transcript_rollout.py",
+    "--junitxml=/tmp/tvv-visual-final/junit.xml"
+  ],
+  "synthetic_fixture": "test_transcript_frame_continuity; no provider calls",
+  "environment": "environment.json",
+  "environment_sha256": "eb43a3846aa211f60cff36f5336363b24b37879e5cd651fd14401c313f764d11",
+  "runtime_source": "Git commit e53e999cce44aa213fc5a531ab90756770116efd plus worktree.patch.gz",
+  "harness": "Exact harness sources are in that Git commit plus worktree.patch.gz",
+  "started": "2026-10-18T18:12:19.505868Z",
+  "settings": {
+    "TVV_TRACE_DIR": "/tmp/tvv-visual-final/traces",
+    "LANG": "C.UTF-8"
+  },
+  "publication": {
+    "original_manifest": "manifest.original.json.gz",
+    "raw_run": "/tmp/tvv-visual-final",
+    "base_archive": "Retained in raw run; Git revision provides the same base",
+    "redacted_logs": "Home and pytest temporary-directory aliases only"
+  }
+}

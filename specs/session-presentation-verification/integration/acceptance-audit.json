@@ -1,0 +1,223 @@
+{
+  "recorded_at": "2026-10-23T13:41:41.079527Z",
+  "revision": "5ecb76dc8e38d319668251d60998945aa5d788d2",
+  "criteria": [
+    {
+      "criterion": "SR-AC1",
+      "owner": "specs/2026-10-20-session-rendering-regions-spec.md",
+      "evidence": "specs/session-presentation-verification/rendering/verified.json",
+      "recorded_result": "passed synthetic acceptance",
+      "current_runtime_renewal": false
+    },
+    {
+      "criterion": "SR-AC2",
+      "owner": "specs/2026-10-20-session-rendering-regions-spec.md",
+      "evidence": "specs/session-presentation-verification/rendering/verified.json",
+      "recorded_result": "passed synthetic acceptance",
+      "current_runtime_renewal": false
+    },
+    {
+      "criterion": "SR-AC3",
+      "owner": "specs/2026-10-20-session-rendering-regions-spec.md",
+      "evidence": "specs/session-presentation-verification/rendering/verified.json",
+      "recorded_result": "passed synthetic acceptance",
+      "current_runtime_renewal": false
+    },
+    {
+      "criterion": "RC-AC1",
+      "owner": "specs/2026-10-20-session-reasoning-copy-spec.md",
+      "evidence": "specs/session-presentation-verification/rendering/verified.json",
+      "recorded_result": "passed synthetic acceptance",
+      "current_runtime_renewal": false
+    },
+    {
+      "criterion": "TG-AC1",
+      "owner": "specs/2026-10-20-transcript-geometry-hints-spec.md",
+      "evidence": "specs/session-presentation-verification/geometry/verified.json",
+      "recorded_result": "passed synthetic acceptance",
+      "current_runtime_renewal": false
+    },
+    {
+      "criterion": "TG-AC2",
+      "owner": "specs/2026-10-20-transcript-geometry-range-spec.md",
+      "evidence": "specs/session-presentation-verification/geometry/range/mix3.json",
+      "recorded_result": "passed synthetic acceptance",
+      "current_runtime_renewal": false
+    },
+    {
+      "criterion": "TG-AC3",
+      "owner": "specs/2026-10-20-transcript-geometry-range-spec.md",
+      "evidence": "specs/session-presentation-verification/geometry/range/mix3.json",
+      "recorded_result": "passed synthetic acceptance",
+      "current_runtime_renewal": false
+    },
+    {
+      "criterion": "TG-AC4",
+      "owner": "specs/2026-10-20-transcript-geometry-range-spec.md",
+      "evidence": "specs/session-presentation-verification/geometry/range/mix3.json",
+      "recorded_result": "passed synthetic acceptance",
+      "current_runtime_renewal": false
+    },
+    {
+      "criterion": "SU-AC1",
+      "owner": "specs/2026-10-21-startup-local-readiness-spec.md",
+      "evidence": "specs/session-presentation-verification/startup/verified.json",
+      "recorded_result": "passed synthetic acceptance",
+      "current_runtime_renewal": false
+    },
+    {
+      "criterion": "SU-AC2",
+      "owner": "specs/2026-10-21-startup-local-readiness-spec.md",
+      "evidence": "specs/session-presentation-verification/startup/verified.json",
+      "recorded_result": "passed synthetic acceptance",
+      "current_runtime_renewal": false
+    },
+    {
+      "criterion": "SU-AC4",
+      "owner": "specs/2026-10-21-startup-local-readiness-spec.md",
+      "evidence": "specs/session-presentation-verification/startup/verified.json",
+      "recorded_result": "passed synthetic acceptance",
+      "current_runtime_renewal": false
+    },
+    {
+      "criterion": "SU-AC3",
+      "owner": "specs/2026-10-21-mcp-exit-cleanup-spec.md",
+      "evidence": "specs/session-presentation-verification/startup/verified.json",
+      "recorded_result": "passed synthetic acceptance",
+      "current_runtime_renewal": false
+    }
+  ],
+  "scope": "Recorded acceptance and provenance audit; no current runtime renewal or assertion retest.",
+  "series_complete": false,
+  "evidence_sha256": {
+    "rendering/verified.json": "7112103e098fd273945b4b8b1887ee1f60e6f855d996213ad687fba6d9229176",
+    "geometry/verified.json": "0fd54ad14551c473fb72796ef69c4490ad10e048d91debd7d9bce03724149bf4",
+    "geometry/range/mix3.json": "7e06029551f03a77449b9313130095b51beaef16c7b4a4c1480142b0b3fcfb48",
+    "startup/verified.json": "b01ba625a5c2f6c0a2b4da2b19507d14005ff6c373da083619e2ac446980ef6a",
+    "integration/verified.json": "58df82682c4d986d32697354795bb8fe029947591686fb4bae63e6f41ef107fb",
+    "integration/writer-scheduler-observed-run.json": "f7667fffbb9bbfdea47b3d4310638fee75858344468b07d4557a29adc99a0417"
+  },
+  "rendering": {
+    "tests": 562,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "native_settings": 4
+  },
+  "hints": {
+    "criterion": "TG-AC1",
+    "acceptance": "passed",
+    "geometry_cases_passed": 22,
+    "owner_tests_passed": 288,
+    "owner_baseline_failures": 2,
+    "new_failures": 0,
+    "skipped": 0,
+    "hashes_match": true
+  },
+  "range": {
+    "gap_runs": 16,
+    "gap_rule": {
+      "baseline_median_ms": 32.89800600032322,
+      "candidate_median_ms": 33.616973989410326,
+      "median_difference_ms": 0.7189679890871048,
+      "median_limit_ms": 3.0,
+      "largest_run_max_ms": 38.850129989441484,
+      "ceiling_ms": 43.09423398808576,
+      "all_p95_pass": true,
+      "passed": true
+    },
+    "owner_tests": 346,
+    "owner_failures": 4,
+    "native_attempts": 6,
+    "native_passed_attempts": 5
+  },
+  "startup": {
+    "criteria": {
+      "SU-AC1": "passed",
+      "SU-AC2": "passed",
+      "SU-AC3": "passed",
+      "SU-AC4": "passed"
+    },
+    "renewed_owner": {
+      "passed": 654,
+      "failed": 12,
+      "errors": 0,
+      "skipped": 0
+    },
+    "native_settings": 4,
+    "stdio_exit": {
+      "elapsed": 2.113068432023283,
+      "surviving": [],
+      "control_alive": true,
+      "task_done": true,
+      "session_open": false,
+      "loop_stopped": true
+    }
+  },
+  "integration": {
+    "acceptance": "partial",
+    "clean_final": {
+      "tests": 446,
+      "passed": 446,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "original_exclusions": [
+      "full default suite",
+      "whole TUI directory",
+      "12 pre-existing status-widget failures outside this selection",
+      "extra 100x32 resize cause",
+      "writer-drain setup delay cause",
+      "real providers",
+      "independent dependency installation",
+      "live user profile recovery",
+      "historical fallback and continuity causes",
+      "SPR-T3 spacer acceptance",
+      "separate 33 ms paint gate",
+      "whole-launch performance",
+      "SPR-T4-MIX4 optimization"
+    ],
+    "startup_settings": 4,
+    "rendering_settings": 4
+  },
+  "latest_scheduler_observation": {
+    "revision": "d7d32d38917d90553cd8921a83af4c9dec06851e",
+    "parent_exit_code": 1,
+    "child_exit": {
+      "exit_code": 0,
+      "terminated_by_parent": false
+    }
+  },
+  "production_scope": [
+    "cli.py",
+    "run_agent.py",
+    "hermes_state.py",
+    "agent",
+    "hermes_cli",
+    "tools"
+  ],
+  "production_unchanged": {
+    "passing_observation": {
+      "revision": "b466a4dd3ac",
+      "unchanged": true
+    },
+    "failed_observation": {
+      "revision": "d7d32d38917d90553cd8921a83af4c9dec06851e",
+      "unchanged": true
+    }
+  },
+  "last_production_commit": "c810f68e741497c8398ea78dc7ca84e31957c245",
+  "remaining_integration": [
+    "Third targeted writer verification needs WR-009 approval.",
+    "One native observation needs passing controls and explicit or conditional authorization.",
+    "Real-provider lifecycle has no passing evidence in the inspected series records."
+  ],
+  "outside_synthetic_child_acceptance": [
+    "Separate 33 ms paint gate and launch-improvement gate",
+    "SPR-T4-MIX4 optimization",
+    "Historical fallback, spacer, continuity, and resize-event causes",
+    "Live-profile recovery",
+    "Existing user-configured installation failure"
+  ]
+}

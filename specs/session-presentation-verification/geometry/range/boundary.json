@@ -1,0 +1,1419 @@
+{
+  "diagnostic_only": true,
+  "runtime_repair_supported": false,
+  "recorded_at": "2026-10-21T13:22:12.714728Z",
+  "source_revision": "06b6e7e4382",
+  "acceptance_owner": "renewal.json",
+  "archive_sha256": "1da725c11522d41e2eefc001590144475193d267cd0bb72abce400defc318d2d",
+  "record_sha256": "4459dfc18edbb03092a5c2e6fe70b92ef1efba6f12b66ab5ac29a2087dc6d43b",
+  "analyzer_sha256": "7b2b516dbd957375f80767cbb70e1b81eb994c47f3abea0c316ad66cfe442aa5",
+  "runs": [
+    {
+      "stage": "candidate",
+      "cycle": 1,
+      "movement": 198,
+      "low_ms": 66035.63363000285,
+      "high_ms": 66081.30839897785,
+      "gap_ms": 45.674768975004554,
+      "partition": {
+        "gc2_ms": 0.0,
+        "layout_without_gc2_ms": 28.160530026070774,
+        "callback_without_layout_or_gc2_ms": 15.050113026518375,
+        "outside_callbacks_ms": 2.4641259224154055
+      },
+      "callback_count": 212,
+      "longest_overlapping_callback": {
+        "kind": "handle",
+        "label": "Task.task_wakeup",
+        "start_ms": 66049.81092800153,
+        "end_ms": 66080.43681102572,
+        "cpu_ms": 30.37254300000569,
+        "cycle": 1,
+        "movement": 198,
+        "handle": 462210,
+        "scheduled_ms": null,
+        "before": {
+          "batch": 0,
+          "layout": true,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 7,
+          "callbacks": 0
+        },
+        "after": {
+          "batch": 1,
+          "layout": false,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 7,
+          "callbacks": 0
+        },
+        "resumed": {
+          "frame": "_stage",
+          "line": 268,
+          "depth": 5,
+          "ticker_deadline_ms": null
+        },
+        "suspended": {
+          "frame": "_read",
+          "line": 749,
+          "depth": 4,
+          "ticker_deadline_ms": null
+        }
+      },
+      "before_longest_ms": 14.17729799868539,
+      "longest_clipped_ms": 30.625883024185896,
+      "after_longest_ms": 0.8715879521332681,
+      "layouts": [
+        {
+          "kind": "textual:layout",
+          "start_ms": 66034.6377309761,
+          "end_ms": 66036.90105001442,
+          "cpu_ms": 2.233254000003626,
+          "asynchronous": false,
+          "handle": 462006
+        },
+        {
+          "kind": "reconcile:layout",
+          "start_ms": 66050.87415600428,
+          "end_ms": 66067.29180901311,
+          "cpu_ms": 16.383607000001632,
+          "asynchronous": false,
+          "handle": 462210
+        },
+        {
+          "kind": "reconcile:layout",
+          "start_ms": 66069.67265199637,
+          "end_ms": 66080.14810900204,
+          "cpu_ms": 10.423248999998691,
+          "asynchronous": false,
+          "handle": 462210
+        }
+      ],
+      "batches": [
+        {
+          "start_ms": 66050.02299399348,
+          "end_ms": 66080.19358798629,
+          "begin_handle": 462210,
+          "end_handle": 462210
+        },
+        {
+          "start_ms": 66080.22678102134,
+          "end_ms": 66107.6397090219,
+          "begin_handle": 462210,
+          "end_handle": 462285
+        }
+      ],
+      "previous_update": {
+        "kind": "_on_timer_update",
+        "start_ms": 66034.61858897936,
+        "end_ms": 66036.90875001485,
+        "cycle": 1,
+        "movement": 198,
+        "handle": 462006,
+        "before": {
+          "batch": 0,
+          "layout": true,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 5,
+          "callbacks": 0
+        },
+        "after": {
+          "batch": 0,
+          "layout": false,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 0,
+          "callbacks": 0
+        }
+      },
+      "previous_containing_tick": {
+        "kind": "timer",
+        "label": "pytest_runtest_call.<locals>.boundary",
+        "start_ms": 66034.61597301066,
+        "end_ms": 66036.91915597301,
+        "cycle": 1,
+        "movement": 198,
+        "handle": 462006,
+        "deadline_ms": 66033.8333096588,
+        "interval_ms": 16.666666666666668,
+        "skip": false,
+        "before": {
+          "batch": 0,
+          "layout": true,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 5,
+          "callbacks": 0
+        },
+        "after": {
+          "batch": 0,
+          "layout": false,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 0,
+          "callbacks": 0
+        }
+      },
+      "next_update": {
+        "kind": "_on_timer_update",
+        "start_ms": 66109.67369301943,
+        "end_ms": 66112.06830298761,
+        "cycle": 1,
+        "movement": 198,
+        "handle": 462285,
+        "before": {
+          "batch": 0,
+          "layout": false,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 3,
+          "callbacks": 0
+        },
+        "after": {
+          "batch": 0,
+          "layout": false,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 0,
+          "callbacks": 0
+        }
+      },
+      "nominal_next_deadline_ms": 66050.49997632547,
+      "nominal_deadline_observed": false,
+      "nominal_deadline_inside_longest": true,
+      "update_starts_inside_gap": [],
+      "endpoint_callback": {
+        "kind": "handle",
+        "label": "Task.task_wakeup",
+        "start_ms": 66081.10970101552,
+        "end_ms": 66102.73851500824,
+        "cpu_ms": 21.56579700000094,
+        "cycle": 1,
+        "movement": 198,
+        "handle": 462217,
+        "scheduled_ms": null,
+        "before": {
+          "batch": 1,
+          "layout": false,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 7,
+          "callbacks": 0
+        },
+        "after": {
+          "batch": 1,
+          "layout": true,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 1,
+          "callbacks": 0
+        },
+        "resumed": {
+          "frame": "wait",
+          "line": 213,
+          "depth": 5,
+          "ticker_deadline_ms": null
+        },
+        "suspended": {
+          "frame": "wait",
+          "line": 213,
+          "depth": 5,
+          "ticker_deadline_ms": null
+        }
+      },
+      "timer_transitions": [
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66037.40340098739,
+          "end_ms": 66037.40599402227,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462024,
+          "active_before": false,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 1,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66037.67256601714,
+          "end_ms": 66037.67461102689,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462034,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 1,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66037.94175898656,
+          "end_ms": 66037.94383397326,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462038,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 2,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66037.9564469913,
+          "end_ms": 66037.95780101791,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462038,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 2,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66039.26717297873,
+          "end_ms": 66039.26958097145,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462063,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 3,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66039.28422299214,
+          "end_ms": 66039.28580600768,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462063,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 3,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66040.50120001193,
+          "end_ms": 66040.50372901838,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462070,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 3,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66040.51855701255,
+          "end_ms": 66040.5202539987,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462070,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 3,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66041.62269999506,
+          "end_ms": 66041.62502399413,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462097,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 4,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66041.63940501167,
+          "end_ms": 66041.64091299754,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462097,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 4,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66041.88979201717,
+          "end_ms": 66041.8915550108,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462107,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 4,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66042.08381299395,
+          "end_ms": 66042.08570998162,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462111,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 4,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66042.09858400282,
+          "end_ms": 66042.10019402672,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462111,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 4,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66043.34599897265,
+          "end_ms": 66043.34843100514,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462136,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 5,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66043.36355702253,
+          "end_ms": 66043.36518398486,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462136,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 5,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66044.93494698545,
+          "end_ms": 66044.93791999994,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462143,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 5,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66044.95498700999,
+          "end_ms": 66044.95700902771,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462143,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 5,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66046.2289749994,
+          "end_ms": 66046.23199801426,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462170,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66046.25151900109,
+          "end_ms": 66046.25357600162,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462170,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66046.57556902384,
+          "end_ms": 66046.57804698218,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462180,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66046.83041997487,
+          "end_ms": 66046.83321597986,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462184,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66046.85084399534,
+          "end_ms": 66046.8530980288,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462184,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66049.6987850056,
+          "end_ms": 66049.70549902646,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462209,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 7,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66049.74924802082,
+          "end_ms": 66049.75472402293,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462209,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 7,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-pause",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66050.92634598259,
+          "end_ms": 66050.93464802485,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462210,
+          "active_before": true,
+          "active_after": false,
+          "screen": {
+            "batch": 1,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 7,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-pause",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 66069.85158397583,
+          "end_ms": 66069.87313000718,
+          "cycle": 1,
+          "movement": 198,
+          "handle": 462210,
+          "active_before": false,
+          "active_after": false,
+          "screen": {
+            "batch": 1,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 7,
+            "callbacks": 0
+          }
+        }
+      ],
+      "timer_wakes": [],
+      "raw_sha256": "a044751372e7e2988d436d530c2f44b587330437fcdac5de9f674cf4383f6d66",
+      "selected_events_match_raw": true,
+      "source_hashes_unchanged": true
+    },
+    {
+      "stage": "baseline",
+      "cycle": 0,
+      "movement": 9,
+      "low_ms": 10554.1734030121,
+      "high_ms": 10590.265970968176,
+      "gap_ms": 36.09256795607507,
+      "partition": {
+        "gc2_ms": 17.368868982885033,
+        "layout_without_gc2_ms": 4.8307779943570495,
+        "callback_without_layout_or_gc2_ms": 11.656411632429808,
+        "outside_callbacks_ms": 2.2365093464031816
+      },
+      "callback_count": 164,
+      "longest_overlapping_callback": {
+        "kind": "handle",
+        "label": "Task.task_wakeup",
+        "start_ms": 10570.05440100329,
+        "end_ms": 10591.474452987313,
+        "cpu_ms": 21.20889299999984,
+        "cycle": 0,
+        "movement": 9,
+        "handle": 23856,
+        "scheduled_ms": null,
+        "before": {
+          "batch": 0,
+          "layout": true,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 6,
+          "callbacks": 0
+        },
+        "after": {
+          "batch": 0,
+          "layout": false,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 0,
+          "callbacks": 0
+        },
+        "resumed": {
+          "frame": "sleep",
+          "line": 649,
+          "depth": 4,
+          "ticker_deadline_ms": null
+        },
+        "suspended": {
+          "frame": "wait",
+          "line": 213,
+          "depth": 3,
+          "ticker_deadline_ms": null
+        }
+      },
+      "before_longest_ms": 15.88099799118936,
+      "longest_clipped_ms": 20.21156996488571,
+      "after_longest_ms": 0,
+      "layouts": [
+        {
+          "kind": "textual:layout",
+          "start_ms": 10552.6658599847,
+          "end_ms": 10556.230327987578,
+          "cpu_ms": 3.566216999999927,
+          "asynchronous": false,
+          "handle": 23693
+        },
+        {
+          "kind": "textual:layout",
+          "start_ms": 10570.12324896641,
+          "end_ms": 10591.429039021023,
+          "cpu_ms": 21.10143799999964,
+          "asynchronous": false,
+          "handle": 23856
+        }
+      ],
+      "batches": [],
+      "previous_update": {
+        "kind": "_on_timer_update",
+        "start_ms": 10552.633745013736,
+        "end_ms": 10556.244175008032,
+        "cycle": 0,
+        "movement": 9,
+        "handle": 23693,
+        "before": {
+          "batch": 0,
+          "layout": true,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 4,
+          "callbacks": 0
+        },
+        "after": {
+          "batch": 0,
+          "layout": false,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 0,
+          "callbacks": 0
+        }
+      },
+      "previous_containing_tick": {
+        "kind": "timer",
+        "label": "pytest_runtest_call.<locals>.boundary",
+        "start_ms": 10552.629330020864,
+        "end_ms": 10556.259753007907,
+        "cycle": 0,
+        "movement": 9,
+        "handle": 23693,
+        "deadline_ms": 10552.91029199725,
+        "interval_ms": 16.666666666666668,
+        "skip": false,
+        "before": {
+          "batch": 0,
+          "layout": true,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 4,
+          "callbacks": 0
+        },
+        "after": {
+          "batch": 0,
+          "layout": false,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 0,
+          "callbacks": 0
+        }
+      },
+      "next_update": {
+        "kind": "_on_timer_update",
+        "start_ms": 10570.075165014714,
+        "end_ms": 10591.437693976332,
+        "cycle": 0,
+        "movement": 9,
+        "handle": 23856,
+        "before": {
+          "batch": 0,
+          "layout": true,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 6,
+          "callbacks": 0
+        },
+        "after": {
+          "batch": 0,
+          "layout": false,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 0,
+          "callbacks": 0
+        }
+      },
+      "nominal_next_deadline_ms": 10569.576958663916,
+      "nominal_deadline_observed": false,
+      "nominal_deadline_inside_longest": false,
+      "update_starts_inside_gap": [
+        {
+          "kind": "_on_timer_update",
+          "start_ms": 10570.075165014714,
+          "end_ms": 10591.437693976332,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23856,
+          "before": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0
+          },
+          "after": {
+            "batch": 0,
+            "layout": false,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 0,
+            "callbacks": 0
+          }
+        }
+      ],
+      "endpoint_callback": {
+        "kind": "handle",
+        "label": "Task.task_wakeup",
+        "start_ms": 10570.05440100329,
+        "end_ms": 10591.474452987313,
+        "cpu_ms": 21.20889299999984,
+        "cycle": 0,
+        "movement": 9,
+        "handle": 23856,
+        "scheduled_ms": null,
+        "before": {
+          "batch": 0,
+          "layout": true,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 6,
+          "callbacks": 0
+        },
+        "after": {
+          "batch": 0,
+          "layout": false,
+          "scroll": false,
+          "repaint": false,
+          "dirty": 0,
+          "callbacks": 0
+        },
+        "resumed": {
+          "frame": "sleep",
+          "line": 649,
+          "depth": 4,
+          "ticker_deadline_ms": null
+        },
+        "suspended": {
+          "frame": "wait",
+          "line": 213,
+          "depth": 3,
+          "ticker_deadline_ms": null
+        }
+      },
+      "timer_transitions": [
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10557.543837989215,
+          "end_ms": 10557.547897973564,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23706,
+          "active_before": false,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": false,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 1,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10558.223386993632,
+          "end_ms": 10558.227373985574,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23718,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 2,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10560.313896974549,
+          "end_ms": 10560.317914001644,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23725,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 2,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10560.342436016072,
+          "end_ms": 10560.34562800778,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23725,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 2,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10561.93127000006,
+          "end_ms": 10561.93487800192,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23752,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 3,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10561.95815000683,
+          "end_ms": 10561.961271974724,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23752,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 3,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10562.377139984164,
+          "end_ms": 10562.380540999584,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23762,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 3,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10562.78730102349,
+          "end_ms": 10562.790524971206,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23766,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 4,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10562.834576994646,
+          "end_ms": 10562.840157013852,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23766,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 4,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10564.069459971506,
+          "end_ms": 10564.072099979967,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23791,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 5,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10564.086970989592,
+          "end_ms": 10564.088577986695,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23791,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 5,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10565.430340007879,
+          "end_ms": 10565.433594980277,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23798,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 5,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10565.452625975013,
+          "end_ms": 10565.454891009722,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23798,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 5,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10567.020682967268,
+          "end_ms": 10567.024371004663,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23825,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10567.045341013,
+          "end_ms": 10567.047682998236,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23825,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10567.414971010294,
+          "end_ms": 10567.41801201133,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23835,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10567.711363022681,
+          "end_ms": 10567.714350996539,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23839,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-resume",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10567.732860974502,
+          "end_ms": 10567.734854004811,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23839,
+          "active_before": true,
+          "active_after": true,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-pause",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10570.079854980577,
+          "end_ms": 10570.08550799219,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23856,
+          "active_before": true,
+          "active_after": false,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0
+          }
+        },
+        {
+          "kind": "timer-pause",
+          "label": "pytest_runtest_call.<locals>.boundary",
+          "start_ms": 10570.168679987546,
+          "end_ms": 10570.174622989725,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23856,
+          "active_before": false,
+          "active_after": false,
+          "screen": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0
+          }
+        }
+      ],
+      "timer_wakes": [
+        {
+          "kind": "handle",
+          "label": "_set_result_unless_cancelled",
+          "start_ms": 10556.326937978156,
+          "end_ms": 10556.33377598133,
+          "cpu_ms": 0.00459099999972068,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23695,
+          "scheduled_ms": 10554.25727518741,
+          "before": {
+            "batch": 0,
+            "layout": false,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 0,
+            "callbacks": 0
+          },
+          "after": {
+            "batch": 0,
+            "layout": false,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 0,
+            "callbacks": 0
+          },
+          "resumed": {
+            "frame": null,
+            "line": null,
+            "depth": 0,
+            "ticker_deadline_ms": null
+          },
+          "suspended": {
+            "frame": null,
+            "line": null,
+            "depth": 0,
+            "ticker_deadline_ms": null
+          }
+        },
+        {
+          "kind": "handle",
+          "label": "_set_result_unless_cancelled",
+          "start_ms": 10569.94905101601,
+          "end_ms": 10569.963106012437,
+          "cpu_ms": 0.009508999999852108,
+          "cycle": 0,
+          "movement": 9,
+          "handle": 23853,
+          "scheduled_ms": 10569.08136466518,
+          "before": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0
+          },
+          "after": {
+            "batch": 0,
+            "layout": true,
+            "scroll": false,
+            "repaint": false,
+            "dirty": 6,
+            "callbacks": 0
+          },
+          "resumed": {
+            "frame": null,
+            "line": null,
+            "depth": 0,
+            "ticker_deadline_ms": null
+          },
+          "suspended": {
+            "frame": null,
+            "line": null,
+            "depth": 0,
+            "ticker_deadline_ms": null
+          }
+        }
+      ],
+      "raw_sha256": "d33f6de8d22e2685e857d92a44f5ad83315679be11a32abc6ccaafffc6332e0c",
+      "selected_events_match_raw": true,
+      "source_hashes_unchanged": true
+    }
+  ],
+  "limits": [
+    "Timer identity and queued timer state are absent.",
+    "The nominal deadline is arithmetic, not an observed wake.",
+    "Coroutine leaves do not identify the layout call sites or paint caller.",
+    "Instrumented gaps cannot explain the historical acceptance excess."
+  ]
+}

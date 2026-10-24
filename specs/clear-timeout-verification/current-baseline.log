@@ -1,0 +1,25 @@
+▶ running pytest with 4 workers, hermetic env, in <repo>
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+============================= test session starts ==============================
+platform linux -- Python 3.11.13, pytest-9.0.2, pluggy-1.6.0
+rootdir: <repo>
+configfile: pyproject.toml
+plugins: split-0.11.0, timeout-2.4.0, rerunfailures-16.1, anyio-4.13.0, platformdirs-4.12.3, xdist-3.8.0, asyncio-1.3.0
+timeout: 30.0s
+timeout method: signal
+timeout func_only: False
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+created: 4/4 workers
+4 workers [94 items]
+
+........................................................................ [ 76%]
+......................                                                   [100%]
+=============================== warnings summary ===============================
+tests/tui/test_slash_command_overlays.py::test_clear_prevents_reentry_while_in_progress
+  <repo>/venv/lib/python3.11/site-packages/textual/app.py:798: RuntimeWarning: coroutine 'AsyncMockMixin._execute_mock_call' was never awaited
+    self._capture_stderr = _PrintCapture(self, stderr=True)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 94 passed, 1 warning in 19.53s ========================

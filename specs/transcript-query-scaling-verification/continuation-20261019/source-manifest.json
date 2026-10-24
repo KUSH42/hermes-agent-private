@@ -1,0 +1,15 @@
+{
+  "utc": "2026-10-19T01:12:46.125225Z",
+  "revision": "f55fe48c40de55a8e489dbedbfb59eeb475da62e",
+  "dirty": true,
+  "sources": {
+    "agent/transcript_index.py": "f7140011342421934516918008c7ce6413b008e1e637c94105e3cdaaefe80f40",
+    "hermes_state.py": "6d9c7820de14f958346e76a0af26ada224951b48910feae1b0f1bfac2082d6bd",
+    "hermes_cli/tui/transcript/window.py": "db03574e374cdd5c87b3840985ee5590f2be3ebc6c06dc8d01b73678b2718fd5",
+    "hermes_cli/tui/transcript/store.py": "d5e38f64af79e36efd11d9b8f8722cd06a194357c5ff4f0de03c854a18ea69d3",
+    "hermes_cli/tui/widgets/output_panel.py": "8311db2be23350fc79a2c6e5277299b8bdf2305b09ef5e4f0f35f1df8638e307",
+    "tests/tui/test_transcript_resources.py": "354cc206f80037ea81e8bfdcc0978dbaec9ad86a87f1c59ae64f6653b5f1a56c",
+    "tests/tui/test_transcript_query_scaling.py": "8a1bef2ba1d4b6d9f492669ad9b8e7e7a8e9b4a2c50c94b98abaff340b6ad1de"
+  },
+  "note": "Dirty source fingerprint; probes change test-process behavior only. Timing with probes or sampling is diagnostic."
+}

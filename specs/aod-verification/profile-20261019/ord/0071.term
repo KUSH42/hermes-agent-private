@@ -1,0 +1,48 @@
+│                                  creative: architecture-diagram, ascii-art, ascii-video …+17 more                                                           │
+│                                  data-science: jupyter-live-kernel                                                                                          │
+│                                  devops: kanban-orchestrator, kanban-worker …+1 more                                                                        │
+│                                  email: himalaya                                                                                                            │
+│                                  gaming: minecraft-modpack-server, pokemon-player                                                                           │
+│                                  general: dogfood, skin-yaml-authoring, tui-development …+1 more                                                            │
+│                                  github: codebase-inspection, github-auth …+4 more                                                                          │
+│                                  mcp: native-mcp                                                                                                            │
+│                                  media: gif-search, heartmula, songsee, spotify …+1 more                                                                    │
+│                                  mlops: audiocraft-audio-generation, dspy …+7 more                                                                          │
+│                                  note-taking: obsidian                                                                                                      │
+│                                  productivity: airtable, google-workspace, linear, maps …+5 more                                                            │
+│                                  red-teaming: godmode                                                                                                       │
+│                                  research: arxiv, blogwatcher, deep-research, llm-wiki …+2 more                                                             │
+│                                  smart-home: openhue                                                                                                        │
+│                                  social-media: xurl                                                                                                         │
+│                                  software-development: debugging-hermes-tui-commands …+10 more                                                              │▄
+│                                    ↳ press ? for full skill index                                                                                           │
+│  fake-model · Nous Research      Profile: custom                                                                                                            │
+│  ~/…/profile-20261019/ord        ⚠ 47557 commits behind                                                                                                     │
+│  Session: …261019_161128_9bbdf7    run hermes update to install  •  /dismiss to hide                                                                        │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+status
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+▏ ●
+▏ Run the synthetic ORD acceptance fixture.
+
+▶ Hermes Agent ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── — tok/s · 6.0s · 16:11
+ORD paragraph one precedes the tool.
+
+ORD paragraph two also precedes the tool.
+
+▏▾  󰷈 write_file  5.3s
+▏   ❯ 0 lines written ⚠ stalled?
+▏ writing · 18.0kB / 18.0kB
+▏  󰷈 · · ·
+▏
+▏
+
+
+
+ w  workspace changes
+⚕ Hermes Agent ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── live ▶▶▶
+ ❯                                                                                                                                                            ⠼
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ fake-model · effort medium · 16.9K/100K ctx                                                                                                         ● thinking

@@ -1,0 +1,2 @@
+ 23:19:50 up 1 day,  9:23,  1 user,  load average: 1.94, 1.94, 1.60
+Package id 0:  +46.0°C  (high = +80.0°C, crit = +100.0°C)

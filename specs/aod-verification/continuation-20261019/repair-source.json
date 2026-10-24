@@ -1,0 +1,23 @@
+{
+  "sha256": {
+    "hermes_cli/tui/widgets/renderers.py": "2ffbb0312cddfb3f5962405003fe9da47f4061226f8ebe6d917c5f0b0586c861",
+    "tests/tui/test_prose_imports.py": "2138871698e76e5bb479cc2ebf1c213e88be8fc2feab4666224c10f253c3bc48",
+    "hermes_cli/tui/widgets/message_panel.py": "db16dcdd56b707249fee00b5bbea1e9f0019bedddc8dc3c932cd509b65b25a2f",
+    "tests/tui/test_message_panel_order_layout.py": "b2c1e4b624c2c20ec8c5f7cc924437c1e02cd257f4f6c092bcc28eca09e3441a"
+  },
+  "coverage_phases": {
+    "previous_serial_files_1_to_15": "before import repair",
+    "file_16_import_final": "after import repair; 18 existing tests and two import regressions",
+    "continuation_files_17_and_18": "started before import repair",
+    "continuation_files_19_to_33": "after import repair; before spacing repair",
+    "spacing_final": "after both repairs; 12 passed",
+    "continuation_files_34_onward": "after both repairs"
+  },
+  "source_changes_this_session": [
+    "hermes_cli/tui/widgets/renderers.py",
+    "tests/tui/test_prose_imports.py",
+    "hermes_cli/tui/widgets/message_panel.py",
+    "tests/tui/test_message_panel_order_layout.py"
+  ],
+  "terminal_evidence": "predates import repair; AOD-T7 remains pending"
+}

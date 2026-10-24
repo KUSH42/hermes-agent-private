@@ -1,0 +1,527 @@
+{
+  "started_at": "2026-10-23T02:45:53.959233Z",
+  "resources": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "source_hashes": {
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "agent/transcript_index.py": "0d90fb1f4d24918bc79c137eff0432b41fe2a272ff2e3fef33523bc517bab3dc",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/parser.py": "08b8a9312d07dbd020a287da327bb953739acc7cb60b6bc00d338367ab46eb79",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "specs/session-presentation-verification/integration/writer_costs.py": "615bebce5fb9eb6bf1f9a2872f53e236f9a6e5b7734a57543971f182b0160429",
+    "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6"
+  },
+  "runs": [
+    {
+      "observed": false,
+      "profiled": false,
+      "operations": 2059,
+      "elapsed_ns": 2010840088,
+      "pragmas": {
+        "journal_mode": "wal",
+        "synchronous": 2,
+        "wal_autocheckpoint": 1000
+      },
+      "source_bytes": 5532,
+      "source_sha256": "e4f0c56172a9157c4f5807a59e44f66299cc7c2cb0e9c4258a7bce28b61faa20",
+      "phases": null,
+      "worker": {
+        "cpu_ns": 1352824517
+      },
+      "profile": null
+    },
+    {
+      "observed": true,
+      "profiled": false,
+      "operations": 2059,
+      "elapsed_ns": 2215165391,
+      "pragmas": {
+        "journal_mode": "wal",
+        "synchronous": 2,
+        "wal_autocheckpoint": 1000
+      },
+      "source_bytes": 5532,
+      "source_sha256": "e4f0c56172a9157c4f5807a59e44f66299cc7c2cb0e9c4258a7bce28b61faa20",
+      "phases": {
+        "append": {
+          "completed": 2059,
+          "completed_ns": 2191327444,
+          "max_ns": 14991235,
+          "active_ns": 0,
+          "active": false
+        },
+        "transaction": {
+          "completed": 2059,
+          "completed_ns": 2143155619,
+          "max_ns": 14941961,
+          "active_ns": 0,
+          "active": false
+        },
+        "body": {
+          "completed": 2059,
+          "completed_ns": 1237841967,
+          "max_ns": 5138936,
+          "active_ns": 0,
+          "active": false
+        },
+        "commit": {
+          "completed": 2059,
+          "completed_ns": 795724198,
+          "max_ns": 2923966,
+          "active_ns": 0,
+          "active": false
+        },
+        "lock_wait": {
+          "completed": 2100,
+          "completed_ns": 1028261,
+          "max_ns": 13529,
+          "active_ns": 0,
+          "active": false
+        },
+        "lock_hold": {
+          "completed": 2100,
+          "completed_ns": 2132648368,
+          "max_ns": 14926650,
+          "active_ns": 0,
+          "active": false
+        },
+        "checkpoint": {
+          "completed": 41,
+          "completed_ns": 51079133,
+          "max_ns": 4683427,
+          "active_ns": 0,
+          "active": false
+        },
+        "callback": {
+          "completed": 0,
+          "completed_ns": 0,
+          "max_ns": 0,
+          "active_ns": 0,
+          "active": false
+        }
+      },
+      "worker": {
+        "cpu_ns": 1527864820
+      },
+      "profile": null
+    },
+    {
+      "observed": true,
+      "profiled": false,
+      "operations": 2059,
+      "elapsed_ns": 2004403654,
+      "pragmas": {
+        "journal_mode": "wal",
+        "synchronous": 2,
+        "wal_autocheckpoint": 1000
+      },
+      "source_bytes": 5532,
+      "source_sha256": "e4f0c56172a9157c4f5807a59e44f66299cc7c2cb0e9c4258a7bce28b61faa20",
+      "phases": {
+        "append": {
+          "completed": 2059,
+          "completed_ns": 1983294874,
+          "max_ns": 15759291,
+          "active_ns": 0,
+          "active": false
+        },
+        "transaction": {
+          "completed": 2059,
+          "completed_ns": 1941725716,
+          "max_ns": 15712161,
+          "active_ns": 0,
+          "active": false
+        },
+        "body": {
+          "completed": 2059,
+          "completed_ns": 1097614051,
+          "max_ns": 4965774,
+          "active_ns": 0,
+          "active": false
+        },
+        "commit": {
+          "completed": 2059,
+          "completed_ns": 751987028,
+          "max_ns": 3393715,
+          "active_ns": 0,
+          "active": false
+        },
+        "lock_wait": {
+          "completed": 2100,
+          "completed_ns": 847219,
+          "max_ns": 6282,
+          "active_ns": 0,
+          "active": false
+        },
+        "lock_hold": {
+          "completed": 2100,
+          "completed_ns": 1932909080,
+          "max_ns": 15699869,
+          "active_ns": 0,
+          "active": false
+        },
+        "checkpoint": {
+          "completed": 41,
+          "completed_ns": 42411297,
+          "max_ns": 1540664,
+          "active_ns": 0,
+          "active": false
+        },
+        "callback": {
+          "completed": 0,
+          "completed_ns": 0,
+          "max_ns": 0,
+          "active_ns": 0,
+          "active": false
+        }
+      },
+      "worker": {
+        "cpu_ns": 1340900183
+      },
+      "profile": null
+    },
+    {
+      "observed": false,
+      "profiled": false,
+      "operations": 2059,
+      "elapsed_ns": 2018882743,
+      "pragmas": {
+        "journal_mode": "wal",
+        "synchronous": 2,
+        "wal_autocheckpoint": 1000
+      },
+      "source_bytes": 5532,
+      "source_sha256": "e4f0c56172a9157c4f5807a59e44f66299cc7c2cb0e9c4258a7bce28b61faa20",
+      "phases": null,
+      "worker": {
+        "cpu_ns": 1354449737
+      },
+      "profile": null
+    },
+    {
+      "observed": false,
+      "profiled": true,
+      "operations": 2059,
+      "elapsed_ns": 1989899592,
+      "pragmas": {
+        "journal_mode": "wal",
+        "synchronous": 2,
+        "wal_autocheckpoint": 1000
+      },
+      "source_bytes": 5532,
+      "source_sha256": "e4f0c56172a9157c4f5807a59e44f66299cc7c2cb0e9c4258a7bce28b61faa20",
+      "phases": null,
+      "worker": {
+        "cpu_ns": 1337933849
+      },
+      "profile": [
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'execute' of 'sqlite3.Connection' objects>",
+          "calls": 29374,
+          "primitive_calls": 29374,
+          "own_seconds": 1.0571247080000001,
+          "cumulative_seconds": 1.0571247080000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'commit' of 'sqlite3.Connection' objects>",
+          "calls": 2061,
+          "primitive_calls": 2061,
+          "own_seconds": 0.7426051050000001,
+          "cumulative_seconds": 0.7426051050000001
+        },
+        {
+          "file": "encoder.py",
+          "line": 205,
+          "function": "iterencode",
+          "calls": 12338,
+          "primitive_calls": 12338,
+          "own_seconds": 0.036861921,
+          "cumulative_seconds": 0.036861921
+        },
+        {
+          "file": "hermes_state.py",
+          "line": 539,
+          "function": "write",
+          "calls": 2060,
+          "primitive_calls": 2060,
+          "own_seconds": 0.02303559,
+          "cumulative_seconds": 1.09796458
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'fetchone' of 'sqlite3.Cursor' objects>",
+          "calls": 14964,
+          "primitive_calls": 14964,
+          "own_seconds": 0.016618917,
+          "cumulative_seconds": 0.016618917
+        },
+        {
+          "file": "__init__.py",
+          "line": 183,
+          "function": "dumps",
+          "calls": 12338,
+          "primitive_calls": 12338,
+          "own_seconds": 0.011060432,
+          "cumulative_seconds": 0.064183921
+        },
+        {
+          "file": "encoder.py",
+          "line": 183,
+          "function": "encode",
+          "calls": 12338,
+          "primitive_calls": 12338,
+          "own_seconds": 0.009753633000000001,
+          "cumulative_seconds": 0.049171858000000006
+        },
+        {
+          "file": "agent/transcript_index.py",
+          "line": 370,
+          "function": "_order_publish",
+          "calls": 2060,
+          "primitive_calls": 2060,
+          "own_seconds": 0.009086079,
+          "cumulative_seconds": 0.05235709
+        },
+        {
+          "file": "hermes_state.py",
+          "line": 529,
+          "function": "transcript_append",
+          "calls": 2060,
+          "primitive_calls": 2060,
+          "own_seconds": 0.008179928000000001,
+          "cumulative_seconds": 1.958887268
+        },
+        {
+          "file": "hermes_cli/tui/services/transcript.py",
+          "line": 128,
+          "function": "_run",
+          "calls": 1,
+          "primitive_calls": 1,
+          "own_seconds": 0.00816627,
+          "cumulative_seconds": 1.9925498350000002
+        },
+        {
+          "file": "hermes_state.py",
+          "line": 1340,
+          "function": "_execute_write",
+          "calls": 2061,
+          "primitive_calls": 2061,
+          "own_seconds": 0.007940025,
+          "cumulative_seconds": 1.9135769870000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'acquire' of '_thread.lock' objects>",
+          "calls": 6,
+          "primitive_calls": 6,
+          "own_seconds": 0.007041683000000001,
+          "cumulative_seconds": 0.007041683000000001
+        },
+        {
+          "file": "hermes_cli/tui/transcript/policy.py",
+          "line": 156,
+          "function": "canonical_json",
+          "calls": 12338,
+          "primitive_calls": 12338,
+          "own_seconds": 0.004993112,
+          "cumulative_seconds": 0.069177033
+        },
+        {
+          "file": "encoder.py",
+          "line": 105,
+          "function": "__init__",
+          "calls": 12338,
+          "primitive_calls": 12338,
+          "own_seconds": 0.003951631000000001,
+          "cumulative_seconds": 0.003951631000000001
+        },
+        {
+          "file": "_base.py",
+          "line": 537,
+          "function": "set_result",
+          "calls": 2060,
+          "primitive_calls": 2060,
+          "own_seconds": 0.003658459,
+          "cumulative_seconds": 0.007067936
+        },
+        {
+          "file": "hermes_cli/tui/transcript/policy.py",
+          "line": 162,
+          "function": "encoded_size",
+          "calls": 6164,
+          "primitive_calls": 6164,
+          "own_seconds": 0.0032572720000000003,
+          "cumulative_seconds": 0.039129818000000004
+        },
+        {
+          "file": "threading.py",
+          "line": 366,
+          "function": "notify",
+          "calls": 4120,
+          "primitive_calls": 4120,
+          "own_seconds": 0.002782723,
+          "cumulative_seconds": 0.004889479
+        },
+        {
+          "file": "hermes_state.py",
+          "line": 718,
+          "function": "_transcript_descriptor",
+          "calls": 513,
+          "primitive_calls": 513,
+          "own_seconds": 0.0021941260000000002,
+          "cumulative_seconds": 0.012553039
+        },
+        {
+          "file": "hermes_cli/tui/transcript/store.py",
+          "line": 48,
+          "function": "append_batch",
+          "calls": 2060,
+          "primitive_calls": 2060,
+          "own_seconds": 0.0021362110000000003,
+          "cumulative_seconds": 1.961023479
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "calls": 27243,
+          "primitive_calls": 27243,
+          "own_seconds": 0.0019301090000000002,
+          "cumulative_seconds": 0.0019301090000000002
+        },
+        {
+          "file": "threading.py",
+          "line": 396,
+          "function": "notify_all",
+          "calls": 4120,
+          "primitive_calls": 4120,
+          "own_seconds": 0.0019155910000000001,
+          "cumulative_seconds": 0.007189015000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method _hashlib.openssl_sha256>",
+          "calls": 2060,
+          "primitive_calls": 2060,
+          "own_seconds": 0.0017612580000000001,
+          "cumulative_seconds": 0.0017612580000000001
+        },
+        {
+          "file": "agent/transcript_index.py",
+          "line": 344,
+          "function": "_order_descriptor",
+          "calls": 515,
+          "primitive_calls": 515,
+          "own_seconds": 0.001642184,
+          "cumulative_seconds": 0.00784637
+        },
+        {
+          "file": "threading.py",
+          "line": 271,
+          "function": "__enter__",
+          "calls": 6181,
+          "primitive_calls": 6181,
+          "own_seconds": 0.0016151000000000002,
+          "cumulative_seconds": 0.002697549
+        },
+        {
+          "file": "threading.py",
+          "line": 274,
+          "function": "__exit__",
+          "calls": 6181,
+          "primitive_calls": 6181,
+          "own_seconds": 0.001562859,
+          "cumulative_seconds": 0.002029415
+        },
+        {
+          "file": "decoder.py",
+          "line": 332,
+          "function": "decode",
+          "calls": 1028,
+          "primitive_calls": 1028,
+          "own_seconds": 0.001522284,
+          "cumulative_seconds": 0.0038324310000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'release' of '_thread.lock' objects>",
+          "calls": 2060,
+          "primitive_calls": 2060,
+          "own_seconds": 0.001422246,
+          "cumulative_seconds": 0.001422246
+        },
+        {
+          "file": "hermes_cli/tui/transcript/policy.py",
+          "line": 221,
+          "function": "operation_size",
+          "calls": 2060,
+          "primitive_calls": 2060,
+          "own_seconds": 0.001259181,
+          "cumulative_seconds": 0.016900311
+        },
+        {
+          "file": "agent/transcript_index.py",
+          "line": 354,
+          "function": "_order_put",
+          "calls": 515,
+          "primitive_calls": 515,
+          "own_seconds": 0.001253107,
+          "cumulative_seconds": 0.013950278000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'hexdigest' of '_hashlib.HASH' objects>",
+          "calls": 2060,
+          "primitive_calls": 2060,
+          "own_seconds": 0.0012360790000000002,
+          "cumulative_seconds": 0.0012360790000000002
+        }
+      ]
+    }
+  ],
+  "revision": "3d00fd85a7b55e61eab4adbb2e3ed4de51358a35",
+  "workload": {
+    "operations": 2059,
+    "lines": 512,
+    "records": {
+      "entry": 2,
+      "source": 2,
+      "chunk": 2,
+      "stage_revision": 513,
+      "stage_segment": 513,
+      "publish_revision": 513,
+      "projected": 515
+    },
+    "sha256": "cca7b50d9c88f1a1a4bdf9775f3b04b4fd4149f370465493a42d53ee91581c74"
+  },
+  "passed": true,
+  "ended_at": "2026-10-23T02:46:04.813278Z",
+  "source_hashes_after": {
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "agent/transcript_index.py": "0d90fb1f4d24918bc79c137eff0432b41fe2a272ff2e3fef33523bc517bab3dc",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/parser.py": "08b8a9312d07dbd020a287da327bb953739acc7cb60b6bc00d338367ab46eb79",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "specs/session-presentation-verification/integration/writer_costs.py": "615bebce5fb9eb6bf1f9a2872f53e236f9a6e5b7734a57543971f182b0160429",
+    "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6"
+  },
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+}

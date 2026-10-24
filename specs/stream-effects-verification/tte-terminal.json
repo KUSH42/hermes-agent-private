@@ -1,0 +1,132 @@
+{
+  "timestamp": "2026-10-16T03:11:17.942010Z",
+  "python": "3.11.13",
+  "os": "Linux",
+  "passed": true,
+  "records": [
+    {
+      "ready_input": false,
+      "input_restored": true,
+      "late_writes": 0,
+      "rows": [
+        {
+          "cycle": 0,
+          "mode": "cancel",
+          "outcome": "cancelled",
+          "restoration_ms": 8.999973011668772,
+          "resumes": 1,
+          "timestamp": "2026-10-16T03:11:14.302593Z"
+        },
+        {
+          "cycle": 0,
+          "mode": "normal",
+          "outcome": true,
+          "restoration_ms": 159.88832898437977,
+          "resumes": 1,
+          "timestamp": "2026-10-16T03:11:14.672370Z"
+        },
+        {
+          "cycle": 0,
+          "mode": "failure",
+          "outcome": false,
+          "restoration_ms": 1.5894940006546676,
+          "resumes": 1,
+          "timestamp": "2026-10-16T03:11:14.884354Z"
+        },
+        {
+          "cycle": 1,
+          "mode": "cancel",
+          "outcome": "cancelled",
+          "restoration_ms": 8.758804004173726,
+          "resumes": 1,
+          "timestamp": "2026-10-16T03:11:15.102446Z"
+        },
+        {
+          "cycle": 1,
+          "mode": "normal",
+          "outcome": true,
+          "restoration_ms": 159.922843973618,
+          "resumes": 1,
+          "timestamp": "2026-10-16T03:11:15.471984Z"
+        },
+        {
+          "cycle": 1,
+          "mode": "failure",
+          "outcome": false,
+          "restoration_ms": 1.1260859901085496,
+          "resumes": 1,
+          "timestamp": "2026-10-16T03:11:15.682518Z"
+        }
+      ],
+      "size": [
+        80,
+        24
+      ],
+      "terminal": "xterm-256color",
+      "termios_restored": true,
+      "cursor_show_emitted": true
+    },
+    {
+      "ready_input": false,
+      "input_restored": true,
+      "late_writes": 0,
+      "rows": [
+        {
+          "cycle": 0,
+          "mode": "cancel",
+          "outcome": "cancelled",
+          "restoration_ms": 9.1654880088754,
+          "resumes": 1,
+          "timestamp": "2026-10-16T03:11:16.306165Z"
+        },
+        {
+          "cycle": 0,
+          "mode": "normal",
+          "outcome": true,
+          "restoration_ms": 159.8722140188329,
+          "resumes": 1,
+          "timestamp": "2026-10-16T03:11:16.675512Z"
+        },
+        {
+          "cycle": 0,
+          "mode": "failure",
+          "outcome": false,
+          "restoration_ms": 1.9571380107663572,
+          "resumes": 1,
+          "timestamp": "2026-10-16T03:11:16.886736Z"
+        },
+        {
+          "cycle": 1,
+          "mode": "cancel",
+          "outcome": "cancelled",
+          "restoration_ms": 8.83424305357039,
+          "resumes": 1,
+          "timestamp": "2026-10-16T03:11:17.105121Z"
+        },
+        {
+          "cycle": 1,
+          "mode": "normal",
+          "outcome": true,
+          "restoration_ms": 160.3357660351321,
+          "resumes": 1,
+          "timestamp": "2026-10-16T03:11:17.474726Z"
+        },
+        {
+          "cycle": 1,
+          "mode": "failure",
+          "outcome": false,
+          "restoration_ms": 1.9932209979742765,
+          "resumes": 1,
+          "timestamp": "2026-10-16T03:11:17.686371Z"
+        }
+      ],
+      "size": [
+        160,
+        48
+      ],
+      "terminal": "xterm-256color",
+      "termios_restored": true,
+      "cursor_show_emitted": true
+    }
+  ]
+}

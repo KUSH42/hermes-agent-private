@@ -1,0 +1,25 @@
+{
+  "revision": "1cce9692c0dc38d9083635d513f2b9d12c64359b",
+  "cwd": "<repo>",
+  "command": [
+    "scripts/run_tests.sh",
+    "tests/tui/test_tool_mount_order.py",
+    "tests/tui/test_archive_code_controls.py",
+    "--junitxml=/tmp/tvv-visual-baseline-controls/junit.xml"
+  ],
+  "synthetic_fixture": "test_transcript_frame_continuity; no provider calls",
+  "environment": "environment.json",
+  "environment_sha256": "eb43a3846aa211f60cff36f5336363b24b37879e5cd651fd14401c313f764d11",
+  "runtime_source": "Git commit 1cce9692c0dc38d9083635d513f2b9d12c64359b plus worktree.patch.gz",
+  "harness": "Exact harness sources are in that Git commit plus worktree.patch.gz",
+  "started": "2026-10-18T18:08:10.884582Z",
+  "settings": {
+    "LANG": "C.UTF-8"
+  },
+  "publication": {
+    "original_manifest": "manifest.original.json.gz",
+    "raw_run": "/tmp/tvv-visual-baseline-controls",
+    "base_archive": "Retained in raw run; Git revision provides the same base",
+    "redacted_logs": "Home and pytest temporary-directory aliases only"
+  }
+}

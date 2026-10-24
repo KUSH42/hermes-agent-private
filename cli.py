@@ -9,20 +9,12 @@ Usage:
     python cli.py                          # Start interactive mode with all tools
     python cli.py --toolsets web,terminal  # Start with specific toolsets
     python cli.py --skills hermes-agent-dev,github-auth
+    python cli.py -q "your question"       # Single query mode
     python cli.py --list-tools             # List available tools and exit
 """
 
-# IMPORTANT: hermes_bootstrap must be the very first import — UTF-8 stdio
-# on Windows.  No-op on POSIX.  See hermes_bootstrap.py for full rationale.
-try:
-    import hermes_bootstrap  # noqa: F401
-except ModuleNotFoundError:
-    # Graceful fallback when hermes_bootstrap isn't registered in the venv
-    # yet — happens during partial ``hermes update`` where git-reset landed
-    # new code but ``uv pip install -e .`` didn't finish.  Missing bootstrap
-    # means UTF-8 stdio setup is skipped on Windows; POSIX is unaffected.
-    pass
-
+import collections
+import contextvars
 import logging
 import os
 import shutil
@@ -37,12 +29,15 @@ import tempfile
 import time
 import uuid
 import textwrap
-from collections import deque
+import traceback
 from urllib.parse import unquote, urlparse
 from contextlib import contextmanager
 from pathlib import Path
 from datetime import datetime
-from typing import List, Dict, Any, Optional
+from dataclasses import dataclass, replace
+from typing import List, Dict, Any, Optional, Literal
+
+from tools.output_interceptor_config import INTERCEPTOR_ENV_MAP
 
 logger = logging.getLogger(__name__)
 
@@ -77,9 +72,22 @@ try:
     install_ctrl_enter_alias()
     del install_shift_enter_alias, install_ctrl_enter_alias
 except Exception:
+    # Optional key aliases patched into prompt_toolkit internals; if a
+    # prompt_toolkit release moves them, plain Enter still works, so skip.
     pass
 import threading
+import concurrent.futures
 import queue
+import re as _re_cli
+import unicodedata as _unicodedata_cli
+
+_ANSI_ESCAPE_RE = _re_cli.compile(r"\033\[[^m]*m")
+
+
+def _vlen(s: str) -> int:
+    """Visual column width of s after stripping ANSI escapes (EAW-aware)."""
+    s = _ANSI_ESCAPE_RE.sub("", s)
+    return sum(2 if _unicodedata_cli.east_asian_width(c) in ("W", "F") else 1 for c in s)
 
 from agent.usage_pricing import (
     CanonicalUsage,
@@ -87,17 +95,145 @@ from agent.usage_pricing import (
     format_duration_compact,
     format_token_count_compact,
 )
-from agent.markdown_tables import (
-    is_table_divider,
-    looks_like_table_row,
-    realign_markdown_tables,
-)
 # NOTE: `from agent.account_usage import ...` is deliberately NOT at module
 # top — it transitively pulls the OpenAI SDK chain (~230 ms cold) and is only
 # needed when the user runs `/limits`. Lazy-imported inside the handler below.
 from hermes_cli.banner import _format_context_length, format_banner_version_label
 
-_COMMAND_SPINNER_FRAMES = ("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏")
+from hermes_cli.spinner_frames import SPINNER_FRAMES as _SPINNER_STYLES
+_COMMAND_SPINNER_FRAMES = _SPINNER_STYLES["dots"]  # overridden at CLI init from config/skin
+_TITLE_SPINNER_FRAMES   = _SPINNER_STYLES["dots"]  # overridden at CLI init; may differ from prompt
+
+# Styles whose frames all share the same East Asian Width category, making them
+# safe in proportional title-bar fonts (SF Pro, Segoe UI) without text shifting.
+# Prompt-only styles fall back to "dots" in the title bar unless the user sets
+# display.title_spinner_style explicitly.
+_TITLE_SAFE_STYLES: frozenset[str] = frozenset({
+    # ASCII N
+    "line",
+    # Braille N (single and multi-char)
+    "dots", "bounce", "spin", "breathe",
+    "wide", "twin", "dots2", "wave", "ping",
+    "spin3", "spin3b", "bounce3", "bar",
+    # Block / geometric A
+    "grow", "fill", "shade", "box", "box2", "triangle",
+    # Geometric shapes A
+    "circle", "zoom", "quarters", "bold", "open", "cross",
+    "cards", "music", "nums", "tally",
+    # Symbols N
+    "weather", "dice", "chess", "floral", "corner",
+    # Emoji W
+    "moon", "clock", "earth", "orbs", "hearts", "plants", "zodiac",
+    "none",
+    # NOT included: halves (mixed A+N), pulse/arrows/star (variable-width),
+    #               keycap/hi (multi-codepoint sequences)
+})
+
+_TEMPLATE_FAILED = object()
+_STARTUP_BANNER_PLACEHOLDER_MARKER = "\uE000"
+_STARTUP_BANNER_LOGO_PLACEHOLDER_MARKER = "\uE001"  # PUA, distinct from hero marker
+
+_ANSI_SGR_RE = re.compile(r"\033\[([0-9;]*)m")
+
+
+def _strip_ansi_bg(text: str) -> str:
+    """Strip background-color parameters from ANSI SGR sequences.
+
+    Handles both standalone bg sequences (\033[48;2;R;G;Bm) and combined
+    fg+bg sequences (\033[38;2;R;G;B;48;2;R;G;Bm) that the old regex missed.
+    Sequences that become empty after stripping are removed entirely.
+    """
+    def _strip_seq(m: "re.Match[str]") -> str:
+        raw = m.group(1)
+        if not raw:
+            return m.group(0)
+        params = raw.split(";")
+        out: list[str] = []
+        i = 0
+        while i < len(params):
+            p = params[i]
+            # 24-bit fg: 38;2;R;G;B — consume all 5 tokens verbatim so the
+            # RGB channel values (which can be 40-49 or 100-107) aren't
+            # mis-classified as bg codes by the rules below.
+            if p == "38" and i + 1 < len(params) and params[i + 1] == "2":
+                out.extend(params[i : i + 5])
+                i += 5
+                continue
+            # 256-color fg: 38;5;N — consume all 3 tokens verbatim.
+            if p == "38" and i + 1 < len(params) and params[i + 1] == "5":
+                out.extend(params[i : i + 3])
+                i += 3
+                continue
+            # 24-bit bg: 48;2;R;G;B (consumes 5 tokens)
+            if p == "48" and i + 1 < len(params) and params[i + 1] == "2":
+                i += 5
+                continue
+            # 256-color bg: 48;5;N (consumes 3 tokens)
+            if p == "48" and i + 1 < len(params) and params[i + 1] == "5":
+                i += 3
+                continue
+            # Simple 8-color bg: 40-49
+            if len(p) == 2 and p[0] == "4" and p[1].isdigit():
+                i += 1
+                continue
+            # Bright 8-color bg: 100-107
+            if len(p) == 3 and p[:2] == "10" and p[2].isdigit() and int(p[2]) <= 7:
+                i += 1
+                continue
+            out.append(p)
+            i += 1
+        if not out:
+            return ""
+        return f"\033[{';'.join(out)}m"
+
+    return _ANSI_SGR_RE.sub(_strip_seq, text)
+
+
+@dataclass(frozen=True)
+class _StartupTteConfig:
+    effect_name: str
+    params: dict[str, object]
+    max_wall_s: float
+    max_frames: int
+    fps: int
+
+
+_warned_startup_rate_overrides: set[tuple[str, str]] = set()
+
+
+def _with_startup_rate(cfg: _StartupTteConfig, fps: int, label: str) -> _StartupTteConfig:
+    """Keep producer and playback rates equal so cached playback preserves speed."""
+    if "_frame_rate" in cfg.params:
+        value = cfg.params["_frame_rate"]
+        try:
+            conflicts = int(value) != fps
+        except (TypeError, ValueError, OverflowError):
+            # Invalid overrides use the resolver's rate and warning below.
+            conflicts = True
+        key = (label, repr(value))
+        if conflicts and key not in _warned_startup_rate_overrides:
+            logger.warning(
+                "startup_tte: %s _frame_rate=%r ignored; startup rate is fps=%d",
+                label, value, fps,
+            )
+            _warned_startup_rate_overrides.add(key)
+    return replace(cfg, fps=fps, params={**cfg.params, "_frame_rate": fps})
+
+
+_warned_unknown_skin_effects: set[tuple[str, str]] = set()
+
+
+def _reset_for_tests() -> None:
+    """Test-only resetter for the per-skin startup-TTE warning latch."""
+    _warned_unknown_skin_effects.clear()
+    _warned_startup_rate_overrides.clear()
+
+
+_LOOP_TEARDOWN_RUNTIME_ERRORS = (
+    "Event loop is closed",
+    "no running event loop",
+    "no current event loop",
+)
 
 
 # Load .env from ~/.hermes/.env first, then project root as dev fallback.
@@ -124,6 +260,57 @@ _REASONING_TAGS = (
     "reasoning",
     "thought",
 )
+
+
+def _fit_hero_line(hero_line, target_cells: int):
+    """Crop/pad a hero line to an exact terminal-cell budget."""
+    from rich.cells import cell_len
+
+    plain = hero_line.plain
+    current_cells = cell_len(plain)
+    if current_cells == target_cells:
+        return hero_line
+    if current_cells > target_cells:
+        out = hero_line.copy()
+        out.truncate(target_cells, overflow="crop")
+        current_cells = cell_len(out.plain)
+        if current_cells < target_cells:
+            out.append(" " * (target_cells - current_cells), style="")
+        return out
+    out = hero_line.copy()
+    out.append(" " * (target_cells - current_cells), style="")
+    return out
+
+
+def _sanitize_startup_hero_text(text: str) -> str:
+    """Normalize startup hero art for safe banner templating and TUI display.
+
+    ``U+2800 BRAILLE PATTERN BLANK`` is visually used as indentation in the
+    bundled hero art, but some Textual/xterm stacks don't advance the cursor for
+    it consistently during startup widget rendering. Replace it with plain
+    spaces so the startup banner keeps its left-column geometry stable.
+    """
+    return (
+        text.replace(_STARTUP_BANNER_PLACEHOLDER_MARKER, "?")
+        .replace("\u2800", " ")
+    )
+
+
+def _pad_tte_input_uniform_width(text: str) -> str:
+    """Right-pad each line to the max cell-width so TTE effects (e.g. matrix)
+    have a target character at every cell. Without this, ragged input lines
+    leave perpetually-cycling rain symbols at the right-edge cells of short
+    rows because the effect has nothing to resolve to there.
+    """
+    from rich.cells import cell_len as _cell_len
+    lines = text.split("\n")
+    width = max((_cell_len(ln) for ln in lines), default=0)
+    if width <= 0:
+        return text
+    return "\n".join(
+        ln + " " * max(0, width - _cell_len(ln))
+        for ln in lines
+    )
 
 
 def _strip_reasoning_tags(text: str) -> str:
@@ -269,6 +456,63 @@ def _parse_service_tier_config(raw: str) -> str | None:
     logger.warning("Unknown service_tier '%s', ignoring", raw)
     return None
 
+def _parse_execute_code_result(raw: str) -> "list[str] | None":
+    """Parse an execute_code tool result blob into body lines.
+
+    Strips the optional guardrail warn/halt suffix, decodes the JSON,
+    concatenates ``output`` and ``error``/``stderr``, and returns
+    ``splitlines()`` of the result — or ``None`` when the combined body
+    is empty or the payload is malformed.
+
+    Pure (no I/O, no globals). Tests call this directly; the caller in
+    ``_on_tool_complete`` is one line.
+    """
+    import json as _json
+    from hermes_cli.tui.guardrail_signal import _GUARDRAIL_SUFFIX_RE
+    try:
+        payload = _GUARDRAIL_SUFFIX_RE.sub("", raw)
+        data = _json.loads(payload)
+    except Exception:
+        # Caller logs; helper stays pure and silent.
+        return None
+    output = (data.get("output") or "").rstrip()
+    error = (data.get("error") or data.get("stderr") or "").rstrip()
+    combined = output + ("\n" + error if error else "")
+    if not combined.strip():
+        return None
+    return combined.splitlines()
+
+
+def _parse_terminal_result(raw: str) -> "list[str] | None":
+    """Return terminal body lines, [] for valid empty output, or None if invalid.
+
+    Strip the guardrail suffix before decoding. Accept string, null, or missing
+    output/error fields. The completion caller owns malformed-payload warnings.
+    Non-local backends use this helper when the live stream did not fire.
+    """
+    import json as _json
+    from hermes_cli.tui.guardrail_signal import _GUARDRAIL_SUFFIX_RE
+
+    payload = _GUARDRAIL_SUFFIX_RE.sub("", raw)
+    try:
+        data = _json.loads(payload)
+    except _json.JSONDecodeError:
+        # Invalid JSON intentionally returns a sentinel; the caller owns the warning.
+        return None
+    if not isinstance(data, dict):
+        return None
+    output = data.get("output")
+    error = data.get("error")
+    if any(value is not None and not isinstance(value, str) for value in (output, error)):
+        return None
+    output = (output or "").rstrip()
+    error = (error or "").rstrip()
+    combined = output + ("\n" + error if error else "")
+    if not combined.strip():
+        return []
+    return combined.splitlines()
+
+
 def load_cli_config() -> Dict[str, Any]:
     """
     Load CLI configuration from config files.
@@ -323,7 +567,6 @@ def load_cli_config() -> Dict[str, Any]:
         "browser": {
             "inactivity_timeout": 120,  # Auto-cleanup inactive browser sessions after 2 min
             "record_sessions": False,  # Auto-record browser sessions as WebM videos
-            "engine": "auto",  # Browser engine: auto (Chrome), lightpanda, chrome
         },
         "compression": {
             "enabled": True,      # Auto-compress when approaching context limit
@@ -360,10 +603,17 @@ def load_cli_config() -> Dict[str, Any]:
             "show_reasoning": False,
             "streaming": True,
             "busy_input_mode": "interrupt",
-            "persistent_output": True,
-            "persistent_output_max_lines": 200,
-
-            "skin": "default",
+            "syntax_bold": True,
+            "skin": "hermes",
+            "tool_icon_mode": "auto",
+            "startup_text_effect": {
+                "enabled": False,
+                "effect": "matrix",
+                "max_wall_s": 30.0,
+                "max_frames": 3000,
+                "fps": 60,
+                "params": {},
+            },
         },
         "clarify": {
             "timeout": 120,  # Seconds to wait for a clarify answer before auto-proceeding
@@ -487,21 +737,35 @@ def load_cli_config() -> Dict[str, Any]:
     if "backend" in terminal_config:
         terminal_config["env_type"] = terminal_config["backend"]
     
-    # CWD resolution for CLI/TUI. The gateway has its own config bridge in
-    # gateway/run.py but may lazily import cli.py (triggering this code).
-    # Local backend: always os.getcwd(). Use `cd /dir && hermes` to control it.
-    # Non-local with placeholder: pop so terminal_tool uses its per-backend default.
-    # Non-local with explicit path: keep as-is.
+    # Handle special cwd values: "." or "auto" means use current working directory.
+    # Only resolve to the host's CWD for the local backend where the host
+    # filesystem is directly accessible.  For ALL remote/container backends
+    # (ssh, docker, modal, singularity), the host path doesn't exist on the
+    # target -- remove the key so terminal_tool.py uses its per-backend default.
+    #
+    # GUARD: If TERMINAL_CWD is already set to a real absolute path (by the
+    # gateway's config bridge earlier in the process), don't clobber it.
+    # This prevents a lazy import of cli.py during gateway runtime from
+    # rewriting TERMINAL_CWD to the service's working directory.
+    # See issue #10817.
     _CWD_PLACEHOLDERS = (".", "auto", "cwd")
-    effective_backend = terminal_config.get("env_type", "local")
-
-    if effective_backend == "local":
-        terminal_config["cwd"] = os.getcwd()
-        defaults["terminal"]["cwd"] = terminal_config["cwd"]
-    elif terminal_config.get("cwd") in _CWD_PLACEHOLDERS:
-        terminal_config.pop("cwd", None)
+    if terminal_config.get("cwd") in _CWD_PLACEHOLDERS:
+        _existing_cwd = os.environ.get("TERMINAL_CWD", "")
+        if _existing_cwd and _existing_cwd not in _CWD_PLACEHOLDERS and os.path.isabs(_existing_cwd):
+            # Gateway (or earlier startup) already resolved a real path — keep it
+            terminal_config["cwd"] = _existing_cwd
+            defaults["terminal"]["cwd"] = _existing_cwd
+        else:
+            effective_backend = terminal_config.get("env_type", "local")
+            if effective_backend == "local":
+                terminal_config["cwd"] = os.getcwd()
+                defaults["terminal"]["cwd"] = terminal_config["cwd"]
+            else:
+                # Remove so TERMINAL_CWD stays unset → tool picks backend default
+                terminal_config.pop("cwd", None)
     
     env_mappings = {
+        **INTERCEPTOR_ENV_MAP,
         "env_type": "TERMINAL_ENV",
         "cwd": "TERMINAL_CWD",
         "timeout": "TERMINAL_TIMEOUT",
@@ -533,18 +797,13 @@ def load_cli_config() -> Dict[str, Any]:
         "sudo_password": "SUDO_PASSWORD",
     }
     
-    # Bridge config → env vars for terminal_tool. TERMINAL_CWD is force-exported
-    # UNLESS we're inside a gateway process (detected by _HERMES_GATEWAY marker)
-    # where it was already set correctly by gateway/run.py's config bridge.
-    _is_gateway = os.environ.get("_HERMES_GATEWAY") == "1"
+    # Apply config values to env vars so terminal_tool picks them up.
+    # If the config file explicitly has a [terminal] section, those values are
+    # authoritative and override any .env settings.  When using defaults only
+    # (no config file or no terminal section), don't overwrite env vars that
+    # were already set by .env -- the user's .env is the fallback source.
     for config_key, env_var in env_mappings.items():
         if config_key in terminal_config:
-            if env_var == "TERMINAL_CWD":
-                if _is_gateway:
-                    continue
-                # CLI: always export (overrides stale .env or inherited values)
-                os.environ[env_var] = str(terminal_config[config_key])
-                continue
             if _file_has_terminal_config or env_var not in os.environ:
                 val = terminal_config[config_key]
                 if isinstance(val, (list, dict)):
@@ -645,11 +904,35 @@ except Exception:
 
 # Initialize tool preview length from config
 try:
-    from agent.display import set_tool_preview_max_len
+    from agent.display import set_tool_icon_mode, set_tool_preview_max_len
+    _tim = CLI_CONFIG.get("display", {}).get("tool_icon_mode", "auto")
+    set_tool_icon_mode(_tim)
     _tpl = CLI_CONFIG.get("display", {}).get("tool_preview_length", 0)
     set_tool_preview_max_len(int(_tpl) if _tpl else 0)
 except Exception:
     pass
+
+# Rich-based response highlighting (syntax highlight fenced code blocks)
+try:
+    import agent.display as _display
+    from agent.rich_output import StreamingBlockBuffer as _BlockBuf
+    from agent.rich_output import StreamingCodeBlockHighlighter as _CodeBlockHL
+    from agent.rich_output import format_response as _format_response
+    from agent.rich_output import apply_block_line as _apply_block_line
+    from agent.rich_output import apply_inline_markdown as _apply_inline_md
+    from agent.rich_output import apply_speculative_inline_md as _apply_spec_inline_md
+    from agent.rich_output import _find_closing_delim
+    _RICH_RESPONSE = True
+    # display.py registers syntax/markdown callbacks when imported above.
+    # Re-apply the active skin now so any skin set before display.py was
+    # imported (e.g. init_skin_from_config at startup) takes effect.
+    try:
+        from hermes_cli.skin_engine import get_active_skin_name, set_active_skin
+        set_active_skin(get_active_skin_name())
+    except Exception:
+        pass
+except ImportError:
+    _RICH_RESPONSE = False
 
 # Neuter AsyncHttpxClientWrapper.__del__ before any AsyncOpenAI clients are
 # created.  The SDK's __del__ schedules aclose() on asyncio.get_running_loop()
@@ -740,6 +1023,11 @@ from tools.browser_tool import _emergency_cleanup_all_sessions as _cleanup_all_b
 
 # Guard to prevent cleanup from running multiple times on exit
 _cleanup_done = False
+_cleanup_finished = threading.Event()
+_shutdown_signal_lock = threading.Lock()
+_SIGNAL_EXIT_GRACE_S = 5.0
+_SIGNAL_CLEANUP_LIMIT_S = 3.0
+_signal_exit_watchdog: "threading.Thread | None" = None
 # Weak reference to the active AIAgent for memory provider shutdown at exit
 _active_agent_ref = None
 
@@ -749,50 +1037,181 @@ def _run_cleanup():
     if _cleanup_done:
         return
     _cleanup_done = True
+    try:
+        try:
+            _cleanup_all_terminals()
+        except (Exception, KeyboardInterrupt):
+            logger.error("Terminal cleanup failed", exc_info=True)
+        try:
+            _cleanup_all_browsers()
+        except (Exception, KeyboardInterrupt):
+            logger.error("Browser cleanup failed", exc_info=True)
+        try:
+            from tools.mcp_tool import shutdown_mcp_servers
+            shutdown_mcp_servers(final=True)
+        except (Exception, KeyboardInterrupt):
+            logger.error("MCP server shutdown failed", exc_info=True)
+        # Close cached auxiliary LLM clients (sync + async) so that
+        # AsyncHttpxClientWrapper.__del__ doesn't fire on a closed event loop
+        # and trigger prompt_toolkit's "Press ENTER to continue..." handler.
+        try:
+            from agent.auxiliary_client import shutdown_cached_clients
+            shutdown_cached_clients()
+        except (Exception, KeyboardInterrupt):
+            logger.error("Auxiliary client shutdown failed", exc_info=True)
+        # Shut down memory provider (on_session_end + shutdown_all) at actual
+        # session boundary — NOT per-turn inside run_conversation().
+        try:
+            from hermes_cli.plugins import invoke_hook as _invoke_hook
+            _invoke_hook("on_session_finalize", session_id=_active_agent_ref.session_id if _active_agent_ref else None, platform="cli")
+        except (Exception, KeyboardInterrupt):
+            logger.error("Session finalize hook failed", exc_info=True)
+        try:
+            if _active_agent_ref and hasattr(_active_agent_ref, 'shutdown_memory_provider'):
+                # Forward the agent's own transcript so memory providers'
+                # ``on_session_end`` hooks see the real conversation instead of
+                # an empty list (#15165). ``_session_messages`` is set on
+                # ``AIAgent.__init__`` and refreshed every turn via
+                # ``_persist_session``. Fall back to no-arg on test stubs /
+                # partially-initialised agents where the attribute is missing.
+                _session_msgs = getattr(_active_agent_ref, '_session_messages', None)
+                if isinstance(_session_msgs, list):
+                    _active_agent_ref.shutdown_memory_provider(_session_msgs)
+                else:
+                    _active_agent_ref.shutdown_memory_provider()
+        except (Exception, KeyboardInterrupt):
+            logger.error("Memory provider shutdown failed", exc_info=True)
+    finally:
+        _cleanup_finished.set()
 
+
+def _start_signal_exit_watchdog(signum: int) -> threading.Thread:
+    """End the process if clean shutdown exceeds its time limit. One per process."""
+    global _signal_exit_watchdog
+
+    def _watch() -> None:
+        time.sleep(_SIGNAL_EXIT_GRACE_S)
+
+        def _cleanup_and_log() -> None:
+            try:
+                logger.error("Still running %.1f s after signal %s; forcing exit", _SIGNAL_EXIT_GRACE_S, signum)
+            except Exception:
+                # Logging can fail during shutdown; keep the traceback off the logger.
+                traceback.print_exc()
+            finally:
+                _run_cleanup()
+
+        try:
+            deadline = time.monotonic() + _SIGNAL_CLEANUP_LIMIT_S
+            cleanup = threading.Thread(target=_cleanup_and_log, name="signal-exit-cleanup", daemon=True)
+            cleanup.start()
+            cleanup.join(max(0.0, deadline - time.monotonic()))
+            _cleanup_finished.wait(max(0.0, deadline - time.monotonic()))
+        finally:
+            os._exit(128 + signum)
+
+    if _signal_exit_watchdog is None:
+        _signal_exit_watchdog = threading.Thread(target=_watch, name="signal-exit-watchdog", daemon=True)
+        _signal_exit_watchdog.start()
+    return _signal_exit_watchdog
+
+
+def _request_tui_exit_on_signal() -> bool:
+    """Schedule a running Textual app's exit so its driver can stop normally."""
+    app = _hermes_app
+    loop = getattr(app, "_loop", None) if app is not None else None
+    if loop is None:
+        return False
     try:
-        _cleanup_all_terminals()
+        loop.call_soon_threadsafe(app.exit)
     except Exception:
-        pass
+        logger.error("Textual exit scheduling failed", exc_info=True)
+        return False
+    return True
+
+
+def _handle_shutdown_signal(cli, signum):
+    """Handle SIGHUP/SIGTERM by triggering graceful cleanup.
+
+    Calls ``cli.agent.interrupt()`` first so the agent daemon
+    thread's poll loop sees the per-thread interrupt and kills the
+    tool's subprocess group via ``_kill_process`` (os.killpg).
+    Without this, the main thread dies from KeyboardInterrupt and
+    the daemon thread is killed with it — before it can run one
+    more poll iteration to clean up the subprocess, which was
+    spawned with ``os.setsid`` and therefore survives as an orphan
+    with PPID=1.
+
+    Grace window (``HERMES_SIGTERM_GRACE``, default 1.5 s) gives
+    the daemon time to: detect the interrupt (next 200 ms poll) →
+    call _kill_process (SIGTERM + 1 s wait + SIGKILL if needed) →
+    return from _wait_for_process.  ``time.sleep`` releases the
+    GIL so the daemon actually runs during the window.
+
+    Guarded ``logger.debug``: CPython's ``logging`` module is not
+    reentrant-safe.  ``Logger.isEnabledFor`` caches level results
+    in ``Logger._cache``; under shutdown races the cache can be
+    cleared (``_clear_cache``) or mid-mutation when the signal
+    fires, raising ``KeyError: <level_int>`` (e.g. ``KeyError: 10``
+    for DEBUG) inside the handler.  That KeyError then escapes
+    before ``raise KeyboardInterrupt()`` can fire, which bypasses
+    prompt_toolkit's normal interrupt unwind and surfaces as the
+    EIO cascade from issue #13710. Catch ordinary logging exceptions and
+    print their traceback to stderr instead of using the logger.
+    BaseException propagates.
+    """
+    if not _shutdown_signal_lock.acquire(blocking=False):
+        return
     try:
-        _cleanup_all_browsers()
-    except Exception:
-        pass
-    try:
-        from tools.mcp_tool import shutdown_mcp_servers
-        shutdown_mcp_servers()
-    except Exception:
-        pass
-    # Close cached auxiliary LLM clients (sync + async) so that
-    # AsyncHttpxClientWrapper.__del__ doesn't fire on a closed event loop
-    # and trigger prompt_toolkit's "Press ENTER to continue..." handler.
-    try:
-        from agent.auxiliary_client import shutdown_cached_clients
-        shutdown_cached_clients()
-    except Exception:
-        pass
-    # Shut down memory provider (on_session_end + shutdown_all) at actual
-    # session boundary — NOT per-turn inside run_conversation().
-    try:
-        from hermes_cli.plugins import invoke_hook as _invoke_hook
-        _invoke_hook("on_session_finalize", session_id=_active_agent_ref.session_id if _active_agent_ref else None, platform="cli")
-    except Exception:
-        pass
-    try:
-        if _active_agent_ref and hasattr(_active_agent_ref, 'shutdown_memory_provider'):
-            # Forward the agent's own transcript so memory providers'
-            # ``on_session_end`` hooks see the real conversation instead of
-            # an empty list (#15165). ``_session_messages`` is set on
-            # ``AIAgent.__init__`` and refreshed every turn via
-            # ``_persist_session``. Fall back to no-arg on test stubs /
-            # partially-initialised agents where the attribute is missing.
-            _session_msgs = getattr(_active_agent_ref, '_session_messages', None)
-            if isinstance(_session_msgs, list):
-                _active_agent_ref.shutdown_memory_provider(_session_msgs)
-            else:
-                _active_agent_ref.shutdown_memory_provider()
-    except Exception:
-        pass
+        if _tui_run_started:
+            _start_signal_exit_watchdog(signum)
+        try:
+            logger.debug("Received signal %s, triggering graceful shutdown", signum)
+        except Exception:
+            # Logging is not reentrant-safe here (#13710); keep the
+            # traceback without going back through the logging module.
+            traceback.print_exc()
+        try:
+            if getattr(cli, "agent", None) and getattr(cli, "_agent_running", False):
+                cli.agent.interrupt(f"received signal {signum}")
+                try:
+                    _grace = float(os.getenv("HERMES_SIGTERM_GRACE", "1.5"))
+                except (TypeError, ValueError):
+                    logger.debug("Invalid signal cleanup grace; using default", exc_info=True)
+                    _grace = 1.5
+                if _grace > 0:
+                    time.sleep(_grace)
+        except Exception:
+            logger.error("Signal cleanup failed", exc_info=True)
+        if _request_tui_exit_on_signal():
+            return
+        # Prefer a clean prompt_toolkit exit over `raise KeyboardInterrupt()`.
+        # Raising KBI from a signal handler unwinds into whatever Python
+        # frame the interpreter happens to be running — typically an
+        # `await asyncio.sleep()` inside prompt_toolkit's
+        # `_poll_output_size` coroutine.  The KBI becomes a Task
+        # exception, prompt_toolkit's `_handle_exception` prints
+        # "Unhandled exception in event loop" + the full traceback, and
+        # parks the terminal on "Press ENTER to continue..." (#13710
+        # variant — same root cause, different surface).
+        #
+        # `app.exit()` scheduled via `call_soon_threadsafe` lets the
+        # event loop unwind normally; `app.run()` returns and our
+        # existing `except (EOFError, KeyboardInterrupt, BrokenPipeError)`
+        # block at the bottom of the input loop handles the rest.
+        try:
+            from prompt_toolkit.application.current import get_app_or_none
+            _app = get_app_or_none()
+            if _app is not None:
+                _loop = getattr(_app, "loop", None)
+                if _loop is not None:
+                    _loop.call_soon_threadsafe(_app.exit)
+                    return  # clean unwind — no traceback, no ENTER pause
+        except Exception:
+            logger.error("Event-loop exit scheduling failed", exc_info=True)
+        raise KeyboardInterrupt()  # fallback for non-prompt_toolkit contexts
+    finally:
+        _shutdown_signal_lock.release()
 
 
 # =============================================================================
@@ -803,43 +1222,8 @@ def _run_cleanup():
 _active_worktree: Optional[Dict[str, str]] = None
 
 
-def _normalize_git_bash_path(p: Optional[str]) -> Optional[str]:
-    """Translate a Git Bash-style path (``/c/Users/...``) to the native
-    Windows form (``C:\\Users\\...``) that Python's ``subprocess.Popen``
-    and ``pathlib.Path`` accept.
-
-    No-op on non-Windows and for paths that already look native.  Git on
-    native Windows normally emits forward-slash Windows paths
-    (``C:/Users/...``) which both bash and Python handle, but certain
-    configurations (Git Bash shells, MSYS2, WSL-mounted repos) surface
-    ``/c/...`` or ``/cygdrive/c/...`` variants.
-    """
-    if not p:
-        return p
-    if sys.platform != "win32":
-        return p
-    import re as _re
-    # /c/Users/... or /C/Users/...
-    m = _re.match(r"^/([a-zA-Z])/(.*)$", p)
-    if m:
-        drive, rest = m.group(1), m.group(2)
-        return f"{drive.upper()}:\\{rest.replace('/', chr(92))}"
-    # /cygdrive/c/... or /mnt/c/...
-    m = _re.match(r"^/(?:cygdrive|mnt)/([a-zA-Z])/(.*)$", p)
-    if m:
-        drive, rest = m.group(1), m.group(2)
-        return f"{drive.upper()}:\\{rest.replace('/', chr(92))}"
-    return p
-
-
 def _git_repo_root() -> Optional[str]:
-    """Return the git repo root for CWD, or None if not in a repo.
-
-    Runs through :func:`_normalize_git_bash_path` so callers can pass
-    the result directly to ``Path``/``subprocess.Popen(cwd=...)`` on
-    Windows without hitting ``C:\\c\\Users\\...`` style resolution
-    mistakes.
-    """
+    """Return the git repo root for CWD, or None if not in a repo."""
     import subprocess
     try:
         result = subprocess.run(
@@ -847,7 +1231,7 @@ def _git_repo_root() -> Optional[str]:
             capture_output=True, text=True, timeout=5,
         )
         if result.returncode == 0:
-            return _normalize_git_bash_path(result.stdout.strip())
+            return result.stdout.strip()
     except Exception:
         pass
     return None
@@ -891,7 +1275,7 @@ def _setup_worktree(repo_root: str = None) -> Optional[Dict[str, str]]:
     try:
         existing = gitignore.read_text() if gitignore.exists() else ""
         if _ignore_entry not in existing.splitlines():
-            with open(gitignore, "a", encoding="utf-8") as f:
+            with open(gitignore, "a") as f:
                 if existing and not existing.endswith("\n"):
                     f.write("\n")
                 f.write(f"{_ignore_entry}\n")
@@ -942,39 +1326,10 @@ def _setup_worktree(repo_root: str = None) -> Optional[Dict[str, str]]:
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(str(src), str(dst))
                 elif src.is_dir():
-                    # Symlink directories (faster, saves disk).  On Windows,
-                    # symlink creation requires Developer Mode or elevation,
-                    # and fails with OSError otherwise — fall back to a
-                    # recursive copy so the worktree is still usable.  The
-                    # copy is slower and uses disk, but it doesn't require
-                    # admin and matches the Linux/macOS symlink outcome
-                    # functionally.
+                    # Symlink directories (faster, saves disk)
                     if not dst.exists():
                         dst.parent.mkdir(parents=True, exist_ok=True)
-                        try:
-                            os.symlink(str(src_resolved), str(dst))
-                        except (OSError, NotImplementedError) as _sym_err:
-                            if sys.platform == "win32":
-                                logger.info(
-                                    ".worktreeinclude: symlink failed (%s) — "
-                                    "falling back to copytree on Windows.",
-                                    _sym_err,
-                                )
-                                try:
-                                    shutil.copytree(
-                                        str(src_resolved),
-                                        str(dst),
-                                        symlinks=True,
-                                        dirs_exist_ok=False,
-                                    )
-                                except Exception as _copy_err:
-                                    logger.warning(
-                                        ".worktreeinclude: copy fallback "
-                                        "also failed for %s -> %s: %s",
-                                        src, dst, _copy_err,
-                                    )
-                            else:
-                                raise
+                        os.symlink(str(src_resolved), str(dst))
         except Exception as e:
             logger.debug("Error copying .worktreeinclude entries: %s", e)
 
@@ -1056,19 +1411,21 @@ def _cleanup_worktree(info: Dict[str, str] = None) -> None:
     try:
         subprocess.run(
             ["git", "worktree", "remove", wt_path, "--force"],
-            capture_output=True, text=True, timeout=15, cwd=repo_root,
+            capture_output=True, text=True, timeout=15, cwd=repo_root, check=True,
         )
     except Exception as e:
-        logger.debug("Failed to remove worktree: %s", e)
+        logger.error("Failed to remove worktree: %s", e, exc_info=True)
+        return
 
     # Delete the branch
     try:
         subprocess.run(
             ["git", "branch", "-D", branch],
-            capture_output=True, text=True, timeout=10, cwd=repo_root,
+            capture_output=True, text=True, timeout=10, cwd=repo_root, check=True,
         )
     except Exception as e:
-        logger.debug("Failed to delete branch %s: %s", branch, e)
+        logger.error("Failed to delete branch %s: %s", branch, e, exc_info=True)
+        return
 
     _active_worktree = None
     print(f"\033[32m✓ Worktree cleaned up: {wt_path}\033[0m")
@@ -1089,32 +1446,6 @@ def _run_state_db_auto_maintenance(session_db) -> None:
     try:
         from hermes_cli.config import load_config as _load_full_config
         from hermes_constants import get_hermes_home as _get_hermes_home
-        _hermes_home_maint = _get_hermes_home()
-
-        # One-time prune of empty TUI ghost sessions.
-        try:
-            if not session_db.get_meta("ghost_session_prune_v1"):
-                pruned = session_db.prune_empty_ghost_sessions(
-                    sessions_dir=_hermes_home_maint / "sessions"
-                )
-                session_db.set_meta("ghost_session_prune_v1", "1")
-                if pruned:
-                    logger.info("Pruned %d empty TUI ghost sessions", pruned)
-        except Exception as _prune_exc:
-            logger.debug("Ghost session prune skipped: %s", _prune_exc)
-
-        # One-time finalize of orphaned compression continuations (#20001).
-        try:
-            if not session_db.get_meta("orphaned_compression_finalize_v1"):
-                finalized = session_db.finalize_orphaned_compression_sessions()
-                session_db.set_meta("orphaned_compression_finalize_v1", "1")
-                if finalized:
-                    logger.info(
-                        "Finalized %d orphaned compression sessions", finalized
-                    )
-        except Exception as _finalize_exc:
-            logger.debug("Orphan compression finalize skipped: %s", _finalize_exc)
-
         cfg = (_load_full_config().get("sessions") or {})
         if not cfg.get("auto_prune", False):
             return
@@ -1122,10 +1453,10 @@ def _run_state_db_auto_maintenance(session_db) -> None:
             retention_days=int(cfg.get("retention_days", 90)),
             min_interval_hours=int(cfg.get("min_interval_hours", 24)),
             vacuum=bool(cfg.get("vacuum_after_prune", True)),
-            sessions_dir=_hermes_home_maint / "sessions",
+            sessions_dir=_get_hermes_home() / "sessions",
         )
     except Exception as exc:
-        logger.debug("state.db auto-maintenance skipped: %s", exc)
+        logger.debug("state.db auto-maintenance skipped: %s", exc, exc_info=True)
 
 
 def _run_checkpoint_auto_maintenance() -> None:
@@ -1146,10 +1477,9 @@ def _run_checkpoint_auto_maintenance() -> None:
             retention_days=int(cfg.get("retention_days", 7)),
             min_interval_hours=int(cfg.get("min_interval_hours", 24)),
             delete_orphans=bool(cfg.get("delete_orphans", True)),
-            max_total_size_mb=int(cfg.get("max_total_size_mb", 500)),
         )
     except Exception as exc:
-        logger.debug("checkpoint auto-maintenance skipped: %s", exc)
+        logger.debug("checkpoint auto-maintenance skipped: %s", exc, exc_info=True)
 
 
 def _prune_stale_worktrees(repo_root: str, max_age_hours: int = 24) -> None:
@@ -1185,6 +1515,7 @@ def _prune_stale_worktrees(repo_root: str, max_age_hours: int = 24) -> None:
             if mtime > soft_cutoff:
                 continue  # Too recent — skip
         except Exception:
+            logger.error("_prune_stale_worktrees cleanup failed", exc_info=True)
             continue
 
         force = mtime <= hard_cutoff  # Over 72h — force remove
@@ -1204,16 +1535,16 @@ def _prune_stale_worktrees(repo_root: str, max_age_hours: int = 24) -> None:
 
             subprocess.run(
                 ["git", "worktree", "remove", str(entry), "--force"],
-                capture_output=True, text=True, timeout=15, cwd=repo_root,
+                capture_output=True, text=True, timeout=15, cwd=repo_root, check=True,
             )
             if branch:
                 subprocess.run(
                     ["git", "branch", "-D", branch],
-                    capture_output=True, text=True, timeout=10, cwd=repo_root,
+                    capture_output=True, text=True, timeout=10, cwd=repo_root, check=True,
                 )
             logger.debug("Pruned stale worktree: %s (force=%s)", entry.name, force)
         except Exception as e:
-            logger.debug("Failed to prune worktree %s: %s", entry.name, e)
+            logger.debug("Failed to prune worktree %s: %s", entry.name, e, exc_info=True)
 
     _prune_orphaned_branches(repo_root)
 
@@ -1230,12 +1561,13 @@ def _prune_orphaned_branches(repo_root: str) -> None:
     try:
         result = subprocess.run(
             ["git", "branch", "--format=%(refname:short)"],
-            capture_output=True, text=True, timeout=10, cwd=repo_root,
+            capture_output=True, text=True, timeout=10, cwd=repo_root, check=True,
         )
         if result.returncode != 0:
             return
         all_branches = [b.strip() for b in result.stdout.strip().split("\n") if b.strip()]
     except Exception:
+        logger.error("_prune_orphaned_branches cleanup failed", exc_info=True)
         return
 
     # Collect branches that are actively checked out in a worktree
@@ -1243,25 +1575,27 @@ def _prune_orphaned_branches(repo_root: str) -> None:
     try:
         wt_result = subprocess.run(
             ["git", "worktree", "list", "--porcelain"],
-            capture_output=True, text=True, timeout=10, cwd=repo_root,
+            capture_output=True, text=True, timeout=10, cwd=repo_root, check=True,
         )
         for line in wt_result.stdout.split("\n"):
             if line.startswith("branch refs/heads/"):
                 active_branches.add(line.split("branch refs/heads/", 1)[-1].strip())
     except Exception:
+        logger.error("_prune_orphaned_branches cleanup failed", exc_info=True)
         return  # Can't determine active branches — bail
 
     # Also protect the currently checked-out branch and main
     try:
         head_result = subprocess.run(
             ["git", "branch", "--show-current"],
-            capture_output=True, text=True, timeout=5, cwd=repo_root,
+            capture_output=True, text=True, timeout=5, cwd=repo_root, check=True,
         )
         current = head_result.stdout.strip()
         if current:
             active_branches.add(current)
     except Exception:
-        pass
+        logger.error("_prune_orphaned_branches cleanup failed", exc_info=True)
+        return
     active_branches.add("main")
 
     orphaned = [
@@ -1274,17 +1608,19 @@ def _prune_orphaned_branches(repo_root: str) -> None:
         return
 
     # Delete in batches
+    pruned = 0
     for i in range(0, len(orphaned), 50):
         batch = orphaned[i:i + 50]
         try:
             subprocess.run(
                 ["git", "branch", "-D"] + batch,
-                capture_output=True, text=True, timeout=30, cwd=repo_root,
+                capture_output=True, text=True, timeout=30, cwd=repo_root, check=True,
             )
+            pruned += len(batch)
         except Exception as e:
-            logger.debug("Failed to prune orphaned branches: %s", e)
+            logger.error("Failed to prune orphaned branches: %s", e, exc_info=True)
 
-    logger.debug("Pruned %d orphaned branches", len(orphaned))
+    logger.debug("Pruned %d orphaned branches", pruned)
 
 # ============================================================================
 # ASCII Art & Branding
@@ -1305,13 +1641,7 @@ _STREAM_PAD = "    "  # 4-space indent for streamed response text (matches Panel
 
 
 def _hex_to_ansi(hex_color: str, *, bold: bool = False) -> str:
-    """Convert a hex color like '#268bd2' to a true-color ANSI escape.
-
-    Auto-remaps known dark-mode-tuned colors to readable light-mode
-    equivalents when running on a light terminal (see
-    _maybe_remap_for_light_mode + _LIGHT_MODE_REMAP).
-    """
-    hex_color = _maybe_remap_for_light_mode(hex_color)
+    """Convert a hex color like '#268bd2' to a true-color ANSI escape."""
     try:
         r = int(hex_color[1:3], 16)
         g = int(hex_color[3:5], 16)
@@ -1603,13 +1933,17 @@ class _SkinAwareAnsi:
 
 
 _ACCENT = _SkinAwareAnsi("response_border", "#FFD700", bold=True)
-# Use ANSI dim+italic attributes (\x1b[2;3m) instead of a hardcoded
-# hex color so dim/thinking text inherits the terminal's default
-# foreground color and stays readable in both light and dark
-# Terminal.app modes.  Hardcoded skin colors like #B8860B
-# (dark goldenrod) become invisible against light cream backgrounds.
-_DIM = "\x1b[2;3m"
+_DIM = _SkinAwareAnsi("banner_dim", "#B8860B")
 
+
+# Minimum buffer length before attempting a word-boundary partial flush.
+# Prose lines longer than this are flushed at word boundaries rather than
+# waiting for a full \\n, improving perceived streaming responsiveness.
+_PARTIAL_FLUSH_CHARS = 12
+
+# Hard cap on partial-line accumulation: force-flush the whole buffer when a
+# single line (no \n) exceeds this length (e.g. base64 blobs, very long code).
+_STREAM_BUF_MAX_CHARS = 65_536
 
 def _accent_hex() -> str:
     """Return the active skin accent color for legacy CLI output lines."""
@@ -1620,13 +1954,108 @@ def _accent_hex() -> str:
         return "#FFBF00"
 
 
+def _user_fade_bar(width: int = 30) -> _RichText:
+    """Build a short gradient ruler for user message echo (matches PlainRule style)."""
+    from rich.color import Color, blend_rgb
+    start = Color.parse("#555555").get_truecolor()
+    end = Color.parse("#2A2A2A").get_truecolor()
+    t = _RichText()
+    for i in range(width):
+        factor = i / max(width - 1, 1)
+        c = blend_rgb(start, end, factor)
+        t.append("─", style=f"rgb({c.red},{c.green},{c.blue})")
+    return t
+
+
+def _resp_border_ansi() -> str:
+    """Return ANSI bold truecolor escape for the response box border from active skin."""
+    try:
+        from hermes_cli.skin_engine import get_active_skin
+        h = get_active_skin().get_color("response_border", "#FFD700").lstrip("#")
+        r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+        return f"\033[1;38;2;{r};{g};{b}m"
+    except Exception:
+        return _GOLD
+
+
 def _rich_text_from_ansi(text: str) -> _RichText:
     """Safely render assistant/tool output that may contain ANSI escapes.
 
     Using Rich Text.from_ansi preserves literal bracketed text like
     ``[not markup]`` while still interpreting real ANSI color codes.
     """
-    return _RichText.from_ansi(text or "")
+    return _RichText.from_ansi(_normalize_ansi_c1(text or ""))
+
+
+def _normalize_ansi_c1(text: str) -> str:
+    """Normalize 8-bit C1 CSI controls to ESC-prefixed ANSI sequences.
+
+    Some tools emit CSI as the single-byte C1 control ``\\x9b`` instead of the
+    more common ``\\x1b[`` form. prompt_toolkit / Rich do not reliably treat that
+    form as ANSI in every environment, which can leak visible ``?[...m`` text
+    into the CLI. Converting it up front keeps the rendering path stable.
+    """
+    if "\x9b" not in text:
+        return text
+    return text.replace("\x9b", "\x1b[")
+
+
+# Module-level reference to the Textual app; set in run(), cleared in finally.
+# Replaces all hasattr(self, "_app") and self._app guards.
+_hermes_app: "HermesApp | None" = None
+_tui_run_started = False
+
+# APV-C-1: ContextVar carries the active tool_call_id into _write_approval_callback
+# so the TUI can tag the waiting block with approval-pending state.
+_current_tool_id_var: contextvars.ContextVar["str | None"] = contextvars.ContextVar(
+    "_current_tool_id_var", default=None
+)
+
+
+def _compute_write_diff(path: str, new_content: str) -> str:
+    """Return a unified diff string comparing the on-disk file to new_content.
+
+    For create_file / write to a new path: old content is empty (all additions).
+    For patch tool: pass the already-applied result as new_content; the old
+    content is read from disk (pre-patch state is preserved until the write).
+    """
+    import difflib
+    import os as _os
+    try:
+        with open(path, encoding="utf-8", errors="replace") as _f:
+            old_lines = _f.readlines()
+    except FileNotFoundError:
+        old_lines = []
+    new_lines = [ln if ln.endswith("\n") else ln + "\n"
+                 for ln in new_content.splitlines()]
+    diff = difflib.unified_diff(
+        old_lines, new_lines,
+        fromfile=f"a/{_os.path.basename(path)}",
+        tofile=f"b/{_os.path.basename(path)}",
+        lineterm="",
+    )
+    return "".join(diff)
+
+
+def _add_to_write_allowlist(abs_path: str) -> None:
+    """Persist abs_path to the config write_allowlist."""
+    from hermes_cli.config import save_config
+    allowlist = CLI_CONFIG.setdefault("write_allowlist", [])
+    if abs_path not in allowlist:
+        allowlist.append(abs_path)
+        save_config(CLI_CONFIG)
+
+
+_REASONING_GUTTER = "▌ "
+
+def _dim_lines(text: str) -> list[str]:
+    """Return lines wrapped in DIM/RESET with a ``▌`` gutter prefix.
+
+    Per-line wrapping keeps reasoning blocks consistently dim even when a
+    line contains its own reset sequence. The gutter marker provides visual
+    containment without full box borders.
+    """
+    return [f"{_DIM}{_REASONING_GUTTER}{line}{_RST}" for line in text.splitlines()]
 
 
 def _strip_markdown_syntax(text: str) -> str:
@@ -1681,59 +2110,22 @@ def _preserve_windows_dot_segments_for_markdown(text: str) -> str:
     return _WINDOWS_PATH_WITH_DOT_SEGMENT_RE.sub(_protect, text)
 
 
-def _terminal_width_for_streaming() -> int:
-    """Display cells available inside the streamed response box.
-
-    The streaming path indents every line by ``_STREAM_PAD`` (4 cells)
-    inside an open response panel.  The realigner uses this number as
-    its budget when deciding whether to keep a horizontal table or
-    fall back to vertical key-value rendering.  We subtract a small
-    safety margin so terminal-resize races don't push a borderline
-    table into mid-cell soft-wrap.
-    """
-
-    try:
-        cols = shutil.get_terminal_size((80, 24)).columns
-    except Exception:
-        cols = 80
-    return max(20, cols - len(_STREAM_PAD) - 2)
-
-
 def _render_final_assistant_content(text: str, mode: str = "render"):
     """Render final assistant content as markdown, stripped text, or raw text."""
     from rich.markdown import Markdown
-
-    # Estimate the cells available to the rendered table.  The Panel
-    # used by the background-task / final-response path has 4 cells of
-    # left+right padding plus 1 cell of border on each side, plus the
-    # _STREAM_PAD indent that streamed content uses.  Subtract a small
-    # safety margin so resize races don't push a borderline table into
-    # soft-wrap.
-    try:
-        cols = shutil.get_terminal_size((80, 24)).columns
-    except Exception:
-        cols = 80
-    panel_width = max(20, cols - 12)
 
     normalized_mode = str(mode or "render").strip().lower()
     if normalized_mode == "strip":
         # Strip first — inline markdown inside cells (`code`, **bold**, ~~strike~~)
         # changes cell display width — then re-align so the column padding
         # reflects the final visible text, not the marker-decorated source.
-        return _RichText(
-            realign_markdown_tables(_strip_markdown_syntax(text), panel_width)
-        )
+        from agent.markdown_tables import realign_markdown_tables
+        return _RichText(realign_markdown_tables(_strip_markdown_syntax(text)))
     if normalized_mode == "raw":
         return _rich_text_from_ansi(text or "")
 
-    # `render` mode: Rich's Markdown renderer handles CJK width via wcwidth
-    # internally, so a pre-pass through realign_markdown_tables would just
-    # rewrite already-correct padding.  But on the way in we still want to
-    # normalise model-emitted under-padded tables so that mid-render fallbacks
-    # (narrow panels, etc.) at least see consistent input.
     plain = _rich_text_from_ansi(text or "").plain
     plain = _preserve_windows_dot_segments_for_markdown(plain)
-    plain = realign_markdown_tables(plain, panel_width)
     return Markdown(plain)
 
 
@@ -1741,7 +2133,7 @@ _OUTPUT_HISTORY_ENABLED = True
 _OUTPUT_HISTORY_REPLAYING = False
 _OUTPUT_HISTORY_SUPPRESSED = False
 _OUTPUT_HISTORY_MAX_LINES = 200
-_OUTPUT_HISTORY = deque(maxlen=_OUTPUT_HISTORY_MAX_LINES)
+_OUTPUT_HISTORY = collections.deque(maxlen=_OUTPUT_HISTORY_MAX_LINES)
 
 
 def _coerce_output_history_limit(value) -> int:
@@ -1756,7 +2148,7 @@ def _configure_output_history(enabled: bool, max_lines=200) -> None:
     global _OUTPUT_HISTORY_ENABLED, _OUTPUT_HISTORY_MAX_LINES, _OUTPUT_HISTORY
     _OUTPUT_HISTORY_ENABLED = bool(enabled)
     _OUTPUT_HISTORY_MAX_LINES = _coerce_output_history_limit(max_lines)
-    _OUTPUT_HISTORY = deque(maxlen=_OUTPUT_HISTORY_MAX_LINES)
+    _OUTPUT_HISTORY = collections.deque(maxlen=_OUTPUT_HISTORY_MAX_LINES)
 
 
 def _clear_output_history() -> None:
@@ -1823,8 +2215,8 @@ def _replay_output_history() -> None:
         _OUTPUT_HISTORY_REPLAYING = False
 
 
-def _cprint(text: str):
-    """Print ANSI-colored text through prompt_toolkit's native renderer.
+def _cprint(text: str) -> None:
+    """Route complete lines to Textual or the prompt_toolkit renderer.
 
     Raw ANSI escapes written via print() are swallowed by patch_stdout's
     StdoutProxy.  Routing through print_formatted_text(ANSI(...)) lets
@@ -1840,6 +2232,14 @@ def _cprint(text: str):
     the line above it, and redraws the prompt cleanly.
     """
     _record_output_history(text)
+
+    app = _hermes_app
+    if app is not None and app._event_loop is not None:
+        normalized = _normalize_ansi_c1(text)
+        if not normalized.endswith("\n"):
+            normalized += "\n"
+        app.io.write_output(normalized)
+        return
 
     try:
         from prompt_toolkit.application import get_app_or_none, run_in_terminal
@@ -1932,10 +2332,7 @@ def _cprint(text: str):
 # File-drop / local attachment detection — extracted as pure helpers for tests.
 # ---------------------------------------------------------------------------
 
-_IMAGE_EXTENSIONS = frozenset({
-    '.png', '.jpg', '.jpeg', '.gif', '.webp',
-    '.bmp', '.tiff', '.tif', '.svg', '.ico',
-})
+from hermes_cli.file_drop import detect_file_drop_text
 
 
 from hermes_constants import is_termux as _is_termux_environment
@@ -2040,21 +2437,7 @@ def _resolve_attachment_path(raw_path: str) -> Path | None:
     except Exception:
         resolved = path
 
-    # Path.exists() / is_file() invoke os.stat(), which raises OSError when
-    # the candidate string is structurally invalid as a path — most commonly
-    # ENAMETOOLONG (errno 63 on macOS, errno 36 on Linux) when the input
-    # exceeds NAME_MAX (typically 255 bytes). This bites pasted slash
-    # commands like `/goal <long prose>` because `_detect_file_drop()`'s
-    # `starts_like_path` prefilter accepts any input starting with `/`,
-    # then this resolver tries to stat it before short-circuiting on the
-    # slash-command path. Without this guard the OSError propagates up to
-    # the process_loop catch-all in _interactive_loop and the user input
-    # is silently lost (the warning ends up in agent.log but the user sees
-    # nothing — the prompt just hangs).
-    try:
-        if not resolved.exists() or not resolved.is_file():
-            return None
-    except OSError:
+    if not resolved.exists() or not resolved.is_file():
         return None
     return resolved
 
@@ -2078,59 +2461,14 @@ def _detect_file_drop(user_input: str) -> "dict | None":
 
     Returns ``None`` when the input is not a real file path.
     """
-    if not isinstance(user_input, str):
-        return None
-
-    stripped = user_input.strip()
-    if not stripped:
-        return None
-
-    starts_like_path = (
-        stripped.startswith("/")
-        or stripped.startswith("~")
-        or stripped.startswith("./")
-        or stripped.startswith("../")
-        or stripped.startswith("file://")
-        or (len(stripped) >= 3 and stripped[1] == ":" and stripped[2] in {"\\", "/"} and stripped[0].isalpha())
-        or stripped.startswith('"/')
-        or stripped.startswith('"~')
-        or stripped.startswith("'/")
-        or stripped.startswith("'~")
-        or stripped.startswith('"./')
-        or stripped.startswith('"../')
-        or stripped.startswith("'./")
-        or stripped.startswith("'../")
-        or (len(stripped) >= 4 and stripped[0] in {"'", '"'} and stripped[2] == ":" and stripped[3] in {"\\", "/"} and stripped[1].isalpha())
-    )
-    if not starts_like_path:
-        return None
-
-    direct_path = _resolve_attachment_path(stripped)
-    if direct_path is not None:
-        return {
-            "path": direct_path,
-            "is_image": direct_path.suffix.lower() in _IMAGE_EXTENSIONS,
-            "remainder": "",
-        }
-
-    first_token, remainder = _split_path_input(stripped)
-    drop_path = _resolve_attachment_path(first_token)
-    if drop_path is None and " " in stripped and stripped[0] not in {"'", '"'}:
-        space_positions = [idx for idx, ch in enumerate(stripped) if ch == " "]
-        for pos in reversed(space_positions):
-            candidate = stripped[:pos].rstrip()
-            resolved = _resolve_attachment_path(candidate)
-            if resolved is not None:
-                drop_path = resolved
-                remainder = stripped[pos + 1 :].strip()
-                break
-    if drop_path is None:
+    match = detect_file_drop_text(user_input)
+    if match is None:
         return None
 
     return {
-        "path": drop_path,
-        "is_image": drop_path.suffix.lower() in _IMAGE_EXTENSIONS,
-        "remainder": remainder,
+        "path": match.path,
+        "is_image": match.is_image,
+        "remainder": match.remainder,
     }
 
 
@@ -2384,15 +2722,26 @@ class ChatConsole:
             highlight=False,
         )
 
+    @property
+    def width(self) -> int:
+        return shutil.get_terminal_size((80, 24)).columns
+
+    def clear(self, *args, **kwargs):
+        pass  # No-op in TUI context — clearing the terminal makes no sense
+
     def print(self, *args, **kwargs):
         self._buffer.seek(0)
         self._buffer.truncate()
-        # Read terminal width at render time so panels adapt to current size
-        self._inner.width = shutil.get_terminal_size((80, 24)).columns
+        # Read terminal width at render time so panels adapt to current size.
+        width = shutil.get_terminal_size((80, 24)).columns
+        self._inner.width = width
         self._inner.print(*args, **kwargs)
         output = self._buffer.getvalue()
         for line in output.rstrip("\n").split("\n"):
-            _cprint(line)
+            # Append \n so LiveLineWidget._commit_lines() fires and the line
+            # is committed to the CopyableRichLog rather than buffered as the
+            # live/typewriter line (which only shows the *last* fed chunk).
+            _cprint(line + "\n")
 
     @contextmanager
     def status(self, *_args, **_kwargs):
@@ -2408,8 +2757,8 @@ class ChatConsole:
         yield self
 
 # ASCII Art - HERMES-AGENT logo (full width, single line - requires ~95 char terminal)
-HERMES_AGENT_LOGO = """[bold #FFD700]██╗  ██╗███████╗██████╗ ███╗   ███╗███████╗███████╗       █████╗  ██████╗ ███████╗███╗   ██╗████████╗[/]
-[bold #FFD700]██║  ██║██╔════╝██╔══██╗████╗ ████║██╔════╝██╔════╝      ██╔══██╗██╔════╝ ██╔════╝████╗  ██║╚══██╔══╝[/]
+HERMES_AGENT_LOGO = """[#FFD700]██╗  ██╗███████╗██████╗ ███╗   ███╗███████╗███████╗       █████╗  ██████╗ ███████╗███╗   ██╗████████╗[/]
+[#FFD700]██║  ██║██╔════╝██╔══██╗████╗ ████║██╔════╝██╔════╝      ██╔══██╗██╔════╝ ██╔════╝████╗  ██║╚══██╔══╝[/]
 [#FFBF00]███████║█████╗  ██████╔╝██╔████╔██║█████╗  ███████╗█████╗███████║██║  ███╗█████╗  ██╔██╗ ██║   ██║[/]
 [#FFBF00]██╔══██║██╔══╝  ██╔══██╗██║╚██╔╝██║██╔══╝  ╚════██║╚════╝██╔══██║██║   ██║██╔══╝  ██║╚██╗██║   ██║[/]
 [#CD7F32]██║  ██║███████╗██║  ██║██║ ╚═╝ ██║███████╗███████║      ██║  ██║╚██████╔╝███████╗██║ ╚████║   ██║[/]
@@ -2442,12 +2791,12 @@ def _build_compact_banner() -> str:
     except Exception:
         _skin = None
 
-    skin_name = getattr(_skin, "name", "default") if _skin else "default"
+    skin_name = getattr(_skin, "name", "hermes") if _skin else "hermes"
     border_color = _skin.get_color("banner_border", "#FFD700") if _skin else "#FFD700"
     title_color = _skin.get_color("banner_title", "#FFBF00") if _skin else "#FFBF00"
     dim_color = _skin.get_color("banner_dim", "#B8860B") if _skin else "#B8860B"
 
-    if skin_name == "default":
+    if skin_name == "hermes":
         line1 = "⚕ NOUS HERMES - AI Agent Framework"
         tiny_line = "⚕ NOUS HERMES"
     else:
@@ -2522,8 +2871,8 @@ _skill_bundles = get_skill_bundles()
 def _get_plugin_cmd_handler_names() -> set:
     """Return plugin command names (without slash prefix) for dispatch matching."""
     try:
-        from hermes_cli.plugins import get_plugin_commands
-        return set(get_plugin_commands().keys())
+        from hermes_cli.plugins import get_plugin_manager
+        return set(get_plugin_manager()._plugin_commands.keys())
     except Exception:
         return set()
 
@@ -2576,10 +2925,26 @@ def save_config_value(key_path: str, value: any) -> bool:
         # Ensure parent directory exists (for ~/.hermes/config.yaml on first use)
         config_path.parent.mkdir(parents=True, exist_ok=True)
         
-        # Save back atomically while preserving comments, ordering, quotes, and
-        # readable Unicode in user-edited config.yaml.
-        from utils import atomic_roundtrip_yaml_update
-        atomic_roundtrip_yaml_update(config_path, key_path, value)
+        # Load existing config
+        if config_path.exists():
+            with open(config_path, 'r') as f:
+                config = yaml.safe_load(f) or {}
+        else:
+            config = {}
+        
+        # Navigate to the key and set value
+        keys = key_path.split('.')
+        current = config
+        for key in keys[:-1]:
+            if key not in current or not isinstance(current[key], dict):
+                current[key] = {}
+            current = current[key]
+        current[keys[-1]] = value
+        
+        # Save back atomically — write to temp file + fsync + os.replace
+        # so an interrupt never leaves config.yaml truncated or empty.
+        from utils import atomic_yaml_write
+        atomic_yaml_write(config_path, config)
         
         # Enforce owner-only permissions on config files (contain API keys)
         try:
@@ -2599,10 +2964,58 @@ def save_config_value(key_path: str, value: any) -> bool:
 # HermesCLI Class
 # ============================================================================
 
+class _CumulativeCollapser:
+    """Normalizes cumulative-snapshot streams to delta-only at the raw-text level."""
+
+    def __init__(self, mode: Literal["delta", "cumulative"]) -> None:
+        self._mode = mode
+        self._last_emit: str = ""
+
+    def normalize(self, raw_chunk: str) -> str:
+        if self._mode == "delta":
+            return raw_chunk
+        # cumulative: emit only the suffix new since last chunk
+        if raw_chunk.startswith(self._last_emit):
+            delta = raw_chunk[len(self._last_emit):]
+            self._last_emit = raw_chunk
+            return delta
+        # provider broke the cumulative contract mid-stream
+        logger.warning(
+            "stream_mode=cumulative but chunk does not extend prior emit; "
+            "resetting state. prior_len=%d new_len=%d",
+            len(self._last_emit), len(raw_chunk),
+        )
+        self._last_emit = raw_chunk
+        return raw_chunk
+
+    def reset(self) -> None:
+        """Call at turn boundaries to clear accumulated state."""
+        self._last_emit = ""
+
+
+
+def _cli_attempt_state(self):
+    """Return (lock, records, retired) for the stale-event guard.
+
+    getattr fallbacks keep tests that mock the CLI without running __init__ happy.
+    """
+    lock = getattr(self, "_tool_attempts_lock", None)
+    if lock is None:
+        lock = self._tool_attempts_lock = threading.Lock()
+    records = getattr(self, "_tool_attempts", None)
+    if records is None:
+        records = self._tool_attempts = {}
+    retired = getattr(self, "_retired_attempts", None)
+    if retired is None:
+        from hermes_cli.tui.services.tools import _HISTORY_MAX_IDS
+        retired = self._retired_attempts = collections.deque(maxlen=_HISTORY_MAX_IDS)
+    return lock, records, retired
+
+
 class HermesCLI:
     """
     Interactive CLI for the Hermes Agent.
-    
+
     Provides a REPL interface with rich formatting, command history,
     and tool execution capabilities.
     """
@@ -2621,6 +3034,7 @@ class HermesCLI:
         checkpoints: bool = False,
         pass_session_id: bool = False,
         ignore_rules: bool = False,
+        defer_mcp_discovery: bool = False,
     ):
         """
         Initialize the Hermes CLI.
@@ -2640,6 +3054,8 @@ class HermesCLI:
         # Initialize Rich console
         self.console = Console()
         self.config = CLI_CONFIG
+        from hermes_cli.tool_readiness import ToolReadiness
+        self._tool_readiness = ToolReadiness(defer_mcp_discovery)
         self.compact = compact if compact is not None else CLI_CONFIG["display"].get("compact", False)
         # tool_progress: "off", "new", "all", "verbose" (from config.yaml display section)
         # YAML 1.1 parses bare `off` as boolean False — normalise to string.
@@ -2651,9 +3067,10 @@ class HermesCLI:
         self.bell_on_complete = CLI_CONFIG["display"].get("bell_on_complete", False)
         # show_reasoning: display model thinking/reasoning before the response
         self.show_reasoning = CLI_CONFIG["display"].get("show_reasoning", False)
-        _configure_output_history(
-            enabled=CLI_CONFIG["display"].get("persistent_output", True),
-            max_lines=CLI_CONFIG["display"].get("persistent_output_max_lines", 200),
+        # rich_reasoning: apply full rich rendering pipeline inside reasoning blocks
+        self._rich_reasoning: bool = (
+            _RICH_RESPONSE
+            and CLI_CONFIG["display"].get("rich_reasoning", True)
         )
         # busy_input_mode: "interrupt" (Enter interrupts current run),
         # "queue" (Enter queues for next turn), or "steer" (Enter injects
@@ -2670,8 +3087,6 @@ class HermesCLI:
         
         # streaming: stream tokens to the terminal as they arrive (display.streaming in config.yaml)
         self.streaming_enabled = CLI_CONFIG["display"].get("streaming", False)
-        # show_timestamps: prefix user and assistant labels with [HH:MM]
-        self.show_timestamps = CLI_CONFIG["display"].get("timestamps", False)
         self.final_response_markdown = str(
             CLI_CONFIG["display"].get("final_response_markdown", "strip")
         ).strip().lower() or "strip"
@@ -2681,6 +3096,82 @@ class HermesCLI:
         # Inline diff previews for write actions (display.inline_diffs in config.yaml)
         self._inline_diffs_enabled = CLI_CONFIG["display"].get("inline_diffs", True)
 
+        # Spinner style — explicit config overrides skin; skin overrides built-in default.
+        # An empty config value ("") means "defer to skin".
+        try:
+            from hermes_cli.skin_engine import get_active_skin as _get_skin
+            _skin_style = _get_skin().get_spinner_style()
+        except Exception:
+            _skin_style = None
+        _config_style = CLI_CONFIG["display"].get("spinner_style", "")
+        _spinner_key = _config_style or _skin_style or "dots"
+        global _COMMAND_SPINNER_FRAMES, _TITLE_SPINNER_FRAMES
+        _COMMAND_SPINNER_FRAMES = _SPINNER_STYLES.get(_spinner_key, _SPINNER_STYLES["dots"])
+        # Title spinner: explicit override > safe fallback from prompt style.
+        # Pulse/arrows/star have variable advance widths in proportional title fonts and
+        # will shift the text slightly each frame; dots/bounce/grow/moon/clock do not.
+        _title_key = CLI_CONFIG["display"].get("title_spinner_style") or (
+            _spinner_key if _spinner_key in _TITLE_SAFE_STYLES else "dots"
+        )
+        _TITLE_SPINNER_FRAMES = _SPINNER_STYLES.get(_title_key, _SPINNER_STYLES["dots"])
+
+        # Terminal tab/title — update with spinner frame while agent is active
+        self._title_spinner = CLI_CONFIG["display"].get("title_spinner", True)
+        self._title_base = CLI_CONFIG["display"].get("title_base", "Hermes")
+
+        # Syntax-highlighted code preview for execute_code (display.code_highlight in config.yaml)
+        self._code_highlight_enabled = CLI_CONFIG["display"].get("code_highlight", True)
+        from agent.display import set_code_highlight_active, set_diff_limits, set_preview_max_lines
+        set_code_highlight_active(self._code_highlight_enabled)
+        set_diff_limits(
+            max_lines=CLI_CONFIG["display"].get("diff_max_lines", 80),
+            max_files=CLI_CONFIG["display"].get("diff_max_files", 6),
+        )
+        set_preview_max_lines(CLI_CONFIG["display"].get("preview_max_lines", 40))
+
+        # Kitty inline-image config (display.inline_images, display.halfblock_dark_threshold)
+        try:
+            from hermes_cli.tui.kitty_graphics import set_inline_images_mode as _sim, set_dark_threshold as _sdt
+            _sim(CLI_CONFIG["display"].get("inline_images", "auto"))
+            _sdt(CLI_CONFIG["display"].get("halfblock_dark_threshold", 0.1))
+        except Exception:
+            pass
+        # InlineImageBar enabled state
+        self._inline_image_bar_enabled: bool = bool(
+            CLI_CONFIG["display"].get("image_bar", True)
+        )
+        # Math / mermaid rendering config
+        self._math_enabled: bool = CLI_CONFIG["display"].get("math", "auto") != "off"
+        self._math_renderer: str = CLI_CONFIG["display"].get("math_renderer", "auto")
+        self._mermaid_enabled: bool = CLI_CONFIG["display"].get("mermaid", "auto") != "off"
+        self._math_dpi: int = int(CLI_CONFIG["display"].get("math_dpi", 150))
+        self._math_max_rows: int = int(CLI_CONFIG["display"].get("math_max_rows", 12))
+        # Citations and reasoning rich prose config
+        self._citations_enabled: bool = CLI_CONFIG["display"].get("citations", True)
+        self._reasoning_rich_prose: bool = CLI_CONFIG["display"].get("reasoning_rich_prose", True)
+        # Custom emoji config
+        _emoji_cfg = CLI_CONFIG["display"].get("emoji", {})
+        self._custom_emojis_enabled: bool = (
+            CLI_CONFIG["display"].get("custom_emojis", "auto") != "off"
+        )
+        self._emoji_max_cell_width: int = int(_emoji_cfg.get("max_cell_width", 4))
+        self._emoji_disk_cache: bool = bool(_emoji_cfg.get("disk_cache", True))
+        self._emoji_reasoning: bool = bool(_emoji_cfg.get("reasoning", True))
+        self._emoji_registry: "object | None" = None  # set after registry load in main()
+        # Browse mode visual markers config
+        _bm_cfg = CLI_CONFIG["display"].get("browse_markers", {})
+        self._browse_markers_enabled: bool = bool(_bm_cfg.get("enabled", True))
+        self._browse_reasoning_markers: bool = bool(_bm_cfg.get("reasoning", True))
+        self._browse_minimap_default: bool = bool(_bm_cfg.get("minimap_default", False))
+        self._browse_minimap_viewport_rect: bool = bool(_bm_cfg.get("minimap_viewport_rect", True))
+        self._browse_streaming_flash: bool = bool(_bm_cfg.get("streaming_flash", True))
+        self._browse_turn_boundary_always: bool = bool(_bm_cfg.get("turn_boundary_always", True))
+        # AssistantNameplate config
+        self._nameplate_effects: bool = bool(CLI_CONFIG["display"].get("nameplate_effects", True))
+        self._nameplate_idle_effect: str = str(CLI_CONFIG["display"].get("nameplate_idle_effect", "breathe"))
+        self._nameplate_morph_speed: float = float(CLI_CONFIG["display"].get("nameplate_morph_speed", 1.0))
+        self._nameplate_glitch: bool = bool(CLI_CONFIG["display"].get("nameplate_glitch", True))
+        self._nameplate_name: str = str(CLI_CONFIG["display"].get("nameplate_name", "Hermes"))
         # Submitted multiline user-message preview (display.user_message_preview in config.yaml)
         _ump = CLI_CONFIG["display"].get("user_message_preview", {})
         if not isinstance(_ump, dict):
@@ -2696,21 +3187,56 @@ class HermesCLI:
         self.user_message_preview_first_lines = max(1, _ump_first_lines)
         self.user_message_preview_last_lines = max(0, _ump_last_lines)
 
+        # Cumulative-snapshot normalizer (lazy init; reset on provider switch)
+        self._collapser: Optional[_CumulativeCollapser] = None
+
         # Streaming display state
         self._stream_buf = ""        # Partial line buffer for line-buffered rendering
+        self._stream_spec_stack: list[tuple[str, str]] = []  # Speculative inline-md open delimiters
         self._stream_started = False  # True once first delta arrives
         self._stream_box_opened = False  # True once the response box header is printed
+        self._message_wall_start_time: float | None = None
+        self._message_stream_active_s: float = 0.0
+        self._message_stream_output_tokens: int = 0
+        self._reasoning_stream_started = False  # True once live reasoning starts streaming
         self._reasoning_preview_buf = ""  # Coalesce tiny reasoning chunks for [thinking] output
-        # Table-row buffer.  When a streamed line looks like it could be
-        # part of a markdown table, hold it here until the block ends so
-        # we can re-pad with wcwidth-aware widths.  Empty by default;
-        # populated only while `_in_stream_table` is True.
-        self._stream_table_buf: list[str] = []
-        self._in_stream_table = False
+        self._stream_code_hl = _CodeBlockHL() if _RICH_RESPONSE else None
+
         self._pending_edit_snapshots = {}
+
+        # Streaming tool output — tracks in-flight StreamingToolBlocks
+        self._active_stream_tool_ids: set[str] = set()
+        self._stream_start_times: dict[str, float] = {}
+        # TERM-1: per-tool count of stream callback invocations. Used by
+        # _on_tool_complete to distinguish "callback registered but never
+        # fired" (non-local terminal backends → need blob fallback) from
+        # "callback fired live" (local backend → body already rendered).
+        self._stream_lines_emitted: "dict[str, int]" = {}
+        # Stale-event guard: per call ID, (attempt token, streaming closure or None).
+        # _retired_attempts holds tokens whose attempt completed or was replaced.
+        # Both are guarded by _tool_attempts_lock.
+        from hermes_cli.tui.services.tools import _HISTORY_MAX_IDS
+        self._tool_attempts: "dict[str, tuple[str | None, Any]]" = {}
+        self._retired_attempts: "collections.deque[str]" = collections.deque(maxlen=_HISTORY_MAX_IDS)
+        self._tool_attempts_lock = threading.Lock()
+        # Queue correlating gen_start StreamingToolBlocks with tool_start tool_call_ids
+        self._pending_gen_queue: list = []
+        # Side-channel: gen_index values waiting to be consumed by _on_tool_start, keyed by tool_name
+        self._pending_gen_index: dict[str, collections.deque[int]] = {}
+        self._pending_gen_identity: dict[int, "ToolCallIdentity"] = {}
+        self._gen_state_lock = threading.Lock()
+        self._gen_response_id: "str | None" = None
+        self._last_closed_response_id: "str | None" = None
+        # GPR-2: a start or a stream end since the last generation; the next
+        # generation then begins a new API response.
+        self._gen_boundary_pending = False
+        # ExecuteCodeBlock correlation maps (see §3.3 of ExecuteCodeBlock spec)
+        self._gen_blocks_by_idx: dict[int, object] = {}
+        self._active_execute_blocks_by_idx: dict[int, object] = {}
+
         self._last_input_mode_recovery = 0.0
         self._input_mode_recovery_notice_shown = False
-        
+
         # Configuration - priority: CLI args > env vars > config file
         # Model comes from: CLI arg or config.yaml (single source of truth).
         # LLM_MODEL/OPENAI_MODEL env vars are NOT checked — config.yaml is
@@ -2798,9 +3324,7 @@ class HermesCLI:
         if isinstance(cp_cfg, bool):
             cp_cfg = {"enabled": cp_cfg}
         self.checkpoints_enabled = checkpoints or cp_cfg.get("enabled", False)
-        self.checkpoint_max_snapshots = cp_cfg.get("max_snapshots", 20)
-        self.checkpoint_max_total_size_mb = cp_cfg.get("max_total_size_mb", 500)
-        self.checkpoint_max_file_size_mb = cp_cfg.get("max_file_size_mb", 10)
+        self.checkpoint_max_snapshots = cp_cfg.get("max_snapshots", 50)
         self.pass_session_id = pass_session_id
         # --ignore-rules: honor either the constructor flag or the env var set
         # by `hermes chat --ignore-rules` in hermes_cli/main.py. When true we
@@ -2837,19 +3361,10 @@ class HermesCLI:
         self._provider_require_params = pr.get("require_parameters", False)
         self._provider_data_collection = pr.get("data_collection")
 
-        # OpenRouter Pareto Code router knob — coding-score floor (0.0-1.0).
-        # Only applied when model.model == "openrouter/pareto-code".
-        # Empty string / None / out-of-range = unset (let OR pick strongest coder).
-        _or_cfg = CLI_CONFIG.get("openrouter", {}) or {}
-        _raw_score = _or_cfg.get("min_coding_score")
-        self._openrouter_min_coding_score: Optional[float] = None
-        if _raw_score not in {None, ""}:
-            try:
-                _f = float(_raw_score)
-                if 0.0 <= _f <= 1.0:
-                    self._openrouter_min_coding_score = _f
-            except (TypeError, ValueError):
-                pass
+        # Session workspace root used by TUI helpers. Keep aligned with terminal_tool.
+        self.terminal_cwd = os.path.abspath(
+            os.path.expanduser(os.getenv("TERMINAL_CWD", os.getcwd()))
+        )
         
         # Fallback provider chain — tried in order when primary fails after retries.
         # Supports new list format (fallback_providers) and legacy single-dict (fallback_model).
@@ -2944,6 +3459,7 @@ class HermesCLI:
         self._approval_state = None
         self._approval_deadline = 0
         self._approval_lock = threading.Lock()
+        self._write_session_allowlist: set = set()  # paths allowed for write this session
         self._slash_confirm_state = None
         self._slash_confirm_deadline = 0
         self._model_picker_state = None
@@ -2959,6 +3475,14 @@ class HermesCLI:
         self._image_counter = 0
         self.preloaded_skills: list[str] = []
         self._startup_skills_line_shown = False
+        self._startup_banner_template: dict[str, object] | object | None = None
+        self._startup_banner_static = None
+        self._prelaunch_artefacts_pending: bool = False
+        self._prelaunch_tte_state: tuple | None = None
+        self._prelaunch_logo_frames: tuple | None = None
+        self._first_input_seen = threading.Event()
+        self._artefacts_lock = threading.Lock()
+        self._artefacts_built_event: threading.Event | None = None
 
         # Voice mode state (also reinitialized inside run() for interactive TUI).
         self._voice_lock = threading.Lock()
@@ -2973,15 +3497,6 @@ class HermesCLI:
 
         # Status bar visibility (toggled via /statusbar)
         self._status_bar_visible = True
-        # When True, the input separator rules and the dynamic status bar are
-        # hidden until the next user input. Set by _recover_after_resize() so a
-        # SIGWINCH cannot stamp a freshly-drawn status bar on top of one that
-        # the terminal just reflowed into scrollback — the cause of duplicated
-        # bars / "blank line flooding" reports (#19280, #22976).
-        self._status_bar_suppressed_after_resize = False
-        self._resize_recovery_lock = threading.Lock()
-        self._resize_recovery_timer = None
-        self._resize_recovery_pending = False
 
         # Background task tracking: {task_id: threading.Thread}
         self._background_tasks: Dict[str, threading.Thread] = {}
@@ -2989,9 +3504,10 @@ class HermesCLI:
 
     def _invalidate(self, min_interval: float = 0.25) -> None:
         """Throttled UI repaint — prevents terminal blinking on slow/SSH connections."""
-        if getattr(self, "_resize_recovery_pending", False):
-            return
-        now = time.monotonic()
+        if _hermes_app is not None:
+            return  # Textual handles reactivity; no manual invalidation needed
+        import time as _time
+        now = _time.monotonic()
         if hasattr(self, "_app") and self._app and (now - self._last_invalidate) >= min_interval:
             self._last_invalidate = now
             self._app.invalidate()
@@ -3014,25 +3530,11 @@ class HermesCLI:
         app = getattr(self, "_app", None)
         if not app:
             return
-        self._clear_prompt_toolkit_screen(app)
-        _replay_output_history()
-        try:
-            app.invalidate()
-        except Exception:
-            pass
-
-    def _clear_prompt_toolkit_screen(self, app, *, rebuild_scrollback: bool = False) -> None:
-        """Clear the terminal and reset prompt_toolkit renderer state."""
         try:
             renderer = app.renderer
             out = renderer.output
             out.reset_attributes()
             out.erase_screen()
-            if rebuild_scrollback:
-                try:
-                    out.write_raw("\x1b[3J")
-                except Exception:
-                    pass
             out.cursor_goto(0, 0)
             out.flush()
             # Drop prompt_toolkit's cached screen + cursor state so the
@@ -3041,84 +3543,10 @@ class HermesCLI:
             renderer.reset(leave_alternate_screen=False)
         except Exception:
             pass
-
-    def _recover_after_resize(self, app, original_on_resize) -> None:
-        """Recover a resized classic CLI without desynchronizing cursor state.
-
-        Unlike _force_full_redraw, we do NOT clear the physical screen or
-        scrollback here.  The startup banner and tool summary are printed
-        before prompt_toolkit owns the live chrome, so they live in normal
-        terminal scrollback.  Erasing the screen on SIGWINCH removes that
-        startup UI and ``_replay_output_history`` cannot reconstruct it
-        (the banner was never added to ``_OUTPUT_HISTORY``).
-
-        Instead we just reset prompt_toolkit's renderer cache so the next
-        incremental redraw starts from a clean slate, then let
-        ``original_on_resize`` recalculate layout for the new size.
-
-        We also flag ``_status_bar_suppressed_after_resize`` so the dynamic
-        status bar and input separator rules stay hidden until the next user
-        input.  On column shrink the terminal reflows already-rendered status
-        bar rows into scrollback before prompt_toolkit can erase them; drawing
-        a fresh full-width bar immediately makes the old and new versions
-        look duplicated (#19280, #22976).  Clearing the suppression on the
-        next prompt restores the bar cleanly.
-        """
-        self._status_bar_suppressed_after_resize = True
-        try:
-            app.renderer.reset(leave_alternate_screen=False)
-        except Exception:
-            pass
         try:
             app.invalidate()
         except Exception:
             pass
-        original_on_resize()
-
-    def _schedule_resize_recovery(self, app, original_on_resize, delay: float = 0.12) -> None:
-        """Debounce resize redraws so footer chrome is not stamped into scrollback."""
-        try:
-            old_timer = getattr(self, "_resize_recovery_timer", None)
-            lock = getattr(self, "_resize_recovery_lock", None)
-            if lock is None:
-                lock = threading.Lock()
-                self._resize_recovery_lock = lock
-
-            def _timer_fired(timer_ref):
-                def _run_recovery():
-                    with lock:
-                        if getattr(self, "_resize_recovery_timer", None) is not timer_ref:
-                            return
-                        self._resize_recovery_timer = None
-                        self._resize_recovery_pending = False
-                    self._recover_after_resize(app, original_on_resize)
-
-                try:
-                    loop = app.loop  # type: ignore[attr-defined]
-                except Exception:
-                    loop = None
-                if loop is not None:
-                    try:
-                        loop.call_soon_threadsafe(_run_recovery)
-                        return
-                    except Exception:
-                        pass
-                _run_recovery()
-
-            with lock:
-                if old_timer is not None:
-                    try:
-                        old_timer.cancel()
-                    except Exception:
-                        pass
-                self._resize_recovery_pending = True
-                timer = threading.Timer(delay, lambda: _timer_fired(timer))
-                timer.daemon = True
-                self._resize_recovery_timer = timer
-                timer.start()
-        except Exception:
-            self._resize_recovery_pending = False
-            self._recover_after_resize(app, original_on_resize)
 
     def _status_bar_context_style(self, percent_used: Optional[int]) -> str:
         if percent_used is None:
@@ -3130,15 +3558,6 @@ class HermesCLI:
         if percent_used >= 50:
             return "class:status-bar-warn"
         return "class:status-bar-good"
-
-    @staticmethod
-    def _compression_count_style(count: int) -> str:
-        """Return a style class reflecting context compression pressure."""
-        if count >= 10:
-            return "class:status-bar-bad"
-        if count >= 5:
-            return "class:status-bar-warn"
-        return "class:status-bar-dim"
 
     def _build_context_bar(self, percent_used: Optional[int], width: int = 10) -> str:
         safe_percent = max(0, min(100, percent_used or 0))
@@ -3245,7 +3664,11 @@ class HermesCLI:
 
         compressor = getattr(agent, "context_compressor", None)
         if compressor:
-            context_tokens = getattr(compressor, "last_prompt_tokens", 0) or 0
+            context_tokens = (
+                getattr(compressor, "estimated_prompt_tokens", 0)
+                or getattr(compressor, "last_prompt_tokens", 0)
+                or 0
+            )
             context_length = getattr(compressor, "context_length", 0) or 0
             snapshot["context_tokens"] = context_tokens
             snapshot["context_length"] = context_length or None
@@ -3253,7 +3676,59 @@ class HermesCLI:
             if context_length:
                 snapshot["context_percent"] = max(0, min(100, round((context_tokens / context_length) * 100)))
 
+        # Always populate max context from model metadata if not yet known
+        if not snapshot["context_length"]:
+            try:
+                from agent.model_metadata import get_model_context_length
+                snapshot["context_length"] = get_model_context_length(
+                    getattr(agent, "model", self.model) if agent else self.model,
+                    provider=getattr(agent, "provider", getattr(self, "provider", None)) if agent else getattr(self, "provider", None),
+                    base_url=getattr(agent, "base_url", getattr(self, "base_url", None)) if agent else getattr(self, "base_url", None),
+                ) or None
+            except Exception:
+                pass
+
         return snapshot
+
+    def _push_tui_status(self) -> None:
+        """Push status bar data to the TUI app if running."""
+        import threading as _threading
+        tui = _hermes_app
+        if tui is None:
+            return
+
+        snapshot = self._get_status_bar_snapshot()
+
+        agent = getattr(self, "agent", None)
+        compressor = getattr(agent, "context_compressor", None) if agent else None
+        if compressor and getattr(compressor, "threshold_tokens", 0) > 0:
+            progress = min(1.0, snapshot["context_tokens"] / compressor.threshold_tokens)
+        else:
+            progress = 0.0
+        compaction_enabled = getattr(self, "compression_enabled", True) if agent else True
+        ctx_len = snapshot["context_length"] or 0
+        ctx_pct = min(100.0, snapshot["context_tokens"] / ctx_len * 100.0) if ctx_len > 0 else 0.0
+        rc = self.reasoning_config
+        if rc is None:
+            effort_label = "medium"
+        elif rc.get("enabled") is False:
+            effort_label = "none"
+        else:
+            effort_label = rc.get("effort", "medium")
+
+        def _apply() -> None:
+            tui.status_model = snapshot["model_short"]
+            tui.status_reasoning_effort = effort_label
+            tui.status_context_tokens = snapshot["context_tokens"]
+            tui.status_context_max = snapshot["context_length"] or 0
+            tui.context_pct = ctx_pct
+            tui.status_compaction_progress = progress
+            tui.status_compaction_enabled = compaction_enabled
+
+        if _threading.get_ident() == tui._thread_id:
+            _apply()
+        else:
+            tui.call_from_thread(_apply)
 
     @staticmethod
     def _status_bar_display_width(text: str) -> int:
@@ -3318,36 +3793,10 @@ class HermesCLI:
             width = self._get_tui_terminal_width()
         return width < 64
 
-    @staticmethod
-    def _scrollback_box_width(width: Optional[int] = None) -> int:
-        """Return the full viewport width for printed scrollback box rules.
-
-        Previously this clamped to ``max(32, min(width, 56))`` as a defense
-        against terminal-emulator reflow on column-shrink (#25975, salvaging
-        #24403).  That clamp made response/reasoning borders look stubby on
-        any modern wide terminal.  We now trust the prompt_toolkit
-        ``_output_screen_diff`` monkey-patch landed in #26137 (salvaging
-        #25981) to keep chrome out of scrollback in the first place, and
-        accept that an aggressive column-shrink may visually reflow already
-        printed Panel borders — that's a cosmetic artifact of stamped
-        scrollback history, not a live-render bug.
-
-        A small floor (32 cols) is kept so the box still renders on tiny
-        terminals without negative ``'─' * (w - 2)`` math.
-        """
-        if width is None:
-            try:
-                width = shutil.get_terminal_size((80, 24)).columns
-            except Exception:
-                width = 80
-        return max(32, int(width or 80))
-
     def _tui_input_rule_height(self, position: str, width: Optional[int] = None) -> int:
         """Return the visible height for the top/bottom input separator rules."""
         if position not in {"top", "bottom"}:
             raise ValueError(f"Unknown input rule position: {position}")
-        if getattr(self, "_status_bar_suppressed_after_resize", False):
-            return 0
         if position == "top":
             return 1
         return 0 if self._use_minimal_tui_chrome(width=width) else 1
@@ -3382,68 +3831,29 @@ class HermesCLI:
             elapsed = time.monotonic() - t0
             if elapsed >= 60:
                 _m, _s = int(elapsed // 60), int(elapsed % 60)
-                # Fixed-width timer to avoid status-line wrap jitter while
-                # scrolling/repainting (e.g. 01m05s, 12m09s).
-                elapsed_str = f"{_m:02d}m{_s:02d}s"
+                elapsed_str = f"{_m}m {_s}s"
             else:
-                # Keep width stable before the 60s rollover as well.
-                elapsed_str = f"{elapsed:5.1f}s"
+                elapsed_str = f"{elapsed:.1f}s"
             return f"  {txt}  ({elapsed_str})"
         return f"  {txt}"
-
-    def _voice_record_key_label(self) -> str:
-        """Return the configured voice push-to-talk key formatted for UI.
-
-        Shared helper so every voice-facing status line / placeholder /
-        recording hint advertises the SAME label as the registered
-        prompt_toolkit binding.
-
-        Cached at startup (see ``set_voice_record_key_cache``) rather
-        than re-read per render. Two reasons (Copilot round-13 on
-        #19835):
-
-        * The prompt_toolkit binding is registered once at session
-          start via ``@kb.add(_voice_key)``; re-reading config per
-          render meant the status bar could advertise a new shortcut
-          after a config edit while the actual binding was still the
-          startup chord — exactly the display/binding drift this PR
-          is trying to eliminate.
-        * The label is on the hot render path (status bar + composer
-          placeholder invalidated every 150ms during recording), so
-          reading config on every call added avoidable UI overhead.
-        """
-        return getattr(self, "_voice_record_key_display_cache", None) or "Ctrl+B"
-
-    def set_voice_record_key_cache(self, raw_key: object) -> None:
-        """Populate the voice label cache from a raw ``voice.record_key``.
-
-        Called at CLI startup after the prompt_toolkit binding is
-        registered so the cached label always matches the live binding.
-        """
-        try:
-            from hermes_cli.voice import format_voice_record_key_for_status
-            self._voice_record_key_display_cache = format_voice_record_key_for_status(raw_key)
-        except Exception:
-            self._voice_record_key_display_cache = "Ctrl+B"
 
     def _get_voice_status_fragments(self, width: Optional[int] = None):
         """Return the voice status bar fragments for the interactive TUI."""
         width = width or self._get_tui_terminal_width()
         compact = self._use_minimal_tui_chrome(width=width)
-        label = self._voice_record_key_label()
         if self._voice_recording:
             if compact:
                 return [("class:voice-status-recording", " ● REC ")]
-            return [("class:voice-status-recording", f" ● REC  {label} to stop ")]
+            return [("class:voice-status-recording", " ● REC  Ctrl+B to stop ")]
         if self._voice_processing:
             if compact:
                 return [("class:voice-status", " ◉ STT ")]
             return [("class:voice-status", " ◉ Transcribing... ")]
         if compact:
-            return [("class:voice-status", f" 🎤 {label} ")]
+            return [("class:voice-status", " 🎤 Ctrl+B ")]
         tts = " | TTS on" if self._voice_tts else ""
         cont = " | Continuous" if self._voice_continuous else ""
-        return [("class:voice-status", f" 🎤 Voice mode{tts}{cont}  —  {label} to record ")]
+        return [("class:voice-status", f" 🎤 Voice mode{tts}{cont}  —  Ctrl+B to record ")]
 
     def _build_status_bar_text(self, width: Optional[int] = None) -> str:
         """Return a compact one-line session status string for the TUI footer."""
@@ -3454,24 +3864,19 @@ class HermesCLI:
             percent = snapshot["context_percent"]
             percent_label = f"{percent}%" if percent is not None else "--"
             duration_label = snapshot["duration"]
+            compressions = snapshot.get("compressions", 0)
 
-            yolo_active = bool(os.getenv("HERMES_YOLO_MODE"))
             if width < 52:
                 text = f"⚕ {snapshot['model_short']} · {duration_label}"
-                if yolo_active:
-                    text += " · ⚠ YOLO"
                 return self._trim_status_bar_text(text, width)
             if width < 76:
                 parts = [f"⚕ {snapshot['model_short']}", percent_label]
-                compressions = snapshot.get("compressions", 0)
                 if compressions:
                     parts.append(f"🗜️ {compressions}")
                 bg_count = snapshot.get("active_background_tasks", 0)
                 if bg_count:
                     parts.append(f"▶ {bg_count}")
                 parts.append(duration_label)
-                if yolo_active:
-                    parts.append("⚠ YOLO")
                 return self._trim_status_bar_text(" · ".join(parts), width)
 
             if snapshot["context_length"]:
@@ -3481,7 +3886,6 @@ class HermesCLI:
             else:
                 context_label = "ctx --"
 
-            compressions = snapshot.get("compressions", 0)
             parts = [f"⚕ {snapshot['model_short']}", context_label, percent_label]
             if compressions:
                 parts.append(f"🗜️ {compressions}")
@@ -3492,8 +3896,6 @@ class HermesCLI:
             prompt_elapsed = snapshot.get("prompt_elapsed")
             if prompt_elapsed:
                 parts.append(prompt_elapsed)
-            if yolo_active:
-                parts.append("⚠ YOLO")
             return self._trim_status_bar_text(" │ ".join(parts), width)
         except Exception:
             return f"⚕ {self.model if getattr(self, 'model', None) else 'Hermes'}"
@@ -3501,6 +3903,11 @@ class HermesCLI:
     def _get_status_bar_fragments(self):
         if not self._status_bar_visible or getattr(self, '_model_picker_state', None):
             return []
+        # PS-NB-2: transient hint text (e.g. "⏳ checking clipboard…") takes over
+        # the entire status bar while non-zero; cleared by _flash_pt_hint timer.
+        _hint = getattr(self, "_pt_hint_text", "")
+        if _hint:
+            return [("class:status-bar", f" {_hint} ")]
         try:
             snapshot = self._get_status_bar_snapshot()
             # Use prompt_toolkit's own terminal width when running inside the
@@ -3510,7 +3917,6 @@ class HermesCLI:
             # line and produce duplicated status bar rows over long sessions.
             width = self._get_tui_terminal_width()
             duration_label = snapshot["duration"]
-            yolo_active = bool(os.getenv("HERMES_YOLO_MODE"))
 
             if width < 52:
                 frags = [
@@ -3518,11 +3924,8 @@ class HermesCLI:
                     ("class:status-bar-strong", snapshot["model_short"]),
                     ("class:status-bar-dim", " · "),
                     ("class:status-bar-dim", duration_label),
+                    ("class:status-bar", " "),
                 ]
-                if yolo_active:
-                    frags.append(("class:status-bar-dim", " · "))
-                    frags.append(("class:status-bar-yolo", "⚠ YOLO"))
-                frags.append(("class:status-bar", " "))
             else:
                 percent = snapshot["context_percent"]
                 percent_label = f"{percent}%" if percent is not None else "--"
@@ -3544,11 +3947,8 @@ class HermesCLI:
                     frags.extend([
                         ("class:status-bar-dim", " · "),
                         ("class:status-bar-dim", duration_label),
+                        ("class:status-bar", " "),
                     ])
-                    if yolo_active:
-                        frags.append(("class:status-bar-dim", " · "))
-                        frags.append(("class:status-bar-yolo", "⚠ YOLO"))
-                    frags.append(("class:status-bar", " "))
                 else:
                     if snapshot["context_length"]:
                         ctx_total = _format_context_length(snapshot["context_length"])
@@ -3585,9 +3985,6 @@ class HermesCLI:
                     if prompt_elapsed:
                         frags.append(("class:status-bar-dim", " │ "))
                         frags.append(("class:status-bar-dim", prompt_elapsed))
-                    if yolo_active:
-                        frags.append(("class:status-bar-dim", " │ "))
-                        frags.append(("class:status-bar-yolo", "⚠ YOLO"))
                     frags.append(("class:status-bar", " "))
 
             total_width = sum(self._status_bar_display_width(text) for _, text in frags)
@@ -3707,6 +4104,13 @@ class HermesCLI:
         if not text:
             self._flush_reasoning_preview(force=True)
         self._spinner_text = text or ""
+        if _hermes_app is not None:
+            try:
+                _hermes_app.call_from_thread(
+                    setattr, _hermes_app, "spinner_label", self._spinner_text
+                )
+            except Exception:
+                pass
         self._tool_start_time = 0.0  # clear tool timer when switching to thinking
         self._invalidate()
 
@@ -3716,7 +4120,7 @@ class HermesCLI:
         """Return the active reasoning display callback for the current mode."""
         if self.show_reasoning and self.streaming_enabled:
             return self._stream_reasoning_delta
-        if self.verbose and not self.show_reasoning:
+        if self.show_reasoning:
             return self._on_reasoning
         return None
 
@@ -3726,34 +4130,59 @@ class HermesCLI:
         if not preview_text:
             return
 
-        try:
-            term_width = shutil.get_terminal_size().columns
-        except Exception:
-            term_width = 80
-        prefix = "  [thinking] "
-        wrap_width = max(30, term_width - len(prefix) - 2)
-
-        paragraphs = []
-        raw_paragraphs = re.split(r"\n\s*\n+", preview_text.replace("\r\n", "\n"))
-        for paragraph in raw_paragraphs:
-            compact = " ".join(line.strip() for line in paragraph.splitlines() if line.strip())
-            if compact:
-                paragraphs.append(textwrap.fill(compact, width=wrap_width))
-        preview_text = "\n".join(paragraphs)
-        if not preview_text:
-            return
-
-        if self.verbose:
-            _cprint(f"  {_DIM}[thinking] {preview_text}{_RST}")
-            return
-
-        lines = preview_text.splitlines()
-        if len(lines) > 5:
-            preview = "\n".join(lines[:5])
-            preview += f"\n  ... ({len(lines) - 5} more lines)"
+        if getattr(self, "_rich_reasoning", False):
+            buf = _BlockBuf()
+            hl  = _CodeBlockHL()
+            rendered_lines = []
+            for raw_line in preview_text.splitlines():
+                out = buf.process_line(raw_line)
+                if out is None:
+                    continue
+                out2 = hl.process_line(out)
+                if out2 is None:
+                    continue
+                if out2 is out:
+                    out = _apply_inline_md(_apply_block_line(out, reset_suffix=_DIM), reset_suffix=_DIM)
+                    for sub in out.splitlines():
+                        rendered_lines.append(_dim_lines(sub)[0])
+                else:
+                    for sub in out2.splitlines():
+                        rendered_lines.append(_dim_lines(sub)[0])
+            # Flush state machine tails
+            for tail in (buf.flush() or "").splitlines():
+                if "\x1b" not in tail:
+                    tail = _apply_inline_md(_apply_block_line(tail, reset_suffix=_DIM), reset_suffix=_DIM)
+                rendered_lines.append(_dim_lines(tail)[0])
+            for tail in (hl.flush() or "").splitlines():
+                rendered_lines.append(_dim_lines(tail)[0])
         else:
-            preview = preview_text
-        _cprint(f"  {_DIM}[thinking] {preview}{_RST}")
+            # Legacy: textwrap collapse (preserved exactly for backward compat)
+            import re
+            import textwrap
+            try:
+                term_width = shutil.get_terminal_size().columns
+            except Exception:
+                term_width = 80
+            prefix = "  [thinking] "
+            wrap_width = max(30, term_width - len(prefix) - 2)
+            paragraphs = []
+            for p in re.split(r"\n\s*\n+", preview_text.replace("\r\n", "\n")):
+                compact = " ".join(l.strip() for l in p.splitlines() if l.strip())
+                if compact:
+                    paragraphs.append(textwrap.fill(compact, width=wrap_width))
+            legacy_text = "\n".join(paragraphs)
+            if not legacy_text:
+                return
+            _cprint(f"  {_DIM}[thinking] {legacy_text}{_RST}")
+            return
+
+        if not rendered_lines:
+            return
+
+        prefix = f"  {_DIM}[thinking]{_RST} "
+        _cprint(prefix + rendered_lines[0])
+        for l in rendered_lines[1:]:
+            _cprint("  " + l)
 
     def _flush_reasoning_preview(self, *, force: bool = False) -> None:
         """Flush buffered reasoning text at natural boundaries.
@@ -3806,13 +4235,9 @@ class HermesCLI:
 
     def _format_submitted_user_message_preview(self, user_input: str) -> str:
         """Format the submitted user-message scrollback preview."""
-        ts_suffix = (
-            f" [dim]{datetime.now().strftime('%H:%M')}[/]"
-            if getattr(self, "show_timestamps", False) else ""
-        )
         lines = user_input.split("\n")
         if len(lines) <= 1:
-            return f"[bold {_accent_hex()}]●[/] [bold]{_escape(user_input)}[/]{ts_suffix}"
+            return f"[bold {_accent_hex()}]●[/] [bold]{_escape(user_input)}[/]"
 
         first_lines = int(getattr(self, "user_message_preview_first_lines", 2))
         last_lines = int(getattr(self, "user_message_preview_last_lines", 2))
@@ -3829,7 +4254,7 @@ class HermesCLI:
             tail = []
 
         preview_lines = [
-            f"[bold {_accent_hex()}]●[/] [bold]{_escape(head[0])}[/]{ts_suffix}"
+            f"[bold {_accent_hex()}]●[/] [bold]{_escape(head[0])}[/]"
         ]
         preview_lines.extend(f"[bold]{_escape(line)}[/]" for line in head[1:])
 
@@ -3848,13 +4273,12 @@ class HermesCLI:
 
         def _expand_ref(match):
             path = Path(match.group(1))
-            # Use try/except instead of path.exists() to avoid TOCTOU race:
-            # the paste file may be deleted between check and read, causing
-            # the input to be silently dropped (#17666).
+            # try/except instead of path.exists(): the paste file may vanish
+            # between the check and the read (#17666).
             try:
                 return path.read_text(encoding="utf-8")
-            except (OSError, IOError):
-                logger.warning("Paste file gone or unreadable, returning placeholder: %s", path)
+            except OSError:
+                logger.warning("Paste file gone or unreadable, keeping placeholder: %s", path, exc_info=True)
                 return match.group(0)
 
         return paste_ref_re.sub(_expand_ref, text)
@@ -3875,52 +4299,139 @@ class HermesCLI:
         The box is closed automatically when content tokens start arriving
         (via _stream_delta → _emit_stream_text).
 
-        Once the response box is open, suppress any further reasoning
-        rendering — a late thinking block (e.g. after an interrupt) would
-        otherwise draw a reasoning box inside the response box.
+        Later reasoning in the same assistant turn is valid. If response prose
+        was already streaming, flush any pending live response buffer first so
+        the prose that preceded this reasoning phase stays above the new
+        reasoning block in the transcript.
         """
         if not text:
             return
         self._reasoning_shown_this_turn = True
         if getattr(self, "_stream_box_opened", False):
-            return
+            tui = _hermes_app
+            if tui is not None:
+                try:
+                    from hermes_cli.tui.widgets import OutputPanel, _safe_widget_call
+                    tui.call_from_thread(_safe_widget_call, tui, OutputPanel, "flush_live")
+                except Exception:
+                    pass
 
-        # Open reasoning box on first reasoning token
-        if not getattr(self, "_reasoning_box_opened", False):
+        # Open reasoning box on first reasoning token.
+        # Skip if tool gen has already started — reopening reasoning after
+        # a tool block mounts would place the reasoning panel BELOW the tool
+        # call in the DOM, visually inverting the expected order.
+        if not getattr(self, "_reasoning_box_opened", False) and not getattr(self, "_tool_gen_active", False):
             self._reasoning_box_opened = True
-            w = self._scrollback_box_width()
-            r_label = " Reasoning "
-            r_fill = w - 2 - len(r_label)
-            _cprint(f"\n{_DIM}┌─{r_label}{'─' * max(r_fill - 1, 0)}┐{_RST}")
+            tui = _hermes_app
+            if tui is not None:
+                # TUI mode: reasoning goes to ReasoningPanel only
+                tui.call_from_thread(tui.open_reasoning, "Reasoning")
+            else:
+                # PT mode: no header border — reasoning uses ▌ gutter only
+                pass
 
         self._reasoning_buf = getattr(self, "_reasoning_buf", "") + text
+        tui = _hermes_app
 
-        # Emit complete lines, and force-flush long partial lines so
-        # reasoning is visible in real-time even without newlines.
+        # Bridge every raw delta to TUI ReasoningPanel (handles its own line buffering)
+        if tui is not None:
+            tui.call_from_thread(tui.append_reasoning, text)
+            # TUI mode: ReasoningPanel handles display — skip _cprint to avoid
+            # reasoning content leaking into the response RichLog.
+            # Still maintain _reasoning_buf for _close_reasoning_box flush.
+            while "\n" in self._reasoning_buf:
+                _line, self._reasoning_buf = self._reasoning_buf.split("\n", 1)
+            return
+
+        # PT mode: emit complete lines via _cprint for terminal display
         while "\n" in self._reasoning_buf:
             line, self._reasoning_buf = self._reasoning_buf.split("\n", 1)
-            _cprint(f"{_DIM}{line}{_RST}")
-        if len(self._reasoning_buf) > 80:
-            _cprint(f"{_DIM}{self._reasoning_buf}{_RST}")
-            self._reasoning_buf = ""
+            if getattr(self, "_rich_reasoning", False):
+                out = self._reasoning_block_buf.process_line(line)
+                if out is None:
+                    continue   # buffered inside a table / setext heading
+                out2 = self._reasoning_code_hl.process_line(out)
+                if out2 is None:
+                    continue   # buffered inside a fenced code block
+                if out2 is out:
+                    out = _apply_inline_md(_apply_block_line(out, reset_suffix=_DIM), reset_suffix=_DIM)
+                    _cprint(_dim_lines(out)[0])
+                else:
+                    for hl_line in out2.splitlines():
+                        _cprint(_dim_lines(hl_line)[0])
+            elif _RICH_RESPONSE:
+                line = _apply_inline_md(_apply_block_line(line, reset_suffix=_DIM), reset_suffix=_DIM)
+                _cprint(_dim_lines(line)[0])
+            else:
+                _cprint(_dim_lines(line)[0])
+
+        # Word-boundary flush for long reasoning lines (same logic as response
+        # streaming; markdown skipped to avoid unclosed spans across boundaries).
+        if (
+            len(self._reasoning_buf) >= _PARTIAL_FLUSH_CHARS
+            and self._reasoning_buf[0] not in ("#", ">", "|", "`", " ", "\t", "-", "*", "+", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9")
+            and self._reasoning_buf.count("**") % 2 == 0
+            and self._reasoning_buf.count("*") % 2 == 0
+        ):
+            cut = self._reasoning_buf.rfind(" ")
+            if cut > 5:
+                chunk = self._reasoning_buf[:cut + 1]
+                self._reasoning_buf = self._reasoning_buf[cut + 1:]
+                _cprint(_dim_lines(chunk)[0])
 
     def _close_reasoning_box(self) -> None:
         """Close the live reasoning box if it's open."""
         if getattr(self, "_reasoning_box_opened", False):
-            # Flush remaining reasoning buffer
-            buf = getattr(self, "_reasoning_buf", "")
-            if buf:
-                _cprint(f"{_DIM}{buf}{_RST}")
-                self._reasoning_buf = ""
-            w = self._scrollback_box_width()
-            _cprint(f"{_DIM}└{'─' * (w - 2)}┘{_RST}")
+            tui = _hermes_app
             self._reasoning_box_opened = False
+
+            if tui is not None:
+                # TUI mode: ReasoningPanel handles display — just close it
+                self._reasoning_buf = ""
+                tui.call_from_thread(tui.close_reasoning)
+            else:
+                # PT mode: flush remaining buffer and draw box bottom
+                buf = getattr(self, "_reasoning_buf", "")
+                self._reasoning_buf = ""
+                if buf:
+                    if getattr(self, "_rich_reasoning", False):
+                        buf = _apply_inline_md(_apply_block_line(buf, reset_suffix=_DIM), reset_suffix=_DIM)
+                    elif _RICH_RESPONSE:
+                        buf = _apply_inline_md(_apply_block_line(buf, reset_suffix=_DIM), reset_suffix=_DIM)
+                    _cprint(_dim_lines(buf)[0])
+                # Drain state machines (unclosed tables / fenced code blocks)
+                if getattr(self, "_rich_reasoning", False):
+                    block_tail = self._reasoning_block_buf.flush()
+                    if block_tail:
+                        for tl in block_tail.splitlines():
+                            if "\x1b" not in tl:
+                                tl = _apply_inline_md(_apply_block_line(tl, reset_suffix=_DIM), reset_suffix=_DIM)
+                            _cprint(_dim_lines(tl)[0])
+                    code_tail = self._reasoning_code_hl.flush()
+                    if code_tail:
+                        for tl in code_tail.splitlines():
+                            _cprint(_dim_lines(tl)[0])
+                # No bottom border — reasoning uses gutter markers only
 
             # Flush any content that was deferred while reasoning was rendering.
             deferred = getattr(self, "_deferred_content", "")
             if deferred:
                 self._deferred_content = ""
                 self._emit_stream_text(deferred)
+
+    def _get_or_create_collapser(self) -> "_CumulativeCollapser":
+        if self._collapser is None:
+            from hermes_cli.providers import STREAM_MODES  # deferred to avoid circular import at module load
+            provider_id = self.provider or ""
+            mode = STREAM_MODES.get(provider_id, "delta")
+            if provider_id not in STREAM_MODES:
+                logger.warning(
+                    "Provider %r not in STREAM_MODES; defaulting to delta. "
+                    "Add it to hermes_cli/providers.py STREAM_MODES.",
+                    provider_id,
+                )
+            self._collapser = _CumulativeCollapser(mode)
+        return self._collapser
 
     def _stream_delta(self, text) -> None:
         """Line-buffered streaming callback for real-time token rendering.
@@ -3939,12 +4450,29 @@ class HermesCLI:
         """
         if text is None:
             self._flush_stream()
+            self._pause_stream_state(intermediate=True)
             self._reset_stream_state()
+            # GPR-2: keep pending slots (starts arrive after the stream ends).
+            with self._gen_state_lock:
+                self._gen_boundary_pending = True
             return
         if not text:
             return
 
+        text = self._get_or_create_collapser().normalize(text)
+        if not text:
+            return  # idempotent re-emit or pure prefix; nothing new
+
         self._stream_started = True
+        if not hasattr(self, "_stream_start_time") or self._stream_start_time is None:
+            import time as _time_mod
+            _now = _time_mod.monotonic()
+            self._stream_start_time = _now
+            if self._message_wall_start_time is None:
+                self._message_wall_start_time = _now
+            tui = _hermes_app
+            if tui is not None and hasattr(tui, "mark_response_stream_started"):
+                tui.call_from_thread(tui.mark_response_stream_started)
 
         # ── Tag-based reasoning suppression ──
         # Track whether we're inside a reasoning/thinking block.
@@ -4062,20 +4590,47 @@ class HermesCLI:
                 self._stream_prefilt = self._stream_prefilt[-max_tag_len:]
             return
 
+    # Orphan close tags that leak when the API uses structured thinking
+    # blocks (so _in_reasoning_block is never set) but the model also
+    # emits literal </think> in its text content.
+    _ORPHAN_CLOSE_TAGS = ("</think>", "</thinking>", "</reasoning>",
+                          "</THINKING>", "</REASONING_SCRATCHPAD>")
+
     def _emit_stream_text(self, text: str) -> None:
         """Emit filtered text to the streaming display."""
         if not text:
             return
 
-        # When show_reasoning is on and reasoning is still rendering,
-        # defer content until the reasoning box closes.  This ensures the
-        # reasoning block always appears BEFORE the response in the terminal.
-        if self.show_reasoning and getattr(self, "_reasoning_box_opened", False):
+        # Strip orphan reasoning close tags that leak through when the API
+        # uses structured thinking blocks instead of tag-based reasoning.
+        for tag in self._ORPHAN_CLOSE_TAGS:
+            text = text.replace(tag, "")
+        if not text:
+            return
+
+        # When show_reasoning is on and reasoning is still rendering, hold
+        # whitespace-only content: a stray newline between reasoning deltas
+        # must not close the reasoning box.  Visible answer text ends the
+        # reasoning phase.  _close_reasoning_box below releases the held
+        # text first, so the answer streams live instead of at stream end.
+        if (self.show_reasoning and getattr(self, "_reasoning_box_opened", False)
+                and not text.strip()):
             self._deferred_content = getattr(self, "_deferred_content", "") + text
             return
 
         # Close the live reasoning box before opening the response box
         self._close_reasoning_box()
+
+        tui = _hermes_app
+        if tui is not None and hasattr(tui, "mark_response_stream_delta"):
+            tui.call_from_thread(tui.mark_response_stream_delta, text)
+
+        # Accumulate token estimate for final tok/s header calculation.
+        # Mirror the same estimator used by mark_response_stream_delta so the
+        # live rate and the final header value are consistent.  Doing it here
+        # (on visible text only) avoids counting reasoning/tool-use tokens.
+        from agent.model_metadata import estimate_tokens_rough as _etr
+        self._message_stream_output_tokens += _etr(text)
 
         # Open the response box header on the very first visible text
         if not self._stream_box_opened:
@@ -4084,78 +4639,163 @@ class HermesCLI:
             if not text:
                 return
             self._stream_box_opened = True
-            try:
-                from hermes_cli.skin_engine import get_active_skin
-                _skin = get_active_skin()
-                label = _skin.get_branding("response_label", "⚕ Hermes")
-                _text_hex = _skin.get_color("banner_text", "#FFF8DC")
-            except Exception:
-                label = "⚕ Hermes"
-                _text_hex = "#FFF8DC"
-            # Build a true-color ANSI escape for the response text color
-            # so streamed content matches the Rich Panel appearance.
-            try:
-                _r = int(_text_hex[1:3], 16)
-                _g = int(_text_hex[3:5], 16)
-                _b = int(_text_hex[5:7], 16)
-                self._stream_text_ansi = f"\033[38;2;{_r};{_g};{_b}m"
-            except (ValueError, IndexError):
-                self._stream_text_ansi = ""
-            if self.show_timestamps:
-                label = f"{label} {datetime.now().strftime('%H:%M')}"
-            w = self._scrollback_box_width()
-            fill = w - 2 - HermesCLI._status_bar_display_width(label)
-            _cprint(f"\n{_ACCENT}╭─{label}{'─' * max(fill - 1, 0)}╮{_RST}")
+            # In TUI mode the TitledRule widget handles the header —
+            # only print the ANSI header in PT mode.
+            if _hermes_app is None:
+                try:
+                    from hermes_cli.skin_engine import get_active_skin
+                    _skin = get_active_skin()
+                    label = _skin.get_branding("response_label", "⚕ Hermes")
+                    _text_hex = _skin.get_color("banner_text", "#FFF8DC")
+                except Exception:
+                    label = "⚕ Hermes"
+                    _text_hex = "#FFF8DC"
+                # Build a true-color ANSI escape for the response text color
+                # so streamed content matches the Rich Panel appearance.
+                try:
+                    _r = int(_text_hex[1:3], 16)
+                    _g = int(_text_hex[3:5], 16)
+                    _b = int(_text_hex[5:7], 16)
+                    self._stream_text_ansi = f"\033[38;2;{_r};{_g};{_b}m"
+                except (ValueError, IndexError):
+                    self._stream_text_ansi = ""
+                w = shutil.get_terminal_size().columns
+                left_pad = 2
+                right = max(0, w - left_pad - len(f" {label} "))
+                _cprint(f"\n{_DIM}{'─' * left_pad}{_RST}{_resp_border_ansi()} {label} {_RST}{_DIM}{'─' * right}{_RST}")
 
-        self._stream_buf += text
+        if _hermes_app is not None and _hermes_app._event_loop is not None:
+            # Textual's parser owns line assembly and Markdown formatting.
+            _hermes_app.io.write_output(text)
+            return
 
         # Emit complete lines, keep partial remainder in buffer
         _tc = getattr(self, "_stream_text_ansi", "")
 
-        def _emit_one(printed_line: str) -> None:
-            _cprint(f"{_STREAM_PAD}{_tc}{printed_line}{_RST}" if _tc else f"{_STREAM_PAD}{printed_line}")
+        self._stream_buf += text
 
-        def _flush_table_buf() -> None:
-            buf = self._stream_table_buf
-            self._stream_table_buf = []
-            self._in_stream_table = False
-            if not buf:
-                return
-            # Strip cell-level markdown (`code`, **bold**, ~~strike~~) FIRST
-            # so the realigner pads to the final visible cell width, not
-            # the marker-decorated source width.  Otherwise a body row
-            # like `` | Bold | `**bold**` | `` lands narrower than its
-            # header column once the markers are removed.
-            joined = "\n".join(buf)
-            if self.final_response_markdown == "strip":
-                joined = _strip_markdown_syntax(joined)
-            block = realign_markdown_tables(joined, _terminal_width_for_streaming())
-            for ln in block.split("\n"):
-                _emit_one(ln)
+        if len(self._stream_buf) > _STREAM_BUF_MAX_CHARS:
+            # No word boundary or newline found after 64 KB — force-flush the
+            # entire buffer as a single chunk to prevent unbounded growth.
+            chunk = self._stream_buf
+            self._stream_buf = ""
+            if _hermes_app is not None and _hermes_app._event_loop is not None:
+                _hermes_app.io.write_output(chunk)
+            else:
+                _cprint(f"{_tc}{chunk}{_RST}" if _tc else chunk)
 
         while "\n" in self._stream_buf:
             line, self._stream_buf = self._stream_buf.split("\n", 1)
 
-            # Hold table-shaped lines in a side-buffer so we can re-pad
-            # the whole block once it ends.  Streaming line-by-line, we
-            # cannot re-align mid-table without reflowing already-printed
-            # rows; the cost is that the user sees the table appear in a
-            # single batch when the block closes instead of row-by-row.
-            if self._in_stream_table:
-                if looks_like_table_row(line) or is_table_divider(line):
-                    self._stream_table_buf.append(line)
+            # Close speculative inline-md state from prior partial flushes.
+            # Strip matching closing delimiters and emit the styled prefix
+            # before handing the remainder to the normal pipeline.
+            if getattr(self, "_stream_spec_stack", []) and _RICH_RESPONSE:
+                _spec_parts: list[str] = []
+                _spec_rem = line
+                _spec_stk = list(self._stream_spec_stack)
+                while _spec_stk and _spec_rem:
+                    _sd, _sa = _spec_stk[-1]
+                    _si = _find_closing_delim(_spec_rem, _sd)
+                    if _si == -1:
+                        # No closing — speculative was wrong or spans the
+                        # whole remaining line.  Emit under spec styles.
+                        _sc = "".join(a for _, a in _spec_stk)
+                        _spec_parts.append(f"{_sc}{_spec_rem}{_RST}{_tc}")
+                        _spec_rem = ""
+                        _spec_stk = []
+                        break
+                    _sb = _spec_rem[:_si]
+                    _spec_rem = _spec_rem[_si + len(_sd):]
+                    if _sb:
+                        _sc = "".join(a for _, a in _spec_stk)
+                        _spec_parts.append(f"{_sc}{_sb}{_RST}{_tc}")
+                    _spec_stk.pop()
+                if _spec_parts:
+                    _cprint("".join(_spec_parts))
+                self._stream_spec_stack = []
+                line = _spec_rem
+                if not line:
                     continue
-                # Block ended — flush the realigned table, then fall
-                # through to print the current (non-table) line.
-                _flush_table_buf()
-            elif looks_like_table_row(line):
-                self._stream_table_buf.append(line)
-                self._in_stream_table = True
-                continue
 
-            if self.final_response_markdown == "strip":
-                line = _strip_markdown_syntax(line)
-            _emit_one(line)
+            if _RICH_RESPONSE:
+                out = self._stream_block_buf.process_line(line)
+                if out is None:
+                    continue
+                self._emit_stream_block_out(out, _tc)
+            else:
+                _cprint(f"{_tc}{line}{_RST}" if _tc else line)
+
+        # Word-boundary flush: show progress on long prose lines without
+        # waiting for a full \n.  Structural prefixes (headings, blockquotes,
+        # tables, code, list markers) are excluded — they need the complete
+        # line for correct block-level rendering.
+        #
+        # When the buffer contains unclosed inline-markdown delimiters,
+        # speculative styling is applied: the opening delimiter is stripped,
+        # its ANSI style is emitted immediately, and the open state is
+        # tracked on self._stream_spec_stack so subsequent flushes (or the
+        # eventual \n) can close it properly.
+        if len(self._stream_buf) >= _PARTIAL_FLUSH_CHARS:
+            _ch0 = self._stream_buf[0]
+            _structural = (
+                _ch0 in "#>|` \t+"
+                or (_ch0 in "-*" and len(self._stream_buf) > 1 and self._stream_buf[1] == " ")
+                or _ch0 in "0123456789"
+                # Inside a fenced code block: suppress word-boundary flush so
+                # partial lines (e.g. "public ") aren't emitted as plain text
+                # outside the syntax-highlighted block.
+                or (
+                    _RICH_RESPONSE
+                    and getattr(self, "_stream_code_hl", None) is not None
+                    and self._stream_code_hl._in_block
+                )
+            )
+            if not _structural and _RICH_RESPONSE:
+                # The block buffer holds the previous line for one-line
+                # lookahead.  Emit it first, or this chunk shows before it.
+                # If the held state needs the complete next line, keep the
+                # chunk in the buffer.
+                _held = self._stream_block_buf.release_pending_prose()
+                if _held is not None:
+                    self._emit_stream_block_out(_held, _tc)
+                elif self._stream_block_buf.holds_output:
+                    _structural = True
+            if not _structural:
+                cut = self._stream_buf.rfind(" ")
+                if cut > 5:
+                    chunk = self._stream_buf[:cut + 1]
+                    self._stream_buf = self._stream_buf[cut + 1:]
+                    if _RICH_RESPONSE:
+                        styled, self._stream_spec_stack = _apply_spec_inline_md(
+                            chunk, self._stream_spec_stack, reset_suffix=_tc)
+                        emit = f"{_tc}{styled}{_RST}" if _tc else f"{styled}{_RST}"
+                    else:
+                        emit = f"{_tc}{chunk}{_RST}" if _tc else chunk
+                    # In TUI mode send WITHOUT \n — the chunk shows in the live
+                    # line preview and must not be committed to the RichLog as a
+                    # complete line.  _cprint() always appends \n, which would
+                    # cause LiveLineWidget to split each 12-char flush into its
+                    # own committed line (the narrow-wrap bug).
+                    if _hermes_app is not None and _hermes_app._event_loop is not None:
+                        _hermes_app.io.write_output(emit)
+                    else:
+                        _cprint(emit)
+
+    def _emit_stream_block_out(self, out: str, _tc: str) -> None:
+        """Emit one block-buffer result through the code highlighter."""
+        out2 = self._stream_code_hl.process_line(out)
+        if out2 is None:
+            return
+        if out2 is out:
+            # Plain text always gets markdown rendering during streaming.
+            # display.code_highlight only controls syntax-highlighted
+            # code previews and execute_code transcript formatting.
+            out = _apply_inline_md(_apply_block_line(out, reset_suffix=_tc), reset_suffix=_tc)
+            _cprint(f"{_tc}{out}{_RST}" if _tc else out)
+        else:
+            for hl_line in out2.splitlines():
+                _cprint(f"  {hl_line}")
 
     def _flush_stream(self) -> None:
         """Emit any remaining partial line from the stream buffer and close the box."""
@@ -4170,46 +4810,99 @@ class HermesCLI:
         # Close reasoning box if still open (in case no content tokens arrived)
         self._close_reasoning_box()
 
+        if _hermes_app is not None and _hermes_app._event_loop is not None:
+            _hermes_app.io.flush_output()
+            return
+
         _tc = getattr(self, "_stream_text_ansi", "")
 
-        # If the stream buffer has a trailing partial line that looks like
-        # a table row, fold it into the table buffer so the whole block
-        # gets re-aligned together.  Otherwise the final row prints raw
-        # (with the model's original under-padded spacing) while the rows
-        # above it are aligned.
-        if (
-            self._stream_buf
-            and getattr(self, "_in_stream_table", False)
-            and (looks_like_table_row(self._stream_buf) or is_table_divider(self._stream_buf))
-        ):
-            self._stream_table_buf.append(self._stream_buf)
-            self._stream_buf = ""
-
-        # Flush any buffered table rows first so their padding is
-        # finalised before the stream remainder lands.
-        if getattr(self, "_stream_table_buf", None):
-            joined = "\n".join(self._stream_table_buf)
-            self._stream_table_buf = []
-            self._in_stream_table = False
-            if self.final_response_markdown == "strip":
-                joined = _strip_markdown_syntax(joined)
-            block = realign_markdown_tables(joined, _terminal_width_for_streaming())
-            for ln in block.split("\n"):
-                _cprint(f"{_STREAM_PAD}{_tc}{ln}{_RST}" if _tc else f"{_STREAM_PAD}{ln}")
+        # Close any open speculative inline-md state before final flush.
+        _spec_stk = getattr(self, "_stream_spec_stack", [])
+        if _spec_stk and self._stream_buf and _RICH_RESPONSE:
+            _spec_parts: list[str] = []
+            _spec_rem = self._stream_buf
+            _spec_stk = list(_spec_stk)
+            while _spec_stk and _spec_rem:
+                _sd, _sa = _spec_stk[-1]
+                _si = _find_closing_delim(_spec_rem, _sd)
+                if _si == -1:
+                    _sc = "".join(a for _, a in _spec_stk)
+                    _spec_parts.append(f"{_sc}{_spec_rem}{_RST}{_tc}")
+                    _spec_rem = ""
+                    _spec_stk = []
+                    break
+                _sb = _spec_rem[:_si]
+                _spec_rem = _spec_rem[_si + len(_sd):]
+                if _sb:
+                    _sc = "".join(a for _, a in _spec_stk)
+                    _spec_parts.append(f"{_sc}{_sb}{_RST}{_tc}")
+                _spec_stk.pop()
+            if _spec_parts:
+                _cprint("".join(_spec_parts))
+            self._stream_spec_stack = []
+            self._stream_buf = _spec_rem
 
         if self._stream_buf:
-            line = _strip_markdown_syntax(self._stream_buf) if self.final_response_markdown == "strip" else self._stream_buf
-            _cprint(f"{_STREAM_PAD}{_tc}{line}{_RST}" if _tc else f"{_STREAM_PAD}{line}")
+            if _RICH_RESPONSE:
+                block_out = self._stream_block_buf.process_line(self._stream_buf)
+                if block_out is not None:
+                    out2 = self._stream_code_hl.process_line(block_out)
+                    if out2 is not None:
+                        if out2 is block_out:
+                            out2 = _apply_inline_md(_apply_block_line(out2, reset_suffix=_tc), reset_suffix=_tc)
+                            _cprint(f"{_tc}{out2}{_RST}" if _tc else out2)
+                        else:
+                            for hl_line in out2.splitlines():
+                                _cprint(hl_line)
+            else:
+                _cprint(f"{_tc}{self._stream_buf}{_RST}" if _tc else self._stream_buf)
             self._stream_buf = ""
 
-        # Close the response box
-        if self._stream_box_opened:
-            w = self._scrollback_box_width()
-            _cprint(f"{_ACCENT}╰{'─' * (w - 2)}╯{_RST}")
+        if _RICH_RESPONSE:
+            # Flush any buffered block-level state (must run even if _stream_buf
+            # was empty — e.g. API error hit right after a newline boundary).
+            buf_tail = self._stream_block_buf.flush()
+            if buf_tail is not None:
+                # empty string = trailing blank line, emit it
+                lines_out = buf_tail.splitlines() if buf_tail else [""]
+                for hl_line in lines_out:
+                    if "\x1b" not in hl_line:
+                        hl_line = _apply_inline_md(_apply_block_line(hl_line, reset_suffix=_tc), reset_suffix=_tc)
+                    _cprint(f"{_tc}{hl_line}{_RST}" if _tc else hl_line)
+            # Flush any open code block (unclosed fence at end of response)
+            tail = self._stream_code_hl.flush()
+            if tail:
+                for hl_line in tail.splitlines():
+                    _cprint(f"  {hl_line}")
+                _cprint(_RST)
+
+        # No bottom border — next turn's top rule provides separation
+
+    def _pause_stream_state(self, intermediate: bool = False) -> None:
+        """Pause current streamed response segment and accumulate message metrics."""
+        import time as _time_mod
+        if self._stream_started and getattr(self, "_stream_start_time", None) is not None:
+            self._message_stream_active_s += max(0.0, _time_mod.monotonic() - self._stream_start_time)
+            # Token count is now accumulated live in _emit_stream_text via
+            # estimate_tokens_rough — no stale _last_turn_output_tokens read here.
+            tui = _hermes_app
+            if intermediate and tui is not None and hasattr(tui, "pause_response_stream"):
+                tui.call_from_thread(tui.pause_response_stream)
+
+    def _bind_tui_stream_reader(self):
+        app = _hermes_app
+        ingress = getattr(app, '_stream_ingress', None) if app is not None else None
+        if ingress is not None:
+            ingress.bind_reader()
 
     def _reset_stream_state(self) -> None:
         """Reset streaming state before each agent invocation."""
+        ingress = getattr(_hermes_app, '_stream_ingress', None) if _hermes_app is not None else None
+        if ingress is not None:
+            ingress.bind_turn()
+        self._stream_start_time = None
         self._stream_buf = ""
+        self._stream_spec_stack: list[tuple[str, str]] = []
         self._stream_started = False
         self._stream_box_opened = False
         self._stream_text_ansi = ""
@@ -4219,9 +4912,33 @@ class HermesCLI:
         self._reasoning_box_opened = False
         self._reasoning_buf = ""
         self._reasoning_preview_buf = ""
+        self._tool_gen_active = False
+        # Close TUI reasoning panel if it was opened in non-streaming mode
+        if getattr(self, "_on_reasoning_tui_opened", False):
+            tui = _hermes_app
+            if tui is not None:
+                tui.call_from_thread(tui.close_reasoning)
+        self._on_reasoning_tui_opened = False
         self._deferred_content = ""
-        self._stream_table_buf = []
-        self._in_stream_table = False
+        if _RICH_RESPONSE:
+            if not hasattr(self, "_stream_block_buf"):
+                self._stream_block_buf = _BlockBuf()
+            else:
+                self._stream_block_buf.reset()
+            if not hasattr(self, "_stream_code_hl"):
+                self._stream_code_hl = _CodeBlockHL()
+            else:
+                self._stream_code_hl.reset()
+            if not hasattr(self, "_reasoning_block_buf"):
+                self._reasoning_block_buf = _BlockBuf()
+            else:
+                self._reasoning_block_buf.reset()
+            if not hasattr(self, "_reasoning_code_hl"):
+                self._reasoning_code_hl = _CodeBlockHL()
+            else:
+                self._reasoning_code_hl.reset()
+        if self._collapser is not None:
+            self._collapser.reset()
 
     def _slow_command_status(self, command: str) -> str:
         """Return a user-facing status message for slower slash commands."""
@@ -4254,13 +4971,23 @@ class HermesCLI:
         """Expose a temporary busy state in the TUI while a slash command runs."""
         self._command_running = True
         self._command_status = status
+        if _hermes_app is not None:
+            try:
+                _hermes_app.call_from_thread(setattr, _hermes_app, "command_running", True)
+            except Exception:
+                pass
         self._invalidate(min_interval=0.0)
         try:
-            print(f"⏳ {status}")
+            _cprint(f"⏳ {status}")
             yield
         finally:
             self._command_running = False
             self._command_status = ""
+            if _hermes_app is not None:
+                try:
+                    _hermes_app.call_from_thread(setattr, _hermes_app, "command_running", False)
+                except Exception:
+                    pass
             self._invalidate(min_interval=0.0)
 
     def _open_external_editor(self, buffer=None) -> bool:
@@ -4272,7 +4999,7 @@ class HermesCLI:
         if self._command_running:
             _cprint(f"{_DIM}Wait for the current command to finish before opening the editor.{_RST}")
             return False
-        if self._sudo_state or self._secret_state or self._approval_state or getattr(self, "_slash_confirm_state", None) or self._clarify_state:
+        if self._sudo_state or self._secret_state or self._approval_state or self._slash_confirm_state or self._clarify_state:
             _cprint(f"{_DIM}Finish the active prompt before opening the editor.{_RST}")
             return False
         target_buffer = buffer or getattr(app, "current_buffer", None)
@@ -4345,7 +5072,7 @@ class HermesCLI:
 
         if runtime is None:
             message = format_runtime_provider_error(_primary_exc) if _primary_exc else "Provider resolution failed."
-            ChatConsole().print(f"[bold red]{message}[/]")
+            self._print_cli_markup(f"[bold red]{message}[/]")
             return False
 
         api_key = runtime.get("api_key")
@@ -4376,12 +5103,12 @@ class HermesCLI:
                     base_url, _source,
                 )
             else:
-                print("\n⚠️  Provider resolver returned an empty API key. "
-                      "Set OPENROUTER_API_KEY or run: hermes setup")
+                _cprint("\n⚠️  Provider resolver returned an empty API key. "
+                        "Set OPENROUTER_API_KEY or run: hermes setup")
                 return False
         if not isinstance(base_url, str) or not base_url:
-            print("\n⚠️  Provider resolver returned an empty base URL. "
-                  "Check your provider config or run: hermes setup")
+            _cprint("\n⚠️  Provider resolver returned an empty base URL. "
+                    "Check your provider config or run: hermes setup")
             return False
 
         credentials_changed = api_key != self.api_key or base_url != self.base_url
@@ -4392,6 +5119,7 @@ class HermesCLI:
             or resolved_acp_args != self.acp_args
         )
         self.provider = resolved_provider
+        self._collapser = None  # force re-creation with new provider's stream mode
         self.api_mode = resolved_api_mode
         self.acp_command = resolved_acp_command
         self.acp_args = resolved_acp_args
@@ -4443,6 +5171,13 @@ class HermesCLI:
             self._active_agent_route_signature = None
 
         return True
+
+    def _print_cli_markup(self, markup: str) -> None:
+        """Render Rich markup safely inside the interactive prompt_toolkit UI."""
+        if self._app:
+            ChatConsole().print(markup)
+            return
+        self.console.print(markup)
 
     def _resolve_turn_agent_config(self, user_message: str) -> dict:
         """Build the effective model/runtime config for a single user turn.
@@ -4601,7 +5336,6 @@ class HermesCLI:
                 provider_sort=self._provider_sort,
                 provider_require_parameters=self._provider_require_params,
                 provider_data_collection=self._provider_data_collection,
-                openrouter_min_coding_score=self._openrouter_min_coding_score,
                 session_id=self.session_id,
                 platform="cli",
                 session_db=self._session_db,
@@ -4612,23 +5346,36 @@ class HermesCLI:
                 thinking_callback=self._on_thinking,
                 checkpoints_enabled=self.checkpoints_enabled,
                 checkpoint_max_snapshots=self.checkpoint_max_snapshots,
-                checkpoint_max_total_size_mb=self.checkpoint_max_total_size_mb,
-                checkpoint_max_file_size_mb=self.checkpoint_max_file_size_mb,
                 pass_session_id=self.pass_session_id,
                 skip_context_files=self.ignore_rules,
                 skip_memory=self.ignore_rules,
                 tool_progress_callback=self._on_tool_progress,
-                tool_start_callback=self._on_tool_start if self._inline_diffs_enabled else None,
-                tool_complete_callback=self._on_tool_complete if self._inline_diffs_enabled else None,
+                tool_start_callback=self._on_tool_start,
+                tool_complete_callback=self._on_tool_complete,
                 stream_delta_callback=self._stream_delta if self.streaming_enabled else None,
-                tool_gen_callback=self._on_tool_gen_start if self.streaming_enabled else None,
+                tool_gen_callback=self._on_tool_gen_start,
+                tool_gen_args_delta_callback=self._on_tool_gen_args_delta,
+                tool_batch_callback=self._on_tool_batch,
+                usage_callback=self._on_usage,
+                status_callback=self._on_agent_status,
+                tool_blocked_callback=self._on_tool_blocked,
+                tool_response_callback=self._on_tool_response_closed,
             )
             # Store reference for atexit memory provider shutdown
             global _active_agent_ref
             _active_agent_ref = self.agent
-            # Route agent status output through prompt_toolkit so ANSI escape
-            # sequences aren't garbled by patch_stdout's StdoutProxy (#2262).
-            self.agent._print_fn = _cprint
+            # PT mode: route through prompt_toolkit so ANSI escapes aren't
+            # garbled by patch_stdout's StdoutProxy (#2262).
+            # TUI mode: suppress — all tool display is handled by ToolPanel
+            # widgets via callbacks; agent quiet-mode cute messages would
+            # appear as raw plain text in the output panel otherwise.
+            if _hermes_app is not None:
+                self.agent._print_fn = lambda *_a, **_kw: None
+            else:
+                self.agent._print_fn = _cprint
+            # Wire TUI status push on every API response (live ctx/compaction)
+            if _hermes_app is not None and hasattr(self.agent, "context_compressor"):
+                self.agent.context_compressor.on_usage_update = self._push_tui_status
             self._active_agent_route_signature = (
                 effective_model,
                 runtime.get("provider"),
@@ -4638,85 +5385,1826 @@ class HermesCLI:
                 tuple(runtime.get("args") or ()),
             )
 
-            # Force-create DB row on /title intent, then apply title.
-            if self._pending_title and self._session_db and self.agent:
+            if self._pending_title and self._session_db:
                 try:
-                    self.agent._ensure_db_session()
-                    if self.agent._session_db_created:
-                        self._session_db.set_session_title(self.session_id, self._pending_title)
-                        _cprint(f"  Session title applied: {self._pending_title}")
-                        self._pending_title = None
-                    # else: row creation failed transiently — keep _pending_title for retry
+                    self._session_db.set_session_title(self.session_id, self._pending_title)
+                    _cprint(f"  Session title applied: {self._pending_title}")
+                    self._pending_title = None
                 except (ValueError, Exception) as e:
                     _cprint(f"  Could not apply pending title: {e}")
-                    # Keep _pending_title so it can be retried after row creation succeeds
+                    self._pending_title = None
+            self.agent._textual_session_transition = self._compression_archive_transition
             return True
         except Exception as e:
             ChatConsole().print(f"[bold red]Failed to initialize agent: {e}[/]")
             return False
     
-    def _show_security_advisories(self):
-        """Show a startup banner if any unacked security advisories match.
-
-        Renders a single bold-red box on stderr (so piped stdout remains
-        clean) listing the worst hit and pointing at ``hermes doctor``.
-        Banner-cache rate-limits this to once per 24h per advisory; full
-        remediation lives behind ``hermes doctor`` so the banner stays
-        small.
-        """
-        try:
-            from hermes_cli.security_advisories import (
-                detect_compromised,
-                startup_banner,
-            )
-            hits = detect_compromised()
-            banner = startup_banner(hits)
-            if banner:
-                # Print to stderr — keeps stdout clean for piped automation,
-                # and Rich's banner rendering already wrote to stdout above.
-                print(banner, file=sys.stderr, flush=True)
-        except Exception:
-            # Never let the security banner block startup. Failures are
-            # logged at DEBUG by the advisory module.
-            pass
-
     def show_banner(self):
         """Display the welcome banner in Claude Code style."""
-        self.console.clear()
+        self.show_banner_with_startup_effect()
+
+    def _use_compact_banner(self) -> bool:
+        """Return whether startup should render the compact banner."""
+        if self.compact:
+            return True
+        # Prefer OutputPanel width (set by on_resize, excludes 1-col scrollbar).
+        # Fall back to terminal width when the panel width isn't known yet.
+        # Compare against 60 rather than 80: the panel width is always smaller
+        # than the terminal (scrollbar, borders) so 80 would silently suppress
+        # the animation on standard 80-column terminals.
+        width = 0
+        app = _hermes_app
+        if app is not None:
+            width = int(getattr(app, "_startup_output_panel_width", 0) or 0)
+        if width <= 0:
+            width = shutil.get_terminal_size().columns
+        return width < 60
+
+    def _get_startup_text_effect_config(self) -> _StartupTteConfig | None:
+        """Return configured startup text effect, or None when disabled/invalid."""
+        # Reduced motion: skip TTE on both TUI and non-TUI paths.
+        # config is getattr(self, "config", CLI_CONFIG) — already loaded; no I/O.
+        _cfg = getattr(self, "config", {}) or {}
+        if _cfg.get("tui", {}).get("reduced_motion"):
+            return None
+        if os.environ.get("HERMES_REDUCED_MOTION"):
+            return None
+
+        config = getattr(self, "config", CLI_CONFIG)
+        display_cfg = (config.get("display") or {}) if isinstance(config, dict) else {}
+        effect_cfg = display_cfg.get("startup_text_effect") or {}
+        if not isinstance(effect_cfg, dict) or not effect_cfg.get("enabled", False):
+            return None
+
+        # Per-skin startup_tte override (TTE-1). Honors enabled flag (above)
+        # and reduced-motion (above) — both user opt-outs win over the skin.
+        skin_tte: dict = {}
+        try:
+            from hermes_cli.skin_engine import get_active_skin, get_active_skin_name
+            _skin = get_active_skin()
+            skin_tte = dict(_skin.get_startup_tte() or {})
+            _skin_name = get_active_skin_name()
+        except Exception:
+            logger.debug("startup_tte: skin lookup failed", exc_info=True)
+            skin_tte = {}
+            _skin_name = ""
+
+        effect_name = str(effect_cfg.get("effect", "")).strip().lower()
+        params = effect_cfg.get("params") or {}
+        if not isinstance(params, dict):
+            params = {}
+
+        if skin_tte and skin_tte.get("effect"):
+            skin_effect = str(skin_tte["effect"]).strip().lower()
+            try:
+                from hermes_cli.tui.tte_runner import EFFECT_MAP
+                _known = frozenset(EFFECT_MAP)
+            except Exception:
+                _known = frozenset()
+            if skin_effect in _known:
+                effect_name = skin_effect
+                # params from skin REPLACE config params (no merge)
+                if "params" in skin_tte and isinstance(skin_tte["params"], dict):
+                    params = dict(skin_tte["params"])
+                elif "params" not in skin_tte:
+                    params = {}
+            else:
+                pair = (_skin_name, skin_effect)
+                if pair not in _warned_unknown_skin_effects:
+                    logger.warning(
+                        "startup_tte: skin %r declares unknown effect %r; "
+                        "falling back to config effect",
+                        _skin_name, skin_effect,
+                    )
+                    _warned_unknown_skin_effects.add(pair)
+
+        if not effect_name:
+            return None
+
+        def _clamp(value: float | int, lo: float | int, hi: float | int, key: str):
+            if not (lo <= value <= hi):
+                logger.warning(
+                    "TTE config: %s=%r out of range [%s, %s]; clamping",
+                    key,
+                    value,
+                    lo,
+                    hi,
+                )
+                return max(lo, min(hi, value))
+            return value
+
+        def _coerce_float(raw: object, default: float, key: str) -> float:
+            try:
+                return float(raw)
+            except (TypeError, ValueError):
+                logger.warning(
+                    "TTE config: %s=%r is invalid; using default %s",
+                    key,
+                    raw,
+                    default,
+                )
+                return default
+
+        def _coerce_int(raw: object, default: int, key: str) -> int:
+            try:
+                return int(raw)
+            except (TypeError, ValueError):
+                logger.warning(
+                    "TTE config: %s=%r is invalid; using default %s",
+                    key,
+                    raw,
+                    default,
+                )
+                return default
+
+        # Skin overrides for max_wall_s/max_frames/fps fall through to config defaults
+        # when missing on the skin block.
+        _wall_default = effect_cfg.get("max_wall_s", 30.0)
+        _frames_default = effect_cfg.get("max_frames", 3000)
+        _fps_default = effect_cfg.get("fps", 60)
+        if skin_tte and effect_name == str(skin_tte.get("effect", "")).strip().lower():
+            if "max_wall_s" in skin_tte:
+                _wall_default = skin_tte["max_wall_s"]
+            if "max_frames" in skin_tte:
+                _frames_default = skin_tte["max_frames"]
+            if "fps" in skin_tte:
+                _fps_default = skin_tte["fps"]
+        raw_wall_s = _coerce_float(_wall_default, 30.0, "max_wall_s")
+        raw_frames = _coerce_int(_frames_default, 3000, "max_frames")
+        raw_fps = _coerce_int(_fps_default, 60, "fps")
+        from textual.constants import MAX_FPS
+        clamped_fps = int(_clamp(raw_fps, 1, 240, "fps"))
+        fps = min(MAX_FPS, clamped_fps)
+        key = ("fps", repr(clamped_fps))
+        if clamped_fps > MAX_FPS and key not in _warned_startup_rate_overrides:
+            logger.warning(
+                "startup_tte: fps=%d exceeds Textual MAX_FPS=%d; using %d",
+                clamped_fps, MAX_FPS, fps,
+            )
+            _warned_startup_rate_overrides.add(key)
+        startup_cfg = _StartupTteConfig(
+            effect_name=effect_name,
+            params=dict(params),
+            max_wall_s=float(_clamp(raw_wall_s, 1.0, 600.0, "max_wall_s")),
+            max_frames=int(_clamp(raw_frames, 100, 100_000, "max_frames")),
+            fps=fps,
+        )
+        return _with_startup_rate(startup_cfg, fps, "hero")
+
+    def _get_startup_logo_tte_config(self) -> _StartupTteConfig | None:
+        """Return configured startup logo text effect, or None when disabled/invalid."""
+        _cfg = getattr(self, "config", {}) or {}
+        if _cfg.get("tui", {}).get("reduced_motion"):
+            return None
+        if os.environ.get("HERMES_REDUCED_MOTION"):
+            return None
+
+        config = getattr(self, "config", CLI_CONFIG)
+        display_cfg = (config.get("display") or {}) if isinstance(config, dict) else {}
+        effect_cfg = display_cfg.get("startup_logo_text_effect") or {}
+        if not isinstance(effect_cfg, dict) or not effect_cfg.get("enabled", False):
+            return None
+
+        skin_tte: dict = {}
+        try:
+            from hermes_cli.skin_engine import get_active_skin, get_active_skin_name
+            _skin = get_active_skin()
+            skin_tte = dict(_skin.get_logo_startup_tte() or {})
+            _skin_name = get_active_skin_name()
+        except Exception:
+            logger.debug("logo_startup_tte: skin lookup failed", exc_info=True)
+            skin_tte = {}
+            _skin_name = ""
+
+        effect_name = str(effect_cfg.get("effect", "highlight")).strip().lower()
+        params = effect_cfg.get("params") or {}
+        if not isinstance(params, dict):
+            params = {}
+
+        if skin_tte and skin_tte.get("effect"):
+            skin_effect = str(skin_tte["effect"]).strip().lower()
+            try:
+                from hermes_cli.tui.tte_runner import EFFECT_MAP
+                _known = frozenset(EFFECT_MAP)
+            except Exception:
+                _known = frozenset()
+            if skin_effect in _known:
+                effect_name = skin_effect
+                if "params" in skin_tte and isinstance(skin_tte["params"], dict):
+                    params = dict(skin_tte["params"])
+                elif "params" not in skin_tte:
+                    params = {}
+                # Inherit gradient stops from startup_tte (hero) when the logo
+                # block doesn't specify its own — keeps logo and hero on the
+                # same palette without per-skin duplication. Default direction
+                # to diagonal so the wordmark renders as a smooth diagonal
+                # ramp rather than horizontal stripes from TTE's vertical default.
+                try:
+                    hero_tte = dict(_skin.get_startup_tte() or {})
+                    hero_params = hero_tte.get("params") or {}
+                except Exception:
+                    hero_params = {}
+                if "final_gradient_stops" not in params and isinstance(
+                    hero_params.get("final_gradient_stops"), (list, tuple)
+                ):
+                    params["final_gradient_stops"] = list(
+                        hero_params["final_gradient_stops"]
+                    )
+                params.setdefault("final_gradient_direction", "diagonal")
+            else:
+                pair = (_skin_name, skin_effect)
+                if pair not in _warned_unknown_skin_effects:
+                    logger.warning(
+                        "logo_startup_tte: skin %r declares unknown effect %r; "
+                        "falling back to config effect",
+                        _skin_name, skin_effect,
+                    )
+                    _warned_unknown_skin_effects.add(pair)
+
+        if not effect_name:
+            return None
+
+        def _clamp(value: float | int, lo: float | int, hi: float | int, key: str):
+            if not (lo <= value <= hi):
+                logger.warning(
+                    "Logo TTE config: %s=%r out of range [%s, %s]; clamping",
+                    key, value, lo, hi,
+                )
+                return max(lo, min(hi, value))
+            return value
+
+        def _coerce_float(raw: object, default: float, key: str) -> float:
+            try:
+                return float(raw)
+            except (TypeError, ValueError):
+                logger.warning("Logo TTE config: %s=%r invalid; using default %s", key, raw, default)
+                return default
+
+        def _coerce_int(raw: object, default: int, key: str) -> int:
+            try:
+                return int(raw)
+            except (TypeError, ValueError):
+                logger.warning("Logo TTE config: %s=%r invalid; using default %s", key, raw, default)
+                return default
+
+        _wall_default = effect_cfg.get("max_wall_s", 5.0)
+        _frames_default = effect_cfg.get("max_frames", 300)
+        _fps_default = effect_cfg.get("fps", 60)
+        if skin_tte and effect_name == str(skin_tte.get("effect", "")).strip().lower():
+            if "max_wall_s" in skin_tte:
+                _wall_default = skin_tte["max_wall_s"]
+            if "max_frames" in skin_tte:
+                _frames_default = skin_tte["max_frames"]
+            if "fps" in skin_tte:
+                _fps_default = skin_tte["fps"]
+        raw_wall_s = _coerce_float(_wall_default, 5.0, "max_wall_s")
+        raw_frames = _coerce_int(_frames_default, 300, "max_frames")
+        raw_fps = _coerce_int(_fps_default, 60, "fps")
+        return _StartupTteConfig(
+            effect_name=effect_name,
+            params=dict(params),
+            max_wall_s=float(_clamp(raw_wall_s, 1.0, 600.0, "max_wall_s")),
+            max_frames=int(_clamp(raw_frames, 100, 100_000, "max_frames")),
+            fps=int(_clamp(raw_fps, 1, 240, "fps")),
+        )
+
+    def _play_startup_text_effect(self, tui: bool = False) -> bool:
+        """Play configured startup text effect on the caduceus hero art.
+
+        Non-TUI: renders directly to stdout (replaces caduceus region).
+        TUI: streams frames through OutputPanel via call_from_thread.
+        """
+        if self._use_compact_banner():
+            return False
+        effect_cfg = self._get_startup_text_effect_config()
+        if effect_cfg is None:
+            return False
+
+        from hermes_cli.banner import resolve_banner_hero_assets
+        _, plain_hero = resolve_banner_hero_assets()
+        plain_hero = _pad_tte_input_uniform_width(_sanitize_startup_hero_text(plain_hero))
+        if not plain_hero.strip():
+            return False
+
+        if tui:
+            logo_tte_cfg = self._get_startup_logo_tte_config()
+            if isinstance(logo_tte_cfg, _StartupTteConfig):
+                logo_tte_cfg = _with_startup_rate(logo_tte_cfg, effect_cfg.fps, "logo")
+            try:
+                return self._play_tte_in_output_panel(effect_cfg, plain_hero, logo_cfg=logo_tte_cfg)
+            finally:
+                self._set_output_startup_hold(False)
+
+        # Raw stdout playback cannot preserve the startup banner's two-column
+        # layout for multiline hero art, so keep the static banner intact.
+        if "\n" in plain_hero:
+            logger.debug(
+                "Skipping non-TUI startup text effect for multiline hero art"
+            )
+            return False
+
+        from hermes_cli.tui.tte_runner import run_effect
+        print()
+        rendered = run_effect(
+            effect_cfg.effect_name,
+            plain_hero,
+            params=effect_cfg.params,
+        )
+        print()
+        return rendered
+
+    def _ensure_tui_startup_message(self):
+        """Ensure TUI startup output has a headerless MessagePanel to write into."""
+        from hermes_cli.tui.widgets import OutputPanel
+
+        app = _hermes_app
+        if app is None:
+            return None
+
+        result = {"message": None}
+
+        def _ensure():
+            try:
+                panel = app.query_one(OutputPanel)
+                msg = panel.current_message
+                if msg is None:
+                    msg = panel.new_message("", show_header=False)
+                result["message"] = msg
+            except Exception:
+                result["message"] = None
+
+        app.call_from_thread(_ensure)
+        return result["message"]
+
+    def _render_startup_banner_text(
+        self,
+        *,
+        print_hero: bool = True,
+        hero_text: str | None = None,
+        logo_text: str | None = None,
+    ):
+        """Render the startup banner into a Rich Text blob for TUI in-place updates."""
+        from rich.console import Console as _Console
+        from rich.text import Text
+        from model_tools import get_tool_definitions
+        from hermes_cli.banner import build_welcome_banner, render_banner_hero_text, resolve_banner_hero_assets
+
+        _rb_t0 = time.monotonic()
+        tools = get_tool_definitions(enabled_toolsets=self.enabled_toolsets, quiet_mode=True)
+        logger.info("RENDER-BANNER: get_tools +%.0fms n=%d", (time.monotonic() - _rb_t0) * 1000, len(tools))
         ctx_len = None
         if hasattr(self, 'agent') and self.agent and hasattr(self.agent, 'context_compressor'):
             ctx_len = self.agent.context_compressor.context_length
-        
-        # Auto-compact for narrow terminals — the full banner with caduceus
-        # + tool list needs ~80 columns minimum to render without wrapping.
-        term_width = shutil.get_terminal_size().columns
-        use_compact = self.compact or term_width < 80
-        
-        if use_compact:
-            self._console_print(_build_compact_banner())
-            self._show_status()
+        cwd = os.getenv("TERMINAL_CWD", os.getcwd())
+
+        # Render banner at full terminal width so the logo never wraps inside
+        # a narrow pane. StartupBannerWidget has width:auto + overflow-x:visible,
+        # so anything wider than the host pane is allowed to overflow.
+        capture_width = shutil.get_terminal_size((80, 24)).columns
+        app = _hermes_app
+        if app is not None:
+            app_width = int(getattr(getattr(app, "size", None), "width", 0) or 0)
+            if app_width > capture_width:
+                capture_width = app_width
+        # Prefer OutputPanel width when available (set by OutputPanel.on_mount before
+        # daemon thread starts — safe to read from daemon thread on CPython).
+        panel_w = getattr(app, "_startup_output_panel_width", 0) if app is not None else 0
+        if panel_w and panel_w > 0:
+            capture_width = panel_w
+        capture_width = max(1, capture_width)
+
+        capture = _Console(
+            record=True,
+            force_terminal=True,
+            color_system="truecolor",
+            width=capture_width,
+        )
+        # Do not pass bg_color to build_welcome_banner: when an explicit background
+        # is set on the Rich Panel, it emits \033[48;2;...m codes throughout the
+        # capture.  Even after _strip_ansi_bg, the residual \033[0m reset codes can
+        # resolve to black in Textual's rendering path rather than transparent,
+        # producing a darker inner-panel tint vs the widget's CSS background.
+        # With bg_color="", Rich renders the Panel with no background codes at all;
+        # the widget's DEFAULT_CSS `background: $app-bg` handles it uniformly.
+        hero_renderable = Text.from_ansi(hero_text) if hero_text is not None else None
+        if hero_renderable is None and print_hero:
+            # Startup banner rendering goes through Static/Textual instead of the
+            # normal terminal path. Replace braille blank indentation with spaces
+            # before building the hero renderable so the startup widget keeps its
+            # left-column geometry on terminals that mis-measure U+2800.
+            _, plain_hero = resolve_banner_hero_assets()
+            sanitized_hero = _sanitize_startup_hero_text(plain_hero)
+            hero_renderable = render_banner_hero_text(sanitized_hero)
+        if hero_renderable is not None:
+            hero_renderable.no_wrap = True
+            hero_renderable.overflow = "ignore"
+        _bw_t0 = time.monotonic()
+        build_welcome_banner(
+            console=capture,
+            model=self.model,
+            cwd=cwd,
+            tools=tools,
+            enabled_toolsets=self.enabled_toolsets,
+            session_id=self.session_id,
+            context_length=ctx_len,
+            print_hero=print_hero if hero_renderable is None else False,
+            print_logo=True,
+            hero_renderable=hero_renderable,
+            logo_placeholder=logo_text or "",
+            tool_readiness=getattr(self, "_tool_readiness", None),
+        )
+        logger.info("RENDER-BANNER: build_welcome +%.0fms", (time.monotonic() - _bw_t0) * 1000)
+        _ex_t0 = time.monotonic()
+        # Strip embedded background ANSI codes so StartupBannerWidget's CSS
+        # `background: $app-bg` shows through — same approach as TTE frames.
+        # rstrip('\n'): export_text always adds a trailing newline; when converted
+        # to a Text object that becomes a blank row at the bottom of the widget,
+        # creating unwanted empty space above the HintBar.
+        ansi_text = _strip_ansi_bg(capture.export_text(styles=True)).rstrip('\n')
+        rendered = Text.from_ansi(ansi_text)
+        logger.info("RENDER-BANNER: export+from_ansi +%.0fms total=%.0fms",
+                    (time.monotonic() - _ex_t0) * 1000,
+                    (time.monotonic() - _rb_t0) * 1000)
+        return rendered
+
+    def _build_startup_banner_template(self, plain_hero: str):
+        """Pre-render a startup banner with a placeholder hero block.
+
+        Returns a dict containing template line Texts and the hero insertion
+        rectangle so per-frame updates only replace the animated hero region.
+        """
+        from hermes_cli.tui._banner_geo_cache import geo_cache_key, load_geo, save_geo, gc_geo_cache
+        from hermes_cli.skin_engine import get_active_skin_name
+
+        sanitized_hero = _sanitize_startup_hero_text(plain_hero)
+        hero_lines = sanitized_hero.splitlines() or [sanitized_hero]
+        from rich.cells import cell_len as _cell_len
+        hero_width = max((_cell_len(line) for line in hero_lines), default=1)
+        hero_height = len(hero_lines) + 1  # +1 padding row
+
+        # Compute cache key inputs.
+        # wide_layout / tall_layout must mirror the logo-gate in banner.py
+        # (build_welcome_banner: `term_width >= 95` and `term_rows >= 32`),
+        # which reads shutil.get_terminal_size() directly (not panel_w / capture_width).
+        # When term_rows is 20-31 banner.py falls back to a single-line wordmark
+        # in place of the 6-row block-letter logo; bucketing those rows under
+        # tall_layout=True caused stale cached hero_row/col to be reused, leaving
+        #  placeholder glyphs visible after the per-frame hero swap.
+        term_size = shutil.get_terminal_size()
+        term_width = term_size.columns
+        term_rows = term_size.lines
+        app = _hermes_app
+        panel_w = int(getattr(app, "_startup_output_panel_width", 0) or 0) or term_width
+        wide_layout = term_width >= 95
+        tall_layout = term_rows >= 32
+        try:
+            skin_name = get_active_skin_name()
+        except Exception:
+            skin_name = "default"
+
+        # SKR-1: include component_vars in cache key so DESIGN.md token edits
+        # invalidate the geo slot (same-name skins used to share a slot).
+        # SKN4-7: also include css_vars so palette-only edits invalidate geometry.
+        try:
+            from hermes_cli.skin_engine import get_active_skin as _get_active_skin
+            _active_skin = _get_active_skin()
+            _component_vars_for_key: dict | None = _active_skin.component_vars or None
+            _css_vars_for_key: dict | None = getattr(_active_skin, "css_vars", None) or None
+        except Exception:
+            _component_vars_for_key = None
+            _css_vars_for_key = None
+
+        # Resolve logo TTE state early — needed for cache key and template rendering.
+        _logo_tte_cfg = self._get_startup_logo_tte_config()
+        _use_logo_placeholder = isinstance(_logo_tte_cfg, _StartupTteConfig)
+
+        # Compute logo dimensions before the geo cache key so they can be included
+        # in the key.  logo_height shifts hero_row when the logo art changes (e.g.
+        # after a figlet regen), so a stale cached hero_row would misplace the splice.
+        from hermes_cli.banner import resolve_banner_logo_assets
+        _, plain_logo = resolve_banner_logo_assets()
+        logo_lines_raw = plain_logo.splitlines() or [plain_logo]
+        logo_width = max((_cell_len(ln) for ln in logo_lines_raw), default=1)
+        logo_height = len(logo_lines_raw)
+
+        _geo_key = geo_cache_key(panel_w, skin_name, wide_layout, tall_layout,
+                                  logo_tte_active=_use_logo_placeholder,
+                                  component_vars=_component_vars_for_key,
+                                  css_vars=_css_vars_for_key,
+                                  logo_height=logo_height,
+                                  logo_width=logo_width)
+        cached_geo = load_geo(_geo_key)
+        if _use_logo_placeholder:
+            logo_placeholder_lines = [_STARTUP_BANNER_LOGO_PLACEHOLDER_MARKER * logo_width
+                                       for _ in range(logo_height)]
+            logo_placeholder_text = "\n".join(logo_placeholder_lines)
         else:
-            # Get tools for display
-            tools = get_tool_definitions(enabled_toolsets=self.enabled_toolsets, quiet_mode=True)
-            
-            # Get terminal working directory (where commands will execute)
-            cwd = os.getenv("TERMINAL_CWD", os.getcwd())
-            
-            # Build and display the banner
-            build_welcome_banner(
-                console=self.console,
-                model=self.model,
-                cwd=cwd,
-                tools=tools,
-                enabled_toolsets=self.enabled_toolsets,
-                session_id=self.session_id,
-                context_length=ctx_len,
+            logo_placeholder_lines = []
+            logo_placeholder_text = None
+
+        # Always render the template (needed for TTE background lines).
+        placeholder_lines = [_STARTUP_BANNER_PLACEHOLDER_MARKER * hero_width for _ in range(hero_height)]
+        placeholder_text = "\n".join(placeholder_lines)
+        template = self._render_startup_banner_text(
+            hero_text=placeholder_text,
+            logo_text=logo_placeholder_text,
+        )
+        template_lines = list(template.split("\n", allow_blank=True))
+
+        if cached_geo is not None:
+            # Cache hit: use stored position, skip the scan loop.
+            logger.debug("banner geo cache hit key=%s", _geo_key)
+            return {
+                "lines": template_lines,
+                "hero_row": cached_geo["hero_row"],
+                "hero_col": cached_geo["hero_col"],
+                "hero_width": hero_width,
+                "hero_height": hero_height,
+                "logo_row": cached_geo.get("logo_row"),
+                "logo_col": cached_geo.get("logo_col", 0),
+                "logo_width": logo_width,
+                "logo_height": logo_height,
+            }
+
+        # Cache miss: scan for hero placeholder position.
+        start_row = start_col = None
+        for row, line in enumerate(template_lines):
+            idx = line.plain.find(placeholder_lines[0])
+            if idx != -1:
+                start_row, start_col = row, idx
+                break
+
+        if start_row is None or start_col is None:
+            return None
+
+        # Scan for logo placeholder position (may be absent on compact/narrow banners).
+        logo_start_row = logo_start_col = None
+        if logo_placeholder_lines:
+            for row, line in enumerate(template_lines):
+                idx = line.plain.find(logo_placeholder_lines[0])
+                if idx != -1:
+                    logo_start_row, logo_start_col = row, idx
+                    break
+
+        geo = {
+            "hero_row": start_row,
+            "hero_col": start_col,
+            "logo_row": logo_start_row,
+            "logo_col": logo_start_col,
+        }
+        save_geo(_geo_key, geo)
+        threading.Thread(target=gc_geo_cache, daemon=True).start()
+
+        return {
+            "lines": template_lines,
+            "hero_row": start_row,
+            "hero_col": start_col,
+            "hero_width": hero_width,
+            "hero_height": hero_height,
+            "logo_row": logo_start_row,
+            "logo_col": logo_start_col,
+            "logo_width": logo_width,
+            "logo_height": logo_height,
+        }
+
+    def _ensure_startup_banner_artefacts(self, plain_hero: str) -> None:
+        """Build and cache startup banner artefacts at most once per banner run.
+
+        Thread-safe: the first caller builds; subsequent concurrent callers
+        wait on an Event until the build finishes, then return immediately.
+        A third+ call after the event fires hits the fast-path None check.
+        """
+        # Fast path: already built.
+        if self._startup_banner_template is not None:
+            return
+        # Determine whether this thread claims the build or waits.
+        with self._artefacts_lock:
+            if self._startup_banner_template is not None:
+                return  # another thread won the race while we waited for the lock
+            if self._artefacts_built_event is None:
+                self._artefacts_built_event = threading.Event()
+                claimed = True
+            else:
+                claimed = False
+        if claimed:
+            try:
+                result = self._build_startup_banner_template(plain_hero)
+                self._startup_banner_template = result if result is not None else _TEMPLATE_FAILED
+                if (
+                    self._startup_banner_static is None
+                    and self._startup_banner_template is _TEMPLATE_FAILED
+                ):
+                    self._startup_banner_static = self._render_startup_banner_text(print_hero=True)
+            except Exception:
+                # Guarantee template is never left None so waiters don't race again.
+                logger.exception("_build_startup_banner_template raised; using static fallback")
+                self._startup_banner_template = _TEMPLATE_FAILED
+                if self._startup_banner_static is None:
+                    self._startup_banner_static = self._render_startup_banner_text(print_hero=True)
+            finally:
+                self._artefacts_built_event.set()
+        else:
+            # Wait for the claiming thread.  After this returns, template is either
+            # a dict (success) or _TEMPLATE_FAILED (build failed); never None.
+            self._artefacts_built_event.wait(timeout=10.0)
+
+    def _logo_ansi_settle(self, plain_logo: str) -> str:  # noqa: ARG002 — kept for call-site symmetry
+        """Return static ANSI-colored logo text after logo TTE completes."""
+        from io import StringIO
+        from rich.console import Console as _RichConsole
+        from hermes_cli.banner import render_banner_logo_text, resolve_banner_logo_assets
+        markup_logo, _ = resolve_banner_logo_assets()
+        logo_rich = render_banner_logo_text(markup_logo)
+        buf = StringIO()
+        _c = _RichConsole(file=buf, force_terminal=True, color_system="truecolor", width=200)
+        _c.print(logo_rich, end="")
+        return buf.getvalue()
+
+    def _hero_ansi_colored(self, plain_hero: str) -> str:
+        """Return ANSI-colored hero text suitable for _splice_startup_banner_frame.
+
+        Uses the markup hero so per-line colors in HERMES_CADUCEUS (and custom
+        skin heroes) are preserved in the static frame.  Falls back to the plain
+        hero with the 3-tone gradient when markup resolution fails.
+        """
+        from io import StringIO
+        from rich.console import Console as _RichConsole
+        from hermes_cli.banner import render_banner_hero_text, resolve_banner_hero_assets
+        try:
+            markup_hero, _ = resolve_banner_hero_assets()
+        except Exception:
+            markup_hero = plain_hero
+        hero_rich = render_banner_hero_text(markup_hero)
+        buf = StringIO()
+        con = _RichConsole(
+            file=buf, force_terminal=True, color_system="truecolor", width=200
+        )
+        con.print(hero_rich, end="", highlight=False)
+        return buf.getvalue()
+
+    def _hero_ansi_with_stops(
+        self,
+        plain_hero: str,
+        stops: "list[str]",
+        direction: str = "DIAGONAL",
+    ) -> str:
+        """Return ANSI-colored hero applying multi-stop gradient matching *direction*.
+
+        Uses the same spatial formulas as terminaltexteffects' build_coordinate_color_mapping
+        so the settle frame is visually identical to the last TTE frame.
+        """
+        from io import StringIO
+        from rich.console import Console as _RichConsole
+        from rich.text import Text
+        from hermes_cli.banner import _tte_gradient_t, _interp_stops
+
+        if len(stops) < 2:
+            return self._hero_ansi_colored(plain_hero)
+
+        lines = plain_hero.split("\n")
+        # Compute painted bounding box (skip blank glyphs).
+        blank = {" ", "⠀"}
+        paint_rows = [i for i, ln in enumerate(lines) if any(ch not in blank for ch in ln)]
+        row_top = paint_rows[0] if paint_rows else 0
+        row_bot = paint_rows[-1] if paint_rows else max(len(lines) - 1, 0)
+        all_painted_cols = [j for i, ln in enumerate(lines) for j, ch in enumerate(ln) if ch not in blank]
+        col_min = min(all_painted_cols) if all_painted_cols else 0
+        col_max = max(all_painted_cols) if all_painted_cols else max((len(ln) for ln in lines), default=1) - 1
+
+        out = Text()
+        for i, line in enumerate(lines):
+            for j, ch in enumerate(line):
+                t = _tte_gradient_t(i, j, row_top, row_bot, col_min, col_max, direction)
+                out.append(ch, style=_interp_stops(stops, t))
+            if i < len(lines) - 1:
+                out.append("\n")
+
+        buf = StringIO()
+        con = _RichConsole(file=buf, force_terminal=True, color_system="truecolor", width=200)
+        con.print(out, end="", highlight=False)
+        return buf.getvalue()
+
+    def _hero_ansi_with_stops_at(
+        self,
+        plain_hero: str,
+        stops: "list[str]",
+        direction: str,
+        t: float,
+        bg: str = "#1e1e1e",
+    ) -> str:
+        """Return gradient hero ANSI at brightness t ∈ [0, 1].
+
+        t=0 → every stop color is bg (invisible on dark bg).
+        t=1 → full gradient stops (identical to _hero_ansi_with_stops).
+        Intermediate t linearly lerps each stop from bg toward its target.
+
+        Note: the fade ramp loop calls this with t = (i+1)/N, so t never
+        reaches 0 in practice — the first frame is at 1/N brightness, not
+        fully dark. This is intentional: a t=0 frame (pitch black) would
+        appear as a glitch flash before the fade begins.
+        """
+        from hermes_cli.tui.animation import lerp_color
+        dimmed = [lerp_color(bg, s, t) for s in stops]
+        return self._hero_ansi_with_stops(plain_hero, dimmed, direction)
+
+    def _splice_startup_banner_frame(
+        self,
+        template: dict[str, object],
+        frame_text: str,
+        logo_frame_text: str | None = None,
+    ):
+        """Return banner Text with the animated hero (and optionally logo) frame spliced in."""
+        from rich.text import Text
+
+        base_lines = template["lines"]
+        hero_row = int(template["hero_row"])
+        hero_col = int(template["hero_col"])
+        hero_width = int(template["hero_width"])
+        hero_height = int(template["hero_height"])
+        logo_row = template.get("logo_row")
+        logo_col = int(template.get("logo_col") or 0)
+        logo_width = int(template.get("logo_width") or 0)
+        logo_height = int(template.get("logo_height") or 0)
+
+        frame_lines = frame_text.splitlines()
+        logo_lines = logo_frame_text.splitlines() if logo_frame_text else []
+
+        out = Text()
+        total_lines = len(base_lines)
+        for row, base_line in enumerate(base_lines):
+            if hero_row <= row < hero_row + hero_height:
+                rel = row - hero_row
+                frame_line = frame_lines[rel] if rel < len(frame_lines) else ""
+                hero_line = Text.from_ansi(frame_line)
+                hero_line.no_wrap = True
+                hero_line.overflow = "ignore"
+                hero_line = _fit_hero_line(hero_line, hero_width)
+                composed = base_line[:hero_col] + hero_line + base_line[hero_col + hero_width :]
+            elif (
+                logo_row is not None
+                and logo_lines
+                and logo_row <= row < logo_row + logo_height
+            ):
+                rel = row - logo_row
+                ll = logo_lines[rel] if rel < len(logo_lines) else ""
+                logo_line = Text.from_ansi(ll)
+                logo_line.no_wrap = True
+                logo_line.overflow = "ignore"
+                logo_line = _fit_hero_line(logo_line, logo_width)
+                composed = base_line[:logo_col] + logo_line + base_line[logo_col + logo_width :]
+            else:
+                composed = base_line.copy()
+            out.append_text(composed)
+            if row != total_lines - 1:
+                out.append("\n")
+        return out
+
+    @staticmethod
+    def _handle_tte_producer_exc(exc: BaseException) -> None:
+        """Route TTE producer teardown exceptions to the correct log severity.
+
+        Extracted for testability (R7-T-L1). Call from the except clauses in
+        _play_tte_in_output_panel so the severity logic can be unit-tested without
+        spinning up a real Textual app or TTE run.
+        """
+        if isinstance(exc, concurrent.futures.CancelledError):
+            logger.debug("TTE frame producer cancelled at teardown", exc_info=True)
+            return
+        if isinstance(exc, RuntimeError):
+            msg = str(exc)
+            if any(token in msg for token in _LOOP_TEARDOWN_RUNTIME_ERRORS):
+                logger.debug(
+                    "TTE frame producer hit loop teardown: %s",
+                    msg,
+                    exc_info=True,
+                )
+                return
+        logger.warning("TTE frame error: %s", exc, exc_info=True)
+
+    def _play_tte_in_output_panel(
+        self, cfg: _StartupTteConfig, plain_hero: str,
+        logo_cfg: _StartupTteConfig | None = None,
+    ) -> bool:
+        """Play TTE animation via loop-driven set_interval (approach C).
+
+        Phase 1 (worker thread): pre-render all TTE frames into a list as fast as
+        TTE can produce them — no sleep, no pacing.
+        Phase 2 (event loop): app.set_interval at 30 fps pops one frame per tick and
+        calls widget.set_frame.  Display cadence is loop-native, eliminating the
+        producer/consumer drift that thread-sleep pacing caused.
+
+        StartupBannerWidget is pre-mounted in OutputPanel.compose(); STARTUP_BANNER_READY
+        gates the worker until compose() completes.
+        """
+        import threading as _threading
+        from rich.text import Text
+
+        app = _hermes_app
+        if app is None:
+            return False
+        plain_hero = _sanitize_startup_hero_text(plain_hero)
+
+        from hermes_cli.tui.widgets import (
+            OUTPUT_PANEL_WIDTH_READY,
+            STARTUP_BANNER_READY,
+            STARTUP_TTE_SKIP,
+        )
+        STARTUP_TTE_SKIP.clear()
+        logger.info("TTE: waiting for StartupBannerWidget mount (effect=%s)", cfg.effect_name)
+        if not STARTUP_BANNER_READY.wait(timeout=2.0):
+            logger.debug(
+                "TTE: StartupBannerWidget did not mount within 2s; "
+                "skipping animation (no-op)"
             )
-        
-        # Show tool availability warnings if any tools are disabled
+            return False
+        STARTUP_BANNER_READY.set()
+        self._set_output_startup_hold(True)
+        if not OUTPUT_PANEL_WIDTH_READY.wait(timeout=2.0):
+            logger.warning("TTE: OutputPanel width not ready within 2s; using terminal width")
+
+        from hermes_cli.tui.tte_runner import iter_frames
+        MAX_FRAMES = cfg.max_frames
+        MAX_WALL_S = cfg.max_wall_s
+        DISPLAY_FPS = cfg.fps
+        # max(2, ...) guarantees at least a start frame + full-brightness frame on any FPS.
+        # _post_fade_frames=0 in skin params skips the ramp for effects (e.g. matrix)
+        # that include their own native resolve/settle phase.
+        _pfr_override = int((cfg.params or {}).get("_post_fade_frames", -1))
+        _POST_FADE_FRAMES = (
+            max(0, _pfr_override)
+            if _pfr_override >= 0
+            else max(2, round(DISPLAY_FPS * 0.42))
+        )
+
+        # template_cell[0] starts as None; populated after _ensure_startup_banner_artefacts
+        # returns so that _produce() (started earlier on cache miss) sees the resolved
+        # template for frames produced after artefact build completes.
+        template_cell: list = [None]
+
+        def _build_static() -> Text:
+            if template_cell[0] is not None:
+                return self._splice_startup_banner_frame(
+                    template_cell[0], self._hero_ansi_colored(plain_hero)
+                )
+            return self._startup_banner_static or self._render_startup_banner_text(print_hero=True)
+
+        # Minimal Visual subclass that returns pre-rendered Strip lists at O(1) with
+        # zero allocation — used by Phase 1.5 to eliminate _wrap_and_format() at
+        # render time and kill the ~1Hz Gen-2 GC stutter.
+        from textual.visual import Visual as _Visual
+        from textual.strip import Strip as _Strip
+        from textual.style import Style as _TxtStyle
+
+        class _CachedStripsVisual(_Visual):
+            __slots__ = ("_strips", "_cell_len", "_line_count", "_source")
+
+            def __init__(self, strips: list, cell_len: int, source: object = None) -> None:
+                self._strips = strips
+                self._cell_len = cell_len
+                self._line_count = len(strips)
+                self._source = source  # original Content — exposes .plain for tests/debug
+
+            @property
+            def plain(self) -> str:
+                """Delegate to source Content.plain so tests can inspect frame text."""
+                src = self._source
+                return src.plain if src is not None else ""
+
+            def render_strips(self, width, height, style, options):
+                s = self._strips
+                return s[:height] if height is not None else s
+
+            def get_optimal_width(self, rules, container_width):
+                return self._cell_len
+
+            def get_height(self, rules, width):
+                return self._line_count
+
+        # Compute render width before starting the producer thread.
+        from textual.content import Content as _Content
+        _render_w = int(getattr(app, "_startup_output_panel_width", 0) or 0)
+        if not _render_w:
+            try:
+                import shutil as _shutil
+                _render_w = _shutil.get_terminal_size(fallback=(80, 24)).columns
+            except Exception:
+                _render_w = 80
+        _base_style = _TxtStyle()
+
+        # Number of frames to pre-render before starting playback.  Small enough
+        # that the first frame appears quickly; large enough to absorb jitter.
+        # Combined with the prelaunch TTE pre-producer (set in
+        # _start_prelaunch_banner_worker), the buffer is typically already full
+        # before the producer thread starts.
+        _PREFETCH_FRAMES = 4
+
+        # Gradient stops for the settle frame — must match what TTE's
+        # final_gradient_stops are set to, so the settle frame is visually
+        # identical to the last TTE frame (eliminating the color snap).
+        _param_stops = (cfg.params or {}).get("final_gradient_stops")
+        if _param_stops and len(_param_stops) >= 2:
+            _settle_stops: list = [str(s) for s in _param_stops]
+        else:
+            try:
+                _settle_stops = list(_skin_colors)  # type: ignore[name-defined]
+            except NameError:
+                _settle_stops = ["#FFD700", "#FFBF00", "#CD7F32"]
+
+        # Gradient direction for the settle frame — must match TTE's final_gradient_direction
+        # so the settle frame is visually identical to the last animated frame.
+        try:
+            from hermes_cli.tui.tte_runner import get_effect_gradient_direction
+            _settle_direction: str = get_effect_gradient_direction(cfg.effect_name, cfg.params)
+        except Exception:
+            logger.debug("TTE: could not read settle direction; falling back to DIAGONAL", exc_info=True)
+            _settle_direction = "DIAGONAL"
+
+        try:
+            from hermes_cli.skin_engine import get_active_skin as _get_active_skin_bg
+            _settle_bg: str = (
+                _get_active_skin_bg().get_color("background", "#1e1e1e") or "#1e1e1e"
+            )
+        except Exception:
+            _settle_bg = "#1e1e1e"
+
+        # --- Streaming producer: Phase 1 + Phase 1.5 per frame ---
+        # Frames are appended to anim_frames as they are generated; playback
+        # starts after _PREFETCH_FRAMES frames are ready rather than waiting
+        # for all frames.  Phase 1.5 (Content→CachedStripsVisual) is inlined
+        # per-frame to eliminate the separate batch pass and its associated
+        # startup latency (was 1-3 extra seconds before first frame appeared).
+        anim_frames: list = []
+        _pre_start = time.monotonic()
+        prefetch_ready = _threading.Event()
+        producer_done = _threading.Event()
+        rendered_any_flag: list = [False]  # [True] once first anim frame appended
+
+        # Outside the try block so all four are always bound regardless of import success.
+        _effect_name_norm = cfg.effect_name.strip().lower()
+        _raw_for_cache: list[str] = []    # ANSI strings only; not the processed frames
+        _app_stopped_early: bool = False  # set when not-app.is_running guard fires
+        _produce_raised: bool = False     # True if _produce()'s except clause fired; suppresses write-back of partial frame list
+
+        # Step A — Compute cache key early
+        try:
+            from hermes_cli.tui._tte_cache import (
+                gc_tte_cache,
+                load_tte_frames,
+                save_tte_frames,
+                tte_cache_key,
+            )
+            try:
+                from hermes_cli.skin_engine import get_active_skin
+                _skin = get_active_skin()
+                _skin_colors = (
+                    _skin.get_color("banner_title",  "#FFD700"),
+                    _skin.get_color("banner_accent", "#FFBF00"),
+                    _skin.get_color("banner_dim",    "#CD7F32"),
+                )
+            except Exception:
+                logger.debug("TTE cache: could not load skin colors; key will use defaults", exc_info=True)
+                # Fallbacks match tte_runner.py (not skin_engine.py defaults) so that
+                # degraded-skin cache keys remain consistent with the frames generated.
+                _skin_colors = ("#FFD700", "#FFBF00", "#CD7F32")
+            _cache_key = tte_cache_key(
+                _effect_name_norm, plain_hero, _render_w, _skin_colors, cfg.params
+            )
+        except Exception:
+            logger.debug("TTE cache: module unavailable, disabling cache", exc_info=True)
+            _cache_key = None
+
+        # Step B — Cache-hit fast path, and cache-miss producer path
+        if _cache_key is not None:
+            _cached_ansi = load_tte_frames(_cache_key)
+        else:
+            _cached_ansi = None
+
+        _cache_hit = _cached_ansi is not None
+
+        if _cache_hit:
+            logger.info(
+                "TTE: cache hit effect=%s key=%s frames=%d (deferred to post-ensure)",
+                _effect_name_norm, _cache_key, len(_cached_ansi),
+            )
+            # Cache-hit frame processing happens AFTER ensure_artefacts so that
+            # template_cell[0] is populated and frames get spliced into the
+            # banner template (the unspliced fallback path was a regression
+            # against the cache-miss producer path).  See Step C-cache below.
+        else:
+            logger.debug("TTE: cache miss effect=%s key=%s", _effect_name_norm, _cache_key)
+            # ↓ existing "TTE: streaming producer starting" log moved here (was unconditional)
+            logger.info(
+                "TTE: streaming producer starting effect=%s max_frames=%d max_wall_s=%.1f",
+                _effect_name_norm, MAX_FRAMES, MAX_WALL_S,
+            )
+
+        # Logo TTE producer (optional, parallel to hero producer).
+        # Thread is deferred until after the prelaunch join (mirrors hero pattern).
+        _logo_raw_frames: list[str] = []
+        _logo_done = threading.Event()
+        _logo_cell: list = [None]  # settled ANSI text after logo TTE exhausts (last TTE frame)
+        _logo_early_settle: list = [None]  # static logo used while producer has no frames yet
+        _logo_prelaunch_gen: object = None
+        _logo_prelaunch_start_i: int = 0
+
+        if logo_cfg is None:
+            _logo_done.set()  # immediately settled when no logo TTE
+
+        # Logo cache key + cached frames resolved when logo_cfg is set.
+        _logo_cache_key: str | None = None
+        _logo_cached_ansi: list[str] | None = None
+        _plain_logo: str = ""
+        if logo_cfg is not None:
+            try:
+                from hermes_cli.banner import resolve_banner_logo_assets as _resolve_logo
+                from rich.text import Text as _LogoText
+                _, _plain_logo_markup = _resolve_logo()
+                try:
+                    _plain_logo = _LogoText.from_markup(_plain_logo_markup).plain
+                except Exception:
+                    _plain_logo = _plain_logo_markup
+                _plain_logo = _pad_tte_input_uniform_width(_plain_logo)
+                try:
+                    from hermes_cli.tui._tte_cache import (
+                        tte_cache_key as _logo_tte_cache_key,
+                        load_tte_frames as _load_logo,
+                    )
+                    _logo_cache_key = "logo-" + _logo_tte_cache_key(
+                        logo_cfg.effect_name.strip().lower(),
+                        _plain_logo,
+                        _render_w,
+                        _skin_colors,
+                        logo_cfg.params,
+                    )
+                    _logo_cached_ansi = _load_logo(_logo_cache_key)
+                    if _logo_cached_ansi is not None:
+                        logger.info(
+                            "Logo TTE: cache hit key=%s frames=%d",
+                            _logo_cache_key, len(_logo_cached_ansi),
+                        )
+                    else:
+                        logger.debug("Logo TTE: cache miss key=%s", _logo_cache_key)
+                except Exception:
+                    logger.debug("Logo TTE cache lookup failed", exc_info=True)
+            except Exception:
+                logger.debug("Logo TTE plain_logo resolution failed", exc_info=True)
+
+        _logo_produce_raised: list[bool] = [False]
+        _logo_app_stopped_early: list[bool] = [False]
+        _hero_stop_reason: list[str] = ["cache" if _cache_hit else "exhausted"]
+
+        def _produce_logo() -> None:
+            """Logo frame producer — mirrors hero _produce(). Deferred start."""
+            if logo_cfg is None:
+                return
+            stop_reason = "exhausted"
+            try:
+                if _logo_cached_ansi is not None:
+                    stop_reason = "cache"
+                    for raw in _logo_cached_ansi[:logo_cfg.max_frames]:
+                        if STARTUP_TTE_SKIP.is_set():
+                            stop_reason = "skip"
+                            break
+                        _logo_raw_frames.append(raw)
+                    return
+                from hermes_cli.tui.tte_runner import iter_frames as _logo_iter_frames
+                _logo_gen = (
+                    _logo_prelaunch_gen
+                    if _logo_prelaunch_gen is not None
+                    else _logo_iter_frames(logo_cfg.effect_name, _plain_logo, params=logo_cfg.params)
+                )
+                _logo_raw_ansi: list[str] = []
+                t0 = time.monotonic()
+                for j, raw in enumerate(_logo_gen):
+                    i = _logo_prelaunch_start_i + j
+                    if not getattr(app, "is_running", True):
+                        _logo_app_stopped_early[0] = True
+                        stop_reason = "app_stopped"
+                        break
+                    if STARTUP_TTE_SKIP.is_set():
+                        stop_reason = "skip"
+                        break
+                    if i >= logo_cfg.max_frames:
+                        stop_reason = "max_frames"
+                        break
+                    if time.monotonic() - t0 > logo_cfg.max_wall_s:
+                        stop_reason = "max_wall_s"
+                        break
+                    _logo_raw_frames.append(raw)
+                    _logo_raw_ansi.append(raw)
+                if (
+                    _logo_raw_ansi
+                    and _logo_cache_key is not None
+                    and not STARTUP_TTE_SKIP.is_set()
+                    and not _logo_app_stopped_early[0]
+                    and not _logo_produce_raised[0]
+                    and stop_reason != "max_wall_s"
+                ):
+                    def _write_logo() -> None:
+                        try:
+                            from hermes_cli.tui._tte_cache import save_tte_frames as _save_logo
+                            _save_logo(_logo_cache_key, _logo_raw_ansi)
+                        except Exception:
+                            logger.debug("Logo TTE cache write-back failed", exc_info=True)
+                    threading.Thread(
+                        target=_write_logo, daemon=True, name="hermes-logo-tte-cache"
+                    ).start()
+            except Exception:
+                stop_reason = "error"
+                _logo_produce_raised[0] = True
+                logger.warning("Logo TTE producer error", exc_info=True)
+            finally:
+                if stop_reason in ("max_frames", "max_wall_s"):
+                    logger.warning(
+                        "Logo TTE: effect=%s stopped by %s after %d frames before completion",
+                        logo_cfg.effect_name, stop_reason, len(_logo_raw_frames),
+                    )
+                _logo_done.set()
+
+        # Outer slots populated below if a prelaunch-pre-produced generator is
+        # present and matches.  _produce reads them when it starts.
+        _prelaunch_gen: object = None
+        _prelaunch_start_i: int = 0
+
+        def _produce() -> None:
+            nonlocal _app_stopped_early   # propagates assignment out to write-back guard
+            nonlocal _produce_raised      # propagates assignment out to write-back guard
+            try:
+                gen = (
+                    _prelaunch_gen
+                    if _prelaunch_gen is not None
+                    else iter_frames(cfg.effect_name, plain_hero, params=cfg.params)
+                )
+                for j, raw_frame in enumerate(gen):
+                    i = _prelaunch_start_i + j
+                    if not getattr(app, "is_running", True):
+                        _app_stopped_early = True
+                        _hero_stop_reason[0] = "app_stopped"
+                        break
+                    if STARTUP_TTE_SKIP.is_set():
+                        _hero_stop_reason[0] = "skip"
+                        break
+                    if i >= MAX_FRAMES:
+                        _hero_stop_reason[0] = "max_frames"
+                        break
+                    if (time.monotonic() - _pre_start) >= MAX_WALL_S:
+                        _hero_stop_reason[0] = "max_wall_s"
+                        break
+                    raw_frame = _strip_ansi_bg(raw_frame)
+                    _raw_for_cache.append(raw_frame)
+                    # Determine logo frame for this composite
+                    _logo_frame_for_splice: str | None = None
+                    if logo_cfg is not None:
+                        _logo_idx = len(anim_frames)
+                        if _logo_idx < len(_logo_raw_frames):
+                            _logo_frame_for_splice = _logo_raw_frames[_logo_idx]
+                        elif _logo_done.is_set():
+                            if _logo_cell[0] is None:
+                                # Freeze the last actual TTE frame so the gradient matches
+                                # instead of re-rendering via render_banner_logo_text.
+                                _logo_cell[0] = (
+                                    _logo_raw_frames[-1]
+                                    if _logo_raw_frames
+                                    else self._logo_ansi_settle("")
+                                )
+                            _logo_frame_for_splice = _logo_cell[0]
+                        else:
+                            # Logo producer still running but no frames yet — show static
+                            # settled logo so placeholder PUA chars don't bleed through.
+                            # Use _logo_early_settle (not _logo_cell[0]) so the post-TTE
+                            # settle can still use the last TTE frame.
+                            if _logo_early_settle[0] is None:
+                                try:
+                                    _logo_early_settle[0] = self._logo_ansi_settle("") or ""
+                                except Exception:
+                                    _logo_early_settle[0] = ""
+                            _logo_frame_for_splice = _logo_early_settle[0] or None
+                    frame = _process_raw_frame(raw_frame, _logo_frame_for_splice)
+                    anim_frames.append(frame)
+                    if not rendered_any_flag[0]:
+                        rendered_any_flag[0] = True
+                    if len(anim_frames) == _PREFETCH_FRAMES:
+                        prefetch_ready.set()
+            except Exception as exc:
+                _hero_stop_reason[0] = "error"
+                _produce_raised = True  # set before _handle_tte_producer_exc in case it re-raises later
+                self._handle_tte_producer_exc(exc)
+            finally:
+                if _hero_stop_reason[0] in ("max_frames", "max_wall_s"):
+                    logger.warning(
+                        "TTE: effect=%s stopped by %s after %d frames before completion",
+                        cfg.effect_name, _hero_stop_reason[0], len(_raw_for_cache),
+                    )
+                # Append a settle frame using the same gradient stops TTE used, so the
+                # settle frame is visually identical to TTE's final frame and no color snap
+                # occurs.  Destructive effects (burn, crumble) whose last TTE frame shows
+                # dispersed chars also benefit — the settle always shows complete text.
+                # Wait for logo TTE producer so the ramp can composite the logo
+                # settle frame.  Without this wait, _get_logo_frame_at returns None
+                # for the ramp frames and the LOGO_PLACEHOLDER_MARKER chars stay
+                # visible across the entire ~420ms fade.
+                if logo_cfg is not None:
+                    _logo_done.wait(timeout=2.0)
+                try:
+                    for _fi in range(_POST_FADE_FRAMES):
+                        _t = (_fi + 1) / _POST_FADE_FRAMES
+                        _fade = _process_raw_frame(
+                            self._hero_ansi_with_stops_at(plain_hero, _settle_stops, _settle_direction, _t, _settle_bg),
+                            _get_logo_frame_at(MAX_FRAMES),
+                        )
+                        anim_frames.append(_fade)
+                except Exception:
+                    logger.debug("TTE: gradient fade frames failed", exc_info=True)
+                producer_done.set()
+                prefetch_ready.set()  # unblock waiter if never hit _PREFETCH_FRAMES
+                if (_raw_for_cache
+                        and _cache_key is not None
+                        and not STARTUP_TTE_SKIP.is_set()
+                        and not _app_stopped_early
+                        and not _produce_raised
+                        and _hero_stop_reason[0] != "max_wall_s"):
+                    def _write_and_gc() -> None:
+                        save_tte_frames(_cache_key, _raw_for_cache)
+                        gc_tte_cache()   # runs after write so the new file is counted in the cap
+
+                    _threading.Thread(
+                        target=_write_and_gc,
+                        daemon=True,
+                        name="hermes-tte-cache-writer",
+                    ).start()
+                    logger.info(
+                        "TTE: cache write-back scheduled effect=%s key=%s frames=%d",
+                        _effect_name_norm, _cache_key, len(_raw_for_cache),
+                    )
+
+        # Step B — join the prelaunch worker first.  The OPT2 worker may have
+        # pre-built the banner template AND pre-produced the first batch of TTE
+        # raw frames; both are available only once the worker has fully exited.
+        # EH-OK: if the join times out, _prelaunch_tte_state is left untouched
+        # (and therefore unused — the prelaunch_done check below gates pickup);
+        # _ensure_startup_banner_artefacts then runs synchronously.
+        _step_t0 = time.monotonic()
+        _prelaunch = getattr(self, "_prelaunch_banner_thread", None)
+        _was_alive = _prelaunch is not None and _prelaunch.is_alive()
+        if _was_alive:
+            _prelaunch.join(timeout=0.3)   # almost always done; 300ms cap avoids stall
+        logger.info(
+            "PLAY-TTE: join done +%.0fms was_alive=%s now_alive=%s",
+            (time.monotonic() - _step_t0) * 1000, _was_alive,
+            _prelaunch is not None and _prelaunch.is_alive(),
+        )
+
+        # _ensure_startup_banner_artefacts is now a no-op if worker finished
+        _ensure_t0 = time.monotonic()
+        self._ensure_startup_banner_artefacts(plain_hero)
+        template_cell[0] = (
+            self._startup_banner_template
+            if isinstance(self._startup_banner_template, dict)
+            else None
+        )
+        logger.info(
+            "PLAY-TTE: ensure done +%.0fms template=%s",
+            (time.monotonic() - _ensure_t0) * 1000,
+            "set" if template_cell[0] is not None else "none",
+        )
+
+        prepared_banner = None
+        if template_cell[0] is not None:
+            try:
+                from hermes_cli.tui.startup_compositor import PreparedStartupBanner
+                prepared_banner = PreparedStartupBanner(template_cell[0], _render_w, _base_style)
+            except Exception:
+                logger.exception("TTE: static strip preparation failed; use reference composition")
+
+        # Helper: convert one raw ANSI frame to a renderable (Phase 1 + 1.5).
+        # Used by both the cache-hit prefetch+bg path here and the cache-miss
+        # producer thread.  Pulled out so the two paths apply identical
+        # splicing/wrapping behaviour against the now-populated template.
+        def _process_raw_frame(raw_frame: str, logo_frame: str | None = None):
+            raw_frame = _strip_ansi_bg(raw_frame)
+            if prepared_banner is not None:
+                return prepared_banner.compose(raw_frame, logo_frame)
+            rich_frame = (
+                self._splice_startup_banner_frame(
+                    template_cell[0], raw_frame, logo_frame_text=logo_frame
+                )
+                if template_cell[0] is not None
+                else Text.from_ansi(raw_frame)
+            )
+            rich_frame.no_wrap = True
+            rich_frame.overflow = "ignore"
+            try:
+                content = _Content.from_rich_text(rich_frame, console=None)
+            except Exception:
+                # EH-OK: content fallback renders correctly without Phase 1.5
+                content = rich_frame  # type: ignore[assignment]
+            frame: object = content
+            if _render_w > 0 and isinstance(content, _Content):
+                try:
+                    _lines = content._wrap_and_format(_render_w, no_wrap=True, overflow="fold")
+                    _strips = [_Strip(*_ln.to_strip(_base_style)) for _ln in _lines]
+                    frame = _CachedStripsVisual(_strips, _render_w, source=content)
+                except Exception:
+                    pass  # EH-OK: content fallback renders correctly
+            return frame
+
+        # Step C-cache — cache-hit fast path.  Process only the first
+        # _PREFETCH_FRAMES synchronously (≈20 ms) so playback can start
+        # immediately, then defer the rest of the cached frames + the static
+        # terminal frame to a background thread.  This eliminates the multi-
+        # second blocking wait that processing all 608 frames upfront caused.
+        def _get_logo_frame_at(idx: int) -> str | None:
+            """Return logo raw ANSI for composite at *idx*, or None if no logo TTE."""
+            if logo_cfg is None:
+                return None
+            if idx < len(_logo_raw_frames):
+                return _logo_raw_frames[idx]
+            # Fallback: no raw frame available at idx.
+            # If logo producer finished, freeze its last TTE frame in _logo_cell[0]
+            # so the post-TTE settle gradient matches the animation end frame.
+            # If producer still running, use _logo_early_settle (static) to avoid
+            # placeholder PUA chars — _logo_cell[0] stays None for the final settle.
+            if _logo_done.is_set():
+                if _logo_cell[0] is None:
+                    _logo_cell[0] = (
+                        _logo_raw_frames[-1]
+                        if _logo_raw_frames
+                        else self._logo_ansi_settle("")
+                    )
+                return _logo_cell[0]
+            if _logo_early_settle[0] is None:
+                try:
+                    _logo_early_settle[0] = self._logo_ansi_settle("") or ""
+                except Exception:
+                    _logo_early_settle[0] = ""
+            return _logo_early_settle[0] or None
+
+        if _cache_hit:
+            _cache_t0 = time.monotonic()
+            _cap = min(MAX_FRAMES, len(_cached_ansi))
+            _prefetch_n = min(_PREFETCH_FRAMES, _cap)
+
+            # Populate logo frames before hero prefetch so _get_logo_frame_at()
+            # returns real frames for frames 0-3.
+            # Cache-hit: populate synchronously (pure list append, ~1ms for 360 frames).
+            # Cache-miss: start producer thread early so it has a head start before
+            # _process_remaining_cache_frames begins; both run concurrently.
+            if logo_cfg is not None:
+                if _logo_cached_ansi is not None:
+                    for _lraw in _logo_cached_ansi[:logo_cfg.max_frames]:
+                        if STARTUP_TTE_SKIP.is_set():
+                            break
+                        _logo_raw_frames.append(_lraw)
+                    _logo_done.set()
+                    logger.debug(
+                        "PLAY-TTE: logo cache inline done frames=%d", len(_logo_raw_frames)
+                    )
+                else:
+                    _threading.Thread(
+                        target=_produce_logo, daemon=True, name="hermes-logo-tte"
+                    ).start()
+                    logger.debug("PLAY-TTE: logo producer started (cache-hit hero, cache-miss logo)")
+
+            for _ci, raw_frame in enumerate(_cached_ansi[:_prefetch_n]):
+                anim_frames.append(_process_raw_frame(raw_frame, _get_logo_frame_at(_ci)))
+            if anim_frames:
+                rendered_any_flag[0] = True
+            prefetch_ready.set()
+            logger.info(
+                "PLAY-TTE: cache prefetch done +%.0fms frames=%d/%d",
+                (time.monotonic() - _cache_t0) * 1000, _prefetch_n, _cap,
+            )
+
+            def _process_remaining_cache_frames() -> None:
+                try:
+                    for _ci2, raw_frame in enumerate(_cached_ansi[_prefetch_n:_cap], start=_prefetch_n):
+                        if not getattr(app, "is_running", True):
+                            break
+                        if STARTUP_TTE_SKIP.is_set():
+                            break
+                        anim_frames.append(_process_raw_frame(raw_frame, _get_logo_frame_at(_ci2)))
+                    # Gradient fade ramp — same as cache-miss path; use _settle_stops
+                    # so colors match TTE's final frame exactly (no snap on transition).
+                    # Wait for logo TTE producer so ramp composites the logo settle.
+                    if logo_cfg is not None:
+                        _logo_done.wait(timeout=2.0)
+                    try:
+                        for _fi in range(_POST_FADE_FRAMES):
+                            _t = (_fi + 1) / _POST_FADE_FRAMES
+                            anim_frames.append(_process_raw_frame(
+                                self._hero_ansi_with_stops_at(
+                                    plain_hero, _settle_stops, _settle_direction, _t, _settle_bg
+                                ),
+                                _get_logo_frame_at(_cap),
+                            ))
+                    except Exception:
+                        logger.debug("TTE cache: gradient fade frames failed", exc_info=True)
+                except Exception:
+                    logger.debug("TTE cache bg processing failed", exc_info=True)
+                finally:
+                    producer_done.set()
+
+            _threading.Thread(
+                target=_process_remaining_cache_frames,
+                daemon=True,
+                name="hermes-tte-cache-bg",
+            ).start()
+
+        # Step B.1 — drain prelaunch-pre-produced TTE raw frames into anim_frames,
+        # running Phase 1/1.5 (Content + CachedStripsVisual) inline now that
+        # template_cell[0] is populated and _render_w is known.  The shared
+        # generator is handed to _produce so iteration continues without
+        # restarting the effect (TTE effects are not deterministic across
+        # generators — frames must come from the same iter_frames() call).
+        # Re-check is_alive() here: the 300ms join may have timed out while
+        # _ensure_startup_banner_artefacts() was running on this thread;
+        # the worker may have finished in the meantime.
+        _drain_eligible = not _cache_hit and (_prelaunch is None or not _prelaunch.is_alive())
+        if not _cache_hit:
+            logger.info(
+                "PLAY-TTE: drain check eligible=%s tte_state=%s",
+                _drain_eligible,
+                "set" if getattr(self, "_prelaunch_tte_state", None) is not None else "none",
+            )
+        if _drain_eligible:
+            _ps = getattr(self, "_prelaunch_tte_state", None)
+            self._prelaunch_tte_state = None  # one-shot consume
+            _match = (
+                _ps is not None
+                and _ps[0] == cfg.effect_name
+                and _ps[1] == plain_hero
+                and _ps[2] == cfg.params
+            )
+            if _ps is not None and not _match:
+                logger.info(
+                    "PLAY-TTE: drain mismatch effect(%s vs %s) hero_eq=%s params_eq=%s",
+                    _ps[0], cfg.effect_name,
+                    _ps[1] == plain_hero, _ps[2] == cfg.params,
+                )
+            if _match:
+                _, _, _, _pre_raw, _pre_gen = _ps
+                for raw_frame in _pre_raw:
+                    if (time.monotonic() - _pre_start) >= MAX_WALL_S:
+                        _hero_stop_reason[0] = "max_wall_s"
+                        break
+                    raw_frame = _strip_ansi_bg(raw_frame)
+                    _raw_for_cache.append(raw_frame)
+                    _logo_frame_drain = _get_logo_frame_at(len(anim_frames))
+                    frame = _process_raw_frame(raw_frame, _logo_frame_drain)
+                    anim_frames.append(frame)
+                if anim_frames:
+                    rendered_any_flag[0] = True
+                _prefetch_was_set = len(anim_frames) >= _PREFETCH_FRAMES
+                if _prefetch_was_set:
+                    prefetch_ready.set()
+                _prelaunch_gen = _pre_gen
+                _prelaunch_start_i = len(_pre_raw)
+                logger.info(
+                    "PLAY-TTE: drain done frames=%d prefetch_set=%s start_i=%d",
+                    len(anim_frames), _prefetch_was_set, _prelaunch_start_i,
+                )
+
+        # Step B.2 — drain prelaunch logo frames (mirrors Step B.1 for hero).
+        if not _cache_hit and logo_cfg is not None and _logo_cached_ansi is None:
+            _logo_ps = getattr(self, "_prelaunch_logo_frames", None)
+            self._prelaunch_logo_frames = None  # one-shot consume
+            _logo_match = (
+                _logo_ps is not None
+                and _logo_ps[0] == logo_cfg.effect_name
+                and _logo_ps[1] == _plain_logo
+                and _logo_ps[2] == logo_cfg.params
+            )
+            if _logo_match:
+                _, _, _, _logo_pre_raw, _logo_pre_gen = _logo_ps
+                for raw in _logo_pre_raw:
+                    _logo_raw_frames.append(raw)
+                _logo_prelaunch_gen = _logo_pre_gen
+                _logo_prelaunch_start_i = len(_logo_pre_raw)
+                logger.info(
+                    "PLAY-TTE: logo drain done frames=%d start_i=%d",
+                    len(_logo_raw_frames), _logo_prelaunch_start_i,
+                )
+
+        # Step C — start producer thread.  Uses the prelaunch generator if
+        # available so iteration continues from frame N rather than restarting.
+        # On cache-hit, hero frames come from cache (no producer needed).
+        # Logo producer on cache-hit is handled in the Step C-cache block above
+        # (synchronously if logo cached, thread if logo cache-miss).
+        if not _cache_hit:
+            producer_thread = _threading.Thread(
+                target=_produce, daemon=True, name="hermes-tte-producer"
+            )
+            producer_thread.start()
+            if logo_cfg is not None:
+                _threading.Thread(
+                    target=_produce_logo, daemon=True, name="hermes-logo-tte"
+                ).start()
+
+        # Wait for the first batch before handing off to the event loop.
+        if not _cache_hit:
+            if not prefetch_ready.wait(timeout=MAX_WALL_S):
+                logger.warning("TTE: prefetch timed out after %.1fs; aborting", MAX_WALL_S)
+                return False
+
+            if not rendered_any_flag[0]:
+                return False
+
+            logger.info(
+                "TTE: prefetch ready frames=%d elapsed=%.2fs",
+                len(anim_frames), time.monotonic() - _pre_start,
+            )
+
+        # --- Phase 2: loop-driven playback ---
+        # _tick runs on the event loop; the producer thread may still be appending
+        # frames concurrently.  When _tick catches up to the producer it yields
+        # (no-op tick) rather than stopping, until producer_done is set.
+        idx = [0]
+        playback_frames = 0
+        playback_first: float | None = None
+        playback_last: float | None = None
+        playback_done = _threading.Event()
+        timer_ref: list = []
+
+        _widget_cache: list = []  # [0] = cached StartupBannerWidget
+
+        def _tick() -> None:
+            nonlocal playback_frames, playback_first, playback_last
+            from textual.css.query import NoMatches
+            from hermes_cli.tui.widgets import StartupBannerWidget, STARTUP_BANNER_READY
+            if not STARTUP_BANNER_READY.is_set():
+                # Widget unmounted between cache fill and this tick; clear cache and stop.
+                _widget_cache.clear()
+                if timer_ref:
+                    timer_ref[0].stop()
+                playback_done.set()
+                logger.debug("TTE: STARTUP_BANNER_READY cleared mid-playback; stopping tick")
+                return
+            skipping = STARTUP_TTE_SKIP.is_set()
+            exhausted = idx[0] >= len(anim_frames)
+            if skipping:
+                # Jump to last available frame (static if producer finished).
+                if not exhausted:
+                    final = anim_frames[-1]
+                    try:
+                        w = _widget_cache[0] if _widget_cache else app.query_one(StartupBannerWidget)
+                        w.set_frame(final)
+                    except Exception:
+                        logger.debug("TTE: set_frame on skip failed", exc_info=True)
+                if timer_ref:
+                    timer_ref[0].stop()
+                playback_done.set()
+                return
+            if exhausted:
+                if producer_done.is_set():
+                    # Producer finished and we've displayed every frame.
+                    if not playback_done.is_set():
+                        elapsed = (
+                            playback_last - playback_first
+                            if playback_first is not None and playback_last is not None
+                            else 0.0
+                        )
+                        logger.info(
+                            "TTE: playback done frames=%d elapsed=%.2fs fps=%d stop=%s",
+                            playback_frames, elapsed, DISPLAY_FPS, _hero_stop_reason[0],
+                        )
+                    if timer_ref:
+                        timer_ref[0].stop()
+                    playback_done.set()
+                # else: producer still running; yield this tick and wait for more frames.
+                return
+            frame = anim_frames[idx[0]]
+            idx[0] += 1
+            try:
+                if _widget_cache:
+                    widget = _widget_cache[0]
+                else:
+                    widget = app.query_one(StartupBannerWidget)
+                    _widget_cache.append(widget)
+                widget.set_frame(frame)
+                playback_last = time.monotonic()
+                if playback_first is None:
+                    playback_first = playback_last
+                playback_frames += 1
+            except NoMatches:
+                logger.debug("TTE: StartupBannerWidget vanished mid-tick")
+                if timer_ref:
+                    timer_ref[0].stop()
+                playback_done.set()
+            except Exception:
+                logger.debug("TTE: set_frame failed in tick", exc_info=True)
+
+        async def _install_timer() -> None:
+            timer = app.set_interval(1.0 / DISPLAY_FPS, _tick)
+            # Textual's set_interval does not expose Timer.skip. Keep late
+            # callbacks so event-loop jitter does not slow complete playback.
+            timer._skip = False
+            timer_ref.append(timer)
+
+        app.call_from_thread(_install_timer)
+        playback_done.wait(timeout=MAX_WALL_S + 5.0)
+
+        if rendered_any_flag[0]:
+            # Scroll to TOP after TTE so the hero art is visible at the start.
+            from hermes_cli.tui.widgets.output_panel import OutputPanel
+            def _scroll_banner_top() -> None:
+                try:
+                    panel = app.query_one(OutputPanel)
+                    app.call_after_refresh(panel.scroll_home, animate=False)
+                except Exception:
+                    pass
+            app.call_from_thread(_scroll_banner_top)
+            self._first_input_seen.wait(timeout=0.25)
+
+        return rendered_any_flag[0]
+
+    def _set_output_startup_hold(self, hold: bool) -> None:
+        """Keep the output panel at the top while the startup animation plays."""
+        app = _hermes_app
+        if app is None:
+            return
+
+        def _apply() -> None:
+            from textual.css.query import NoMatches
+            from hermes_cli.tui.widgets.output_panel import OutputPanel
+            try:
+                app.query_one(OutputPanel).set_startup_hold(hold)
+            except NoMatches:
+                logger.debug("startup hold: OutputPanel not mounted")
+
+        app.call_from_thread(_apply)
+
+    def _start_prelaunch_banner_worker(self) -> None:
+        """Start background thread to pre-render startup banner artefacts.
+
+        Called immediately after _HApp construction in run_tui(), before
+        app.run().  Stores results in _startup_banner_template and
+        _startup_banner_static so _tui_startup_display can skip the render.
+        """
+        import threading as _t
+        self._prelaunch_artefacts_pending = True  # guard: show_banner_with_startup_effect skips resets
+
+        _t0 = time.monotonic()
+
+        def _work() -> None:
+            try:
+                from hermes_cli.banner import resolve_banner_hero_assets
+                from hermes_cli.tui.widgets import OUTPUT_PANEL_WIDTH_READY
+                logger.info("PRELAUNCH: worker started t=%.0fms", (time.monotonic() - _t0) * 1000)
+                OUTPUT_PANEL_WIDTH_READY.wait(timeout=1.5)
+                logger.info("PRELAUNCH: width ready t=%.0fms", (time.monotonic() - _t0) * 1000)
+                _, plain_hero = resolve_banner_hero_assets()
+                plain_hero = _pad_tte_input_uniform_width(_sanitize_startup_hero_text(plain_hero))
+                if not plain_hero.strip():
+                    return
+                self._ensure_startup_banner_artefacts(plain_hero)
+                logger.info(
+                    "PRELAUNCH: ensure_artefacts done t=%.0fms template=%s",
+                    (time.monotonic() - _t0) * 1000,
+                    "set" if isinstance(self._startup_banner_template, dict) else "none",
+                )
+                self._prelaunch_pre_produce_tte_frames(plain_hero)
+                logger.info(
+                    "PRELAUNCH: pre-produce done t=%.0fms tte_state=%s",
+                    (time.monotonic() - _t0) * 1000,
+                    "set" if self._prelaunch_tte_state is not None else "none",
+                )
+            except Exception:
+                logger.debug("prelaunch banner worker failed", exc_info=True)
+
+        self._prelaunch_banner_thread = _t.Thread(
+            target=_work, daemon=True, name="hermes-banner-prelaunch"
+        )
+        self._prelaunch_banner_thread.start()
+
+    def _prelaunch_pre_produce_tte_frames(self, plain_hero: str) -> None:
+        """Pre-render the first PRELAUNCH_FRAMES of TTE output and stash the
+        running generator so _play_tte_in_output_panel can resume from there
+        without paying the producer-thread spin-up cost.
+
+        Stores tuple (effect_name, plain_hero, params, raw_frames, generator)
+        on self._prelaunch_tte_state.  None on any failure (caller falls back
+        to the original cache-miss producer path).
+        """
+        PRELAUNCH_FRAMES = 4
+        cfg = None
+        try:
+            cfg = self._get_startup_text_effect_config()
+            if cfg is not None:
+                from hermes_cli.tui.tte_runner import iter_frames
+                gen = iter_frames(cfg.effect_name, plain_hero, params=cfg.params)
+                raw_frames: list[str] = []
+                for raw in gen:
+                    raw_frames.append(raw)
+                    if len(raw_frames) >= PRELAUNCH_FRAMES:
+                        break
+                if raw_frames:
+                    self._prelaunch_tte_state = (
+                        cfg.effect_name, plain_hero, dict(cfg.params), raw_frames, gen
+                    )
+        except Exception:
+            logger.debug("prelaunch TTE pre-produce failed", exc_info=True)
+
+        # Logo TTE pre-produce (L1): mirrors hero pre-produce.
+        self._prelaunch_logo_frames = None
+        if cfg is None:
+            return
+        try:
+            logo_cfg = self._get_startup_logo_tte_config()
+            if not isinstance(logo_cfg, _StartupTteConfig):
+                return
+            logo_cfg = _with_startup_rate(logo_cfg, cfg.fps, "logo")
+            from hermes_cli.banner import resolve_banner_logo_assets as _rla
+            from rich.text import Text as _RichText
+            _, _plain_logo_markup = _rla()
+            try:
+                _plain_logo = _RichText.from_markup(_plain_logo_markup).plain
+            except Exception:
+                _plain_logo = _plain_logo_markup
+            _plain_logo = _pad_tte_input_uniform_width(_plain_logo)
+            from hermes_cli.tui.tte_runner import iter_frames as _iter_frames_logo
+            logo_gen = _iter_frames_logo(logo_cfg.effect_name, _plain_logo, params=logo_cfg.params)
+            _logo_prefetch: list[str] = []
+            t0 = time.monotonic()
+            for i, raw in enumerate(logo_gen):
+                if i >= PRELAUNCH_FRAMES:
+                    break
+                if time.monotonic() - t0 > 2.0:
+                    break
+                _logo_prefetch.append(raw)
+            if _logo_prefetch:
+                self._prelaunch_logo_frames = (
+                    logo_cfg.effect_name, _plain_logo,
+                    dict(logo_cfg.params), _logo_prefetch, logo_gen,
+                )
+        except Exception:
+            logger.debug("prelaunch logo TTE pre-produce failed", exc_info=True)
+
+    def show_banner_with_startup_effect(self, tui: bool = False) -> None:
+        """Render startup effect then the static banner.
+
+        TUI: TTE plays inside StartupBannerWidget (pre-mounted in OutputPanel)
+        with the animated hero spliced into the correct left-column position of
+        the full banner layout.  When TTE finishes, a static frame is written.
+        Non-TUI: effect plays on stdout, then banner prints below.
+        """
+        _pending = self._prelaunch_artefacts_pending
+        self._prelaunch_artefacts_pending = False  # one-shot; always clear regardless of TTE path
+        if not _pending:
+            self._startup_banner_template = None
+            self._startup_banner_static = None
+        self._first_input_seen.clear()
+        if tui:
+            self._ensure_tui_startup_message()
+            played = self._play_startup_text_effect(tui=True)
+            if not played:
+                # played=False covers: (a) TTE disabled in config, (b) compact terminal,
+                # (c) no plain_hero — all need static banner painted via this path.
+                self._set_tui_startup_banner_static()
+            self._postamble_pending = True  # deferred to first user submission
+            return
+        self.console.clear()
+        self._play_startup_text_effect(tui=False)
+        self._show_banner_body(clear=False, print_hero=True)
+
+    def _set_tui_startup_banner_static(self) -> None:
+        """Render the static startup banner into StartupBannerWidget.
+
+        Called ONLY when TTE was not played (disabled, compact terminal, no hero).
+        When TTE was played, the static frame is enqueued inside
+        _play_tte_in_output_panel via _queue_frame instead.
+        """
+        app = _hermes_app
+        if app is None:
+            return
+
+        # Always do a full colored render — the template/splice path is only needed
+        # for TTE animation frame efficiency; a one-shot static render is correct here.
+        final_banner = self._render_startup_banner_text(print_hero=True)
+
+        def _apply() -> None:
+            from hermes_cli.tui.widgets import StartupBannerWidget
+            from hermes_cli.tui.widgets.output_panel import OutputPanel
+            try:
+                widget = app.query_one(StartupBannerWidget)
+                widget.set_frame(final_banner)
+                try:
+                    panel = app.query_one(OutputPanel)
+                    app.call_after_refresh(panel.scroll_home, animate=False)
+                except Exception:
+                    pass
+            except Exception as exc:
+                logger.warning("_set_tui_startup_banner_static: %s", exc, exc_info=True)
+
+        app.call_from_thread(_apply)
+
+    def _show_banner_postamble(self) -> None:
+        """Print banner warnings and spacing after the main banner render."""
+        ctx_len = None
+        if hasattr(self, 'agent') and self.agent and hasattr(self.agent, 'context_compressor'):
+            ctx_len = self.agent.context_compressor.context_length
+
         self._show_tool_availability_warnings()
 
-        # Warn about very low context lengths (common with local servers)
         if ctx_len and ctx_len <= 8192:
             self._console_print()
             self._console_print(
@@ -4759,6 +7247,44 @@ class HermesCLI:
             )
 
         self._console_print()
+
+    def _show_banner_body(self, clear: bool = True, print_hero: bool = True) -> None:
+        """Display the welcome banner body."""
+        if clear:
+            self.console.clear()
+
+        # Get context length for display before branching so it remains
+        # available to the low-context warning logic in compact mode too.
+        ctx_len = None
+        if hasattr(self, 'agent') and self.agent and hasattr(self.agent, 'context_compressor'):
+            ctx_len = self.agent.context_compressor.context_length
+        
+        # Auto-compact for narrow terminals — the full banner with caduceus
+        # + tool list needs ~80 columns minimum to render without wrapping.
+        use_compact = self._use_compact_banner()
+        
+        if use_compact:
+            self.console.print(_build_compact_banner())
+            self._show_status()
+        else:
+            # Get tools for display
+            tools = get_tool_definitions(enabled_toolsets=self.enabled_toolsets, quiet_mode=True)
+            
+            # Get terminal working directory (where commands will execute)
+            cwd = os.getenv("TERMINAL_CWD", os.getcwd())
+            
+            # Build and display the banner
+            build_welcome_banner(
+                console=self.console,
+                model=self.model,
+                cwd=cwd,
+                tools=tools,
+                enabled_toolsets=self.enabled_toolsets,
+                session_id=self.session_id,
+                context_length=ctx_len,
+                print_hero=print_hero,
+            )
+        self._show_banner_postamble()
 
     def _preload_resumed_session(self) -> bool:
         """Load a resumed session's history from the DB early (before first chat).
@@ -4993,26 +7519,125 @@ class HermesCLI:
             padding=(0, 1),
             style=_history_text_c,
         )
-        _record_output_history_entry(lambda: self._render_resume_history_panel_lines(panel))
-        with _suspend_output_history():
-            self._console_print(panel)
+        if getattr(_hermes_app, '_svc_transcript', None) is not None:
+            _hermes_app.call_from_thread(_hermes_app._svc_sessions.show_session_recap,panel)
+            return
+        self._console_print(panel)
+        # Printed lines pass through the live-line typewriter; the flush sentinel
+        # drains it so the recap appears at once instead of line by line.
+        if _hermes_app is not None:
+            _hermes_app.io.flush_output()
 
-    def _render_resume_history_panel_lines(self, panel) -> list[str]:
-        """Render the resume panel at the current terminal width for resize replay."""
-        from io import StringIO
+    def preflight_output_history(self):
+        """Create the resolved CLI session before archive producers can start."""
+        if threading.current_thread() is threading.main_thread():
+            raise RuntimeError("Output history preflight must run outside the UI thread")
+        if self._session_db is None:
+            raise RuntimeError("Session database is unavailable")
+        self._session_db.ensure_session(self.session_id, source="cli", model=self.model)
+        return self._session_db, self.session_id
 
-        buf = StringIO()
-        width = shutil.get_terminal_size((80, 24)).columns
-        console = Console(
-            file=buf,
-            force_terminal=True,
-            color_system="truecolor",
-            highlight=False,
-            width=width,
-        )
-        with _suspend_output_history():
-            console.print(panel)
-        return buf.getvalue().rstrip("\n").splitlines()
+    def _prepare_output_history_transition(self, kind):
+        """Wait on UI archive preflight from the session-owner worker."""
+        app = _hermes_app
+        service = getattr(app,'_svc_transcript',None) if app is not None else None
+        if service is None:
+            return None
+        if threading.current_thread() is threading.main_thread():
+            raise RuntimeError('Session mutation must run outside the UI thread')
+        if kind!='compression' and (self._agent_running or app.agent_running):
+            if self.agent is not None:
+                self.agent.interrupt()
+            while (self._agent_running or app.agent_running) and not app._unmounting:
+                threading.Event().wait(0.05)
+            if app._unmounting:
+                raise RuntimeError('Session transition canceled during shutdown')
+        if kind != 'compression':
+            from hermes_cli.tui.services.tools import wait_for_retry_clear
+            if not wait_for_retry_clear(app):
+                raise RuntimeError('Session transition canceled while retry is running')
+        import asyncio
+        return asyncio.run_coroutine_threadsafe(service.prepare_session_transition(kind),app._event_loop).result()
+
+    def _finish_output_history_transition(self, transition, session_id=None):
+        if transition is None:
+            return
+        app = _hermes_app
+        if session_id is None:
+            app.call_from_thread(app._svc_transcript.abort_session_transition)
+            return
+        import asyncio
+        self._session_db.ensure_session(session_id,source='cli',model=self.model)
+        self.session_id = session_id
+        if transition['kind']=='branch':
+            self._session_db.transcript_record_branch(session_id,transition['parent_id'],transition['cutoff'])
+        from hermes_cli.tui.transcript.session import SessionTransitionSuccess
+        success = SessionTransitionSuccess(transition['kind'],session_id,transition['parent_id'],transition['token'])
+        future = asyncio.run_coroutine_threadsafe(app._svc_transcript.complete_session_transition(
+            success),app._event_loop)
+        future.result()
+        ingress = getattr(app, '_stream_ingress', None)
+        if ingress is not None:
+            ingress.bind_turn()
+
+    def _compression_archive_transition(self, action, transition=None, session_id=None):
+        if action=='prepare':
+            return self._prepare_output_history_transition('compression')
+        return self._finish_output_history_transition(transition,session_id)
+
+    def _tui_startup_display(self) -> None:
+        """Display the startup banner and welcome text inside the Textual TUI.
+
+        Called from HermesApp.on_mount() in a daemon thread after the event
+        loop is running, so _cprint("") routes through the output queue.
+        Switches self.console to ChatConsole so all subsequent console.print()
+        calls appear in the TUI output panel rather than on raw stdout.
+        """
+        # Switch to ChatConsole: routes all self.console.print() through _cprint
+        # → TUI output queue.  Must happen before show_banner() so banner output
+        # goes to the panel, not stdout.
+        self.console = ChatConsole()
+        self._ensure_tui_startup_message()
+        if self.preloaded_skills and not self._startup_skills_line_shown:
+            skills_label = ", ".join(self.preloaded_skills)
+            self.console.print(
+                f"[bold {_accent_hex()}]Activated skills:[/] {skills_label}"
+            )
+            self._startup_skills_line_shown = True
+        self.console.print()
+        self.show_banner_with_startup_effect(tui=True)
+        if self._resumed:
+            if self._preload_resumed_session():
+                self._display_resumed_history()
+        # Push initial status bar data to TUI
+        try:
+            self._push_tui_status()
+        except Exception:
+            pass
+
+    def _next_clip_image_path(self) -> "Path":
+        """Return the next staging path for a clipboard image (does NOT extract)."""
+        img_dir = get_hermes_home() / "images"
+        self._image_counter += 1
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        return img_dir / f"clip_{ts}_{self._image_counter}.png"
+
+    def _flash_pt_hint(self, text: str, duration: float = 2.0) -> None:
+        """Flash a transient status string in the prompt_toolkit toolbar.
+
+        Writes to ``_pt_hint_text`` which the status-bar fragment renderer
+        checks; a threading.Timer clears it after *duration* seconds.
+        Full toolbar design is out-of-scope per SPEC-PS-NONBLOCKING.
+        """
+        self._pt_hint_text = text
+        self._invalidate(min_interval=0.0)
+        if text:
+            def _clear() -> None:
+                self._pt_hint_text = ""
+                self._invalidate(min_interval=0.0)
+            t = threading.Timer(duration, _clear)
+            t.daemon = True
+            t.start()
 
     def _try_attach_clipboard_image(self) -> bool:
         """Check clipboard for an image and attach it if found.
@@ -5022,10 +7647,7 @@ class HermesCLI:
         """
         from hermes_cli.clipboard import save_clipboard_image
 
-        img_dir = get_hermes_home() / "images"
-        self._image_counter += 1
-        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-        img_path = img_dir / f"clip_{ts}_{self._image_counter}.png"
+        img_path = self._next_clip_image_path()
 
         if save_clipboard_image(img_path):
             self._attached_images.append(img_path)
@@ -5045,14 +7667,14 @@ class HermesCLI:
         from tools.checkpoint_manager import format_checkpoint_list
 
         if not hasattr(self, 'agent') or not self.agent:
-            print("  No active agent session.")
+            _cprint("  No active agent session.")
             return
 
         mgr = self.agent._checkpoint_mgr
         if not mgr.enabled:
-            print("  Checkpoints are not enabled.")
-            print("  Enable with: hermes --checkpoints")
-            print("  Or in config.yaml: checkpoints: { enabled: true }")
+            _cprint("  Checkpoints are not enabled.")
+            _cprint("  Enable with: hermes --checkpoints")
+            _cprint("  Or in config.yaml: checkpoints: { enabled: true }")
             return
 
         cwd = os.getenv("TERMINAL_CWD", os.getcwd())
@@ -5062,17 +7684,17 @@ class HermesCLI:
         if not args:
             # List checkpoints
             checkpoints = mgr.list_checkpoints(cwd)
-            print(format_checkpoint_list(checkpoints, cwd))
+            _cprint(format_checkpoint_list(checkpoints, cwd))
             return
 
         # Handle /rollback diff <N>
         if args[0].lower() == "diff":
             if len(args) < 2:
-                print("  Usage: /rollback diff <N>")
+                _cprint("  Usage: /rollback diff <N>")
                 return
             checkpoints = mgr.list_checkpoints(cwd)
             if not checkpoints:
-                print(f"  No checkpoints found for {cwd}")
+                _cprint(f"  No checkpoints found for {cwd}")
                 return
             target_hash = self._resolve_checkpoint_ref(args[1], checkpoints)
             if not target_hash:
@@ -5082,26 +7704,26 @@ class HermesCLI:
                 stat = result.get("stat", "")
                 diff = result.get("diff", "")
                 if not stat and not diff:
-                    print("  No changes since this checkpoint.")
+                    _cprint("  No changes since this checkpoint.")
                 else:
                     if stat:
-                        print(f"\n{stat}")
+                        _cprint(f"\n{stat}")
                     if diff:
                         # Limit diff output to avoid terminal flood
                         diff_lines = diff.splitlines()
                         if len(diff_lines) > 80:
-                            print("\n".join(diff_lines[:80]))
-                            print(f"\n  ... ({len(diff_lines) - 80} more lines, showing first 80)")
+                            _cprint("\n".join(diff_lines[:80]))
+                            _cprint(f"\n  ... ({len(diff_lines) - 80} more lines, showing first 80)")
                         else:
-                            print(f"\n{diff}")
+                            _cprint(f"\n{diff}")
             else:
-                print(f"  ❌ {result['error']}")
+                _cprint(f"  ❌ {result['error']}")
             return
 
         # Resolve checkpoint reference (number or hash)
         checkpoints = mgr.list_checkpoints(cwd)
         if not checkpoints:
-            print(f"  No checkpoints found for {cwd}")
+            _cprint(f"  No checkpoints found for {cwd}")
             return
 
         target_hash = self._resolve_checkpoint_ref(args[0], checkpoints)
@@ -5114,18 +7736,18 @@ class HermesCLI:
         result = mgr.restore(cwd, target_hash, file_path=file_path)
         if result["success"]:
             if file_path:
-                print(f"  ✅ Restored {file_path} from checkpoint {result['restored_to']}: {result['reason']}")
+                _cprint(f"  ✅ Restored {file_path} from checkpoint {result['restored_to']}: {result['reason']}")
             else:
-                print(f"  ✅ Restored to checkpoint {result['restored_to']}: {result['reason']}")
-            print("  A pre-rollback snapshot was saved automatically.")
+                _cprint(f"  ✅ Restored to checkpoint {result['restored_to']}: {result['reason']}")
+            _cprint("  A pre-rollback snapshot was saved automatically.")
 
             # Also undo the last conversation turn so the agent's context
             # matches the restored filesystem state
             if self.conversation_history:
                 self.undo_last()
-                print("  Chat turn undone to match restored file state.")
+                _cprint("  Chat turn undone to match restored file state.")
         else:
-            print(f"  ❌ {result['error']}")
+            _cprint(f"  ❌ {result['error']}")
 
     def _resolve_checkpoint_ref(self, ref: str, checkpoints: list) -> str | None:
         """Resolve a checkpoint number or hash to a full commit hash."""
@@ -5158,7 +7780,7 @@ class HermesCLI:
         parts = command.split()
         subcmd = parts[1].lower() if len(parts) > 1 else "list"
 
-        if subcmd in {"list", "ls"}:
+        if subcmd in ("list", "ls"):
             snaps = list_quick_snapshots()
             if not snaps:
                 print("  No state snapshots yet.")
@@ -5186,7 +7808,7 @@ class HermesCLI:
             else:
                 print("  No state files found to snapshot.")
 
-        elif subcmd in {"restore", "rewind"}:
+        elif subcmd in ("restore", "rewind"):
             if len(parts) < 3:
                 print("  Usage: /snapshot restore <snapshot-id>")
                 # Show hint with most recent snapshot
@@ -5239,12 +7861,12 @@ class HermesCLI:
         running = [p for p in processes if p.get("status") == "running"]
 
         if not running:
-            print("  No running background processes.")
+            _cprint("  No running background processes.")
             return
 
-        print(f"  Stopping {len(running)} background process(es)...")
+        _cprint(f"  Stopping {len(running)} background process(es)...")
         killed = process_registry.kill_all()
-        print(f"  ✅ Stopped {killed} process(es).")
+        _cprint(f"  ✅ Stopped {killed} process(es).")
 
     def _handle_agents_command(self):
         """Handle /agents — show background processes and agent status."""
@@ -5490,7 +8112,14 @@ class HermesCLI:
             pass  # Don't crash on import errors
     
     def _show_status(self):
-        """Show compact startup status line."""
+        """Show current status bar.
+
+        Skipped in TUI mode — the Textual StatusBar widget renders live model
+        info from app reactives; printing via console would route to the output
+        panel as content (not to the status bar).
+        """
+        if _hermes_app is not None:
+            return
         # Get tool count
         tools = get_tool_definitions(enabled_toolsets=self.enabled_toolsets, quiet_mode=True)
         tool_count = len(tools) if tools else 0
@@ -5631,18 +8260,20 @@ class HermesCLI:
         _cprint(f"{_BOLD}|{header:^{inner_width}}|{_RST}")
         _cprint(f"{_BOLD}+{'-' * inner_width}+{_RST}")
 
+        _cprint(f"\n  {_BOLD}── Slash commands ──{_RST}")
         for category, commands in COMMANDS_BY_CATEGORY.items():
-            _cprint(f"\n  {_BOLD}── {category} ──{_RST}")
             for cmd, desc in commands.items():
                 if not self._command_available(cmd):
                     continue
                 ChatConsole().print(f"    [bold {_accent_hex()}]{cmd:<15}[/] [dim]-[/] {_escape(desc)}")
 
         if _skill_commands:
-            _cprint(f"\n  ⚡ {_BOLD}Skill Commands{_RST} ({len(_skill_commands)} installed):")
+            _cprint(f"\n  ⚡ {_BOLD}Skills{_RST} ({len(_skill_commands)} installed):")
+            _cprint(f"  {_DIM}$name to invoke (Alt+$ for picker){_RST}")
             for cmd, info in sorted(_skill_commands.items()):
+                dollar_cmd = f"${cmd.lstrip('/')}"
                 ChatConsole().print(
-                    f"    [bold {_accent_hex()}]{cmd:<22}[/] [dim]-[/] {_escape(info['description'])}"
+                    f"    [bold {_accent_hex()}]{dollar_cmd:<22}[/] [dim]-[/] {_escape(info['description'])}"
                 )
 
         _bundles_now = get_skill_bundles()
@@ -5667,44 +8298,34 @@ class HermesCLI:
     def show_tools(self):
         """Display available tools with kawaii ASCII art."""
         tools = get_tool_definitions(enabled_toolsets=self.enabled_toolsets, quiet_mode=True)
-        
+
         if not tools:
-            print("(;_;) No tools available")
+            _cprint("  (;_;) No tools available")
             return
-        
-        # Header
-        print()
-        title = "(^_^)/ Available Tools"
-        width = 78
-        pad = width - len(title)
-        print("+" + "-" * width + "+")
-        print("|" + " " * (pad // 2) + title + " " * (pad - pad // 2) + "|")
-        print("+" + "-" * width + "+")
-        print()
-        
-        # Group tools by toolset
-        toolsets = {}
+
+        _cprint("")
+        _cprint("  (^_^)/ Available Tools")
+        _cprint(f"  {'─' * 40}")
+
+        toolsets: dict[str, list[tuple[str, str]]] = {}
         for tool in sorted(tools, key=lambda t: t["function"]["name"]):
             name = tool["function"]["name"]
             toolset = get_toolset_for_tool(name) or "unknown"
             if toolset not in toolsets:
                 toolsets[toolset] = []
-            desc = tool["function"].get("description", "")
-            # First sentence: split on ". " (period+space) to avoid breaking on "e.g." or "v2.0"
-            desc = desc.split("\n")[0]
+            desc = tool["function"].get("description", "").split("\n")[0]
             if ". " in desc:
                 desc = desc[:desc.index(". ") + 1]
             toolsets[toolset].append((name, desc))
-        
-        # Display by toolset
+
         for toolset in sorted(toolsets.keys()):
-            print(f"  [{toolset}]")
+            _cprint(f"  [{toolset}]")
             for name, desc in toolsets[toolset]:
-                print(f"    * {name:<20} - {desc}")
-            print()
-        
-        print(f"  Total: {len(tools)} tools  ヽ(^o^)ノ")
-        print()
+                ChatConsole().print(f"    [bold {_accent_hex()}]{name:<20}[/] {_escape(desc)}")
+            _cprint("")
+
+        _cprint(f"  Total: {len(tools)} tools  ヽ(^o^)ノ")
+        _cprint("")
 
     def _handle_tools_command(self, cmd: str):
         """Handle /tools [list|disable|enable] slash commands.
@@ -5754,7 +8375,7 @@ class HermesCLI:
             parts = cmd.split()
 
         subcommand = parts[1] if len(parts) > 1 else ""
-        if subcommand not in {"list", "disable", "enable"}:
+        if subcommand not in ("list", "disable", "enable"):
             self.show_tools()
             return
 
@@ -5764,9 +8385,9 @@ class HermesCLI:
 
         names = parts[2:]
         if not names:
-            print(f"(._.) Usage: /tools {subcommand} <name> [name ...]")
-            print(f"  Built-in toolset:  /tools {subcommand} web")
-            print(f"  MCP tool:          /tools {subcommand} github:create_issue")
+            _cprint(f"(._.) Usage: /tools {subcommand} <name> [name ...]")
+            _cprint(f"  Built-in toolset:  /tools {subcommand} web")
+            _cprint(f"  MCP tool:          /tools {subcommand} github:create_issue")
             return
 
         # Apply the change directly — the user typing the command is implicit
@@ -5790,14 +8411,14 @@ class HermesCLI:
         all_toolsets = get_all_toolsets()
         
         # Header
-        print()
+        _cprint("")
         title = "(^_^)b Available Toolsets"
         width = 58
         pad = width - len(title)
-        print("+" + "-" * width + "+")
-        print("|" + " " * (pad // 2) + title + " " * (pad - pad // 2) + "|")
-        print("+" + "-" * width + "+")
-        print()
+        _cprint("+" + "-" * width + "+")
+        _cprint("|" + " " * (pad // 2) + title + " " * (pad - pad // 2) + "|")
+        _cprint("+" + "-" * width + "+")
+        _cprint("")
         
         for name in sorted(all_toolsets.keys()):
             info = get_toolset_info(name)
@@ -5807,14 +8428,14 @@ class HermesCLI:
                 
                 # Mark if currently enabled
                 marker = "(*)" if self.enabled_toolsets and name in self.enabled_toolsets else "   "
-                print(f"  {marker} {name:<18} [{tool_count:>2} tools] - {desc}")
+                _cprint(f"  {marker} {name:<18} [{tool_count:>2} tools] - {desc}")
         
-        print()
-        print("  (*) = currently enabled")
-        print()
-        print("  Tip: Use 'all' or '*' to enable all toolsets")
-        print("  Example: python cli.py --toolsets web,terminal")
-        print()
+        _cprint("")
+        _cprint("  (*) = currently enabled")
+        _cprint("")
+        _cprint("  Tip: Use 'all' or '*' to enable all toolsets")
+        _cprint("  Example: python cli.py --toolsets web,terminal")
+        _cprint("")
     
     def _handle_profile_command(self):
         """Display active profile name and home directory."""
@@ -5824,10 +8445,13 @@ class HermesCLI:
         display = display_hermes_home()
         profile_name = get_active_profile_name()
 
-        print()
-        print(f"  Profile: {profile_name}")
-        print(f"  Home:    {display}")
-        print()
+        _cprint("")
+        if profile_name:
+            _cprint(f"  Profile: {profile_name}")
+        else:
+            _cprint("  Profile: default")
+        _cprint(f"  Home:    {display}")
+        _cprint("")
 
     def show_config(self):
         """Display current configuration with kawaii ASCII art."""
@@ -5854,38 +8478,38 @@ class HermesCLI:
         else:
             api_key_display = "Not set!"
         
-        print()
+        _cprint("")
         title = "(^_^) Configuration"
         width = 50
         pad = width - len(title)
-        print("+" + "-" * width + "+")
-        print("|" + " " * (pad // 2) + title + " " * (pad - pad // 2) + "|")
-        print("+" + "-" * width + "+")
-        print()
-        print("  -- Model --")
-        print(f"  Model:     {self.model}")
-        print(f"  Base URL:  {self.base_url}")
-        print(f"  API Key:   {api_key_display}")
-        print()
-        print("  -- Terminal --")
-        print(f"  Environment:  {terminal_env}")
+        _cprint("+" + "-" * width + "+")
+        _cprint("|" + " " * (pad // 2) + title + " " * (pad - pad // 2) + "|")
+        _cprint("+" + "-" * width + "+")
+        _cprint("")
+        _cprint("  -- Model --")
+        _cprint(f"  Model:     {self.model}")
+        _cprint(f"  Base URL:  {self.base_url}")
+        _cprint(f"  API Key:   {api_key_display}")
+        _cprint("")
+        _cprint("  -- Terminal --")
+        _cprint(f"  Environment:  {terminal_env}")
         if terminal_env == "ssh":
             ssh_host = os.getenv("TERMINAL_SSH_HOST", "not set")
             ssh_user = os.getenv("TERMINAL_SSH_USER", "not set")
             ssh_port = os.getenv("TERMINAL_SSH_PORT", "22")
-            print(f"  SSH Target:   {ssh_user}@{ssh_host}:{ssh_port}")
-        print(f"  Working Dir:  {terminal_cwd}")
-        print(f"  Timeout:      {terminal_timeout}s")
-        print()
-        print("  -- Agent --")
-        print(f"  Max Turns:  {self.max_turns}")
-        print(f"  Toolsets:   {', '.join(self.enabled_toolsets) if self.enabled_toolsets else 'all'}")
-        print(f"  Verbose:    {self.verbose}")
-        print()
-        print("  -- Session --")
-        print(f"  Started:     {self.session_start.strftime('%Y-%m-%d %H:%M:%S')}")
-        print(f"  Config File: {config_path} {config_status}")
-        print()
+            _cprint(f"  SSH Target:   {ssh_user}@{ssh_host}:{ssh_port}")
+        _cprint(f"  Working Dir:  {terminal_cwd}")
+        _cprint(f"  Timeout:      {terminal_timeout}s")
+        _cprint("")
+        _cprint("  -- Agent --")
+        _cprint(f"  Max Turns:  {self.max_turns}")
+        _cprint(f"  Toolsets:   {', '.join(self.enabled_toolsets) if self.enabled_toolsets else 'all'}")
+        _cprint(f"  Verbose:    {self.verbose}")
+        _cprint("")
+        _cprint("  -- Session --")
+        _cprint(f"  Started:     {self.session_start.strftime('%Y-%m-%d %H:%M:%S')}")
+        _cprint(f"  Config File: {config_path} {config_status}")
+        _cprint("")
     
     def _list_recent_sessions(self, limit: int = 10) -> list[dict[str, Any]]:
         """Return recent CLI sessions for in-chat browsing/resume affordances."""
@@ -5912,29 +8536,29 @@ class HermesCLI:
 
         from hermes_cli.main import _relative_time
 
-        print()
+        _cprint("")
         if reason == "history":
-            print("(._.) No messages in the current chat yet — here are recent sessions you can resume:")
+            _cprint("(._.) No messages in the current chat yet — here are recent sessions you can resume:")
         else:
-            print("  Recent sessions:")
-        print()
-        print(f"  {'Title':<32} {'Preview':<40} {'Last Active':<13} {'ID'}")
-        print(f"  {'─' * 32} {'─' * 40} {'─' * 13} {'─' * 24}")
+            _cprint("  Recent sessions:")
+        _cprint("")
+        _cprint(f"  {'Title':<32} {'Preview':<40} {'Last Active':<13} {'ID'}")
+        _cprint(f"  {'─' * 32} {'─' * 40} {'─' * 13} {'─' * 24}")
         for session in sessions:
             title = (session.get("title") or "—")[:30]
             preview = (session.get("preview") or "")[:38]
             last_active = _relative_time(session.get("last_active"))
-            print(f"  {title:<32} {preview:<40} {last_active:<13} {session['id']}")
-        print()
-        print("  Use /resume <session id or title> to continue where you left off.")
-        print()
+            _cprint(f"  {title:<32} {preview:<40} {last_active:<13} {session['id']}")
+        _cprint("")
+        _cprint("  Use /resume <session id or title> to continue where you left off.")
+        _cprint("")
         return True
 
     def show_history(self):
         """Display conversation history."""
         if not self.conversation_history:
             if not self._show_recent_sessions(reason="history"):
-                print("(._.) No conversation history yet.")
+                _cprint("(._.) No conversation history yet.")
             return
 
         preview_limit = 400
@@ -5947,14 +8571,14 @@ class HermesCLI:
                 return
 
             noun = "message" if hidden_tool_messages == 1 else "messages"
-            print("\n  [Tools]")
-            print(f"    ({hidden_tool_messages} tool {noun} hidden)")
+            _cprint("\n  [Tools]")
+            _cprint(f"    ({hidden_tool_messages} tool {noun} hidden)")
             hidden_tool_messages = 0
 
-        print()
-        print("+" + "-" * 50 + "+")
-        print("|" + " " * 12 + "(^_^) Conversation History" + " " * 11 + "|")
-        print("+" + "-" * 50 + "+")
+        _cprint("")
+        _cprint("+" + "-" * 50 + "+")
+        _cprint("|" + " " * 12 + "(^_^) Conversation History" + " " * 11 + "|")
+        _cprint("+" + "-" * 50 + "+")
 
         for msg in self.conversation_history:
             role = msg.get("role", "unknown")
@@ -5973,13 +8597,13 @@ class HermesCLI:
             content_text = "" if content is None else str(content)
 
             if role == "user":
-                print(f"\n  [You #{visible_index}]")
-                print(
+                _cprint(f"\n  [You #{visible_index}]")
+                _cprint(
                     f"    {content_text[:preview_limit]}{'...' if len(content_text) > preview_limit else ''}"
                 )
                 continue
 
-            print(f"\n  [Hermes #{visible_index}]")
+            _cprint(f"\n  [Hermes #{visible_index}]")
             tool_calls = msg.get("tool_calls") or []
             if content_text:
                 preview = content_text[:preview_limit]
@@ -5992,10 +8616,10 @@ class HermesCLI:
             else:
                 preview = "(no text response)"
                 suffix = ""
-            print(f"    {preview}{suffix}")
+            _cprint(f"    {preview}{suffix}")
 
         flush_tool_summary()
-        print()
+        _cprint("")
     
     def _notify_session_boundary(self, event_type: str) -> None:
         """Fire a session-boundary plugin hook (on_session_finalize or on_session_reset).
@@ -6014,7 +8638,13 @@ class HermesCLI:
             pass
 
     def new_session(self, silent=False, title=None):
-        """Start a fresh session with a new session ID and cleared agent state."""
+        """Start a fresh session with a new session ID and cleared agent state.
+
+        If ``title`` is given, set it as the new session's title. A rejected
+        title (invalid or already in use) prints the reason and leaves the
+        session untitled.
+        """
+        transition = self._prepare_output_history_transition('new')
         if self.agent and self.conversation_history:
             # Trigger memory extraction on the old session before session_id rotates.
             self.agent.commit_memory_session(self.conversation_history)
@@ -6055,7 +8685,6 @@ class HermesCLI:
 
             if self._session_db:
                 try:
-                    self.agent._session_db_created = False
                     self._session_db.create_session(
                         session_id=self.session_id,
                         source=os.environ.get("HERMES_SESSION_SOURCE", "cli"),
@@ -6065,31 +8694,10 @@ class HermesCLI:
                             "reasoning_config": self.reasoning_config,
                         },
                     )
-                    self.agent._session_db_created = True
                 except Exception:
                     pass
-                if title and self._session_db:
-                    from hermes_state import SessionDB
-                    try:
-                        sanitized = SessionDB.sanitize_title(title)
-                    except ValueError as e:
-                        _cprint(f"  Title rejected: {e}")
-                        sanitized = None
-                        title = None
-                    if sanitized:
-                        try:
-                            self._session_db.set_session_title(self.session_id, sanitized)
-                            self._pending_title = None
-                            title = sanitized
-                        except ValueError as e:
-                            _cprint(f"  {e} — session started untitled.")
-                            title = None
-                        except Exception:
-                            title = None
-                    elif title is not None:
-                        # sanitize_title returned empty (whitespace-only / unprintable)
-                        _cprint("  Title is empty after cleanup — session started untitled.")
-                        title = None
+                if title:
+                    title = self._apply_new_session_title(title)
             # Notify memory providers that session_id rotated to a fresh
             # conversation. reset=True signals providers to flush accumulated
             # per-session state (_session_turns, _turn_counter, _document_id).
@@ -6108,161 +8716,38 @@ class HermesCLI:
                 pass
             self._notify_session_boundary("on_session_reset")
 
+        self._finish_output_history_transition(transition,self.session_id)
         if not silent:
             if title:
-                print(f"(^_^)v New session started: {title}")
+                _cprint(f"(^_^)v New session started: {title}")
             else:
-                print("(^_^)v New session started!")
+                _cprint("(^_^)v New session started!")
 
-    def _handle_handoff_command(self, cmd_original: str) -> bool:
-        """Handle ``/handoff <platform>`` — transfer this CLI session to a gateway platform.
+    def _apply_new_session_title(self, title: str):
+        """Set the title on the current session; return the stored title or None.
 
-        Flow:
-          1. Validate platform name + the gateway has a home channel for it.
-          2. Reject if the agent is currently running (the in-flight turn
-             would race with the gateway's switch_session).
-          3. Write ``handoff_state='pending'`` on this session row.
-          4. Block-poll ``state.db`` for terminal state (timeout 60s).
-          5. On ``completed`` → print resume hint and signal CLI exit by
-             returning False (the caller honors that like ``/quit``).
-          6. On ``failed`` / timeout → print error and return True so the
-             user keeps their CLI session.
-
-        Returns:
-            False to signal CLI exit, True to keep going.
+        Prints the reason when the title is rejected. Never returns a rejected
+        title, so the caller cannot echo it back as the session name.
         """
-        from hermes_state import format_session_db_unavailable
-
-        parts = cmd_original.split(maxsplit=1)
-        if len(parts) < 2 or not parts[1].strip():
-            _cprint("  Usage: /handoff <platform>")
-            _cprint("  Hands the current session off to that platform's home channel.")
-            _cprint("  The CLI session ends here; resume it later with /resume.")
-            return True
-
-        platform_name = parts[1].strip().lower()
-
-        # Validate platform name + home channel via the live gateway config.
+        from hermes_state import SessionDB
         try:
-            from gateway.config import load_gateway_config, Platform
-        except Exception as exc:  # pragma: no cover — gateway pkg always shipped
-            _cprint(f"  Could not load gateway config: {exc}")
-            return True
-
+            sanitized = SessionDB.sanitize_title(title)
+        except ValueError as e:
+            _cprint(f"  Title rejected: {e}")
+            return None
+        if not sanitized:
+            _cprint("  Title is empty after cleanup — session started untitled.")
+            return None
         try:
-            platform = Platform(platform_name)
-        except (ValueError, KeyError):
-            _cprint(f"  Unknown platform '{platform_name}'.")
-            return True
-
-        try:
-            gw_config = load_gateway_config()
-        except Exception as exc:
-            _cprint(f"  Could not load gateway config: {exc}")
-            return True
-
-        pcfg = gw_config.platforms.get(platform)
-        if not pcfg or not pcfg.enabled:
-            _cprint(f"  Platform '{platform_name}' is not configured/enabled in the gateway.")
-            return True
-
-        home = gw_config.get_home_channel(platform)
-        if not home or not home.chat_id:
-            _cprint(f"  No home channel configured for {platform_name}.")
-            _cprint(f"  Set one with /sethome on the destination chat first.")
-            return True
-
-        # Refuse mid-turn: an in-flight agent run would race with the
-        # gateway's switch_session and the synthetic turn dispatch.
-        if getattr(self, "_agent_running", False):
-            _cprint("  Agent is busy. Wait for the current turn to finish, then retry /handoff.")
-            return True
-
-        # Make sure we have a SessionDB handle.
-        if not self._session_db:
-            try:
-                from hermes_state import SessionDB
-                self._session_db = SessionDB()
-            except Exception:
-                pass
-        if not self._session_db:
-            _cprint(f"  {format_session_db_unavailable()}")
-            return True
-
-        # Make sure the session row exists in state.db. Most CLI sessions
-        # are written via _flush_messages_to_session_db on the first turn
-        # already, but if the user tries to hand off an empty session we
-        # still want a row to mark.
-        try:
-            row = self._session_db.get_session(self.session_id)
-            if not row:
-                # Nothing has flushed yet. Create a stub so the gateway has
-                # something to switch_session onto. Inserting via title-set
-                # is the simplest path because set_session_title's INSERT OR
-                # IGNORE creates the row.
-                placeholder_title = f"handoff-{self.session_id[:8]}"
-                self._session_db.set_session_title(self.session_id, placeholder_title)
-        except Exception as exc:
-            _cprint(f"  Could not ensure session row in state.db: {exc}")
-            return True
-
-        # Display title for messaging.
-        session_title = ""
-        try:
-            row = self._session_db.get_session(self.session_id)
-            if row:
-                session_title = row.get("title") or ""
+            self._session_db.set_session_title(self.session_id, sanitized)
+        except ValueError as e:
+            _cprint(f"  {e} — session started untitled.")
+            return None
         except Exception:
-            pass
-        if not session_title:
-            session_title = self.session_id[:8]
-
-        # Mark pending — gateway watcher will pick this up.
-        ok = self._session_db.request_handoff(self.session_id, platform_name)
-        if not ok:
-            _cprint("  Session is already in flight for handoff. Wait for it to settle, then retry.")
-            return True
-
-        _cprint(f"  Queued handoff of '{session_title}' → {platform_name} (home: {home.name}).")
-        _cprint(f"  Waiting for the gateway to pick it up...")
-
-        # Poll-block on terminal state. Tick every 0.5s; bail at ~60s.
-        import time as _time
-        deadline = _time.time() + 60.0
-        last_state = "pending"
-        while _time.time() < deadline:
-            try:
-                state_row = self._session_db.get_handoff_state(self.session_id)
-            except Exception:
-                state_row = None
-            current = (state_row or {}).get("state") or "pending"
-            if current != last_state:
-                if current == "running":
-                    _cprint("  Gateway picked it up; transferring...")
-                last_state = current
-            if current == "completed":
-                _cprint("")
-                _cprint(f"  ↻ Handoff complete. The session is now active on {platform_name}.")
-                _cprint(f"  Resume it on this CLI later with: /resume {session_title}")
-                _cprint("")
-                # End the CLI cleanly — same exit semantics as /quit.
-                self._should_exit = True
-                return False
-            if current == "failed":
-                err = (state_row or {}).get("error") or "unknown error"
-                _cprint(f"  Handoff failed: {err}")
-                _cprint("  Your CLI session is intact. Try /handoff again, or /resume on the platform manually.")
-                return True
-            _time.sleep(0.5)
-
-        # Timed out. Clear the pending flag so the user can retry.
-        try:
-            self._session_db.fail_handoff(self.session_id, "timed out waiting for gateway")
-        except Exception:
-            pass
-        _cprint("  Timed out waiting for the gateway. Is `hermes gateway` running?")
-        _cprint("  Your CLI session is intact.")
-        return True
+            logger.warning("Could not set title for new session", exc_info=True)
+            return None
+        self._pending_title = None
+        return sanitized
 
     def _handle_resume_command(self, cmd_original: str) -> None:
         """Handle /resume <session_id_or_title> — switch to a previous session mid-conversation."""
@@ -6277,8 +8762,7 @@ class HermesCLI:
             return
 
         if not self._session_db:
-            from hermes_state import format_session_db_unavailable
-            _cprint(f"  {format_session_db_unavailable()}")
+            _cprint("  Session database not available.")
             return
 
         # Resolve title or ID
@@ -6313,6 +8797,14 @@ class HermesCLI:
             return
 
         old_session_id = self.session_id
+        transition = self._prepare_output_history_transition('resume')
+        try:
+            restored = self._session_db.get_messages_as_conversation(target_id)
+            restored = [m for m in (restored or []) if m.get('role')!='session_meta']
+        except Exception:
+            logger.exception('Session restore failed')
+            self._finish_output_history_transition(transition)
+            return
         # End current session
         try:
             self._session_db.end_session(self.session_id, "resumed_other")
@@ -6325,8 +8817,6 @@ class HermesCLI:
         self._pending_title = None
 
         # Load conversation history (strip transcript-only metadata entries)
-        restored = self._session_db.get_messages_as_conversation(target_id)
-        restored = [m for m in (restored or []) if m.get("role") != "session_meta"]
         self.conversation_history = restored
 
         # Re-open the target session so it's not marked as ended
@@ -6350,21 +8840,38 @@ class HermesCLI:
             if hasattr(self.agent, "_invalidate_system_prompt"):
                 self.agent._invalidate_system_prompt()
 
-            # Notify memory providers that session_id rotated to a resumed
-            # session. reset=False — the provider's accumulated state is
-            # still valid; it just needs to target the new session_id for
-            # subsequent writes. See #6672.
-            try:
-                _mm = getattr(self.agent, "_memory_manager", None)
-                if _mm is not None:
-                    _mm.on_session_switch(
-                        target_id,
-                        parent_session_id=old_session_id or "",
-                        reset=False,
-                        reason="resume",
-                    )
-            except Exception:
-                pass
+        # Notify TUI if running
+        self._finish_output_history_transition(transition,target_id)
+        import sys as _sys
+        _cli_mod = _sys.modules.get(__name__) or _sys.modules.get("cli")
+        _tui_app = getattr(_cli_mod, "_hermes_app", None) if _cli_mod is not None else _hermes_app
+        if _tui_app is None:
+            _tui_app = _hermes_app
+        if _tui_app is not None:
+            _title = session_meta.get("title") or ""
+            _turn_count = session_meta.get("message_count", 0)
+            _tui_app.call_from_thread(
+                _tui_app.handle_session_resume, target_id, _title, _turn_count
+            )
+            # handle_session_resume clears the output panel, so the recap of
+            # prior messages must print after it (call_from_thread blocks).
+            self._display_resumed_history()
+
+        # Notify memory providers that session_id rotated to a resumed
+        # session. reset=False — the provider's accumulated state is
+        # still valid; it just needs to target the new session_id for
+        # subsequent writes. See #6672.
+        try:
+            _mm = getattr(self.agent, "_memory_manager", None)
+            if _mm is not None:
+                _mm.on_session_switch(
+                    target_id,
+                    parent_session_id=old_session_id or "",
+                    reset=False,
+                    reason="resume",
+                )
+        except Exception:
+            pass
 
         title_part = f" \"{session_meta['title']}\"" if session_meta.get("title") else ""
         msg_count = len([m for m in self.conversation_history if m.get("role") == "user"])
@@ -6421,8 +8928,7 @@ class HermesCLI:
             return
 
         if not self._session_db:
-            from hermes_state import format_session_db_unavailable
-            _cprint(f"  {format_session_db_unavailable()}")
+            _cprint("  Session database not available.")
             return
 
         parts = cmd_original.split(None, 1)
@@ -6447,12 +8953,7 @@ class HermesCLI:
 
         # Save the current session's state before branching
         parent_session_id = self.session_id
-
-        # End the old session
-        try:
-            self._session_db.end_session(self.session_id, "branched")
-        except Exception:
-            pass
+        transition = self._prepare_output_history_transition('branch')
 
         # Create the new session with parent link
         try:
@@ -6468,7 +8969,14 @@ class HermesCLI:
             )
         except Exception as e:
             _cprint(f"  Failed to create branch session: {e}")
+            self._finish_output_history_transition(transition)
             return
+
+        # End the old session
+        try:
+            self._session_db.end_session(self.session_id, "branched")
+        except Exception:
+            logger.exception("Branch parent ending failed")
 
         # Copy conversation history to the new session
         for msg in self.conversation_history:
@@ -6492,6 +9000,7 @@ class HermesCLI:
             pass
 
         # Switch to the new session
+        self._finish_output_history_transition(transition,new_session_id)
         self.session_id = new_session_id
         self.session_start = now
         self._pending_title = None
@@ -6552,7 +9061,7 @@ class HermesCLI:
         regardless of whether the user ever runs ``/save``.
         """
         if not self.conversation_history:
-            print("(;_;) No conversation to save.")
+            _cprint("(;_;) No conversation to save.")
             return
 
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -6572,11 +9081,11 @@ class HermesCLI:
                     "session_start": self.session_start.isoformat(),
                     "messages": self.conversation_history,
                 }, f, indent=2, ensure_ascii=False)
-            print(f"(^_^)v Conversation snapshot saved to: {path}")
+            _cprint(f"(^_^)v Conversation snapshot saved to: {filename}")
             if self.session_id:
-                print(f"       Resume the live session with: hermes --resume {self.session_id}")
+                _cprint(f"       Resume the live session with: hermes --resume {self.session_id}")
         except Exception as e:
-            print(f"(x_x) Failed to save: {e}")
+            _cprint(f"(x_x) Failed to save: {e}")
     
     def retry_last(self):
         """Retry the last user message by removing the last exchange and re-sending.
@@ -6586,7 +9095,7 @@ class HermesCLI:
         Returns the message to re-send, or None if there's nothing to retry.
         """
         if not self.conversation_history:
-            print("(._.) No messages to retry.")
+            _cprint("(._.) No messages to retry.")
             return None
         
         # Walk backwards to find the last user message
@@ -6597,14 +9106,14 @@ class HermesCLI:
                 break
         
         if last_user_idx is None:
-            print("(._.) No user message found to retry.")
+            _cprint("(._.) No user message found to retry.")
             return None
         
         # Extract the message text and remove everything from that point forward
         last_message = self.conversation_history[last_user_idx].get("content", "")
         self.conversation_history = self.conversation_history[:last_user_idx]
         
-        print(f"(^_^)b Retrying: \"{last_message[:60]}{'...' if len(last_message) > 60 else ''}\"")
+        _cprint(f"(^_^)b Retrying: \"{last_message[:60]}{'...' if len(last_message) > 60 else ''}\"")
         return last_message
     
     def undo_last(self):
@@ -6614,7 +9123,7 @@ class HermesCLI:
         onward (including assistant responses, tool calls, etc.).
         """
         if not self.conversation_history:
-            print("(._.) No messages to undo.")
+            _cprint("(._.) No messages to undo.")
             return
         
         # Walk backwards to find the last user message
@@ -6625,7 +9134,7 @@ class HermesCLI:
                 break
         
         if last_user_idx is None:
-            print("(._.) No user message found to undo.")
+            _cprint("(._.) No user message found to undo.")
             return
         
         # Count how many messages we're removing
@@ -6635,9 +9144,9 @@ class HermesCLI:
         # Truncate history to before the last user message
         self.conversation_history = self.conversation_history[:last_user_idx]
         
-        print(f"(^_^)b Undid {removed_count} message(s). Removed: \"{removed_msg[:60]}{'...' if len(removed_msg) > 60 else ''}\"")
+        _cprint(f"(^_^)b Undid {removed_count} message(s). Removed: \"{removed_msg[:60]}{'...' if len(removed_msg) > 60 else ''}\"")
         remaining = len(self.conversation_history)
-        print(f"  {remaining} message(s) remaining in history.")
+        _cprint(f"  {remaining} message(s) remaining in history.")
     
     def _run_curses_picker(self, title: str, items: list[str], default_index: int = 0) -> int | None:
         """Run curses_single_select via run_in_terminal so prompt_toolkit handles terminal ownership cleanly."""
@@ -6957,16 +9466,14 @@ class HermesCLI:
         old_model = self.model
         self.model = result.new_model
         self.provider = result.target_provider
+        self._collapser = None  # force re-creation with new provider's stream mode
         self.requested_provider = result.target_provider
-        # Always overwrite explicit overrides so stale credentials from the
-        # previous provider (e.g. Ollama api_key/base_url) don't leak into
-        # the new provider's credential resolution on the next turn.
-        self._explicit_api_key = result.api_key
-        self._explicit_base_url = result.base_url
         if result.api_key:
             self.api_key = result.api_key
+            self._explicit_api_key = result.api_key
         if result.base_url:
             self.base_url = result.base_url
+            self._explicit_base_url = result.base_url
         if result.api_mode:
             self.api_mode = result.api_mode
 
@@ -7187,16 +9694,14 @@ class HermesCLI:
         old_model = self.model
         self.model = result.new_model
         self.provider = result.target_provider
+        self._collapser = None  # force re-creation with new provider's stream mode
         self.requested_provider = result.target_provider
-        # Always overwrite explicit overrides so stale credentials from the
-        # previous provider (e.g. Ollama api_key/base_url) don't leak into
-        # the new provider's credential resolution on the next turn.
-        self._explicit_api_key = result.api_key
-        self._explicit_base_url = result.base_url
         if result.api_key:
             self.api_key = result.api_key
+            self._explicit_api_key = result.api_key
         if result.base_url:
             self.base_url = result.base_url
+            self._explicit_base_url = result.base_url
         if result.api_mode:
             self.api_mode = result.api_mode
 
@@ -7270,46 +9775,6 @@ class HermesCLI:
         else:
             _cprint("    (session only — add --global to persist)")
 
-    def _handle_codex_runtime(self, cmd_original: str) -> None:
-        """Handle /codex-runtime — toggle the codex app-server runtime opt-in.
-
-        Usage:
-            /codex-runtime                       — show current state
-            /codex-runtime auto                  — Hermes default (chat_completions)
-            /codex-runtime codex_app_server      — hand turns to codex subprocess
-            /codex-runtime on / off              — synonyms for the above
-        """
-        from hermes_cli import codex_runtime_switch as crs
-
-        parts = cmd_original.split(None, 1)
-        raw_args = parts[1].strip() if len(parts) > 1 else ""
-        new_value, errors = crs.parse_args(raw_args)
-        if errors:
-            for err in errors:
-                _cprint(f"❌ {err}")
-            return
-
-        # Load + persist via the existing config helpers
-        try:
-            from hermes_cli.config import load_config, save_config
-        except Exception as exc:
-            _cprint(f"❌ could not load config: {exc}")
-            return
-        cfg = load_config()
-
-        result = crs.apply(
-            cfg,
-            new_value,
-            persist_callback=(save_config if new_value is not None else None),
-        )
-
-        prefix = "✓" if result.success else "✗"
-        for line in result.message.splitlines():
-            _cprint(f"  {prefix} {line}" if line.startswith("openai_runtime")
-                    else f"    {line}")
-        if result.success and result.requires_new_session:
-            _cprint("    Tip: `/reset` starts a new session immediately.")
-
     def _should_handle_model_command_inline(self, text: str, has_images: bool = False) -> bool:
         """Return True when /model should be handled immediately on the UI thread."""
         if not text or has_images or not _looks_like_slash_command(text):
@@ -7351,6 +9816,105 @@ class HermesCLI:
         if getattr(self, "_app", None):
             return ChatConsole()
         return self.console
+
+        _cprint(f"\n  Current: {self.model} via {current_label}")
+        _cprint("")
+
+        # Show all authenticated providers with their models
+        providers = list_available_providers()
+        authed = [p for p in providers if p["authenticated"]]
+        unauthed = [p for p in providers if not p["authenticated"]]
+
+        if authed:
+            _cprint("  Authenticated providers & models:")
+            for p in authed:
+                is_active = p["id"] == current
+                marker = " ← active" if is_active else ""
+                _cprint(f"    [{p['id']}]{marker}")
+                curated = curated_models_for_provider(p["id"])
+                # Fetch pricing for providers that support it (openrouter, nous)
+                pricing_map = get_pricing_for_provider(p["id"]) if p["id"] in ("openrouter", "nous") else {}
+                if curated and pricing_map:
+                    cur_model = self.model if is_active else ""
+                    for line in format_model_pricing_table(curated, pricing_map, current_model=cur_model):
+                        _cprint(line)
+                elif curated:
+                    for mid, desc in curated:
+                        current_marker = " ← current" if (is_active and mid == self.model) else ""
+                        _cprint(f"      {mid}{current_marker}")
+                elif p["id"] == "custom":
+                    from hermes_cli.models import _get_custom_base_url
+                    custom_url = _get_custom_base_url()
+                    if custom_url:
+                        _cprint(f"      endpoint: {custom_url}")
+                    if is_active:
+                        _cprint(f"      model: {self.model} ← current")
+                    _cprint("      (use hermes model to change)")
+                else:
+                    _cprint("      (use hermes model to change)")
+                _cprint("")
+
+        if unauthed:
+            names = ", ".join(p["label"] for p in unauthed)
+            _cprint(f"  Not configured: {names}")
+            _cprint("  Run: hermes setup")
+            _cprint("")
+
+        _cprint("  To change model or provider, use: hermes model")
+
+    def _handle_prompt_command(self, cmd: str):
+        """Handle the /prompt command to view or set system prompt."""
+        parts = cmd.split(maxsplit=1)
+        
+        if len(parts) > 1:
+            # Set new prompt
+            new_prompt = parts[1].strip()
+            
+            if new_prompt.lower() == "clear":
+                self.system_prompt = ""
+                self.agent = None  # Force re-init
+                if save_config_value("agent.system_prompt", ""):
+                    _cprint("(^_^)b System prompt cleared (saved to config)")
+                else:
+                    _cprint("(^_^) System prompt cleared (session only)")
+            else:
+                self.system_prompt = new_prompt
+                self.agent = None  # Force re-init
+                if save_config_value("agent.system_prompt", new_prompt):
+                    _cprint("(^_^)b System prompt set (saved to config)")
+                else:
+                    _cprint("(^_^) System prompt set (session only)")
+                _cprint(f"  \"{new_prompt[:60]}{'...' if len(new_prompt) > 60 else ''}\"")
+        else:
+            # Show current prompt
+            _cprint("")
+            _cprint("+" + "-" * 50 + "+")
+            _cprint("|" + " " * 15 + "(^_^) System Prompt" + " " * 15 + "|")
+            _cprint("+" + "-" * 50 + "+")
+            _cprint("")
+            if self.system_prompt:
+                # Word wrap the prompt for display
+                words = self.system_prompt.split()
+                lines = []
+                current_line = ""
+                for word in words:
+                    if len(current_line) + len(word) + 1 <= 50:
+                        current_line += (" " if current_line else "") + word
+                    else:
+                        lines.append(current_line)
+                        current_line = word
+                if current_line:
+                    lines.append(current_line)
+                for line in lines:
+                    _cprint(f"  {line}")
+            else:
+                _cprint("  (no custom prompt set - using default)")
+            _cprint("")
+            _cprint("  Usage:")
+            _cprint("    /prompt <text>  - Set a custom system prompt")
+            _cprint("    /prompt clear   - Remove custom prompt")
+            _cprint("    /personality    - Use a predefined personality")
+            _cprint("")
 
     def _console_print(self, *args, **kwargs):
         """Print through the active command-safe console."""
@@ -7422,42 +9986,42 @@ class HermesCLI:
             # Set personality
             personality_name = parts[1].strip().lower()
             
-            if personality_name in {"none", "default", "neutral"}:
+            if personality_name in ("none", "default", "neutral"):
                 self.system_prompt = ""
                 self.agent = None  # Force re-init
                 if save_config_value("agent.system_prompt", ""):
-                    print("(^_^)b Personality cleared (saved to config)")
+                    _cprint("(^_^)b Personality cleared (saved to config)")
                 else:
-                    print("(^_^) Personality cleared (session only)")
-                print("  No personality overlay — using base agent behavior.")
+                    _cprint("(^_^) Personality cleared (session only)")
+                _cprint("  No personality overlay — using base agent behavior.")
             elif personality_name in self.personalities:
                 self.system_prompt = self._resolve_personality_prompt(self.personalities[personality_name])
                 self.agent = None  # Force re-init
                 if save_config_value("agent.system_prompt", self.system_prompt):
-                    print(f"(^_^)b Personality set to '{personality_name}' (saved to config)")
+                    _cprint(f"(^_^)b Personality set to '{personality_name}' (saved to config)")
                 else:
-                    print(f"(^_^) Personality set to '{personality_name}' (session only)")
-                print(f"  \"{self.system_prompt[:60]}{'...' if len(self.system_prompt) > 60 else ''}\"")
+                    _cprint(f"(^_^) Personality set to '{personality_name}' (session only)")
+                _cprint(f"  \"{self.system_prompt[:60]}{'...' if len(self.system_prompt) > 60 else ''}\"")
             else:
-                print(f"(._.) Unknown personality: {personality_name}")
-                print(f"  Available: none, {', '.join(self.personalities.keys())}")
+                _cprint(f"(._.) Unknown personality: {personality_name}")
+                _cprint(f"  Available: none, {', '.join(self.personalities.keys())}")
         else:
             # Show available personalities
-            print()
-            print("+" + "-" * 50 + "+")
-            print("|" + " " * 12 + "(^o^)/ Personalities" + " " * 15 + "|")
-            print("+" + "-" * 50 + "+")
-            print()
-            print(f"  {'none':<12} - (no personality overlay)")
+            _cprint("")
+            _cprint("+" + "-" * 50 + "+")
+            _cprint("|" + " " * 12 + "(^o^)/ Personalities" + " " * 15 + "|")
+            _cprint("+" + "-" * 50 + "+")
+            _cprint("")
+            _cprint(f"  {'none':<12} - (no personality overlay)")
             for name, prompt in self.personalities.items():
                 if isinstance(prompt, dict):
                     preview = prompt.get("description") or prompt.get("system_prompt", "")[:50]
                 else:
                     preview = str(prompt)[:50]
-                print(f"  {name:<12} - {preview}")
-            print()
-            print("  Usage: /personality <name>")
-            print()
+                _cprint(f"  {name:<12} - {preview}")
+            _cprint("")
+            _cprint("  Usage: /personality <name>")
+            _cprint("")
     
     def _handle_cron_command(self, cmd: str):
         """Handle the /cron command to manage scheduled tasks."""
@@ -7502,7 +10066,7 @@ class HermesCLI:
                     try:
                         opts["repeat"] = int(tokens[i + 1])
                     except ValueError:
-                        print("(._.) --repeat must be an integer")
+                        _cprint("(._.) --repeat must be an integer")
                         return None
                     i += 2
                 elif token == "--skill" and i + 1 < len(tokens):
@@ -7534,40 +10098,40 @@ class HermesCLI:
         tokens = shlex.split(cmd)
 
         if len(tokens) == 1:
-            print()
-            print("+" + "-" * 68 + "+")
-            print("|" + " " * 22 + "(^_^) Scheduled Tasks" + " " * 23 + "|")
-            print("+" + "-" * 68 + "+")
-            print()
-            print("  Commands:")
-            print("    /cron list")
-            print('    /cron add "every 2h" "Check server status" [--skill blogwatcher]')
-            print('    /cron edit <job_id> --schedule "every 4h" --prompt "New task"')
-            print("    /cron edit <job_id> --skill blogwatcher --skill maps")
-            print("    /cron edit <job_id> --remove-skill blogwatcher")
-            print("    /cron edit <job_id> --clear-skills")
-            print("    /cron pause <job_id>")
-            print("    /cron resume <job_id>")
-            print("    /cron run <job_id>")
-            print("    /cron remove <job_id>")
-            print()
+            _cprint("")
+            _cprint("+" + "-" * 68 + "+")
+            _cprint("|" + " " * 22 + "(^_^) Scheduled Tasks" + " " * 23 + "|")
+            _cprint("+" + "-" * 68 + "+")
+            _cprint("")
+            _cprint("  Commands:")
+            _cprint("    /cron list")
+            _cprint('    /cron add "every 2h" "Check server status" [--skill blogwatcher]')
+            _cprint('    /cron edit <job_id> --schedule "every 4h" --prompt "New task"')
+            _cprint("    /cron edit <job_id> --skill blogwatcher --skill maps")
+            _cprint("    /cron edit <job_id> --remove-skill blogwatcher")
+            _cprint("    /cron edit <job_id> --clear-skills")
+            _cprint("    /cron pause <job_id>")
+            _cprint("    /cron resume <job_id>")
+            _cprint("    /cron run <job_id>")
+            _cprint("    /cron remove <job_id>")
+            _cprint("")
             result = _cron_api(action="list")
             jobs = result.get("jobs", []) if result.get("success") else []
             if jobs:
-                print("  Current Jobs:")
-                print("  " + "-" * 63)
+                _cprint("  Current Jobs:")
+                _cprint("  " + "-" * 63)
                 for job in jobs:
                     repeat_str = job.get("repeat", "?")
-                    print(f"    {job['job_id'][:12]:<12} | {job['schedule']:<15} | {repeat_str:<8}")
+                    _cprint(f"    {job['job_id'][:12]:<12} | {job['schedule']:<15} | {repeat_str:<8}")
                     if job.get("skills"):
-                        print(f"      Skills: {', '.join(job['skills'])}")
-                    print(f"      {job.get('prompt_preview', '')}")
+                        _cprint(f"      Skills: {', '.join(job['skills'])}")
+                    _cprint(f"      {job.get('prompt_preview', '')}")
                     if job.get("next_run_at"):
-                        print(f"      Next: {job['next_run_at']}")
-                    print()
+                        _cprint(f"      Next: {job['next_run_at']}")
+                    _cprint("")
             else:
-                print("  No scheduled jobs. Use '/cron add' to create one.")
-            print()
+                _cprint("  No scheduled jobs. Use '/cron add' to create one.")
+            _cprint("")
             return
 
         subcommand = tokens[1].lower()
@@ -7579,36 +10143,36 @@ class HermesCLI:
             result = _cron_api(action="list", include_disabled=opts["all"])
             jobs = result.get("jobs", []) if result.get("success") else []
             if not jobs:
-                print("(._.) No scheduled jobs.")
+                _cprint("(._.) No scheduled jobs.")
                 return
 
-            print()
-            print("Scheduled Jobs:")
-            print("-" * 80)
+            _cprint("")
+            _cprint("Scheduled Jobs:")
+            _cprint("-" * 80)
             for job in jobs:
-                print(f"  ID: {job['job_id']}")
-                print(f"  Name: {job['name']}")
-                print(f"  State: {job.get('state', '?')}")
-                print(f"  Schedule: {job['schedule']} ({job.get('repeat', '?')})")
-                print(f"  Next run: {job.get('next_run_at', 'N/A')}")
+                _cprint(f"  ID: {job['job_id']}")
+                _cprint(f"  Name: {job['name']}")
+                _cprint(f"  State: {job.get('state', '?')}")
+                _cprint(f"  Schedule: {job['schedule']} ({job.get('repeat', '?')})")
+                _cprint(f"  Next run: {job.get('next_run_at', 'N/A')}")
                 if job.get("skills"):
-                    print(f"  Skills: {', '.join(job['skills'])}")
-                print(f"  Prompt: {job.get('prompt_preview', '')}")
+                    _cprint(f"  Skills: {', '.join(job['skills'])}")
+                _cprint(f"  Prompt: {job.get('prompt_preview', '')}")
                 if job.get("last_run_at"):
-                    print(f"  Last run: {job['last_run_at']} ({job.get('last_status', '?')})")
-                print()
+                    _cprint(f"  Last run: {job['last_run_at']} ({job.get('last_status', '?')})")
+                _cprint("")
             return
 
         if subcommand in {"add", "create"}:
             positionals = opts["positionals"]
             if not positionals:
-                print("(._.) Usage: /cron add <schedule> <prompt>")
+                _cprint("(._.) Usage: /cron add <schedule> <prompt>")
                 return
             schedule = opts["schedule"] or positionals[0]
             prompt = opts["prompt"] or " ".join(positionals[1:])
             skills = _normalize_skills(opts["skills"])
             if not prompt and not skills:
-                print("(._.) Please provide a prompt or at least one skill")
+                _cprint("(._.) Please provide a prompt or at least one skill")
                 return
             result = _cron_api(
                 action="create",
@@ -7620,24 +10184,24 @@ class HermesCLI:
                 skills=skills or None,
             )
             if result.get("success"):
-                print(f"(^_^)b Created job: {result['job_id']}")
-                print(f"  Schedule: {result['schedule']}")
+                _cprint(f"(^_^)b Created job: {result['job_id']}")
+                _cprint(f"  Schedule: {result['schedule']}")
                 if result.get("skills"):
-                    print(f"  Skills: {', '.join(result['skills'])}")
-                print(f"  Next run: {result['next_run_at']}")
+                    _cprint(f"  Skills: {', '.join(result['skills'])}")
+                _cprint(f"  Next run: {result['next_run_at']}")
             else:
-                print(f"(x_x) Failed to create job: {result.get('error')}")
+                _cprint(f"(x_x) Failed to create job: {result.get('error')}")
             return
 
         if subcommand == "edit":
             positionals = opts["positionals"]
             if not positionals:
-                print("(._.) Usage: /cron edit <job_id> [--schedule ...] [--prompt ...] [--skill ...]")
+                _cprint("(._.) Usage: /cron edit <job_id> [--schedule ...] [--prompt ...] [--skill ...]")
                 return
             job_id = positionals[0]
             existing = get_job(job_id)
             if not existing:
-                print(f"(._.) Job not found: {job_id}")
+                _cprint(f"(._.) Job not found: {job_id}")
                 return
 
             final_skills = None
@@ -7667,42 +10231,42 @@ class HermesCLI:
             )
             if result.get("success"):
                 job = result["job"]
-                print(f"(^_^)b Updated job: {job['job_id']}")
-                print(f"  Schedule: {job['schedule']}")
+                _cprint(f"(^_^)b Updated job: {job['job_id']}")
+                _cprint(f"  Schedule: {job['schedule']}")
                 if job.get("skills"):
-                    print(f"  Skills: {', '.join(job['skills'])}")
+                    _cprint(f"  Skills: {', '.join(job['skills'])}")
                 else:
-                    print("  Skills: none")
+                    _cprint("  Skills: none")
             else:
-                print(f"(x_x) Failed to update job: {result.get('error')}")
+                _cprint(f"(x_x) Failed to update job: {result.get('error')}")
             return
 
         if subcommand in {"pause", "resume", "run", "remove", "rm", "delete"}:
             positionals = opts["positionals"]
             if not positionals:
-                print(f"(._.) Usage: /cron {subcommand} <job_id>")
+                _cprint(f"(._.) Usage: /cron {subcommand} <job_id>")
                 return
             job_id = positionals[0]
             action = "remove" if subcommand in {"remove", "rm", "delete"} else subcommand
             result = _cron_api(action=action, job_id=job_id, reason="paused from /cron" if action == "pause" else None)
             if not result.get("success"):
-                print(f"(x_x) Failed to {action} job: {result.get('error')}")
+                _cprint(f"(x_x) Failed to {action} job: {result.get('error')}")
                 return
             if action == "pause":
-                print(f"(^_^)b Paused job: {result['job']['name']} ({job_id})")
+                _cprint(f"(^_^)b Paused job: {result['job']['name']} ({job_id})")
             elif action == "resume":
-                print(f"(^_^)b Resumed job: {result['job']['name']} ({job_id})")
-                print(f"  Next run: {result['job'].get('next_run_at')}")
+                _cprint(f"(^_^)b Resumed job: {result['job']['name']} ({job_id})")
+                _cprint(f"  Next run: {result['job'].get('next_run_at')}")
             elif action == "run":
-                print(f"(^_^)b Triggered job: {result['job']['name']} ({job_id})")
-                print("  It will run on the next scheduler tick.")
+                _cprint(f"(^_^)b Triggered job: {result['job']['name']} ({job_id})")
+                _cprint("  It will run on the next scheduler tick.")
             else:
                 removed = result.get("removed_job", {})
-                print(f"(^_^)b Removed job: {removed.get('name', job_id)} ({job_id})")
+                _cprint(f"(^_^)b Removed job: {removed.get('name', job_id)} ({job_id})")
             return
 
-        print(f"(._.) Unknown cron command: {subcommand}")
-        print("  Available: list, add, edit, pause, resume, run, remove")
+        _cprint(f"(._.) Unknown cron command: {subcommand}")
+        _cprint("  Available: list, add, edit, pause, resume, run, remove")
 
     def _handle_curator_command(self, cmd: str):
         """Handle /curator slash command.
@@ -7724,7 +10288,7 @@ class HermesCLI:
             # don't kill the interactive session.
             pass
         except Exception as exc:
-            print(f"(._.) curator: {exc}")
+            _cprint(f"(._.) curator: {exc}")
 
     def _handle_kanban_command(self, cmd: str):
         """Handle the /kanban command — delegate to the shared kanban CLI.
@@ -7745,7 +10309,7 @@ class HermesCLI:
         except Exception as exc:  # pragma: no cover - defensive
             output = f"(._.) kanban error: {exc}"
         if output:
-            print(output)
+            _cprint(output)
 
     def _handle_skills_command(self, cmd: str):
         """Handle /skills slash command — delegates to hermes_cli.skills_hub."""
@@ -7756,17 +10320,17 @@ class HermesCLI:
         """Show status of the gateway and connected messaging platforms."""
         from gateway.config import load_gateway_config, Platform
         
-        print()
-        print("+" + "-" * 60 + "+")
-        print("|" + " " * 15 + "(✿◠‿◠) Gateway Status" + " " * 17 + "|")
-        print("+" + "-" * 60 + "+")
-        print()
+        _cprint("")
+        _cprint("+" + "-" * 60 + "+")
+        _cprint("|" + " " * 15 + "(✿◠‿◠) Gateway Status" + " " * 17 + "|")
+        _cprint("+" + "-" * 60 + "+")
+        _cprint("")
         
         try:
             config = load_gateway_config()
             
-            print("  Messaging Platform Configuration:")
-            print("  " + "-" * 55)
+            _cprint("  Messaging Platform Configuration:")
+            _cprint("  " + "-" * 55)
             
             platform_status = {
                 Platform.TELEGRAM: ("Telegram", "TELEGRAM_BOT_TOKEN"),
@@ -7780,34 +10344,34 @@ class HermesCLI:
                 if pconfig and pconfig.enabled:
                     home = config.get_home_channel(platform)
                     home_str = f" → {home.name}" if home else ""
-                    print(f"    ✓ {name:<12} Enabled{home_str}")
+                    _cprint(f"    ✓ {name:<12} Enabled{home_str}")
                 else:
-                    print(f"    ○ {name:<12} Not configured ({env_var})")
+                    _cprint(f"    ○ {name:<12} Not configured ({env_var})")
             
-            print()
-            print("  Session Reset Policy:")
-            print("  " + "-" * 55)
+            _cprint("")
+            _cprint("  Session Reset Policy:")
+            _cprint("  " + "-" * 55)
             policy = config.default_reset_policy
-            print(f"    Mode: {policy.mode}")
-            print(f"    Daily reset at: {policy.at_hour}:00")
-            print(f"    Idle timeout: {policy.idle_minutes} minutes")
+            _cprint(f"    Mode: {policy.mode}")
+            _cprint(f"    Daily reset at: {policy.at_hour}:00")
+            _cprint(f"    Idle timeout: {policy.idle_minutes} minutes")
             
-            print()
-            print("  To start the gateway:")
-            print("    python cli.py --gateway")
-            print()
-            print(f"  Configuration file: {display_hermes_home()}/config.yaml")
-            print()
+            _cprint("")
+            _cprint("  To start the gateway:")
+            _cprint("    python cli.py --gateway")
+            _cprint("")
+            _cprint(f"  Configuration file: {display_hermes_home()}/config.yaml")
+            _cprint("")
             
         except Exception as e:
-            print(f"  Error loading gateway config: {e}")
-            print()
-            print("  To configure the gateway:")
-            print("    1. Set environment variables:")
-            print("       TELEGRAM_BOT_TOKEN=your_token")
-            print("       DISCORD_BOT_TOKEN=your_token")
-            print(f"    2. Or configure settings in {display_hermes_home()}/config.yaml")
-            print()
+            _cprint(f"  Error loading gateway config: {e}")
+            _cprint("")
+            _cprint("  To configure the gateway:")
+            _cprint("    1. Set environment variables:")
+            _cprint("       TELEGRAM_BOT_TOKEN=your_token")
+            _cprint("       DISCORD_BOT_TOKEN=your_token")
+            _cprint(f"    2. Or configure settings in {display_hermes_home()}/config.yaml")
+            _cprint("")
     
     def process_command(self, command: str) -> bool:
         """
@@ -7830,10 +10394,7 @@ class HermesCLI:
         _cmd_def = _resolve_cmd(_base_word)
         canonical = _cmd_def.name if _cmd_def else _base_word
         
-        if canonical in {"quit", "exit"}:
-            # Parse --delete flag: /exit --delete also removes the current
-            # session's transcripts + SQLite history. Ported from
-            # google-gemini/gemini-cli#19332.
+        if canonical in {"quit", "exit", "q"}:
             _rest = cmd_original.split(None, 1)
             _args = (_rest[1] if len(_rest) > 1 else "").strip().lower()
             if _args in {"--delete", "-d"}:
@@ -7859,14 +10420,10 @@ class HermesCLI:
             self._force_full_redraw()
             _cprint(f"  {_DIM}✓ UI redrawn{_RST}")
         elif canonical == "clear":
-            if self._confirm_destructive_slash(
-                "clear",
-                "This clears the screen and starts a new session.\n"
-                "The current conversation history will be discarded.",
-            ) is None:
-                return
             self.new_session(silent=True)
-            _clear_output_history()
+            # Push reset context stats to TUI bottom bar
+            if _hermes_app is not None:
+                self._push_tui_status()
             # Clear terminal screen.  Inside the TUI, Rich's console.clear()
             # goes through patch_stdout's StdoutProxy which swallows the
             # screen-clear escape sequences.  Use prompt_toolkit's output
@@ -7966,44 +10523,31 @@ class HermesCLI:
                                 self._pending_title = new_title
                                 _cprint(f"  Session title queued: {new_title} (will be saved on first message)")
                     else:
-                        from hermes_state import format_session_db_unavailable
-                        _cprint(f"  {format_session_db_unavailable()}")
+                        _cprint("  Session database not available.")
                 else:
                     _cprint("  Usage: /title <your session title>")
-            # Show current title and session ID if no argument given
-            elif self._session_db:
-                _cprint(f"  Session ID: {self.session_id}")
-                session = self._session_db.get_session(self.session_id)
-                if session and session.get("title"):
-                    _cprint(f"  Title: {session['title']}")
-                elif self._pending_title:
-                    _cprint(f"  Title (pending): {self._pending_title}")
-                else:
-                    _cprint("  No title set. Usage: /title <your session title>")
             else:
-                from hermes_state import format_session_db_unavailable
-                _cprint(f"  {format_session_db_unavailable()}")
-        elif canonical == "handoff":
-            if not self._handle_handoff_command(cmd_original):
-                return False
+                # Show current title and session ID if no argument given
+                if self._session_db:
+                    _cprint(f"  Session ID: {self.session_id}")
+                    session = self._session_db.get_session(self.session_id)
+                    if session and session.get("title"):
+                        _cprint(f"  Title: {session['title']}")
+                    elif self._pending_title:
+                        _cprint(f"  Title (pending): {self._pending_title}")
+                    else:
+                        _cprint("  No title set. Usage: /title <your session title>")
+                else:
+                    _cprint("  Session database not available.")
         elif canonical == "new":
             parts = cmd_original.split(maxsplit=1)
-            title = parts[1].strip() if len(parts) > 1 else None
-            if self._confirm_destructive_slash(
-                "new",
-                "This starts a fresh session.\n"
-                "The current conversation history will be discarded.",
-            ) is None:
-                return
-            self.new_session(title=title)
+            self.new_session(title=parts[1].strip() if len(parts) > 1 else None)
         elif canonical == "resume":
             self._handle_resume_command(cmd_original)
         elif canonical == "sessions":
             self._handle_sessions_command(cmd_original)
         elif canonical == "model":
             self._handle_model_switch(cmd_original)
-        elif canonical == "codex-runtime":
-            self._handle_codex_runtime(cmd_original)
         elif canonical == "gquota":
             self._handle_gquota_command(cmd_original)
 
@@ -8016,11 +10560,6 @@ class HermesCLI:
                 # Re-queue the message so process_loop sends it to the agent
                 self._pending_input.put(retry_msg)
         elif canonical == "undo":
-            if self._confirm_destructive_slash(
-                "undo",
-                "This removes the last user/assistant exchange from history.",
-            ) is None:
-                return
             self.undo_last()
         elif canonical == "branch":
             self._handle_branch_command(cmd_original)
@@ -8055,6 +10594,15 @@ class HermesCLI:
             self._handle_fast_command(cmd_original)
         elif canonical == "compress":
             self._manual_compress(cmd_original)
+        elif canonical == "commands":
+            from hermes_cli.commands import gateway_help_lines
+            lines = gateway_help_lines()
+            _cprint("")
+            _cprint("  Available commands:")
+            _cprint(f"  {'─' * 40}")
+            for line in lines:
+                _cprint(f"  {line}")
+            _cprint("")
         elif canonical == "usage":
             self._show_usage()
         elif canonical == "insights":
@@ -8092,10 +10640,10 @@ class HermesCLI:
                 mgr = get_plugin_manager()
                 plugins = mgr.list_plugins()
                 if not plugins:
-                    print("No plugins installed.")
-                    print(f"Drop plugin directories into {display_hermes_home()}/plugins/ to get started.")
+                    _cprint("No plugins installed.")
+                    _cprint(f"Drop plugin directories into {display_hermes_home()}/plugins/ to get started.")
                 else:
-                    print(f"Plugins ({len(plugins)}):")
+                    _cprint(f"Plugins ({len(plugins)}):")
                     for p in plugins:
                         status = "✓" if p["enabled"] else "✗"
                         version = f" v{p['version']}" if p["version"] else ""
@@ -8105,9 +10653,9 @@ class HermesCLI:
                         parts = [x for x in [tools, hooks, commands] if x]
                         detail = f" ({', '.join(parts)})" if parts else ""
                         error = f" — {p['error']}" if p["error"] else ""
-                        print(f"  {status} {p['name']}{version}{detail}{error}")
+                        _cprint(f"  {status} {p['name']}{version}{detail}{error}")
             except Exception as e:
-                print(f"Plugin system error: {e}")
+                _cprint(f"Plugin system error: {e}")
         elif canonical == "rollback":
             self._handle_rollback_command(cmd_original)
         elif canonical == "snapshot":
@@ -8156,12 +10704,14 @@ class HermesCLI:
                 _cprint(f"  No agent running; queued as next turn: {payload[:80]}{'...' if len(payload) > 80 else ''}")
         elif canonical == "goal":
             self._handle_goal_command(cmd_original)
-        elif canonical == "subgoal":
-            self._handle_subgoal_command(cmd_original)
         elif canonical == "skin":
             self._handle_skin_command(cmd_original)
         elif canonical == "voice":
             self._handle_voice_command(cmd_original)
+        elif canonical == "effects":
+            if _base_word == "easteregg":
+                _cprint("  /easteregg is deprecated — use /effects instead.")
+            self._handle_effects_command(cmd_original)
         elif canonical == "busy":
             self._handle_busy_command(cmd_original)
         else:
@@ -8175,8 +10725,6 @@ class HermesCLI:
                     exec_cmd = qcmd.get("command", "")
                     if exec_cmd:
                         try:
-                            # shell=True is intentional: quick_commands are user-defined
-                            # shell snippets from config.yaml — not agent/LLM controlled.
                             result = subprocess.run(
                                 exec_cmd, shell=True, capture_output=True,
                                 text=True, timeout=30
@@ -8203,6 +10751,41 @@ class HermesCLI:
                         self._console_print(f"[bold red]Quick command '{base_cmd}' has no target defined[/]")
                 else:
                     self._console_print(f"[bold red]Quick command '{base_cmd}' has unsupported type (supported: 'exec', 'alias')[/]")
+            # $-branch: skill invocation via $name — reserved for skills only.
+            # Plugins remain /-only. Sits above plugin handlers so $foo never
+            # accidentally dispatches to a plugin named "foo".
+            elif cmd_original.lstrip().startswith("$"):
+                _bare = cmd_original.lstrip()[1:]  # strip leading "$"
+                _parts = _bare.split(None, 1)
+                if _parts:
+                    _cmd_key = f"/{_parts[0].replace('_', '-')}"
+                    _user_instr = _parts[1] if len(_parts) > 1 else ""
+                    if _cmd_key in _skill_commands:
+                        msg = build_skill_invocation_message(
+                            _cmd_key, _user_instr, task_id=self.session_id
+                        )
+                        if msg:
+                            skill_name = _skill_commands[_cmd_key]["name"]
+                            _cprint(f"\n⚡ Loading skill: {skill_name}")
+                            if hasattr(self, '_pending_input'):
+                                self._pending_input.put(msg)
+                        else:
+                            ChatConsole().print(f"[bold red]Failed to load skill for ${_parts[0]}[/]")
+                    else:
+                        _cprint(f"no such skill: {_parts[0]}")
+                        # Fuzzy suggestions — $-form only, no cross-prefix bleed
+                        _dollar_candidates = {f"${n.lstrip('/')}" for n in _skill_commands}
+                        _typed_dollar = f"${_parts[0]}"
+                        _dollar_matches = [c for c in _dollar_candidates if c.startswith(_typed_dollar)]
+                        if not _dollar_matches and len(_parts[0]) >= 2:
+                            _dollar_matches = [
+                                c for c in _dollar_candidates
+                                if c[1:].startswith(_parts[0][:min(len(_parts[0]), 4)])
+                            ]
+                        if _dollar_matches:
+                            _cprint(f"  Did you mean: {', '.join(sorted(_dollar_matches)[:3])}?")
+                else:
+                    _cprint("no such skill: (empty)")
             # Check for plugin-registered slash commands
             elif base_cmd.lstrip("/") in _get_plugin_cmd_handler_names():
                 from hermes_cli.plugins import (
@@ -8221,7 +10804,7 @@ class HermesCLI:
                     except Exception as e:
                         _cprint(f"\033[1;31mPlugin command error: {e}{_RST}")
             # Skill bundles take precedence over individual skills — /<bundle>
-            # loads multiple skills at once. Rescans cheaply when files change.
+            # loads multiple skills at once.
             elif base_cmd in get_skill_bundles():
                 user_instruction = cmd_original[len(base_cmd):].strip()
                 bundle_result = build_bundle_invocation_message(
@@ -8244,26 +10827,23 @@ class HermesCLI:
                     ChatConsole().print(
                         f"[bold red]Failed to load bundle for {base_cmd}[/]"
                     )
-            # Check for skill slash commands (/gif-search, /axolotl, etc.)
+            # /skill-name is no longer accepted — reject with a clear error
+            #  (skills are invoked via $-prefix; Alt+$ opens the picker)
             elif base_cmd in _skill_commands:
-                user_instruction = cmd_original[len(base_cmd):].strip()
-                msg = build_skill_invocation_message(
-                    base_cmd, user_instruction, task_id=self.session_id
-                )
-                if msg:
-                    skill_name = _skill_commands[base_cmd]["name"]
-                    print(f"\n⚡ Loading skill: {skill_name}")
-                    if hasattr(self, '_pending_input'):
-                        self._pending_input.put(msg)
-                else:
-                    ChatConsole().print(f"[bold red]Failed to load skill for {base_cmd}[/]")
+                name = base_cmd.lstrip("/")
+                _cprint(f"/{name} no longer invokes skills — use ${name} (Alt+$ for picker)")
             else:
                 # Prefix matching: if input uniquely identifies one command, execute it.
                 # Matches against both built-in COMMANDS and installed skill commands so
                 # that execution-time resolution agrees with tab-completion.
+                # $-prefixed input is handled by the $-branch above; the typed_base guard
+                # below is defensive (e.g. if $-input somehow bypasses that branch).
                 from hermes_cli.commands import COMMANDS
                 typed_base = cmd_lower.split()[0]
-                all_known = set(COMMANDS) | set(_skill_commands) | set(get_skill_bundles())
+                if typed_base.startswith("$"):
+                    all_known = {f"${n.lstrip('/')}" for n in _skill_commands}
+                else:
+                    all_known = set(COMMANDS) | set(_skill_commands) | set(get_skill_bundles())
                 matches = [c for c in all_known if c.startswith(typed_base)]
                 if len(matches) > 1:
                     # Prefer an exact match (typed the full command name)
@@ -8307,6 +10887,10 @@ class HermesCLI:
         When it completes, prints the result to the CLI without modifying
         the active session's conversation history.
         """
+        gate = getattr(self, "_tool_readiness", None)
+        if gate is not None and gate.deferred and gate.snapshot()[0] in ("pending", "failed"):
+            _cprint("Cannot start background task: tools are not ready")
+            return
         parts = cmd.strip().split(maxsplit=1)
         if len(parts) < 2 or not parts[1].strip():
             _cprint("  Usage: /background <prompt>")
@@ -8362,7 +10946,6 @@ class HermesCLI:
                     provider_sort=self._provider_sort,
                     provider_require_parameters=self._provider_require_params,
                     provider_data_collection=self._provider_data_collection,
-                    openrouter_min_coding_score=self._openrouter_min_coding_score,
                     fallback_model=self._fallback_model,
                 )
                 # Silence raw spinner; route thinking through TUI widget when no foreground agent is active.
@@ -8392,7 +10975,7 @@ class HermesCLI:
                 if self._app:
                     self._app.invalidate()
                     time.sleep(0.05)  # brief pause for refresh
-                print()
+                _cprint("")
                 ChatConsole().print(f"[{_accent_hex()}]{'─' * 40}[/]")
                 _cprint(f"  ✅ Background task #{task_num} complete")
                 _cprint(f"  Prompt: \"{prompt[:60]}{'...' if len(prompt) > 60 else ''}\"")
@@ -8402,8 +10985,8 @@ class HermesCLI:
                         from hermes_cli.skin_engine import get_active_skin
                         _skin = get_active_skin()
                         label = _skin.get_branding("response_label", "⚕ Hermes")
-                        _resp_color = _maybe_remap_for_light_mode(_skin.get_color("response_border", "#CD7F32"))
-                        _resp_text = _maybe_remap_for_light_mode(_skin.get_color("banner_text", "#FFF8DC"))
+                        _resp_color = _skin.get_color("response_border", "#CD7F32")
+                        _resp_text = _skin.get_color("banner_text", "#FFF8DC")
                     except Exception:
                         label = "⚕ Hermes"
                         _resp_color = "#CD7F32"
@@ -8418,7 +11001,6 @@ class HermesCLI:
                         style=_resp_text,
                         box=rich_box.HORIZONTALS,
                         padding=(1, 4),
-                        width=self._scrollback_box_width(),
                     ))
                 else:
                     _cprint("  (No response generated)")
@@ -8433,7 +11015,7 @@ class HermesCLI:
                 if self._app:
                     self._app.invalidate()
                     time.sleep(0.05)
-                print()
+                _cprint("")
                 _cprint(f"  ❌ Background task #{task_num} failed: {e}")
             finally:
                 try:
@@ -8451,6 +11033,120 @@ class HermesCLI:
 
         thread = threading.Thread(target=run_background, daemon=True, name=f"bg-task-{task_id}")
         self._background_tasks[task_id] = thread
+        thread.start()
+
+    def _handle_btw_command(self, cmd: str):
+        """Handle /btw <question> — ephemeral side question using session context.
+
+        Snapshots the current conversation history, spawns a no-tools agent in
+        a background thread, and prints the answer without persisting anything
+        to the main session.
+        """
+        parts = cmd.strip().split(maxsplit=1)
+        if len(parts) < 2 or not parts[1].strip():
+            _cprint("  Usage: /btw <question>")
+            _cprint("  Example: /btw what module owns session title sanitization?")
+            _cprint("  Answers using session context. No tools, not persisted.")
+            return
+
+        question = parts[1].strip()
+        task_id = f"btw_{datetime.now().strftime('%H%M%S')}_{uuid.uuid4().hex[:6]}"
+
+        if not self._ensure_runtime_credentials():
+            _cprint("  (>_<) Cannot start /btw: no valid credentials.")
+            return
+
+        turn_route = self._resolve_turn_agent_config(question)
+        history_snapshot = list(self.conversation_history)
+
+        preview = question[:60] + ("..." if len(question) > 60 else "")
+        _cprint(f'  💬 /btw: "{preview}"')
+
+        def run_btw():
+            try:
+                btw_agent = AIAgent(
+                    model=turn_route["model"],
+                    api_key=turn_route["runtime"].get("api_key"),
+                    base_url=turn_route["runtime"].get("base_url"),
+                    provider=turn_route["runtime"].get("provider"),
+                    api_mode=turn_route["runtime"].get("api_mode"),
+                    acp_command=turn_route["runtime"].get("command"),
+                    acp_args=turn_route["runtime"].get("args"),
+                    max_iterations=8,
+                    enabled_toolsets=[],
+                    quiet_mode=True,
+                    verbose_logging=False,
+                    session_id=task_id,
+                    platform="cli",
+                    reasoning_config=self.reasoning_config,
+                    providers_allowed=self._providers_only,
+                    providers_ignored=self._providers_ignore,
+                    providers_order=self._providers_order,
+                    provider_sort=self._provider_sort,
+                    provider_require_parameters=self._provider_require_params,
+                    provider_data_collection=self._provider_data_collection,
+                    fallback_model=self._fallback_model,
+                    session_db=None,
+                    skip_memory=True,
+                    skip_context_files=True,
+                    persist_session=False,
+                )
+
+                btw_prompt = (
+                    "[Ephemeral /btw side question. Answer using the conversation "
+                    "context. No tools available. Be direct and concise.]\n\n"
+                    + question
+                )
+                result = btw_agent.run_conversation(
+                    user_message=btw_prompt,
+                    conversation_history=history_snapshot,
+                    task_id=task_id,
+                )
+
+                response = (result.get("final_response") or "") if result else ""
+                if not response and result and result.get("error"):
+                    response = f"Error: {result['error']}"
+
+                # TUI refresh before printing
+                if self._app:
+                    self._app.invalidate()
+                    time.sleep(0.05)
+                _cprint("")
+
+                if response:
+                    try:
+                        from hermes_cli.skin_engine import get_active_skin
+                        _skin = get_active_skin()
+                        _resp_color = _skin.get_color("response_border", "#4F6D4A")
+                    except Exception:
+                        _resp_color = "#4F6D4A"
+
+                    ChatConsole().print(Panel(
+                        _rich_text_from_ansi(response),
+                        title=f"[{_resp_color} bold]⚕ /btw[/]",
+                        title_align="left",
+                        border_style=_resp_color,
+                        box=rich_box.HORIZONTALS,
+                        padding=(1, 2),
+                    ))
+                else:
+                    _cprint("  💬 /btw: (no response)")
+
+                if self.bell_on_complete:
+                    sys.stdout.write("\a")
+                    sys.stdout.flush()
+
+            except Exception as e:
+                if self._app:
+                    self._app.invalidate()
+                    time.sleep(0.05)
+                _cprint("")
+                _cprint(f"  ❌ /btw failed: {e}")
+            finally:
+                if self._app:
+                    self._invalidate(min_interval=0)
+
+        thread = threading.Thread(target=run_btw, daemon=True, name=f"btw-{task_id}")
         thread.start()
 
     @staticmethod
@@ -8555,16 +11251,16 @@ class HermesCLI:
             except Exception:
                 pass
 
-            print()
+            _cprint("")
 
             # Check if a Chromium-family browser is already serving CDP on the debug port
             _already_open = is_browser_debug_ready(cdp_url, timeout=1.0)
 
             if _already_open:
-                print(f"   ✓ Chromium-family browser is already listening on port {_port}")
+                _cprint(f"   ✓ Chromium-family browser is already listening on port {_port}")
             elif cdp_url == _DEFAULT_CDP:
                 # Try to auto-launch a Chromium-family browser with remote debugging
-                print("   Chromium-family browser isn't running with remote debugging — attempting to launch...")
+                _cprint("   Chromium-family browser isn't running with remote debugging — attempting to launch...")
                 _launched = self._try_launch_chrome_debug(_port, _plat.system())
                 if _launched:
                     # Wait for the DevTools discovery endpoint to come up
@@ -8574,21 +11270,22 @@ class HermesCLI:
                             break
                         time.sleep(0.5)
                     if _already_open:
-                        print(f"   ✓ Chromium-family browser launched and listening on port {_port}")
+                        _cprint(f"   ✓ Chromium-family browser launched and listening on port {_port}")
                     else:
-                        print(f"   ⚠ Browser launched but port {_port} isn't responding yet")
-                        print("     Try again in a few seconds — the debug instance may still be starting")
+                        _cprint(f"   ⚠ Browser launched but port {_port} isn't responding yet")
+                        _cprint("     Try again in a few seconds — the debug instance may still be starting")
                 else:
-                    print("   ⚠ Could not auto-launch a Chromium-family browser")
+                    _cprint("   ⚠ Could not auto-launch a Chromium-family browser")
+                    # Show manual instructions as fallback
                     sys_name = _plat.system()
                     chrome_cmd = manual_chrome_debug_command(_port, sys_name)
                     if chrome_cmd:
                         print(f"     Launch a Chromium-family browser manually:")
                         print(f"     {chrome_cmd}")
                     else:
-                        print("     No supported Chromium-family browser executable found in this environment")
+                        _cprint("     No supported Chromium-family browser executable found in this environment")
             else:
-                print(f"   ⚠ Port {_port} is not reachable at {cdp_url}")
+                _cprint(f"   ⚠ Port {_port} is not reachable at {cdp_url}")
 
             if not _already_open:
                 print()
@@ -8604,10 +11301,10 @@ class HermesCLI:
                 _ensure_cdp_supervisor("default")
             except Exception:
                 pass
-            print()
-            print("🌐 Browser connected to live Chromium-family browser via CDP")
-            print(f"   Endpoint: {cdp_url}")
-            print()
+            _cprint("")
+            _cprint("🌐 Browser connected to live Chromium-family browser via CDP")
+            _cprint(f"   Endpoint: {cdp_url}")
+            _cprint("")
 
             # Inject context message so the model knows this slash command
             # intentionally makes the dev/debug CDP browser available for use.
@@ -8633,10 +11330,10 @@ class HermesCLI:
                     cleanup_all_browsers()
                 except Exception:
                     pass
-                print()
-                print("🌐 Browser disconnected from live Chromium-family browser")
-                print("   Browser tools reverted to default mode (local headless or cloud provider)")
-                print()
+                _cprint("")
+                _cprint("🌐 Browser disconnected from live Chromium-family browser")
+                _cprint("   Browser tools reverted to default mode (local headless or cloud provider)")
+                _cprint("")
 
                 if hasattr(self, '_pending_input'):
                     self._pending_input.put(
@@ -8644,15 +11341,15 @@ class HermesCLI:
                         "Browser tools are back to default mode (headless local browser or cloud provider).]"
                     )
             else:
-                print()
-                print("Browser is not connected to a live Chromium-family browser (already using default mode)")
-                print()
+                _cprint("")
+                _cprint("Browser is not connected to a live Chromium-family browser (already using default mode)")
+                _cprint("")
 
         elif sub == "status":
-            print()
+            _cprint("")
             if current:
-                print("🌐 Browser: connected to live Chromium-family browser via CDP")
-                print(f"   Endpoint: {current}")
+                _cprint("🌐 Browser: connected to live Chromium-family browser via CDP")
+                _cprint(f"   Endpoint: {current}")
 
                 _port = 9222
                 try:
@@ -8665,9 +11362,9 @@ class HermesCLI:
                     s.settimeout(1)
                     s.connect(("127.0.0.1", _port))
                     s.close()
-                    print("   Status: ✓ reachable")
+                    _cprint("   Status: ✓ reachable")
                 except (OSError, Exception):
-                    print("   Status: ⚠ not reachable (browser may not be running)")
+                    _cprint("   Status: ⚠ not reachable (browser may not be running)")
             else:
                 try:
                     from tools.browser_tool import _get_cloud_provider
@@ -8676,7 +11373,7 @@ class HermesCLI:
                     provider = None
 
                 if provider is not None:
-                    print(f"🌐 Browser: {provider.provider_name()} (cloud)")
+                    _cprint(f"🌐 Browser: {provider.provider_name()} (cloud)")
                 else:
                     # Show engine info for local mode
                     try:
@@ -8685,26 +11382,26 @@ class HermesCLI:
                     except Exception:
                         engine = "auto"
                     if engine == "lightpanda":
-                        print("🌐 Browser: local Lightpanda (agent-browser --engine lightpanda)")
-                        print("   ⚡ Lightpanda: faster navigation, no screenshot support")
-                        print("   Automatic Chromium fallback for screenshots and failed commands")
+                        _cprint("🌐 Browser: local Lightpanda (agent-browser --engine lightpanda)")
+                        _cprint("   ⚡ Lightpanda: faster navigation, no screenshot support")
+                        _cprint("   Automatic Chromium fallback for screenshots and failed commands")
                     elif engine == "chrome":
-                        print("🌐 Browser: local headless Chromium (agent-browser --engine chrome)")
+                        _cprint("🌐 Browser: local headless Chromium (agent-browser --engine chrome)")
                     else:
-                        print("🌐 Browser: local headless Chromium (agent-browser)")
-            print()
-            print("   /browser connect      — connect to your live Chromium-family browser")
-            print("   /browser disconnect   — revert to default")
-            print()
+                        _cprint("🌐 Browser: local headless Chromium (agent-browser)")
+            _cprint("")
+            _cprint("   /browser connect      — connect to your live Chromium-family browser")
+            _cprint("   /browser disconnect   — revert to default")
+            _cprint("")
 
         else:
-            print()
-            print("Usage: /browser connect|disconnect|status")
-            print()
-            print("   connect      Connect browser tools to your live Chromium-family browser session")
-            print("   disconnect   Revert to default browser backend")
-            print("   status       Show current browser mode")
-            print()
+            _cprint("")
+            _cprint("Usage: /browser connect|disconnect|status")
+            _cprint("")
+            _cprint("   connect      Connect browser tools to your live Chromium-family browser session")
+            _cprint("   disconnect   Revert to default browser backend")
+            _cprint("   status       Show current browser mode")
+            _cprint("")
 
     # ────────────────────────────────────────────────────────────────
     # /goal — persistent cross-turn goals (Ralph-style loop)
@@ -8779,7 +11476,7 @@ class HermesCLI:
                 )
             return
 
-        if lower in {"clear", "stop", "done"}:
+        if lower in ("clear", "stop", "done"):
             had = mgr.has_goal()
             mgr.clear()
             if had:
@@ -8808,81 +11505,6 @@ class HermesCLI:
         except Exception:
             pass
 
-    def _handle_subgoal_command(self, cmd: str) -> None:
-        """Dispatch /subgoal subcommands.
-
-        Forms:
-          /subgoal                              show current subgoals
-          /subgoal <text>                       append a criterion
-          /subgoal remove <n>                   drop subgoal n (1-based)
-          /subgoal clear                        wipe all subgoals
-
-        Subgoals are extra criteria the user adds mid-loop. They get
-        appended to both the judge prompt (verdict must consider them)
-        and the continuation prompt (agent sees them) on the next turn
-        boundary. No special kick — the running turn finishes, the next
-        judge call includes them.
-        """
-        parts = (cmd or "").strip().split(None, 2)
-        arg = " ".join(parts[1:]).strip() if len(parts) > 1 else ""
-
-        mgr = self._get_goal_manager()
-        if mgr is None:
-            _cprint(f"  {_DIM}Goals unavailable (no active session).{_RST}")
-            return
-
-        if not mgr.has_goal():
-            _cprint(f"  {_DIM}No active goal. Set one with /goal <text>.{_RST}")
-            return
-
-        # No args → list current subgoals.
-        if not arg:
-            _cprint(f"  {mgr.status_line()}")
-            _cprint(f"  {mgr.render_subgoals()}")
-            return
-
-        tokens = arg.split(None, 1)
-        verb = tokens[0].lower()
-        rest = tokens[1].strip() if len(tokens) > 1 else ""
-
-        if verb == "remove":
-            if not rest:
-                _cprint("  Usage: /subgoal remove <n>")
-                return
-            try:
-                idx = int(rest.split()[0])
-            except ValueError:
-                _cprint("  /subgoal remove: <n> must be an integer (1-based index).")
-                return
-            try:
-                removed = mgr.remove_subgoal(idx)
-            except (IndexError, RuntimeError) as exc:
-                _cprint(f"  /subgoal remove: {exc}")
-                return
-            _cprint(f"  ✓ Removed subgoal {idx}: {removed}")
-            return
-
-        if verb == "clear":
-            try:
-                prev = mgr.clear_subgoals()
-            except RuntimeError as exc:
-                _cprint(f"  /subgoal clear: {exc}")
-                return
-            if prev:
-                _cprint(f"  ✓ Cleared {prev} subgoal{'s' if prev != 1 else ''}.")
-            else:
-                _cprint(f"  {_DIM}No subgoals to clear.{_RST}")
-            return
-
-        # Otherwise — append the whole arg as a new subgoal.
-        try:
-            text = mgr.add_subgoal(arg)
-        except (ValueError, RuntimeError) as exc:
-            _cprint(f"  /subgoal: {exc}")
-            return
-        idx = len(mgr.state.subgoals) if mgr.state else 0
-        _cprint(f"  ✓ Added subgoal {idx}: {text}")
-
     def _maybe_continue_goal_after_turn(self) -> None:
         """Hook run after every CLI turn. Judges + maybe re-queues.
 
@@ -8909,36 +11531,10 @@ class HermesCLI:
 
         # If a real user message is already queued, don't inject a
         # continuation prompt on top — let the user's turn go first.
-        # Slash commands don't count as "real user messages" for this
-        # check: they're inspection/mutation (e.g. /subgoal added mid-
-        # run) and the process_loop dispatches them via process_command,
-        # not via chat(). If we treat a queued /subgoal as preempting,
-        # the goal loop silently stalls — we'd return here, then the
-        # slash command consumes its queue slot via process_command()
-        # which never re-fires the goal hook. Peek at all queued entries
-        # and only defer when there's a non-slash payload.
         try:
-            pending = getattr(self, "_pending_input", None)
-            if pending is not None and not pending.empty():
-                has_real_message = False
-                try:
-                    # Queue.queue is the underlying deque — direct peek
-                    # without disturbing FIFO order.
-                    for entry in list(pending.queue):
-                        # Bundled payloads are (text, images) tuples;
-                        # unpack for inspection.
-                        if isinstance(entry, tuple) and entry:
-                            entry = entry[0]
-                        if isinstance(entry, str) and _looks_like_slash_command(entry):
-                            continue
-                        has_real_message = True
-                        break
-                except Exception:
-                    # Fallback: if we can't introspect the queue, behave
-                    # like the old check and defer to be safe.
-                    has_real_message = True
-                if has_real_message:
-                    return
+            if getattr(self, "_pending_input", None) is not None \
+                    and not self._pending_input.empty():
+                return
         except Exception:
             pass
 
@@ -8970,7 +11566,7 @@ class HermesCLI:
                         parts = [
                             p.get("text", "")
                             for p in content
-                            if isinstance(p, dict) and p.get("type") in {"text", "output_text"}
+                            if isinstance(p, dict) and p.get("type") in ("text", "output_text")
                         ]
                         last_response = "\n".join(t for t in parts if t)
                     else:
@@ -9004,7 +11600,7 @@ class HermesCLI:
         try:
             from hermes_cli.skin_engine import list_skins, set_active_skin, get_active_skin_name
         except ImportError:
-            print("Skin engine not available.")
+            _cprint("Skin engine not available.")
             return
 
         parts = cmd.strip().split(maxsplit=1)
@@ -9012,34 +11608,43 @@ class HermesCLI:
             # Show current skin and list available
             current = get_active_skin_name()
             skins = list_skins()
-            print(f"\n  Current skin: {current}")
-            print("  Available skins:")
+            _cprint(f"\n  Current skin: {current}")
+            _cprint("  Available skins:")
             for s in skins:
                 marker = " ●" if s["name"] == current else "  "
                 source = f" ({s['source']})" if s["source"] == "user" else ""
-                print(f"   {marker} {s['name']}{source} — {s['description']}")
-            print("\n  Usage: /skin <name>")
-            print(f"  Custom skins: drop a YAML file in {display_hermes_home()}/skins/\n")
+                _cprint(f"   {marker} {s['name']}{source} — {s['description']}")
+            _cprint("\n  Usage: /skin <name>")
+            _cprint(f"  Custom skins: drop a YAML file in {display_hermes_home()}/skins/\n")
             return
 
         new_skin = parts[1].strip().lower()
         available = {s["name"] for s in list_skins()}
         if new_skin not in available:
-            print(f"  Unknown skin: {new_skin}")
-            print(f"  Available: {', '.join(sorted(available))}")
+            _cprint(f"  Unknown skin: {new_skin}")
+            _cprint(f"  Available: {', '.join(sorted(available))}")
             return
 
         set_active_skin(new_skin)
+        # Refresh spinner frames to match the new skin's style preference.
+        global _COMMAND_SPINNER_FRAMES
+        try:
+            from hermes_cli.skin_engine import get_active_skin as _get_skin
+            _skin_style = _get_skin().get_spinner_style()
+        except Exception:
+            _skin_style = None
+        _config_style = CLI_CONFIG["display"].get("spinner_style", "")
+        _spinner_key = _config_style or _skin_style or "dots"
+        _COMMAND_SPINNER_FRAMES = _SPINNER_STYLES.get(_spinner_key, _SPINNER_STYLES["dots"])
         _ACCENT.reset()  # Re-resolve ANSI color for the new skin
-        # _DIM is now a fixed dim+italic ANSI escape (terminal-default fg)
-        # so it doesn't need re-resolving on skin switch.
+        _DIM.reset()     # Re-resolve dim/secondary ANSI color for the new skin
         if save_config_value("display.skin", new_skin):
-            print(f"  Skin set to: {new_skin} (saved)")
+            _cprint(f"  Skin set to: {new_skin} (saved)")
         else:
-            print(f"  Skin set to: {new_skin}")
-        print("  Note: banner colors will update on next session start.")
+            _cprint(f"  Skin set to: {new_skin}")
+        _cprint("  Note: banner colors will update on next session start.")
         if self._apply_tui_skin_style():
-            print("  Prompt + TUI colors updated.")
+            _cprint("  Prompt + TUI colors updated.")
 
     def _handle_footer_command(self, cmd_original: str) -> None:
         """Toggle or inspect ``display.runtime_footer.enabled`` from the CLI.
@@ -9066,7 +11671,7 @@ class HermesCLI:
         current = bool(footer_cfg.get("enabled", False))
         fields = footer_cfg.get("fields") or ["model", "context_pct", "cwd"]
 
-        if arg in {"status", "?"}:
+        if arg in ("status", "?"):
             state = "ON" if current else "OFF"
             _cprint(
                 f"  {_Colors.BOLD}Runtime footer:{_Colors.RESET} {state}\n"
@@ -9074,9 +11679,9 @@ class HermesCLI:
             )
             return
 
-        if arg in {"on", "enable", "true", "1"}:
+        if arg in ("on", "enable", "true", "1"):
             new_state = True
-        elif arg in {"off", "disable", "false", "0"}:
+        elif arg in ("off", "disable", "false", "0"):
             new_state = False
         elif arg == "":
             new_state = not current
@@ -9121,6 +11726,17 @@ class HermesCLI:
         }
         _cprint(labels.get(self.tool_progress_mode, ""))
 
+    def _toggle_code_highlight(self):
+        """Toggle syntax-highlighted code preview for execute_code."""
+        self._code_highlight_enabled = not self._code_highlight_enabled
+        from agent.display import set_code_highlight_active
+        set_code_highlight_active(self._code_highlight_enabled)
+        from hermes_cli.colors import Colors as _Colors
+        if self._code_highlight_enabled:
+            _cprint(f"{_Colors.GREEN}Code highlight: ON{_Colors.RESET} — execute_code will show syntax-highlighted Python.")
+        else:
+            _cprint(f"{_Colors.DIM}Code highlight: OFF{_Colors.RESET} — execute_code preview disabled.")
+
     def _toggle_yolo(self):
         """Toggle YOLO mode — skip all dangerous command approval prompts."""
         import os
@@ -9129,16 +11745,15 @@ class HermesCLI:
         current = is_truthy_value(os.environ.get("HERMES_YOLO_MODE"))
         if current:
             os.environ.pop("HERMES_YOLO_MODE", None)
-            _cprint(
-                f"  ⚠ YOLO mode {_Colors.BOLD}{_Colors.RED}OFF{_Colors.RESET}"
-                " — dangerous commands will require approval."
-            )
+            new_value = False
+            _cprint("  ⚠ YOLO mode \033[1;31mOFF\033[0m — dangerous commands will require approval.")
         else:
             os.environ["HERMES_YOLO_MODE"] = "1"
-            _cprint(
-                f"  ⚡ YOLO mode {_Colors.BOLD}{_Colors.GREEN}ON{_Colors.RESET}"
-                " — all commands auto-approved. Use with caution."
-            )
+            new_value = True
+            _cprint("  ⚡ YOLO mode \033[1;32mON\033[0m — all commands auto-approved. Use with caution.")
+        tui = getattr(self, "_tui", None)
+        if tui is not None:
+            tui.call_from_thread(setattr, tui, "yolo_mode", new_value)
 
     def _handle_reasoning_command(self, cmd: str):
         """Handle /reasoning — manage effort level and display toggle.
@@ -9169,7 +11784,7 @@ class HermesCLI:
         arg = parts[1].strip().lower()
 
         # Display toggle
-        if arg in {"show", "on"}:
+        if arg in ("show", "on"):
             self.show_reasoning = True
             if self.agent:
                 self.agent.reasoning_callback = self._current_reasoning_callback()
@@ -9177,7 +11792,7 @@ class HermesCLI:
             _cprint(f"  {_ACCENT}✓ Reasoning display: ON (saved){_RST}")
             _cprint(f"  {_DIM}  Model thinking will be shown during and after each response.{_RST}")
             return
-        if arg in {"hide", "off"}:
+        if arg in ("hide", "off"):
             self.show_reasoning = False
             if self.agent:
                 self.agent.reasoning_callback = self._current_reasoning_callback()
@@ -9195,6 +11810,7 @@ class HermesCLI:
 
         self.reasoning_config = parsed
         self.agent = None  # Force agent re-init with new reasoning config
+        self._push_tui_status()
 
         if save_config_value("agent.reasoning_effort", arg):
             _cprint(f"  {_ACCENT}✓ Reasoning effort set to '{arg}' (saved to config){_RST}")
@@ -9290,6 +11906,13 @@ class HermesCLI:
         """Callback for intermediate reasoning display during tool-call loops."""
         if not reasoning_text:
             return
+        # Bridge to TUI ReasoningPanel (non-streaming mode)
+        tui = _hermes_app
+        if tui is not None:
+            if not getattr(self, "_on_reasoning_tui_opened", False):
+                self._on_reasoning_tui_opened = True
+                tui.call_from_thread(tui.open_reasoning, "Reasoning")
+            tui.call_from_thread(tui.append_reasoning, reasoning_text)
         self._reasoning_preview_buf = getattr(self, "_reasoning_preview_buf", "") + reasoning_text
         self._flush_reasoning_preview(force=False)
 
@@ -9302,15 +11925,15 @@ class HermesCLI:
         Claude Code's ``/compact <focus>`` feature.
         """
         if not self.conversation_history or len(self.conversation_history) < 4:
-            print("(._.) Not enough conversation to compress (need at least 4 messages).")
+            _cprint("(._.) Not enough conversation to compress (need at least 4 messages).")
             return
 
         if not self.agent:
-            print("(._.) No active agent -- send a message first.")
+            _cprint("(._.) No active agent -- send a message first.")
             return
 
         if not self.agent.compression_enabled:
-            print("(._.) Compression is disabled in config.")
+            _cprint("(._.) Compression is disabled in config.")
             return
 
         # Extract optional focus topic from the command (e.g. "/compress database schema")
@@ -9338,10 +11961,10 @@ class HermesCLI:
                     tools=_tools,
                 )
                 if focus_topic:
-                    print(f"🗜️  Compressing {original_count} messages (~{approx_tokens:,} tokens), "
-                          f"focus: \"{focus_topic}\"...")
+                    _cprint(f"🗜️  Compressing {original_count} messages (~{approx_tokens:,} tokens), "
+                            f"focus: \"{focus_topic}\"...")
                 else:
-                    print(f"🗜️  Compressing {original_count} messages (~{approx_tokens:,} tokens)...")
+                    _cprint(f"🗜️  Compressing {original_count} messages (~{approx_tokens:,} tokens)...")
 
                 # Pass None as system_message so _compress_context rebuilds
                 # the system prompt from scratch via _build_system_prompt(None).
@@ -9369,10 +11992,6 @@ class HermesCLI:
                 ):
                     self.session_id = self.agent.session_id
                     self._pending_title = None
-                    # Manual /compress replaces conversation_history with a new
-                    # compressed handoff for the child session. Persist it from
-                    # offset 0 so resume can recover the continuation after exit.
-                    self.agent._flush_messages_to_session_db(self.conversation_history, None)
                 new_tokens = estimate_request_tokens_rough(
                     self.conversation_history,
                     system_prompt=_sys_prompt,
@@ -9385,13 +12004,13 @@ class HermesCLI:
                     new_tokens,
                 )
                 icon = "🗜️" if summary["noop"] else "✅"
-                print(f"  {icon} {summary['headline']}")
-                print(f"     {summary['token_line']}")
+                _cprint(f"  {icon} {summary['headline']}")
+                _cprint(f"     {summary['token_line']}")
                 if summary["note"]:
-                    print(f"     {summary['note']}")
+                    _cprint(f"     {summary['note']}")
 
             except Exception as e:
-                print(f"  ❌ Compression failed: {e}")
+                _cprint(f"  ❌ Compression failed: {e}")
 
     def _handle_debug_command(self):
         """Handle /debug — upload debug report + logs and print paste URLs."""
@@ -9456,30 +12075,29 @@ class HermesCLI:
     def _show_usage(self):
         """Show rate limits (if available) and session token usage."""
         if not self.agent:
-            print("(._.) No active agent -- send a message first.")
+            _cprint("(._.) No active agent -- send a message first.")
             return
 
         agent = self.agent
         calls = agent.session_api_calls
 
         if calls == 0:
-            print("(._.) No API calls made yet in this session.")
+            _cprint("(._.) No API calls made yet in this session.")
             return
 
         # ── Rate limits (shown first when available) ────────────────
         rl_state = agent.get_rate_limit_state()
         if rl_state and rl_state.has_data:
             from agent.rate_limit_tracker import format_rate_limit_display
-            print()
-            print(format_rate_limit_display(rl_state))
-            print()
+            _cprint("")
+            _cprint(format_rate_limit_display(rl_state))
+            _cprint("")
 
         # ── Session token usage ─────────────────────────────────────
         input_tokens = getattr(agent, "session_input_tokens", 0) or 0
         output_tokens = getattr(agent, "session_output_tokens", 0) or 0
         cache_read_tokens = getattr(agent, "session_cache_read_tokens", 0) or 0
         cache_write_tokens = getattr(agent, "session_cache_write_tokens", 0) or 0
-        reasoning_tokens = getattr(agent, "session_reasoning_tokens", 0) or 0
         prompt = agent.session_prompt_tokens
         completion = agent.session_completion_tokens
         total = agent.session_total_tokens
@@ -9504,35 +12122,33 @@ class HermesCLI:
         )
         elapsed = format_duration_compact((datetime.now() - self.session_start).total_seconds())
 
-        print("  📊 Session Token Usage")
-        print(f"  {'─' * 40}")
-        print(f"  Model:                     {agent.model}")
-        print(f"  Input tokens:              {input_tokens:>10,}")
-        print(f"  Cache read tokens:         {cache_read_tokens:>10,}")
-        print(f"  Cache write tokens:        {cache_write_tokens:>10,}")
-        print(f"  Output tokens:             {output_tokens:>10,}")
-        if reasoning_tokens:
-            print(f"  ↳ Reasoning (subset):      {reasoning_tokens:>10,}")
-        print(f"  Prompt tokens (total):     {prompt:>10,}")
-        print(f"  Completion tokens:         {completion:>10,}")
-        print(f"  Total tokens:              {total:>10,}")
-        print(f"  API calls:                 {calls:>10,}")
-        print(f"  Session duration:          {elapsed:>10}")
-        print(f"  Cost status:              {cost_result.status:>10}")
-        print(f"  Cost source:              {cost_result.source:>10}")
+        _cprint("  📊 Session Token Usage")
+        _cprint(f"  {'─' * 40}")
+        _cprint(f"  Model:                     {agent.model}")
+        _cprint(f"  Input tokens:              {input_tokens:>10,}")
+        _cprint(f"  Cache read tokens:         {cache_read_tokens:>10,}")
+        _cprint(f"  Cache write tokens:        {cache_write_tokens:>10,}")
+        _cprint(f"  Output tokens:             {output_tokens:>10,}")
+        _cprint(f"  Prompt tokens (total):     {prompt:>10,}")
+        _cprint(f"  Completion tokens:         {completion:>10,}")
+        _cprint(f"  Total tokens:              {total:>10,}")
+        _cprint(f"  API calls:                 {calls:>10,}")
+        _cprint(f"  Session duration:          {elapsed:>10}")
+        _cprint(f"  Cost status:              {cost_result.status:>10}")
+        _cprint(f"  Cost source:              {cost_result.source:>10}")
         if cost_result.amount_usd is not None:
             prefix = "~" if cost_result.status == "estimated" else ""
-            print(f"  Total cost:              {prefix}${float(cost_result.amount_usd):>10.4f}")
+            _cprint(f"  Total cost:              {prefix}${float(cost_result.amount_usd):>10.4f}")
         elif cost_result.status == "included":
-            print(f"  Total cost:              {'included':>10}")
+            _cprint(f"  Total cost:              {'included':>10}")
         else:
-            print(f"  Total cost:              {'n/a':>10}")
-        print(f"  {'─' * 40}")
-        print(f"  Current context:  {last_prompt:,} / {ctx_len:,} ({pct:.0f}%)")
-        print(f"  Messages:         {msg_count}")
-        print(f"  Compressions:     {compressions}")
+            _cprint(f"  Total cost:              {'n/a':>10}")
+        _cprint(f"  {'─' * 40}")
+        _cprint(f"  Current context:  {last_prompt:,} / {ctx_len:,} ({pct:.0f}%)")
+        _cprint(f"  Messages:         {msg_count}")
+        _cprint(f"  Compressions:     {compressions}")
         if cost_result.status == "unknown":
-            print(f"  Note:             Pricing unknown for {agent.model}")
+            _cprint(f"  Note:             Pricing unknown for {agent.model}")
 
         # Account limits -- fetched off-thread with a hard timeout so slow
         # provider APIs don't hang the prompt.
@@ -9563,13 +12179,8 @@ class HermesCLI:
                 logging.getLogger(noisy).setLevel(logging.WARNING)
         else:
             logging.getLogger().setLevel(logging.INFO)
-            # NOTE: We deliberately do NOT raise per-logger levels for
-            # tools/run_agent/etc. in quiet mode. Setting logger.setLevel
-            # above the file handler level filters records before they
-            # reach handlers, so agent.log / errors.log lose visibility
-            # into stream-retry events, credential rotations, etc.
-            # Console quietness is enforced by hermes_logging not
-            # installing a console StreamHandler in non-verbose mode.
+            for quiet_logger in ('tools', 'run_agent', 'trajectory_compressor', 'cron', 'hermes_cli'):
+                logging.getLogger(quiet_logger).setLevel(logging.ERROR)
 
     def _show_insights(self, command: str = "/insights"):
         """Show usage insights and analytics from session history."""
@@ -9583,15 +12194,12 @@ class HermesCLI:
                 try:
                     days = int(parts[i + 1])
                 except ValueError:
-                    print(f"  Invalid --days value: {parts[i + 1]}")
+                    _cprint(f"  Invalid --days value: {parts[i + 1]}")
                     return
                 i += 2
             elif parts[i] == "--source" and i + 1 < len(parts):
                 source = parts[i + 1]
                 i += 2
-            elif parts[i].isdigit():
-                days = int(parts[i])
-                i += 1
             else:
                 i += 1
 
@@ -9602,10 +12210,10 @@ class HermesCLI:
             db = SessionDB()
             engine = InsightsEngine(db)
             report = engine.generate(days=days, source=source)
-            print(engine.format_terminal(report))
+            _cprint(engine.format_terminal(report))
             db.close()
         except Exception as e:
-            print(f"  Error generating insights: {e}")
+            _cprint(f"  Error generating insights: {e}")
 
     def _check_config_mcp_changes(self) -> None:
         """Detect mcp_servers changes in config.yaml and auto-reload MCP connections.
@@ -9615,6 +12223,9 @@ class HermesCLI:
         known state.  When a change is detected, triggers _reload_mcp() and
         informs the user so they know the tool list has been refreshed.
         """
+        gate = getattr(self, "_tool_readiness", None)
+        if gate is not None and gate.deferred and gate.snapshot()[0] == "pending":
+            return
         import yaml as _yaml
 
         CONFIG_WATCH_INTERVAL = 5.0  # seconds between config.yaml stat() calls
@@ -9797,6 +12408,13 @@ class HermesCLI:
             self._reload_mcp()
 
     def _reload_mcp(self):
+        """Serialize deferred discovery and preserve the existing reload entry."""
+        gate = getattr(self, "_tool_readiness", None)
+        if gate is not None and gate.deferred:
+            return gate.reload(self._reload_mcp_now)
+        return self._reload_mcp_now()
+
+    def _reload_mcp_now(self):
         """Reload MCP servers: disconnect all, re-read config.yaml, reconnect.
 
         After reconnecting, refreshes the agent's tool list so the model
@@ -9810,7 +12428,7 @@ class HermesCLI:
                 old_servers = set(_servers.keys())
 
             if not self._command_running:
-                print("🔄 Reloading MCP servers...")
+                _cprint("🔄 Reloading MCP servers...")
 
             # Shutdown existing connections
             shutdown_mcp_servers()
@@ -9827,15 +12445,15 @@ class HermesCLI:
             reconnected = connected_servers & old_servers
 
             if reconnected:
-                print(f"  ♻️  Reconnected: {', '.join(sorted(reconnected))}")
+                _cprint(f"  ♻️  Reconnected: {', '.join(sorted(reconnected))}")
             if added:
-                print(f"  ➕ Added: {', '.join(sorted(added))}")
+                _cprint(f"  ➕ Added: {', '.join(sorted(added))}")
             if removed:
-                print(f"  ➖ Removed: {', '.join(sorted(removed))}")
+                _cprint(f"  ➖ Removed: {', '.join(sorted(removed))}")
             if not connected_servers:
-                print("  No MCP servers connected.")
+                _cprint("  No MCP servers connected.")
             else:
-                print(f"  🔧 {len(new_tools)} tool(s) available from {len(connected_servers)} server(s)")
+                _cprint(f"  🔧 {len(new_tools)} tool(s) available from {len(connected_servers)} server(s)")
 
             # Refresh the agent's tool list so the model can call new tools
             if self.agent is not None:
@@ -9876,10 +12494,13 @@ class HermesCLI:
                 except Exception:
                     pass  # Best-effort
 
-            print(f"  ✅ Agent updated — {len(self.agent.tools if self.agent else [])} tool(s) available")
+            _cprint(f"  ✅ Agent updated — {len(self.agent.tools if self.agent else [])} tool(s) available")
+            return True
 
         except Exception as e:
-            print(f"  ❌ MCP reload failed: {e}")
+            logger.exception("MCP reload failed")
+            _cprint(f"  ❌ MCP reload failed: {e}")
+            return False
 
     def _reload_skills(self) -> None:
         """Reload skills: rescan ~/.hermes/skills/ and queue a note for the
@@ -9963,21 +12584,257 @@ class HermesCLI:
     # Tool-call generation indicator (shown during streaming)
     # ====================================================================
 
-    def _on_tool_gen_start(self, tool_name: str) -> None:
-        """Called when the model begins generating tool-call arguments.
+    _PATH_ARG_TOOLS: frozenset = frozenset({
+        "read_file", "patch", "glob",
+    })
+    _PATTERN_ARG_TOOLS: frozenset = frozenset({
+        "search_files", "grep",
+    })
+    _SKILL_NAME_TOOLS: frozenset = frozenset({
+        "skill_view", "skill_manage",
+    })
 
-        Closes any open streaming boxes (reasoning / response) exactly once,
-        then prints a short status line so the user sees activity instead of
-        a frozen screen while a large payload (e.g. 45 KB write_file) streams.
+    def _on_tool_batch(self, batch: "list[tuple[str, str, dict]]") -> None:
+        """Handle a full tool batch before per-tool start callbacks fire.
+
+        Runs on the agent thread — must use call_from_thread for all TUI mutations.
         """
+        tui = _hermes_app
+        if tui is None:
+            return
+        # Build 4-tuples before crossing the thread boundary.
+        four_tuples = [
+            (tool_call_id, function_name, self._build_tool_label(function_name, function_args), dict(function_args))
+            for tool_call_id, function_name, function_args in batch
+        ]
+        tui.call_from_thread(tui.set_plan_batch, four_tuples)
+
+    def _on_agent_status(self, kind: str, message: str) -> None:
+        """Show agent lifecycle/warn status (retry, rate limit) in the TUI hint bar.
+
+        Runs on the agent thread. Without this, retry progress reaches only the
+        log, so a failing endpoint looks like a hung "streaming" turn.
+        """
+        tui = _hermes_app
+        if tui is None:
+            return
+        from hermes_cli.tui.app import _FLASH_WARN
+        try:
+            tui.call_from_thread(
+                tui._flash_hint, message, 15.0,
+                level=_FLASH_WARN if kind == "warn" else 0, key="agent-status",
+            )
+        except Exception:
+            logger.debug("agent status flash failed", exc_info=True)
+
+    def _on_usage(self, prompt_tokens: int, completion_tokens: int, cost_usd: float) -> None:
+        """Accumulate per-turn token/cost totals. Runs on the agent thread."""
+        self._turn_prompt_tokens = getattr(self, "_turn_prompt_tokens", 0) + prompt_tokens
+        self._turn_completion_tokens = getattr(self, "_turn_completion_tokens", 0) + completion_tokens
+        self._turn_cost_usd = getattr(self, "_turn_cost_usd", 0.0) + cost_usd
+        tui = _hermes_app
+        if tui is None:
+            return
+        tp = self._turn_prompt_tokens
+        tc = self._turn_completion_tokens
+        tcost = self._turn_cost_usd
+        tui.call_from_thread(setattr, tui, "turn_tokens_in", tp)
+        tui.call_from_thread(setattr, tui, "turn_tokens_out", tc)
+        tui.call_from_thread(setattr, tui, "turn_cost_usd", tcost)
+
+    def _reset_turn_state(self) -> None:
+        """Reset per-turn plan and budget state. Call from the event loop when a new agent turn starts."""
+        self._turn_prompt_tokens = 0
+        self._turn_completion_tokens = 0
+        self._turn_cost_usd = 0.0
+        tui = _hermes_app
+        if tui is None:
+            return
+        tui.planned_calls = []
+        tui.turn_tokens_in = 0
+        tui.turn_tokens_out = 0
+        tui.turn_cost_usd = 0.0
+
+    def _build_tool_label(self, function_name: str, function_args: dict) -> str:
+        """Build a human-readable label for a tool header."""
+        if function_name in ("terminal", "bash"):
+            label = function_args.get("command", function_name)
+        elif function_name == "execute_code":
+            code = function_args.get("code", "execute_code")
+            label = next((l.strip() for l in code.splitlines() if l.strip()), "execute_code")
+        elif function_name in self._PATH_ARG_TOOLS:
+            label = function_args.get("path", function_name) or function_name
+        elif function_name in self._PATTERN_ARG_TOOLS:
+            label = function_args.get("pattern", function_name) or function_name
+        elif function_name in self._SKILL_NAME_TOOLS:
+            label = function_args.get("name", function_name) or function_name
+        else:
+            label = function_name
+        if len(label) > 60:
+            label = label[:57] + "…"
+        return label
+
+    def _highlight_grep_pattern(self, pattern: str) -> "Any":
+        """Return a Rich Text with simple regex syntax highlighting for a grep pattern."""
+        try:
+            from rich.text import Text
+            t = Text()
+            i = 0
+            while i < len(pattern):
+                c = pattern[i]
+                if c == "|":
+                    t.append(c, style="bold yellow")
+                elif c in ("(", ")", "[", "]", "{", "}"):
+                    t.append(c, style="cyan")
+                elif c in ("*", "+", "?"):
+                    t.append(c, style="green")
+                elif c in ("^", "$"):
+                    t.append(c, style="magenta")
+                elif c == ".":
+                    t.append(c, style="dim white")
+                elif c == "\\":
+                    # escape sequence: consume next char too
+                    t.append(c, style="bold red")
+                    if i + 1 < len(pattern):
+                        i += 1
+                        t.append(pattern[i], style="bold red")
+                else:
+                    t.append(c)
+                i += 1
+            return t
+        except Exception:
+            return pattern
+
+    def _highlight_bash_command(self, cmd: str) -> "Any":
+        """Return a Rich Text with Pygments BashLexer highlighting for a shell command."""
+        try:
+            from pygments.lexers import BashLexer
+            from pygments.token import Token
+            from rich.text import Text
+            from pygments import lex
+            t = Text()
+            for ttype, value in lex(cmd, BashLexer()):
+                if ttype in Token.Keyword or ttype in Token.Name.Builtin:
+                    t.append(value, style="bold cyan")
+                elif ttype in Token.Literal.String or ttype in Token.Literal.String.Double or ttype in Token.Literal.String.Single:
+                    t.append(value, style="yellow")
+                elif ttype in Token.Comment:
+                    t.append(value, style="dim green")
+                elif ttype in Token.Name.Variable or ttype in Token.Name.Variable.Global:
+                    t.append(value, style="magenta")
+                elif ttype in Token.Operator or ttype in Token.Punctuation:
+                    t.append(value, style="bold white")
+                else:
+                    t.append(value)
+            return t
+        except Exception:
+            try:
+                from rich.text import Text
+                return Text(cmd)
+            except Exception:
+                return cmd
+
+    _SHELL_TOOL_NAMES: frozenset = frozenset({"terminal", "bash"})
+    _PATH_TOKEN_RE = _re_cli.compile(r"(?:^|\s)(/[\w./\-]+)")
+
+    def _update_block_label(self, block, function_name: str, function_args: dict) -> None:
+        """Update a StreamingToolBlock's label from tool name to actual command."""
+        label = self._build_tool_label(function_name, function_args)
+        block._header._label = label
+        block._header._tool_name = function_name
+        block._header._refresh_tool_icon()
+        # Pattern tools: syntax-highlight the regex pattern in the header
+        if function_name in self._PATTERN_ARG_TOOLS:
+            pattern = function_args.get("pattern", "") if isinstance(function_args, dict) else ""
+            if pattern and len(pattern) <= 60:
+                block._header._label_rich = self._highlight_grep_pattern(pattern)
+        # File-tool headers: make path-clickable; timer inline (not right-aligned)
+        if function_name in self._PATH_ARG_TOOLS:
+            path = function_args.get("path", "") if isinstance(function_args, dict) else ""
+            if path:
+                block._header.set_path(path)
+                block._header._compact_tail = True
+        # Shell tools: bash highlighting + $ prompt prefix + path auto-link
+        if function_name in self._SHELL_TOOL_NAMES:
+            cmd = function_args.get("command", "") if isinstance(function_args, dict) else ""
+            block._header._shell_prompt = True
+            if cmd and len(cmd) <= 120:
+                block._header._label_rich = self._highlight_bash_command(cmd)
+            # Auto-link first absolute path found in command
+            if cmd:
+                m = self._PATH_TOKEN_RE.search(cmd)
+                if m:
+                    block._header.set_path(m.group(1))
+        # Skill tools: show skill name inline with compact timer
+        if function_name in self._SKILL_NAME_TOOLS:
+            block._header._compact_tail = True
+        block._header.refresh()
+
+    def _on_tool_gen_start(self, idx: int, tool_name: str, *, identity=None) -> None:
+        """Record the generation identity before admitting its display event."""
+        with self._gen_state_lock:
+            if identity is not None and identity.response_id == self._last_closed_response_id:
+                logger.debug("Dropped generation for closed response %s", identity.response_id)
+                return
+        self._tool_gen_active = True
         if getattr(self, "_stream_box_opened", False):
             self._flush_stream()
             self._stream_box_opened = False
         self._close_reasoning_box()
 
-        from agent.display import get_tool_emoji
-        emoji = get_tool_emoji(tool_name, default="⚡")
-        _cprint(f"  ┊ {emoji} preparing {tool_name}…")
+        tui = _hermes_app
+        if tui is None:
+            return  # PT mode has no generation panels.
+        with self._gen_state_lock:
+            if identity is None:
+                # Legacy producers retain GPR-2's response-boundary heuristics.
+                new_response = self._gen_boundary_pending or any(
+                    idx in queue for queue in self._pending_gen_index.values())
+            else:
+                new_response = identity.response_id != self._gen_response_id
+            if new_response:
+                self._pending_gen_index.clear()
+                self._pending_gen_identity.clear()
+                self._gen_boundary_pending = False
+            if identity is not None:
+                self._gen_response_id = identity.response_id
+                self._pending_gen_identity[idx] = identity
+            self._pending_gen_index.setdefault(tool_name, collections.deque()).append(idx)
+        tui.call_from_thread(tui.open_tool_generation, idx, tool_name, new_response=new_response)
+
+    def _on_tool_response_closed(self, response_id: str, outcome: str) -> None:
+        """Retire unstarted generations without waiting for UI projection."""
+        with self._gen_state_lock:
+            self._last_closed_response_id = response_id
+            if response_id != self._gen_response_id:
+                return
+            pending = [(slot, name) for name, queue in self._pending_gen_index.items()
+                       for slot in queue]
+            self._pending_gen_index.clear()
+            self._pending_gen_identity.clear()
+            self._gen_boundary_pending = True
+            self._gen_response_id = None
+        logger.debug("Closed tool response %s (%s), discarded %d slots",
+                     response_id, outcome, len(pending))
+        tui = _hermes_app
+        if tui is None:
+            return
+        from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+        try:
+            for slot, name in pending:
+                tui.call_from_thread(tui.cancel_tool_call, gen_index=slot, generated_name=name)
+        except StreamDeliveryError:
+            raise
+        except Exception as error:
+            raise StreamDeliveryError('projection') from error
+
+    def _on_tool_gen_args_delta(self, idx: int, tool_name: str, delta: str, accumulated: str) -> None:
+        """Route tool gen args delta through the service state machine. SM-HIGH-02."""
+        tui = _hermes_app
+        if tui is None:
+            return
+        # SM-HIGH-02: delegate entirely to the service; do not read service internals.
+        tui.call_from_thread(tui.append_generation_args_delta, idx, tool_name, delta, accumulated)
 
     # ====================================================================
     # Tool progress callback (audio cues for voice mode)
@@ -9988,7 +12845,7 @@ class HermesCLI:
 
         Updates the TUI spinner widget so the user can see what the agent
         is doing during tool execution (fills the gap between thinking
-        spinner and next response).
+        spinner and next response).  Also plays audio cue in voice mode.
 
         On tool.started, records a monotonic timestamp so get_spinner_text()
         can show a live elapsed timer (the TUI poll loop already invalidates
@@ -9998,10 +12855,41 @@ class HermesCLI:
         stacked line to scrollback on tool.completed so users can see the
         full history of tool calls (not just the current one in the spinner).
         """
+        _SUBAGENT_EVENTS = frozenset({
+            "subagent.spawn_requested",
+            "subagent.start", "subagent.complete",
+            "subagent.thinking",
+            "subagent.reasoning_open", "subagent.reasoning_delta", "subagent.reasoning_close",
+            "subagent.tool", "subagent.tool_complete",
+            "subagent.progress", "subagent_progress",
+        })
+        if event_type in _SUBAGENT_EVENTS:
+            tui = _hermes_app
+            if tui is None:
+                return  # PT mode: no nested rendering
+            svc = getattr(tui, "_svc_tools", None)
+            if svc is None:
+                return
+            payload = dict(kwargs)
+            try:
+                tui.call_from_thread(
+                    svc.handle_subagent_event,
+                    event_type,
+                    function_name,
+                    preview,
+                    function_args,
+                    payload,
+                )
+            except RuntimeError as exc:
+                # App is shutting down — Textual raises RuntimeError("App is not running")
+                # when _loop is None. Only expected RuntimeError here; log and swallow.
+                logger.debug("Subagent dispatch dropped during shutdown: %s", exc)
+            return
+
         if event_type == "tool.completed":
             self._tool_start_time = 0.0
             # Print stacked scrollback line for "all" / "new" modes
-            if function_name and self.tool_progress_mode in {"all", "new"}:
+            if function_name and self.tool_progress_mode in ("all", "new"):
                 duration = kwargs.get("duration", 0.0)
                 is_error = kwargs.get("is_error", False)
                 # Pop stored args from tool.started for this function
@@ -10052,14 +12940,14 @@ class HermesCLI:
         if event_type != "tool.started":
             return
         if function_name and not function_name.startswith("_"):
-            from agent.display import get_tool_emoji
-            emoji = get_tool_emoji(function_name)
+            from agent.display import get_tool_icon
+            icon = get_tool_icon(function_name)
             label = preview or function_name
             from agent.display import get_tool_preview_max_len
             _pl = get_tool_preview_max_len()
             if _pl > 0 and len(label) > _pl:
                 label = label[:_pl - 3] + "..."
-            self._spinner_text = f"{emoji} {label}"
+            self._spinner_text = f"{icon} {label}"
             self._tool_start_time = time.monotonic()
             # Store args for stacked scrollback line on completion
             self._pending_tool_info.setdefault(function_name, []).append(
@@ -10067,32 +12955,640 @@ class HermesCLI:
             )
             self._invalidate()
 
-    def _on_tool_start(self, tool_call_id: str, function_name: str, function_args: dict):
-        """Capture local before-state for write-capable tools."""
+        if not self._voice_mode:
+            return
+        if not function_name or function_name.startswith("_"):
+            return
+        try:
+            from tools.voice_mode import play_beep
+            threading.Thread(
+                target=play_beep,
+                kwargs={"frequency": 1200, "duration": 0.06, "count": 1},
+                daemon=True,
+            ).start()
+        except Exception:
+            pass
+
+    def _pop_pending_generation_slot(self, function_name: str, identity=None) -> "tuple[int | None, str | None, bool]":
+        """Select and consume one compatible slot. The caller holds the state lock."""
+        from agent.tool_call_identity import match_generation
+        run_agent = getattr(self, "agent", None)
+        match = match_generation(self._pending_gen_identity, identity) if identity is not None else None
+        candidates = []
+        for name, queue in self._pending_gen_index.items():
+            compatible = name == function_name or (
+                run_agent is not None and name not in run_agent.valid_tool_names
+                and run_agent._repair_tool_call(name) == function_name)
+            if match is not None and match.decision == "matched" and match.slot in queue:
+                if not compatible:
+                    logger.warning("Generation name %s is incompatible with start name %s", name, function_name)
+                    return None, None, True
+                candidates.append((match.slot, name))
+            elif compatible and queue:
+                if match is None:
+                    candidates.append((queue[0], name))
+                elif match.decision == "unresolved":
+                    candidates.extend((slot, name) for slot in queue if slot in match.fallback_slots)
+        if not candidates:
+            return None, None, identity is not None
+        gen_idx, key = min(candidates)
+        self._pending_gen_index[key].remove(gen_idx)
+        if not self._pending_gen_index[key]:
+            del self._pending_gen_index[key]
+        self._pending_gen_identity.pop(gen_idx, None)
+        return gen_idx, key, identity is not None
+
+    def _on_tool_blocked(self, tool_call_id: str, function_name: str, function_args: dict, *, identity=None) -> None:
+        """SLI-2: a policy-blocked call consumes its generation slot and drops its panel.
+
+        The call never starts, so there is no edit snapshot, streaming
+        registration, attempt, plan transition, or voice effect. The
+        cancellation is required delivery: a lost one would let a later start
+        adopt the blocked call's panel.
+        """
+        tui = _hermes_app
+        if tui is None:
+            return  # PT mode: no generation panel
+        from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+        try:
+            with self._gen_state_lock:
+                gen_idx, generated_name, _exact_only = self._pop_pending_generation_slot(function_name, identity)
+            if gen_idx is not None:
+                # No runtime ID: the event targets the GENERATED slot, not a live view.
+                tui.call_from_thread(tui.cancel_tool_call,
+                                     gen_index=gen_idx, generated_name=generated_name)
+        except StreamDeliveryError:
+            raise
+        except Exception as error:
+            raise StreamDeliveryError('projection') from error
+        with self._gen_state_lock:
+            self._gen_boundary_pending = True
+
+    def _on_tool_start(self, tool_call_id: str, function_name: str, function_args: dict, *, attempt: "str | None" = None, identity=None):
+        """Capture local before-state for write-capable tools, then delegate UI to service.
+
+        Non-UI concerns (edit snapshots, streaming callbacks, voice) remain here.
+        All DOM creation, plan transitions, phase tracking, and active-block
+        indexing are handled by ToolRenderingService.start_tool_call().
+        """
+        # Stale-event guard: drop a late duplicate start before any mutation, else
+        # record this attempt (replacing and retiring any earlier one).
+        _lock, _records, _retired = _cli_attempt_state(self)
+        with _lock:
+            _old = _records.get(tool_call_id)
+            if attempt is not None and ((_old is not None and _old[0] == attempt) or attempt in _retired):
+                logger.debug("_on_tool_start: late duplicate start for %s; dropped", tool_call_id)
+                return
+            if _old is not None and _old[0] is not None:
+                _retired.append(_old[0])
+            _rec = (attempt, None)
+            _records[tool_call_id] = _rec
+        _kw = {"attempt": attempt} if attempt is not None else {}
+        # Edit snapshot capture — local before-state for diff rendering
         try:
             from agent.display import capture_local_edit_snapshot
-
             snapshot = capture_local_edit_snapshot(function_name, function_args)
             if snapshot is not None:
                 self._pending_edit_snapshots[tool_call_id] = snapshot
         except Exception:
             logger.debug("Edit snapshot capture failed for %s", function_name, exc_info=True)
 
-    def _on_tool_complete(self, tool_call_id: str, function_name: str, function_args: dict, function_result: str):
-        """Render file edits with inline diff after write-capable tools complete."""
-        snapshot = self._pending_edit_snapshots.pop(tool_call_id, None)
-        try:
-            from agent.display import render_edit_diff_with_delta
+        tui = _hermes_app
+        if tui is None:
+            return  # PT mode: no streaming block
 
-            render_edit_diff_with_delta(
-                function_name,
-                function_result,
-                function_args=function_args,
-                snapshot=snapshot,
-                print_fn=_cprint,
+        # SM-02: delegate UI lifecycle (incl. background terminal handling and
+        # PlanPanel PENDING→RUNNING) to the service state machine.
+        args_dict = dict(function_args) if isinstance(function_args, dict) else {}
+        # GPR-2: save the retry decision; projection removes retry membership
+        # during dispatch. A user retry never consumes a streamed call's slot.
+        is_retry = attempt is not None and attempt in tui._svc_tools._pending_retry
+        gen_idx = None
+        if not is_retry:
+            with self._gen_state_lock:
+                gen_idx, key, exact_only = self._pop_pending_generation_slot(function_name, identity)
+            if key is not None and key != function_name:
+                _kw["generated_name"] = key
+            if exact_only:
+                _kw["exact_only"] = True
+        tui.call_from_thread(tui.start_tool_call, tool_call_id, function_name, args_dict, gen_idx,
+                             is_retry=is_retry, **_kw)
+        if not is_retry:
+            with self._gen_state_lock:
+                self._gen_boundary_pending = True
+
+        # Background terminal exits after delegating cancel to the service
+        if function_name == "terminal" and args_dict.get("background"):
+            return
+
+        # Track ALL tools for duration computation at complete time
+        import time as _t
+        self._stream_start_times[tool_call_id] = _t.monotonic()
+        self._active_stream_tool_ids.add(tool_call_id)
+
+        # TERM-8: register streaming callback by tool_call_id (per-tool
+        # registry; the legacy single-slot ContextVar collided across
+        # parallel terminal/execute_code calls). cli.py:_on_tool_complete
+        # unregisters by the same id.
+        if function_name in ("terminal", "execute_code"):
+            try:
+                from tools.terminal_tool import register_streaming_callback as _reg_cb
+
+                # TERM-1: real function (not lambda) so we can bump a
+                # per-tool fired-line counter. Used in _on_tool_complete
+                # to gate the terminal blob-fallback branch.
+                def _cb(line: str, _tid: str = tool_call_id, _tok: "str | None" = attempt) -> None:
+                    # Drop lines from a replaced or retired attempt. The lock covers
+                    # the compare only; call_from_thread below runs without it.
+                    with _lock:
+                        _cur = _records.get(_tid)
+                        _live = (_cur[0] == _tok) if _cur is not None else (_tok is None)
+                    if not _live:
+                        return
+                    # getattr fallback keeps tests that mock the CLI
+                    # without running __init__ happy — production always
+                    # has the dict set.
+                    emitted = getattr(self, "_stream_lines_emitted", None)
+                    if emitted is None:
+                        emitted = {}
+                        self._stream_lines_emitted = emitted
+                    emitted[_tid] = emitted.get(_tid, 0) + 1
+                    ingress = getattr(tui, '_stream_ingress', None)
+                    if ingress is not None:
+                        ingress.submit_pipe(ingress.event('append_tool_output', (_tid, line), _kw, tui.append_tool_output))
+                    else:
+                        tui.call_from_thread(tui.append_tool_output, _tid, line, **_kw)
+                _reg_cb(tool_call_id, _cb)
+                # Compare-and-set by record identity: skip if a completion deleted the
+                # record or a later start replaced it.
+                with _lock:
+                    _owned = _records.get(tool_call_id) is _rec
+                    if _owned:
+                        _records[tool_call_id] = (attempt, _cb)
+                if not _owned:
+                    from tools.terminal_tool import unregister_streaming_callback as _unreg_cb
+                    _unreg_cb(tool_call_id, expected=_cb)
+            except Exception:
+                logger.exception(
+                    "Failed to register streaming callback for %s", function_name
+                )
+
+    def _on_tool_complete(self, tool_call_id: str, function_name: str, function_args: dict, function_result: str, *, attempt: "str | None" = None):
+        """Drop stale or duplicate completions, then run the completion body.
+
+        A completion whose token differs from the recorded attempt, or repeats a
+        retired token, changes nothing. A matching completion retires its token
+        even if the body raises.
+        """
+        _lock, _records, _retired = _cli_attempt_state(self)
+        with _lock:
+            _rec = _records.get(tool_call_id)
+            if _rec is None:
+                if attempt is not None and attempt in _retired:
+                    logger.debug("_on_tool_complete: duplicate completion for %s; dropped", tool_call_id)
+                    return
+                _closure = None
+            elif _rec[0] != attempt:
+                logger.debug(
+                    "_on_tool_complete: stale completion for %s (event token %s, record token %s); dropped",
+                    tool_call_id, attempt, _rec[0],
+                )
+                return
+            else:
+                _closure = _rec[1]
+        try:
+            self._on_tool_complete_body(
+                tool_call_id, function_name, function_args, function_result,
+                attempt=attempt, expected_cb=_closure,
             )
+        finally:
+            if _rec is not None:
+                with _lock:
+                    if _records.get(tool_call_id) is _rec:
+                        del _records[tool_call_id]
+                    if attempt is not None:
+                        _retired.append(attempt)
+
+    def _on_tool_complete_body(self, tool_call_id: str, function_name: str, function_args: dict, function_result: str, *, attempt: "str | None" = None, expected_cb=None):
+        """Render file edits with inline diff / code preview after tools complete.
+
+        Edit diffs are suppressed only in "off" mode.
+        Code previews (read_file, execute_code, terminal) are shown only in
+        "verbose" mode — they're full raw output, not a summary.
+        """
+        snapshot = self._pending_edit_snapshots.pop(tool_call_id, None)
+
+        # --- Streaming block state (compute early, act after preview decision) ---
+        tui = _hermes_app
+        _was_streaming = tool_call_id in self._active_stream_tool_ids
+        self._active_stream_tool_ids.discard(tool_call_id)
+        _stream_duration = ""
+        # TERM-1: real "stream fired" signal — counter is bumped from _cb above
+        # on every live line. Pops the counter to keep the dict bounded.
+        # getattr fallback keeps tests that mock the CLI (no __init__) happy
+        # — production always has the dict set in __init__.
+        _stream_lines_emitted_dict = getattr(self, "_stream_lines_emitted", None)
+        if _stream_lines_emitted_dict is None:
+            _stream_lines_emitted_dict = {}
+            self._stream_lines_emitted = _stream_lines_emitted_dict
+        _stream_fired_live = _stream_lines_emitted_dict.pop(tool_call_id, 0) > 0
+        if tui is not None and _was_streaming:
+            # TERM-8: unregister the per-tool-id callback (idempotent).
+            try:
+                from tools.terminal_tool import unregister_streaming_callback
+                if expected_cb is not None:
+                    unregister_streaming_callback(tool_call_id, expected=expected_cb)
+                else:
+                    unregister_streaming_callback(tool_call_id)
+            except Exception:
+                logger.warning(
+                    "Failed to unregister streaming callback for %s",
+                    tool_call_id, exc_info=True,
+                )
+            import time as _t
+            start = self._stream_start_times.pop(tool_call_id, None)
+            _stream_duration = f"{_t.monotonic() - start:.1f}s" if start is not None else ""
+
+        # Clean up execute_code idx maps at tool_complete
+        if function_name == "execute_code":
+            active_exec = getattr(self, "_active_execute_blocks_by_idx", {})
+            for idx_key in list(active_exec.keys()):
+                active_exec.pop(idx_key, None)
+
+        # TLW-1: detect guardrail warn/halt suffix and block JSON; emit banner signal
+        if tui is not None:
+            try:
+                from hermes_cli.tui.guardrail_signal import (
+                    ToolGuardrailWarning as _TGW,
+                    _GUARDRAIL_SUFFIX_RE as _GS_RE,
+                )
+                import json as _json_gw
+                _gw: "_TGW | None" = None
+                # warn/halt path: suffix appended by append_toolguard_guidance
+                _gw_m = _GS_RE.search(function_result)
+                if _gw_m:
+                    _gw_code = _gw_m.group(1).strip()
+                    _gw_count = int(_gw_m.group(2) or 0)
+                    _label_is_halt = "[Tool loop hard stop:" in function_result
+                    _gw = _TGW(
+                        code=_gw_code,
+                        action="halt" if _label_is_halt else "warn",
+                        count=_gw_count,
+                        tool_name=function_name,
+                        tool_call_id=tool_call_id,
+                    )
+                else:
+                    # block path: synthetic JSON from toolguard_synthetic_result
+                    try:
+                        _gd = _json_gw.loads(function_result)
+                        if isinstance(_gd, dict) and "guardrail" in _gd:
+                            _gr = _gd["guardrail"]
+                            _gw = _TGW(
+                                code=_gr.get("code", ""),
+                                action=_gr.get("action", "block"),
+                                count=int(_gr.get("count", 0)),
+                                tool_name=_gr.get("tool_name", function_name),
+                                tool_call_id=tool_call_id,
+                            )
+                    except Exception:
+                        pass
+                if _gw is not None:
+                    tui.call_from_thread(tui.show_guardrail_banner, _gw)
+            except Exception:
+                logger.debug("TLW-1: guardrail detection failed", exc_info=True)
+
+        # Use the execution classifier for each newly accepted completion.
+        from agent.tool_result_classification import classify_tool_failure
+        _is_tool_error, _ = classify_tool_failure(function_name, function_result)
+
+        # Parse result summary for ToolPanel auto-collapse + footer chips
+        _summary = None
+        try:
+            from hermes_cli.tui.tool_result_parse import (
+                ParseContext as _ParseContext,
+                ToolStart as _ToolStart,
+                ToolComplete as _ToolComplete,
+                parse as _parse_result,
+            )
+            from hermes_cli.tui.tool_category import spec_for as _spec_for
+            # Preserve terminal exit-code metadata in the completion summary.
+            _exit_code = None
+            if function_name == "terminal":
+                from utils import safe_json_loads
+                _terminal_data = safe_json_loads(function_result)
+                if isinstance(_terminal_data, dict):
+                    _exit_code = _terminal_data.get("exit_code")
+            _ctx = _ParseContext(
+                complete=_ToolComplete(
+                    name=function_name,
+                    raw_result=function_result,
+                    is_error=_is_tool_error,
+                    exit_code=_exit_code,
+                ),
+                start=_ToolStart(
+                    name=function_name,
+                    args=function_args if isinstance(function_args, dict) else {},
+                ),
+                spec=_spec_for(function_name),
+            )
+            _summary = _parse_result(_ctx)
         except Exception:
-            logger.debug("Edit diff preview failed for %s", function_name, exc_info=True)
+            logger.debug("Tool result summary failed for %s", tool_call_id, exc_info=True)
+
+        if self.tool_progress_mode == "off":
+            # SM-HIGH-01: route terminal transition through state machine
+            if tui is not None:
+                tui.call_from_thread(
+                    tui.complete_tool_call,
+                    tool_call_id,
+                    function_name,
+                    function_args if isinstance(function_args, dict) else {},
+                    function_result,
+                    is_error=_is_tool_error,
+                    summary=_summary,
+                    duration=_stream_duration,
+                    **({"attempt": attempt} if attempt is not None else {}),
+                )
+            return
+
+        _TOOL_PREFIX = "  ┊ "
+        tui = _hermes_app
+        if tui is not None:
+            from hermes_cli.tui.widgets import _strip_ansi
+            def _plain_lines(display_lines: list[str]) -> list[str]:
+                return [
+                    _strip_ansi(l).removeprefix("  ┊ ").removeprefix("  ┊   ")
+                    for l in display_lines
+                ]
+            # SM-HIGH-01: pre-initialize all variables referenced in complete_tool_call
+            display_lines: list[str] = []
+            _result_lines: list[str] | None = None
+            header_stats = None
+            # --- TUI path: collect lines, mount ToolBlock ---
+            try:
+                from agent.display import extract_edit_diff, render_captured_diff_preview
+                diff_text = extract_edit_diff(
+                    function_name,
+                    function_result,
+                    function_args=function_args,
+                    snapshot=snapshot,
+                )
+                if diff_text:
+                    from hermes_cli.tui.tool_blocks import ToolHeaderStats
+                    additions = 0
+                    deletions = 0
+                    for raw_line in diff_text.splitlines():
+                        if raw_line.startswith("+++ ") or raw_line.startswith("--- "):
+                            continue
+                        if raw_line.startswith("+"):
+                            additions += 1
+                        elif raw_line.startswith("-"):
+                            deletions += 1
+                    if additions or deletions:
+                        header_stats = ToolHeaderStats(additions=additions, deletions=deletions)
+                display_lines: list[str] = []
+                render_captured_diff_preview(diff_text, print_fn=display_lines.append, prefix=_TOOL_PREFIX)
+                if display_lines:
+                    plain = _plain_lines(display_lines)
+                    # Strip the CLI-only "review diff" header — not useful in TUI.
+                    if plain and plain[0].strip() == "review diff":
+                        display_lines = display_lines[1:]
+                        plain = plain[1:]
+
+                    if _was_streaming:
+                        # GPR-5: complete_tool_call injects the diff into the placed
+                        # block (close_streaming_tool_block_with_diff); never replace it.
+                        pass
+                    else:
+                        # Non-streaming (background terminal): static child diff block.
+                        def _rerender_diff(_diff_text=diff_text):
+                            rerendered: list[str] = []
+                            render_captured_diff_preview(
+                                _diff_text,
+                                print_fn=rerendered.append,
+                                prefix=_TOOL_PREFIX,
+                            )
+                            return rerendered, _plain_lines(rerendered)
+
+                        tui.call_from_thread(
+                            tui.mount_tool_block, "diff", display_lines, plain, _rerender_diff, header_stats, function_name
+                        )
+            except Exception:
+                logger.debug("Edit diff preview failed for %s", function_name, exc_info=True)
+
+            # Snapshot diff lines before the verbose section may overwrite display_lines
+            _diff_display_lines = list(display_lines) if display_lines else []
+
+            if self.tool_progress_mode == "verbose" and self._code_highlight_enabled:
+                try:
+                    from agent.display import (
+                        _result_succeeded,
+                        render_execute_code_preview,
+                        render_read_file_preview,
+                        render_terminal_preview,
+                    )
+                    if function_name == "execute_code":
+                        # Skip static preview when a StreamingToolBlock was used
+                        if not _was_streaming and _result_succeeded(function_result):
+                            display_lines = []
+                            code = function_args.get("code", "")
+                            render_execute_code_preview(code, print_fn=display_lines.append, prefix=_TOOL_PREFIX)
+                            if display_lines:
+                                plain = _plain_lines(display_lines)
+                                def _rerender_execute_code_preview(_code=code):
+                                    rerendered: list[str] = []
+                                    render_execute_code_preview(_code, print_fn=rerendered.append, prefix=_TOOL_PREFIX)
+                                    return rerendered, _plain_lines(rerendered)
+
+                                _ec_panel_id = f"tool-{tool_call_id}"
+                                tui.call_from_thread(
+                                    lambda *_a, _pid=_ec_panel_id: tui.mount_tool_block(
+                                        "code", display_lines, plain,
+                                        _rerender_execute_code_preview, None,
+                                        function_name, parent_id=_pid,
+                                    )
+                                )
+                    elif function_name == "read_file":
+                        # Skip static preview when a StreamingToolBlock was used
+                        if not _was_streaming:
+                            display_lines = []
+                            path = function_args.get("path", "")
+                            render_read_file_preview(path, function_result, print_fn=display_lines.append, prefix=_TOOL_PREFIX)
+                            if display_lines:
+                                plain = _plain_lines(display_lines)
+
+                                def _rerender_read_file_preview(_path=path, _result=function_result):
+                                    rerendered: list[str] = []
+                                    render_read_file_preview(
+                                        _path,
+                                        _result,
+                                        print_fn=rerendered.append,
+                                        prefix=_TOOL_PREFIX,
+                                    )
+                                    return rerendered, _plain_lines(rerendered)
+
+                                tui.call_from_thread(
+                                    tui.mount_tool_block,
+                                    "code",
+                                    display_lines,
+                                    plain,
+                                    _rerender_read_file_preview,
+                                    None,
+                                    function_name,
+                                )
+                    elif function_name == "terminal":
+                        # Skip static preview when a StreamingToolBlock was used
+                        if not _was_streaming:
+                            display_lines = []
+                            command = function_args.get("command", "")
+                            render_terminal_preview(command, function_result, print_fn=display_lines.append, prefix=_TOOL_PREFIX)
+                            if display_lines:
+                                plain = _plain_lines(display_lines)
+
+                                def _rerender_terminal_preview(_command=command, _result=function_result):
+                                    rerendered: list[str] = []
+                                    render_terminal_preview(
+                                        _command,
+                                        _result,
+                                        print_fn=rerendered.append,
+                                        prefix=_TOOL_PREFIX,
+                                    )
+                                    return rerendered, _plain_lines(rerendered)
+
+                                tui.call_from_thread(
+                                    tui.mount_tool_block,
+                                    "output",
+                                    display_lines,
+                                    plain,
+                                    _rerender_terminal_preview,
+                                    None,
+                                    function_name,
+                                )
+                except Exception:
+                    logger.debug("%s highlight failed", function_name, exc_info=True)
+
+            # For tools whose streaming callback never fires per-line
+            # (SEARCH/WEB/MCP/UNKNOWN) the result arrives as a single blob,
+            # so compute result lines before closing. (execute_code now
+            # streams live via _streaming_line_callback; the elif branch
+            # below is a no-op.)
+            # TERM-1: terminal also has an elif branch — its callback always
+            # registers but only fires for local backends; non-local backends
+            # return a blob that the branch parses via _parse_terminal_result.
+            if _was_streaming and not _diff_display_lines:
+                try:
+                    from hermes_cli.tui.tool_category import spec_for as _spec_for_cat, ToolCategory as _TC
+                    _fa = function_args if isinstance(function_args, dict) else {}
+                    _cat = _spec_for_cat(function_name, args=_fa or None).category
+                    # Include MCP/UNKNOWN: web/extract MCP tools return JSON blobs that
+                    # are never streamed line-by-line, so _all_plain is empty without this.
+                    if function_name == "read_file" and isinstance(function_result, str) and not _is_tool_error:
+                        from hermes_cli.tui.file_result_model import read_file_content
+                        _read_content = read_file_content(function_result)
+                        if _read_content is not None:
+                            _result_lines = _read_content.splitlines()
+                    elif _cat in (_TC.SEARCH, _TC.WEB, _TC.MCP, _TC.UNKNOWN) and isinstance(function_result, str):
+                        from hermes_cli.tui.guardrail_signal import _GUARDRAIL_SUFFIX_RE as _GS_RE2
+                        _result_lines = _GS_RE2.sub("", function_result).splitlines()
+                    elif function_name == "execute_code" and isinstance(function_result, str):
+                        # ECO-2: live stream covers output/stderr/markers
+                        # via _streaming_line_callback. _result_lines stays
+                        # None so close_streaming_tool_block does not
+                        # duplicate the body. The _parse_execute_code_result
+                        # helper is kept in the module — direct callers and
+                        # ECO-1 tests still cover it — but no longer invoked
+                        # from this branch.
+                        pass
+                    elif function_name == "terminal" and isinstance(function_result, str):
+                        # TERM-1: live stream fires only for local backends with
+                        # execute_streaming (tools/terminal_tool.py). Non-local
+                        # backends (docker/ssh/modal/singularity) register the
+                        # callback but it never fires — fall back to parsing
+                        # the JSON blob so the TUI body renders. Gate on
+                        # `_stream_fired_live` (real fire), because every
+                        # terminal call registers a callback regardless of
+                        # whether the backend produces live lines.
+                        if not _stream_fired_live:
+                            _parsed = _parse_terminal_result(function_result)
+                            if _parsed is None and function_result.strip():
+                                logger.warning(
+                                    "terminal result parse failed for %s",
+                                    tool_call_id,
+                                )
+                            _result_lines = _parsed
+                        # When _stream_fired_live is True the live stream already
+                        # covered the body; _result_lines stays None.
+                except Exception:
+                    logger.debug(
+                        "result-line forwarding failed for %s", tool_call_id, exc_info=True,
+                    )
+
+            # SM-HIGH-01: single terminal transition through the state machine
+            tui.call_from_thread(
+                tui.complete_tool_call,
+                tool_call_id,
+                function_name,
+                function_args if isinstance(function_args, dict) else {},
+                function_result,
+                is_error=_is_tool_error,
+                summary=_summary,
+                diff_lines=_diff_display_lines if _diff_display_lines else None,
+                header_stats=header_stats,
+                result_lines=_result_lines,
+                duration=_stream_duration,
+                **({"attempt": attempt} if attempt is not None else {}),
+            )
+
+            # Workspace tracking — record writes for file-mutating tools
+            _WRITE_TOOLS = frozenset({"patch", "write_file", "create_file", "edit_file", "str_replace_editor"})
+            if function_name in _WRITE_TOOLS and isinstance(function_args, dict):
+                _ws_path = function_args.get("path", "")
+                if _ws_path:
+                    _ws_added = header_stats.additions if header_stats else 0
+                    _ws_removed = header_stats.deletions if header_stats else 0
+                    _ws_tracker = getattr(tui, "_workspace_tracker", None)
+                    if _ws_tracker is not None:
+                        tui.call_from_thread(
+                            _ws_tracker.record_write,
+                            _ws_path, _ws_added, _ws_removed,
+                        )
+                    tui.call_from_thread(tui._trigger_git_poll)
+                    if _ws_tracker is not None:
+                        tui._analyze_complexity(_ws_path)
+
+        else:
+            # --- PT mode path: unchanged ---
+            try:
+                from agent.display import render_edit_diff_with_delta
+
+                render_edit_diff_with_delta(
+                    function_name,
+                    function_result,
+                    function_args=function_args,
+                    snapshot=snapshot,
+                    print_fn=_cprint,
+                    prefix=_TOOL_PREFIX,
+                )
+            except Exception:
+                logger.debug("Edit diff preview failed for %s", function_name, exc_info=True)
+
+            if self.tool_progress_mode == "verbose" and self._code_highlight_enabled:
+                try:
+                    from agent.display import (
+                        _result_succeeded,
+                        render_execute_code_preview,
+                        render_read_file_preview,
+                        render_terminal_preview,
+                    )
+                    if function_name == "execute_code":
+                        if _result_succeeded(function_result):
+                            render_execute_code_preview(function_args.get("code", ""), print_fn=_cprint, prefix=_TOOL_PREFIX)
+                    elif function_name == "read_file":
+                        render_read_file_preview(function_args.get("path", ""), function_result, print_fn=_cprint, prefix=_TOOL_PREFIX)
+                    elif function_name == "terminal":
+                        render_terminal_preview(function_args.get("command", ""), function_result, print_fn=_cprint, prefix=_TOOL_PREFIX)
+                except Exception:
+                    logger.debug("%s highlight failed", function_name, exc_info=True)
 
     # ====================================================================
     # Voice mode methods
@@ -10137,38 +13633,20 @@ class HermesCLI:
                 return
             self._voice_recording = True
 
-        # Load silence detection params from config. Shape-safe: a
-        # hand-edited ``voice: true`` / ``voice: cmd+b`` leaves
-        # ``load_config()['voice']`` as a non-dict; coerce to {} so
-        # continuous recording falls back to the documented defaults
-        # instead of crashing on ``.get()``.
-        voice_cfg: dict = {}
+        # Load silence detection params from config
+        voice_cfg = {}
         try:
             from hermes_cli.config import load_config
-            _cfg = load_config().get("voice")
-            voice_cfg = _cfg if isinstance(_cfg, dict) else {}
+            voice_cfg = load_config().get("voice", {})
         except Exception:
             pass
 
         if self._voice_recorder is None:
             self._voice_recorder = create_audio_recorder()
 
-        # Apply config-driven silence params (numeric-guarded so YAML
-        # scalar corruption doesn't break recording start-up).
-        #
-        # ``bool`` is explicitly excluded from the numeric check — in
-        # Python bool is a subclass of int, so a hand-edited
-        # ``silence_threshold: true`` would otherwise be forwarded as
-        # ``1`` instead of falling back to the 200 default (Copilot
-        # round-12 on #19835).
-        _threshold = voice_cfg.get("silence_threshold")
-        _duration = voice_cfg.get("silence_duration")
-        self._voice_recorder._silence_threshold = (
-            _threshold if isinstance(_threshold, (int, float)) and not isinstance(_threshold, bool) else 200
-        )
-        self._voice_recorder._silence_duration = (
-            _duration if isinstance(_duration, (int, float)) and not isinstance(_duration, bool) else 3.0
-        )
+        # Apply config-driven silence params
+        self._voice_recorder._silence_threshold = voice_cfg.get("silence_threshold", 200)
+        self._voice_recorder._silence_duration = voice_cfg.get("silence_duration", 3.0)
 
         def _on_silence():
             """Called by AudioRecorder when silence is detected after speech."""
@@ -10194,13 +13672,12 @@ class HermesCLI:
             with self._voice_lock:
                 self._voice_recording = False
             raise
-        _label = self._voice_record_key_label()
         if getattr(self._voice_recorder, "supports_silence_autostop", True):
-            _recording_hint = f"auto-stops on silence | {_label} to stop & exit continuous"
+            _recording_hint = "auto-stops on silence | Ctrl+B to stop & exit continuous"
         elif _is_termux_environment():
-            _recording_hint = f"Termux:API capture | {_label} to stop"
+            _recording_hint = "Termux:API capture | Ctrl+B to stop"
         else:
-            _recording_hint = f"{_label} to stop"
+            _recording_hint = "Ctrl+B to stop"
         _cprint(f"\n{_ACCENT}● Recording...{_RST} {_DIM}({_recording_hint}){_RST}")
 
         # Periodically refresh prompt to update audio level indicator
@@ -10401,6 +13878,52 @@ class HermesCLI:
             _cprint(f"Unknown voice subcommand: {subcommand}")
             _cprint("Usage: /voice [on|off|tts|status]")
 
+    def _handle_effects_command(self, cmd: str) -> None:
+        """Handle /effects [effect] [text] — play a terminal text animation."""
+        from hermes_cli.tui.tte_runner import (
+            resolve_effect, EFFECT_MAP, EFFECT_DESCRIPTIONS
+        )
+        parts = cmd.strip().split(maxsplit=2)
+
+        # /effects list — print catalogue
+        if len(parts) >= 2 and parts[1].strip().lower() == "list":
+            _cprint("")
+            for name, desc in sorted(EFFECT_DESCRIPTIONS.items()):
+                _cprint(f"  {name:<14} {desc}")
+            _cprint("")
+            return
+
+        effect_name = "matrix"
+        custom_text = ""
+
+        if len(parts) >= 2:
+            maybe = parts[1].strip().lower()
+            if resolve_effect(maybe):
+                effect_name = maybe
+                custom_text = parts[2].strip() if len(parts) >= 3 else ""
+            else:
+                custom_text = cmd.strip().split(maxsplit=1)[1].strip()
+
+        if not custom_text:
+            try:
+                from hermes_cli.skin_engine import get_active_skin
+                custom_text = get_active_skin().get_branding("agent_name", "Hermes")
+            except Exception:
+                custom_text = "Hermes"
+
+        # Route through Textual suspension when TUI is active.
+        # _play_effects is a @work method — safe to call from any thread;
+        # @work handles its own dispatch. Do NOT wrap in call_from_thread.
+        _app = _hermes_app
+        if _app is not None:
+            _app._play_effects(effect_name, custom_text)
+        else:
+            # Single-query / no-TUI mode — run directly
+            from hermes_cli.tui.tte_runner import run_effect
+            print()
+            run_effect(effect_name, custom_text)
+            print()
+
     def _voice_beeps_enabled(self) -> bool:
         """Return whether CLI voice mode should play record start/stop beeps."""
         try:
@@ -10445,12 +13968,10 @@ class HermesCLI:
         with self._voice_lock:
             self._voice_mode = True
 
-        # Check config for auto_tts (shape-safe — malformed ``voice:`` YAML
-        # leaves ``voice_config`` as a non-dict, so guard before .get()).
+        # Check config for auto_tts
         try:
             from hermes_cli.config import load_config
-            _raw_voice = load_config().get("voice")
-            voice_config = _raw_voice if isinstance(_raw_voice, dict) else {}
+            voice_config = load_config().get("voice", {})
             if voice_config.get("auto_tts", False):
                 with self._voice_lock:
                     self._voice_tts = True
@@ -10462,11 +13983,13 @@ class HermesCLI:
         # _voice_message_prefix property and its usage in _process_message().
 
         tts_status = " (TTS enabled)" if self._voice_tts else ""
-        # Use the startup-pinned cache so the advertised shortcut always
-        # matches the live prompt_toolkit binding — reading live config
-        # here would drift after a mid-session config edit (Copilot
-        # round-14 on #19835, same class as round-13).
-        _ptt_display = self._voice_record_key_label()
+        try:
+            from hermes_cli.config import load_config
+            _raw_ptt = load_config().get("voice", {}).get("record_key", "ctrl+b")
+            _ptt_key = _raw_ptt.lower().replace("ctrl+", "c-").replace("alt+", "a-")
+        except Exception:
+            _ptt_key = "c-b"
+        _ptt_display = _ptt_key.replace("c-", "Ctrl+").upper()
         _cprint(f"\n{_ACCENT}Voice mode enabled{tts_status}{_RST}")
         _cprint(f"  {_DIM}{_ptt_display} to start/stop recording{_RST}")
         _cprint(f"  {_DIM}/voice tts  to toggle speech output{_RST}")
@@ -10490,7 +14013,7 @@ class HermesCLI:
                 try:
                     rec.shutdown()
                 except Exception:
-                    pass
+                    logger.error("Voice recorder shutdown failed", exc_info=True)
             threading.Thread(target=_bg_shutdown, daemon=True).start()
             self._voice_recorder = None
 
@@ -10499,7 +14022,7 @@ class HermesCLI:
             from tools.voice_mode import stop_playback
             stop_playback()
         except Exception:
-            pass
+            logger.error("Voice playback stop failed", exc_info=True)
         self._voice_tts_done.set()
 
         _cprint(f"\n{_DIM}Voice mode disabled.{_RST}")
@@ -10523,6 +14046,7 @@ class HermesCLI:
 
     def _show_voice_status(self):
         """Show current voice mode status."""
+        from hermes_cli.config import load_config
         from tools.voice_mode import check_voice_requirements
 
         reqs = check_voice_requirements()
@@ -10531,11 +14055,9 @@ class HermesCLI:
         _cprint(f"  Mode:      {'ON' if self._voice_mode else 'OFF'}")
         _cprint(f"  TTS:       {'ON' if self._voice_tts else 'OFF'}")
         _cprint(f"  Recording: {'YES' if self._voice_recording else 'no'}")
-        # Display the startup-pinned label so /voice status always
-        # matches the live prompt_toolkit binding (Copilot round-14 on
-        # #19835, same class as round-13). Reading live config here
-        # would drift after a mid-session config edit.
-        _cprint(f"  Record key: {self._voice_record_key_label()}")
+        _raw_key = load_config().get("voice", {}).get("record_key", "ctrl+b")
+        _display_key = _raw_key.replace("ctrl+", "Ctrl+").upper() if "ctrl+" in _raw_key.lower() else _raw_key
+        _cprint(f"  Record key: {_display_key}")
         _cprint(f"\n  {_BOLD}Requirements:{_RST}")
         for line in reqs["details"].split("\n"):
             _cprint(f"    {line}")
@@ -10554,6 +14076,46 @@ class HermesCLI:
         timeout = CLI_CONFIG.get("clarify", {}).get("timeout", 120)
         response_queue = queue.Queue()
         is_open_ended = not choices
+        _timeout_msg = (
+            "The user did not provide a response within the time limit. "
+            "Use your best judgement to make the choice and proceed."
+        )
+
+        tui = _hermes_app
+        if tui is not None:
+            # Textual path: use typed ChoiceOverlayState + reactive watcher
+            from hermes_cli.tui.state import ChoiceOverlayState as _COS
+            state = _COS(
+                deadline=_time.monotonic() + timeout,
+                response_queue=response_queue,
+                question=question,
+                choices=choices if not is_open_ended else [],
+                selected=0,
+            )
+            try:
+                tui.call_from_thread(setattr, tui, "clarify_state", state)
+            except Exception:
+                pass
+            while True:
+                try:
+                    result = response_queue.get(timeout=1)
+                    try:
+                        tui.call_from_thread(setattr, tui, "clarify_state", None)
+                    except Exception:
+                        pass
+                    if result is None:
+                        _cprint(f"\n{_DIM}(clarify timed out after {timeout}s — agent will decide){_RST}")
+                        return _timeout_msg
+                    return result
+                except queue.Empty:
+                    if state.expired:
+                        try:
+                            tui.call_from_thread(setattr, tui, "clarify_state", None)
+                        except Exception:
+                            pass
+                        _cprint(f"\n{_DIM}(clarify timed out after {timeout}s — agent will decide){_RST}")
+                        return _timeout_msg
+            # unreachable
 
         self._clarify_state = {
             "question": question,
@@ -10568,15 +14130,6 @@ class HermesCLI:
         # Trigger prompt_toolkit repaint from this (non-main) thread
         self._invalidate()
 
-        # Poll for the user's response.  The countdown in the hint line
-        # updates on each invalidate — but frequent repaints cause visible
-        # flicker in some terminals (Kitty, ghostty).  We only refresh the
-        # countdown every 5 s; selection changes (↑/↓) trigger instant
-        # Poll for the user's response.  The countdown in the hint line
-        # updates on each invalidate — but frequent repaints cause visible
-        # flicker in some terminals (Kitty, ghostty).  We only refresh the
-        # countdown every 5 s; selection changes (↑/↓) trigger instant
-        # repaints via the key bindings.
         _last_countdown_refresh = _time.monotonic()
         while True:
             try:
@@ -10592,9 +14145,6 @@ class HermesCLI:
                 if now - _last_countdown_refresh >= 5.0:
                     _last_countdown_refresh = now
                     self._invalidate()
-                if now - _last_countdown_refresh >= 5.0:
-                    _last_countdown_refresh = now
-                    self._invalidate()
 
         # Timed out — tear down the UI and let the agent decide
         self._clarify_state = None
@@ -10602,15 +14152,12 @@ class HermesCLI:
         self._clarify_deadline = 0
         self._invalidate()
         _cprint(f"\n{_DIM}(clarify timed out after {timeout}s — agent will decide){_RST}")
-        return (
-            "The user did not provide a response within the time limit. "
-            "Use your best judgement to make the choice and proceed."
-        )
+        return _timeout_msg
 
     def _sudo_password_callback(self) -> str:
         """
         Prompt for sudo password through the prompt_toolkit UI.
-        
+
         Called from the agent thread when a sudo command is encountered.
         Uses the same clarify-style mechanism: sets UI state, waits on a
         queue for the user's response via the Enter key binding.
@@ -10619,6 +14166,41 @@ class HermesCLI:
 
         timeout = 45
         response_queue = queue.Queue()
+
+        tui = _hermes_app
+        if tui is not None:
+            # Textual path: SudoWidget has its own Input; no buffer snapshot needed
+            from hermes_cli.tui.state import SecretOverlayState as _SOS
+            state = _SOS(
+                deadline=_time.monotonic() + timeout,
+                response_queue=response_queue,
+                prompt="sudo password:",
+            )
+            try:
+                tui.call_from_thread(setattr, tui, "sudo_state", state)
+            except Exception:
+                pass
+            while True:
+                try:
+                    result = response_queue.get(timeout=1)
+                    try:
+                        tui.call_from_thread(setattr, tui, "sudo_state", None)
+                    except Exception:
+                        pass
+                    if result:
+                        _cprint(f"\n{_DIM}  ✓ Password received (cached for session){_RST}")
+                    else:
+                        _cprint(f"\n{_DIM}  ⏭ Skipped{_RST}")
+                    return result or ""
+                except queue.Empty:
+                    if state.expired:
+                        try:
+                            tui.call_from_thread(setattr, tui, "sudo_state", None)
+                        except Exception:
+                            pass
+                        _cprint(f"\n{_DIM}  ⏱ Timeout — continuing without sudo{_RST}")
+                        return ""
+            # unreachable
 
         self._capture_modal_input_snapshot()
         self._sudo_state = {
@@ -10671,8 +14253,46 @@ class HermesCLI:
         import time as _time
 
         with self._approval_lock:
-            timeout = int(CLI_CONFIG.get("approvals", {}).get("timeout", 60))
+            timeout = 60
             response_queue = queue.Queue()
+
+            tui = _hermes_app
+            if tui is not None:
+                # Textual path: ApprovalWidget handles countdown + selection
+                from hermes_cli.tui.state import ChoiceOverlayState as _COS
+                state = _COS(
+                    deadline=_time.monotonic() + timeout,
+                    response_queue=response_queue,
+                    question=f"{description}\n$ {command}",
+                    choices=self._approval_choices(command, allow_permanent=allow_permanent),
+                    selected=0,
+                )
+                try:
+                    tui.call_from_thread(setattr, tui, "approval_state", state)
+                except Exception:
+                    logger.warning(
+                        "command_approval: failed to display approval prompt — defaulting to DENY",
+                        exc_info=True,
+                    )
+                    return "deny"
+                while True:
+                    try:
+                        result = response_queue.get(timeout=1)
+                        try:
+                            tui.call_from_thread(setattr, tui, "approval_state", None)
+                        except Exception:
+                            pass
+                        # "deny" comes from timeout (_timeout_response) or user selection
+                        return result if result is not None else "deny"
+                    except queue.Empty:
+                        if state.expired:
+                            try:
+                                tui.call_from_thread(setattr, tui, "approval_state", None)
+                            except Exception:
+                                pass
+                            _cprint(f"\n{_DIM}  ⏱ Timeout — denying command{_RST}")
+                            return "deny"
+                # unreachable
 
             self._approval_state = {
                 "command": command,
@@ -10715,26 +14335,149 @@ class HermesCLI:
             choices.append("view")
         return choices
 
-    def _computer_use_approval_callback(self, action: str, args: dict, summary: str) -> str:
-        """Adapt the generic approval UI for the computer_use tool.
+    def _write_approval_callback(self, path: str, new_content: str) -> str:
+        """Approval prompt for write_file / patch with inline diff.
 
-        The computer_use handler expects verdicts of the form
-        `approve_once` | `approve_session` | `always_approve` | `deny`.
-        The CLI's built-in approval UI returns `once` | `session` | `always`
-        | `deny`. Translate between the two.
+        Returns "allow" or "deny". "deny" means the caller must return a tool
+        error string so the agent can explain the refusal to the user.
+
+        Choices:
+          once    — allow this write only
+          session — allow all future writes to this path this session
+          always  — add path to config write_allowlist (permanent)
+          deny    — reject
+
+        The prompt is skipped (returns "allow") when:
+          - HERMES_YOLO_MODE env var is set
+          - path is in the per-session allowlist
+          - path is in CLI_CONFIG["write_allowlist"]
+          - no TUI is running (headless / PT mode)
         """
-        # Build a command-ish string so the existing UI renders something
-        # meaningful. `summary` is already a one-line human description.
-        verdict = self._approval_callback(
-            command=f"computer_use: {summary}",
-            description=f"Allow computer_use to perform `{action}`?",
-        )
-        return {
-            "once": "approve_once",
-            "session": "approve_session",
-            "always": "always_approve",
-            "deny": "deny",
-        }.get(verdict, "deny")
+        import time as _time
+        import os as _os
+
+        tui = _hermes_app
+        if tui is None:
+            # YOLO must be checked FIRST inside this block — it overrides headless-deny.
+            # Without this, setting HERMES_YOLO_MODE while running headless would deny instead of allowing.
+            if _os.getenv("HERMES_YOLO_MODE"):
+                logger.warning("write_approval: HERMES_YOLO_MODE headless — auto-approving %s", path)
+                return "allow"  # apv-b: yolo-mode-headless
+            if _os.getenv("HERMES_HEADLESS_AUTO_APPROVE") or CLI_CONFIG.get(
+                "approvals", {}
+            ).get("headless_auto_approve", False):
+                logger.warning("write_approval: headless auto-approve for %s", path)
+                return "allow"  # apv-b: headless-auto-approve-opt-in
+            logger.warning(
+                "write_approval: headless and no auto-approve flag — defaulting to DENY for %s", path
+            )
+            return "deny"
+
+        if _os.getenv("HERMES_YOLO_MODE"):
+            logger.warning("write_approval: HERMES_YOLO_MODE — auto-approving %s", path)
+            return "allow"  # apv-b: yolo-mode
+
+        norm = _os.path.abspath(path)
+
+        if norm in self._write_session_allowlist:
+            return "allow"  # apv-b: user-chose-session
+
+        if any(norm == _os.path.abspath(p)
+               for p in CLI_CONFIG.get("write_allowlist", [])):
+            return "allow"  # apv-b: user-chose-always
+
+        with self._approval_lock:
+            timeout = 60
+            response_queue = queue.Queue()
+
+            diff_text = _compute_write_diff(path, new_content)
+            question = f"Write to {_os.path.relpath(path)}"
+            if not diff_text.strip():
+                question += "  [no changes]"
+
+            from hermes_cli.tui.state import ChoiceOverlayState as _COS
+            state = _COS(
+                deadline=_time.monotonic() + timeout,
+                response_queue=response_queue,
+                question=question,
+                choices=["once", "session", "always", "deny"],
+                selected=0,
+                diff_text=diff_text or None,
+            )
+            import logging as _wlog
+            _wcblog = _wlog.getLogger("hermes_cli.write_approval")
+            _wcblog.warning("write_approval ENTER path=%s tui=%r", path, type(tui).__name__)
+            _tool_id = _current_tool_id_var.get(None)
+
+            def _clear_published() -> None:
+                # Undo the publish so no overlay stays on a dead queue (APV callback spec).
+                for _fn, _args in (
+                    (setattr, (tui, "approval_state", None)),
+                    (tui.mark_tool_awaiting_approval, (_tool_id, False)),
+                ):
+                    try:
+                        tui.call_from_thread(_fn, *_args)
+                    except Exception:
+                        _wcblog.warning(
+                            "write_approval: cleanup after failed prompt raised", exc_info=True
+                        )
+
+            try:
+                tui.call_from_thread(setattr, tui, "approval_state", state)
+                _wcblog.warning("write_approval SET-OK approval_state=%r", type(getattr(tui, "approval_state", None)).__name__)
+                # APV-C-1: tag the waiting tool block with approval-pending state.
+                try:
+                    tui.call_from_thread(tui.mark_tool_awaiting_approval, _tool_id, True)
+                except Exception:
+                    _wcblog.warning(
+                        "write_approval: mark_tool_awaiting_approval(True) failed — defaulting to DENY",
+                        exc_info=True,
+                    )
+                    _clear_published()
+                    return "deny"
+            except Exception:
+                _wcblog.warning(
+                    "write_approval: failed to display approval prompt for %s — defaulting to DENY",
+                    path, exc_info=True,
+                )
+                _clear_published()
+                try:
+                    # _FLASH_WARN = 20 (matches app.py constant; hardcoded to avoid
+                    # cross-module import from cli.py into hermes_cli/tui/)
+                    tui.call_from_thread(
+                        tui._flash_hint,
+                        "⚠ approval prompt unavailable — write denied (see log)",
+                        4.0,
+                        level=20,
+                    )
+                except Exception:
+                    _wcblog.debug("write_approval: flash_hint also failed", exc_info=True)
+                return "deny"
+
+            while True:
+                try:
+                    result = response_queue.get(timeout=1)
+                    # APV-C-1: clear approval state and the pending flag on overlay dismiss.
+                    _clear_published()
+                    if result == "session":
+                        self._write_session_allowlist.add(norm)
+                        return "allow"  # apv-b: user-chose-session
+                    if result == "always":
+                        _add_to_write_allowlist(norm)
+                        return "allow"  # apv-b: user-chose-always
+                    return "allow" if result == "once" else "deny"  # apv-b: user-chose-once
+                except queue.Empty:
+                    remaining = state.deadline - _time.monotonic()
+                    if remaining <= 0:
+                        break
+                    try:
+                        tui.call_from_thread(tui.invalidate)
+                    except Exception:
+                        _wcblog.debug("write_approval: tui.invalidate failed", exc_info=True)
+
+            # APV-C-1: clear approval state and the pending flag on timeout.
+            _clear_published()
+            return "deny"  # timeout → deny
 
     def _handle_approval_selection(self) -> None:
         """Process the currently selected dangerous-command approval choice."""
@@ -10931,6 +14674,8 @@ class HermesCLI:
 
     def _capture_modal_input_snapshot(self) -> None:
         """Temporarily clear the input buffer and save the user's in-progress draft."""
+        if _hermes_app is not None:
+            return  # Textual: HermesInput content is independent of overlay Input widgets
         if self._modal_input_snapshot is not None or not getattr(self, "_app", None):
             return
         try:
@@ -10945,6 +14690,8 @@ class HermesCLI:
 
     def _restore_modal_input_snapshot(self) -> None:
         """Restore any draft text that was present before a modal prompt opened."""
+        if _hermes_app is not None:
+            return  # Textual: HermesInput content is independent of overlay Input widgets
         snapshot = self._modal_input_snapshot
         self._modal_input_snapshot = None
         if not snapshot or not getattr(self, "_app", None):
@@ -10968,13 +14715,15 @@ class HermesCLI:
         self._submit_secret_response("")
 
     def _clear_secret_input_buffer(self) -> None:
+        if _hermes_app is not None:
+            return  # Textual: SecretWidget's own Input handles clearing
         if getattr(self, "_app", None):
             try:
                 self._app.current_buffer.reset()
             except Exception:
                 pass
 
-    def chat(self, message, images: list = None) -> Optional[str]:
+    def chat(self, message, images: list = None, *, _user_echo=None) -> Optional[str]:
         """
         Send a message to the agent and get a response.
         
@@ -11003,6 +14752,14 @@ class HermesCLI:
         # leave it False, which is correct — those aren't user interrupts.
         self._last_turn_interrupted = False
 
+        gate = getattr(self, "_tool_readiness", None)
+        if gate is not None and not gate.wait_for_turn():
+            return None
+        if _user_echo is not None:
+            _user_echo()
+            if _hermes_app is not None:
+                _hermes_app._svc_transcript.wait_ui()
+
         # Refresh provider credentials if needed (handles key rotation transparently)
         if not self._ensure_runtime_credentials():
             return None
@@ -11013,7 +14770,11 @@ class HermesCLI:
 
         # Initialize agent if needed
         if self.agent is None:
-            _cprint(f"{_DIM}Initializing agent...{_RST}")
+            # Keep this line plain. Some terminals/TUI render paths occasionally
+            # corrupt the first visible glyph on lines that begin with ANSI SGR.
+            # TUI mode: suppress — status bar / nameplate handle initialization state.
+            if _hermes_app is None:
+                _cprint("Initializing agent...")
         if not self._init_agent(
             model_override=turn_route["model"],
             runtime_override=turn_route["runtime"],
@@ -11111,8 +14872,11 @@ class HermesCLI:
         # Add user message to history
         self.conversation_history.append({"role": "user", "content": message})
 
-        ChatConsole().print(f"[{_accent_hex()}]{'─' * 40}[/]")
-        print(flush=True)
+        # PT mode: print a separator bar between user echo and response.
+        # TUI mode: the UserMessagePanel + TitledRule widgets provide separation.
+        if _hermes_app is None:
+            ChatConsole().print(f"[{_accent_hex()}]{'─' * 40}[/]")
+            print(flush=True)
         
         try:
             # Run the conversation with interrupt monitoring
@@ -11120,6 +14884,16 @@ class HermesCLI:
 
             # Reset streaming display state for this turn
             self._reset_stream_state()
+            # GPR-2: slots from a finished turn never pair.
+            with self._gen_state_lock:
+                self._pending_gen_index.clear()
+                self._gen_boundary_pending = False
+                self._pending_gen_identity.clear()
+                self._gen_response_id = None
+                self._last_closed_response_id = None
+            self._message_wall_start_time = None
+            self._message_stream_active_s = 0.0
+            self._message_stream_output_tokens = 0
             # Separate from _reset_stream_state because this must persist
             # across intermediate turn boundaries (tool-calling loops) — only
             # reset at the start of each user turn.
@@ -11165,13 +14939,17 @@ class HermesCLI:
                     nonlocal _streaming_box_opened
                     if not _streaming_box_opened:
                         _streaming_box_opened = True
-                        w = self._scrollback_box_width(getattr(self.console, "width", 80))
-                        label = " ⚕ Hermes "
-                        if self.show_timestamps:
-                            label = f"{label}{datetime.now().strftime('%H:%M')} "
-                        fill = w - 2 - HermesCLI._status_bar_display_width(label)
-                        _cprint(f"\n{_ACCENT}╭─{label}{'─' * max(fill - 1, 0)}╮{_RST}")
-                    _cprint(f"{_STREAM_PAD}{sentence.rstrip()}")
+                        w = self.console.width
+                        try:
+                            from hermes_cli.skin_engine import get_active_skin
+                            _sk = get_active_skin()
+                            label = _sk.get_branding("response_label", "⚕ Hermes")
+                        except Exception:
+                            label = " ⚕ Hermes "
+                        left_pad = 2
+                        right = max(0, w - left_pad - len(f" {label} "))
+                        _cprint(f"\n{_DIM}{'─' * left_pad}{_RST}{_resp_border_ansi()} {label} {_RST}{_DIM}{'─' * right}{_RST}")
+                    _cprint(sentence.rstrip())
 
                 tts_thread = threading.Thread(
                     target=stream_tts_to_speaker,
@@ -11285,7 +15063,7 @@ class HermesCLI:
                             # Debug: log to file (stdout may be devnull from redirect_stdout)
                             try:
                                 _dbg = _hermes_home / "interrupt_debug.log"
-                                with open(_dbg, "a", encoding="utf-8") as _f:
+                                with open(_dbg, "a") as _f:
                                     _f.write(f"{time.strftime('%H:%M:%S')} interrupt fired: msg={str(interrupt_msg)[:60]!r}, "
                                              f"children={len(self.agent._active_children)}, "
                                              f"parent._interrupt={self.agent._interrupt_requested}\n")
@@ -11351,6 +15129,27 @@ class HermesCLI:
 
             # Flush any remaining streamed text and close the box
             self._flush_stream()
+            self._pause_stream_state(intermediate=False)
+            import time as _time_mod
+            _message_total_elapsed = (
+                max(0.0, _time_mod.monotonic() - self._message_wall_start_time)
+                if self._message_wall_start_time is not None else 0.0
+            )
+            _message_stream_elapsed = self._message_stream_active_s
+            _message_stream_tokens = self._message_stream_output_tokens
+            _message_tok_s = (
+                _message_stream_tokens / _message_stream_elapsed
+                if _message_stream_elapsed > 0.1 and _message_stream_tokens > 0 else 0.0
+            )
+            tui = _hermes_app
+            if tui is not None:
+                if _message_tok_s > 0:
+                    tui.call_from_thread(setattr, tui, "status_tok_s", _message_tok_s)
+                if hasattr(tui, "finalize_response_metrics"):
+                    tui.call_from_thread(
+                        tui.finalize_response_metrics, _message_tok_s, _message_total_elapsed
+                    )
+            self._message_wall_start_time = None
 
             # Signal end-of-text to TTS consumer and wait for it to finish
             if use_streaming_tts and text_queue is not None:
@@ -11450,19 +15249,32 @@ class HermesCLI:
             if self.show_reasoning and result and not _reasoning_already_shown:
                 reasoning = result.get("last_reasoning")
                 if reasoning:
-                    w = self._scrollback_box_width()
-                    r_label = " Reasoning "
-                    r_fill = w - 2 - len(r_label)
-                    r_top = f"{_DIM}┌─{r_label}{'─' * max(r_fill - 1, 0)}┐{_RST}"
-                    r_bot = f"{_DIM}└{'─' * (w - 2)}┘{_RST}"
-                    # Collapse long reasoning: show first 10 lines
-                    lines = reasoning.strip().splitlines()
-                    if len(lines) > 10:
-                        display_reasoning = "\n".join(lines[:10])
-                        display_reasoning += f"\n{_DIM}  ... ({len(lines) - 10} more lines){_RST}"
+                    tui = _hermes_app
+                    if tui is not None:
+                        # Route post-response reasoning to the TUI
+                        # ReasoningPanel (above the response text) instead
+                        # of _cprint (which appends to the response RichLog).
+                        tui.call_from_thread(tui.open_reasoning, "Reasoning")
+                        tui.call_from_thread(tui.append_reasoning, reasoning)
+                        # Mark so _reset_stream_state closes the panel
+                        # on the next turn.
+                        self._on_reasoning_tui_opened = True
                     else:
-                        display_reasoning = reasoning.strip()
-                    _cprint(f"\n{r_top}\n{_DIM}{display_reasoning}{_RST}\n{r_bot}")
+                        lines = reasoning.strip().splitlines()
+                        if getattr(self, "_rich_reasoning", False):
+                            visible = [
+                                _apply_inline_md(_apply_block_line(l, reset_suffix=_DIM), reset_suffix=_DIM)
+                                for l in lines
+                            ]
+                        elif _RICH_RESPONSE:
+                            visible = [
+                                _apply_inline_md(_apply_block_line(l, reset_suffix=_DIM), reset_suffix=_DIM)
+                                for l in lines
+                            ]
+                        else:
+                            visible = lines
+                        rendered_reasoning = "\n".join(_dim_lines("\n".join(visible)))
+                        _cprint(f"\n{rendered_reasoning}")
 
             if response and not response_previewed:
                 # Use skin engine for label/color with fallback
@@ -11470,34 +15282,42 @@ class HermesCLI:
                     from hermes_cli.skin_engine import get_active_skin
                     _skin = get_active_skin()
                     label = _skin.get_branding("response_label", "⚕ Hermes")
-                    _resp_color = _maybe_remap_for_light_mode(_skin.get_color("response_border", "#CD7F32"))
-                    _resp_text = _maybe_remap_for_light_mode(_skin.get_color("banner_text", "#FFF8DC"))
+                    _resp_color = _skin.get_color("response_border", "#CD7F32")
+                    _resp_text = _skin.get_color("banner_text", "#FFF8DC")
                 except Exception:
                     label = "⚕ Hermes"
-                    _resp_color = _maybe_remap_for_light_mode("#CD7F32")
-                    _resp_text = _maybe_remap_for_light_mode("#FFF8DC")
+                    _resp_color = "#CD7F32"
+                    _resp_text = "#FFF8DC"
 
                 is_error_response = result and (result.get("failed") or result.get("partial"))
                 already_streamed = self._stream_started and self._stream_box_opened and not is_error_response
                 if use_streaming_tts and _streaming_box_opened and not is_error_response:
-                    # Text was already printed sentence-by-sentence; just close the box
-                    w = self._scrollback_box_width()
-                    _cprint(f"\n{_ACCENT}╰{'─' * (w - 2)}╯{_RST}")
+                    # Text was already printed sentence-by-sentence; no bottom border needed
+                    pass
                 elif already_streamed:
                     # Response was already streamed token-by-token with box framing;
                     # _flush_stream() already closed the box. Skip Rich Panel.
                     pass
                 else:
                     _chat_console = ChatConsole()
+                    if _RICH_RESPONSE:
+                        try:
+                            _th = _resp_text.lstrip("#")
+                            _tr, _tg, _tb = int(_th[0:2], 16), int(_th[2:4], 16), int(_th[4:6], 16)
+                            _text_reset = f"\033[38;2;{_tr};{_tg};{_tb}m"
+                        except (ValueError, IndexError):
+                            _text_reset = ""
+                        _rendered_response = _format_response(response, reset_suffix=_text_reset)
+                    else:
+                        _rendered_response = response
                     _chat_console.print(Panel(
-                        _render_final_assistant_content(response, mode=self.final_response_markdown),
+                        _render_final_assistant_content(_rendered_response, mode=self.final_response_markdown),
                         title=f"[{_resp_color} bold]{label}[/]",
                         title_align="left",
                         border_style=_resp_color,
                         style=_resp_text,
                         box=rich_box.HORIZONTALS,
                         padding=(1, 4),
-                        width=self._scrollback_box_width(),
                     ))
 
 
@@ -11558,7 +15378,7 @@ class HermesCLI:
             return response
             
         except Exception as e:
-            print(f"Error: {e}")
+            _cprint(f"Error: {e}")
             return None
         finally:
             # Ensure streaming TTS resources are cleaned up even on error.
@@ -11640,7 +15460,7 @@ class HermesCLI:
         try:
             from hermes_cli.profiles import get_active_profile_name
             profile = get_active_profile_name()
-            if profile not in {"default", "custom"}:
+            if profile not in ("default", "custom"):
                 symbol = f"{profile} {symbol}"
         except Exception:
             pass
@@ -11695,7 +15515,7 @@ class HermesCLI:
             return _state_fragment("class:sudo-prompt", "🔑")
         if self._approval_state:
             return _state_fragment("class:prompt-working", "⚠")
-        if getattr(self, "_slash_confirm_state", None):
+        if self._slash_confirm_state:
             return _state_fragment("class:prompt-working", "⚠")
         if self._clarify_freetext:
             return _state_fragment("class:clarify-selected", "✎")
@@ -11704,7 +15524,7 @@ class HermesCLI:
         if self._command_running:
             return _state_fragment("class:prompt-working", self._command_spinner_frame())
         if self._agent_running:
-            return _state_fragment("class:prompt-working", "⚕")
+            return [("class:prompt-working", f"{self._command_spinner_frame()} {state_suffix}")]
         if self._voice_mode:
             return _state_fragment("class:voice-prompt", "🎤")
         return [("class:prompt", symbol)]
@@ -11714,52 +15534,36 @@ class HermesCLI:
         return "".join(text for _, text in self._get_tui_prompt_fragments())
 
     def _build_tui_style_dict(self) -> dict[str, str]:
-        """Layer the active skin's prompt_toolkit colors over the base TUI style.
-
-        Also rewrites any hex-color tokens in the resulting style strings
-        to their light-mode equivalents (via _LIGHT_MODE_REMAP) when the
-        terminal is detected as light.  This makes the chrome readable
-        on cream Terminal.app backgrounds without per-skin overrides.
-        """
+        """Layer the active skin's prompt_toolkit colors over the base TUI style."""
         style_dict = dict(getattr(self, "_tui_style_base", {}) or {})
         try:
             from hermes_cli.skin_engine import get_prompt_toolkit_style_overrides
             style_dict.update(get_prompt_toolkit_style_overrides())
         except Exception:
             pass
-        # Light-mode remap on the style strings.  Each value is a pt
-        # style string like "bg:#1a1a2e #C0C0C0 bold" — split on space,
-        # rewrite any "#XXX" tokens (including "bg:#XXX") through the
-        # light-mode remap, rejoin.
-        #
-        # CRITICAL: skip the remap entirely when a style string already
-        # specifies its own bg (e.g. status-bar / completion-menu styles
-        # with `bg:#1a1a2e ...`).  Those colors were tuned for that
-        # specific dark bg and remapping the FG to a dark equivalent
-        # would produce dark-on-dark (invisible).  The terminal's BG
-        # mode is irrelevant — what matters is the bg the style itself
-        # paints.
-        try:
-            if _detect_light_mode():
-                def _remap_value(v: str) -> str:
-                    if not v:
-                        return v
-                    tokens = v.split()
-                    has_explicit_bg = any(t.startswith("bg:") for t in tokens)
-                    if has_explicit_bg:
-                        # The style paints its own bg — leave its fg alone.
-                        return v
-                    return " ".join(
-                        _maybe_remap_for_light_mode(t) if t.startswith("#") else t
-                        for t in tokens
-                    )
-                style_dict = {k: _remap_value(v or "") for k, v in style_dict.items()}
-        except Exception:
-            pass
         return style_dict
 
     def _apply_tui_skin_style(self) -> bool:
-        """Refresh prompt_toolkit styling for a running interactive TUI."""
+        """Refresh TUI styling for the running interactive app."""
+        if _hermes_app is not None:
+            # Textual path: map skin colours via CSS variable injection
+            try:
+                from hermes_cli.skin_engine import get_active_skin
+                skin = get_active_skin()
+                skin_vars: dict[str, str] = {}
+                # Map CLI skin colors → Textual CSS vars
+                primary = skin.get_color("ui_accent", "")
+                if primary:
+                    skin_vars["primary"] = primary
+                # Pass component_vars as nested key so load_dict() extracts them
+                # into the component_vars layer (overriding COMPONENT_VAR_DEFAULTS).
+                if skin.component_vars:
+                    skin_vars["component_vars"] = dict(skin.component_vars)
+                if skin_vars:
+                    _hermes_app.call_from_thread(_hermes_app.theming.apply_skin, skin_vars)
+            except Exception:
+                pass
+            return True
         if not getattr(self, "_app", None) or not getattr(self, "_tui_style_base", None):
             return False
         self._app.style = PTStyle.from_dict(self._build_tui_style_dict())
@@ -11841,33 +15645,31 @@ class HermesCLI:
 
     def run(self):
         """Run the interactive CLI loop with persistent input at bottom."""
-        # Detect light/dark terminal mode now (before pt grabs the tty).
-        # Caches the result so subsequent _hex_to_ansi / style calls
-        # don't risk re-querying mid-render.
+        # Detect whether Textual TUI will be the active runtime.
+        # When Textual is available, skip all pre-TUI stdout display — Textual
+        # clears the terminal when it takes over, so anything printed here is
+        # lost.  The banner and welcome text are deferred to _tui_startup_display()
+        # which runs inside the TUI after on_mount(), routing through ChatConsole.
         try:
-            _detect_light_mode()
-        except Exception:
-            pass
-        # Push the entire TUI to the bottom of the terminal so the banner,
-        # responses, and prompt all appear pinned to the bottom — empty
-        # space stays above, not below.  This prints enough blank lines to
-        # scroll the cursor to the last row before any content is rendered.
-        try:
-            _term_lines = shutil.get_terminal_size().lines
-            if _term_lines > 2:
-                print("\n" * (_term_lines - 1), end="", flush=True)
-        except Exception:
-            pass
+            import textual as _tc; del _tc  # noqa: F401,E702
+            _will_use_textual = True
+        except ImportError:
+            _will_use_textual = False
 
-        self.show_banner()
-        # Surface any active supply-chain security advisories right after the
-        # welcome banner. Quiet/single-query paths call this themselves.
-        self._show_security_advisories()
-        # If resuming a session, load history and display it immediately
-        # so the user has context before typing their first message.
-        if self._resumed:
-            if self._preload_resumed_session():
-                self._display_resumed_history()
+        if not _will_use_textual:
+            # PT path only: push output to bottom of terminal before PT takes over.
+            try:
+                _term_lines = shutil.get_terminal_size().lines
+                if _term_lines > 2:
+                    print("\n" * (_term_lines - 1), end="", flush=True)
+            except Exception:
+                pass
+
+            self.show_banner()
+
+            if self._resumed:
+                if self._preload_resumed_session():
+                    self._display_resumed_history()
 
         try:
             from hermes_cli.skin_engine import get_active_skin
@@ -11878,24 +15680,6 @@ class HermesCLI:
             _welcome_text = "Welcome to Hermes Agent! Type your message or /help for commands."
             _welcome_color = "#FFF8DC"
         self._console_print(f"[{_welcome_color}]{_welcome_text}[/]")
-
-        # Redaction opt-out warning (#17691): ON by default, loud when off.
-        # The redactor snapshots its state at import time so any toggle now
-        # won't affect the running process — we just want the operator to
-        # see that they're running without the safety net.
-        try:
-            _redact_raw = os.getenv("HERMES_REDACT_SECRETS", "true")
-            if _redact_raw.lower() not in {"1", "true", "yes", "on"}:
-                self._console_print(
-                    "[bold red]⚠  Secret redaction is DISABLED[/] "
-                    f"(HERMES_REDACT_SECRETS={_redact_raw}). "
-                    "API keys and tokens may appear verbatim in chat output, "
-                    "session JSONs, and logs. Set "
-                    "[cyan]security.redact_secrets: true[/] in config.yaml "
-                    "to re-enable."
-                )
-        except Exception:
-            pass
         # First-time OpenClaw-residue banner — fires once if ~/.openclaw/ exists
         # after an OpenClaw→Hermes migration (especially migrations done by
         # OpenClaw's own tool, which doesn't archive the source directory).
@@ -11946,7 +15730,7 @@ class HermesCLI:
             )
         except Exception:
             pass
-        if self.preloaded_skills and not self._startup_skills_line_shown:
+        if not _will_use_textual and self.preloaded_skills and not self._startup_skills_line_shown:
             skills_label = ", ".join(self.preloaded_skills)
             self._console_print(
                 f"[bold {_accent_hex()}]Activated skills:[/] {skills_label}"
@@ -11991,6 +15775,7 @@ class HermesCLI:
         self._approval_state = None     # dict with command, description, choices, selected, response_queue
         self._approval_deadline = 0
         self._approval_lock = threading.Lock()  # serialize concurrent approval prompts (delegation race fix)
+        self._write_session_allowlist: set = set()  # paths allowed for write this session
 
         # Destructive slash-command confirmation state (/new, /clear, /undo).
         # These prompts are answered through the prompt_toolkit composer, not
@@ -12011,6 +15796,14 @@ class HermesCLI:
         self._attached_images: list[Path] = []
         self._image_counter = 0
 
+        # Non-blocking clipboard service (PS-NB-1/PS-NB-2).
+        # Initialised lazily in _build_pt_keybindings once we have the asyncio
+        # event loop; _clipboard_svc is None until that point.
+        self._clipboard_svc: "Any | None" = None
+
+        # Transient hint text overlaid on the prompt_toolkit status bar (PS-NB-2).
+        self._pt_hint_text: str = ""
+
         # Voice mode state (protected by _voice_lock for cross-thread access)
         self._voice_lock = threading.Lock()
         self._voice_mode = False        # Whether voice mode is enabled
@@ -12026,26 +15819,19 @@ class HermesCLI:
         set_sudo_password_callback(self._sudo_password_callback)
         set_approval_callback(self._approval_callback)
         set_secret_capture_callback(self._secret_capture_callback)
-
-        # Computer-use shares the same approval UI (prompt_toolkit dialog).
-        # The tool handler expects a 3-arg callback (action, args, summary)
-        # and returns "approve_once" | "approve_session" | "always_approve"
-        # | "deny". Adapt our existing generic callback.
         try:
-            from tools.computer_use_tool import set_approval_callback as _set_cu_cb
-            _set_cu_cb(self._computer_use_approval_callback)
+            from tools.file_tools import set_write_approval_callback as _set_wac
+            _set_wac(self._write_approval_callback)
         except ImportError:
-            pass  # computer_use extras not installed
+            pass
 
         # Ensure tirith security scanner is available (downloads if needed).
         # Warn the user if tirith is enabled in config but not available,
-        # so they know command security scanning is degraded.  Suppressed
-        # on platforms where tirith ships no binary (Windows etc.) — the
-        # user can't act on it and pattern-matching guards still run.
+        # so they know command security scanning is degraded.
         try:
-            from tools.tirith_security import ensure_installed, is_platform_supported
+            from tools.tirith_security import ensure_installed
             tirith_path = ensure_installed(log_failures=False)
-            if tirith_path is None and is_platform_supported():
+            if tirith_path is None:
                 security_cfg = self.config.get("security", {}) or {}
                 tirith_enabled = security_cfg.get("tirith_enabled", True)
                 if tirith_enabled:
@@ -12108,11 +15894,7 @@ class HermesCLI:
 
             # --- /model picker modal ---
             if self._model_picker_state:
-                try:
-                    self._handle_model_picker_selection()
-                except Exception as _exc:
-                    _cprint(f"  ✗ Model selection failed: {_exc}")
-                    self._close_model_picker()
+                self._handle_model_picker_selection()
                 event.app.current_buffer.reset()
                 event.app.invalidate()
                 return
@@ -12207,7 +15989,7 @@ class HermesCLI:
                         # Debug: log to file when message enters interrupt queue
                         try:
                             _dbg = _hermes_home / "interrupt_debug.log"
-                            with open(_dbg, "a", encoding="utf-8") as _f:
+                            with open(_dbg, "a") as _f:
                                 _f.write(f"{time.strftime('%H:%M:%S')} ENTER: queued interrupt msg={str(payload)[:60]!r}, "
                                          f"agent_running={self._agent_running}\n")
                         except Exception:
@@ -12550,107 +16332,17 @@ class HermesCLI:
                 self._last_ctrl_c_time = now
                 print("\n⚡ Interrupting agent... (press Ctrl+C again to force exit)")
                 self.agent.interrupt()
-            # If there's text or images, clear them (like bash).
-            # If everything is already empty, exit.
-            elif event.app.current_buffer.text or self._attached_images:
-                event.app.current_buffer.reset()
-                self._attached_images.clear()
-                event.app.invalidate()
             else:
-                self._should_exit = True
-                event.app.exit()
-
-        # Ctrl+Shift+C: no binding needed. Terminal emulators (GNOME Terminal,
-        # iTerm2, kitty, Windows Terminal, etc.) intercept Ctrl+Shift+C before
-        # the keystroke reaches the application's stdin — prompt_toolkit never
-        # sees it, and prompt_toolkit's key spec parser doesn't even recognise
-        # 'c-S-c' anyway (the Shift modifier is meaningless on control-sequence
-        # keys). #19884 added a handler for this; #19895 patched the resulting
-        # startup crash with try/except. Both were based on a misreading of how
-        # terminal key events propagate. Deleting the dead handler outright.
-
-        @kb.add('c-q')  # Ctrl+Q
-        def handle_ctrl_q(event):
-            """Alternative interrupt/exit shortcut (Ctrl+Q).
-
-            Behaves like Ctrl+C: cancels active prompts, interrupts the
-            running agent, or clears the input buffer. Does not support
-            the double-press 'force exit' feature of Ctrl+C.
-            """
-            # Cancel active voice recording.
-            _should_cancel_voice = False
-            _recorder_ref = None
-            with cli_ref._voice_lock:
-                if cli_ref._voice_recording and cli_ref._voice_recorder:
-                    _recorder_ref = cli_ref._voice_recorder
-                    cli_ref._voice_recording = False
-                    cli_ref._voice_continuous = False
-                    _should_cancel_voice = True
-            if _should_cancel_voice:
-                _cprint(f"\n{_DIM}Recording cancelled.{_RST}")
-                threading.Thread(
-                    target=_recorder_ref.cancel, daemon=True
-                ).start()
-                event.app.invalidate()
-                return
-
-            # Cancel sudo prompt
-            if self._sudo_state:
-                self._sudo_state["response_queue"].put("")
-                self._sudo_state = None
-                event.app.invalidate()
-                return
-
-            # Cancel secret prompt
-            if self._secret_state:
-                self._cancel_secret_capture()
-                event.app.current_buffer.reset()
-                event.app.invalidate()
-                return
-
-            # Cancel approval prompt (deny)
-            if self._approval_state:
-                self._approval_state["response_queue"].put("deny")
-                self._approval_state = None
-                event.app.invalidate()
-                return
-
-            # Cancel slash confirmation prompt
-            if self._slash_confirm_state:
-                self._submit_slash_confirm_response("cancel")
-                event.app.current_buffer.reset()
-                event.app.invalidate()
-                return
-
-            # Cancel /model picker
-            if self._model_picker_state:
-                self._close_model_picker()
-                event.app.current_buffer.reset()
-                event.app.invalidate()
-                return
-
-            # Cancel clarify prompt
-            if self._clarify_state:
-                self._clarify_state["response_queue"].put(
-                    "The user cancelled. Use your best judgement to proceed."
-                )
-                self._clarify_state = None
-                self._clarify_freetext = False
-                event.app.current_buffer.reset()
-                event.app.invalidate()
-                return
-
-            if self._agent_running and self.agent:
-                print("\n⚡ Interrupting agent...")
-                self.agent.interrupt()
-            elif event.app.current_buffer.text or self._attached_images:
-                event.app.current_buffer.reset()
-                self._attached_images.clear()
-                event.app.invalidate()
-            else:
-                self._should_exit = True
-                event.app.exit()
-
+                # If there's text or images, clear them (like bash).
+                # If everything is already empty, exit.
+                if event.app.current_buffer.text or self._attached_images:
+                    event.app.current_buffer.reset()
+                    self._attached_images.clear()
+                    event.app.invalidate()
+                else:
+                    self._should_exit = True
+                    event.app.exit()
+        
         @kb.add('c-d')
         def handle_ctrl_d(event):
             """Ctrl+D: delete char under cursor (standard readline behaviour).
@@ -12709,43 +16401,14 @@ class HermesCLI:
             run_in_terminal(_suspend)
 
         # Voice push-to-talk key: configurable via config.yaml (voice.record_key)
-        # Default: Ctrl+B (avoids conflict with Ctrl+R readline reverse-search).
-        # Config spellings (ctrl/control/alt/option/opt) are normalized to
-        # prompt_toolkit's c-x / a-x format via ``normalize_voice_record_key_for_prompt_toolkit``
-        # so the same config value binds identically in the TUI and CLI
-        # (Copilot round-9 review on #19835). ``super``/``win``/``windows``
-        # configs silently fall back to the default here since prompt_toolkit
-        # has no super modifier — log a warning so users notice the
-        # TUI/CLI split instead of a silent mismatch (round-11).
-        _raw_key: object = "ctrl+b"
+        # Default: Ctrl+B (avoids conflict with Ctrl+R readline reverse-search)
+        # Config uses "ctrl+b" format; prompt_toolkit expects "c-b" format.
         try:
             from hermes_cli.config import load_config
-            from hermes_cli.voice import (
-                normalize_voice_record_key_for_prompt_toolkit,
-                voice_record_key_from_config,
-            )
-            _raw_key = voice_record_key_from_config(load_config())
-            _voice_key = normalize_voice_record_key_for_prompt_toolkit(_raw_key)
-            if (
-                isinstance(_raw_key, str)
-                and _raw_key.strip().lower().split("+", 1)[0].strip() in {"super", "win", "windows"}
-                and _voice_key == "c-b"
-            ):
-                logger.warning(
-                    "voice.record_key %r uses a TUI-only modifier (super/win); "
-                    "CLI fell back to Ctrl+B. Use ctrl+<key> or alt+<key> for "
-                    "cross-runtime parity.",
-                    _raw_key,
-                )
+            _raw_key = load_config().get("voice", {}).get("record_key", "ctrl+b")
+            _voice_key = _raw_key.lower().replace("ctrl+", "c-").replace("alt+", "a-")
         except Exception:
             _voice_key = "c-b"
-
-        # Cache the UI label here — same ``_raw_key`` that drives the
-        # prompt_toolkit binding below. Every status / placeholder /
-        # recording-hint render reads this cached value so display can
-        # never drift from the live keybinding even if the user edits
-        # voice.record_key mid-session (Copilot round-13 on #19835).
-        self.set_voice_record_key_cache(_raw_key)
 
         @kb.add(_voice_key)
         def handle_voice_record(event):
@@ -12835,8 +16498,26 @@ class HermesCLI:
             pasted_text, _had_mouse_reports = _strip_leaked_terminal_responses_with_meta(pasted_text)
             if _had_mouse_reports:
                 self._recover_terminal_input_modes(reason="mouse reports leaked into bracketed paste payload")
-            if _should_auto_attach_clipboard_image_on_paste(pasted_text) and self._try_attach_clipboard_image():
-                event.app.invalidate()
+            if _should_auto_attach_clipboard_image_on_paste(pasted_text):
+                # PS-NB-2: async extract — show marker, attach when worker resolves.
+                if self._clipboard_svc is not None:
+                    self._flash_pt_hint("⏳ checking clipboard…")
+                    img_path = self._next_clip_image_path()
+                    _bp_event_app = event.app
+
+                    def _on_bp_done(ok: bool) -> None:
+                        self._flash_pt_hint("")
+                        if ok:
+                            self._attached_images.append(img_path)
+                            _bp_event_app.invalidate()
+                        else:
+                            # No image — undo the pre-allocated counter increment
+                            self._image_counter -= 1
+
+                    self._clipboard_svc.extract(img_path, _on_bp_done)
+                elif self._try_attach_clipboard_image():
+                    # Fallback: synchronous (ClipboardService not yet initialized)
+                    event.app.invalidate()
             if pasted_text:
                 # Sanitize surrogate characters (e.g. from Word/Google Docs paste) before writing
                 from run_agent import _sanitize_surrogates
@@ -12880,9 +16561,42 @@ class HermesCLI:
             On terminals that DO intercept Ctrl+V for paste (macOS
             Terminal, iTerm2, VSCode, Windows Terminal), the bracketed
             paste handler fires instead and this binding never triggers.
+
+            PS-NB-2 / PS-NB-4: probe first; extract only when image present;
+            fall through to terminal text paste when probe returns False.
             """
-            if self._try_attach_clipboard_image():
-                event.app.invalidate()
+            if self._clipboard_svc is None:
+                # Fallback: synchronous (ClipboardService not yet initialized)
+                if self._try_attach_clipboard_image():
+                    event.app.invalidate()
+                return
+
+            self._flash_pt_hint("⏳ checking clipboard…")
+            img_path = self._next_clip_image_path()
+            _cv_event_app = event.app
+
+            def _on_image_ready(ok: bool) -> None:
+                self._flash_pt_hint("")
+                if ok:
+                    self._attached_images.append(img_path)
+                    _cv_event_app.invalidate()
+                else:
+                    self._image_counter -= 1
+                    _cv_event_app.current_buffer.paste_clipboard_data(
+                        _cv_event_app.clipboard.get_data()
+                    )
+
+            def _on_probe(has_image: bool) -> None:
+                if has_image:
+                    self._clipboard_svc.extract(img_path, _on_image_ready)
+                else:
+                    self._flash_pt_hint("")
+                    self._image_counter -= 1
+                    _cv_event_app.current_buffer.paste_clipboard_data(
+                        _cv_event_app.clipboard.get_data()
+                    )
+
+            self._clipboard_svc.probe(_on_probe)
 
         @kb.add('escape', 'v')
         def handle_alt_v(event):
@@ -12893,12 +16607,29 @@ class HermesCLI:
             paste.  This is the reliable way to attach clipboard images
             on WSL2, VSCode, and any terminal over SSH where Ctrl+V
             can't reach the application for image-only clipboard.
+
+            PS-NB-2: async extract; silent no-op when no image.
             """
-            if self._try_attach_clipboard_image():
-                event.app.invalidate()
-            else:
-                # No image found — show a hint
-                pass  # silent when no image (avoid noise on accidental press)
+            if self._clipboard_svc is None:
+                # Fallback: synchronous (ClipboardService not yet initialized)
+                if self._try_attach_clipboard_image():
+                    event.app.invalidate()
+                return
+
+            img_path = self._next_clip_image_path()
+            _av_event_app = event.app
+
+            def _on_done(ok: bool) -> None:
+                self._flash_pt_hint("")
+                if ok:
+                    self._attached_images.append(img_path)
+                    _av_event_app.invalidate()
+                else:
+                    self._image_counter -= 1
+                    # silent no-op — no text paste fallback for explicit image shortcut
+
+            self._flash_pt_hint("⏳ checking clipboard…")
+            self._clipboard_svc.extract(img_path, _on_done)
 
         # Dynamic prompt: shows Hermes symbol when agent is working,
         # or answer prompt when clarify freetext mode is active.
@@ -13052,8 +16783,7 @@ class HermesCLI:
 
         def _get_placeholder():
             if cli_ref._voice_recording:
-                _label = cli_ref._voice_record_key_label()
-                return f"recording... {_label} to stop, Ctrl+C to cancel"
+                return "recording... Ctrl+B to stop, Ctrl+C to cancel"
             if cli_ref._voice_processing:
                 return "transcribing..."
             if cli_ref._sudo_state:
@@ -13075,8 +16805,7 @@ class HermesCLI:
             if cli_ref._agent_running:
                 return "msg=interrupt · /queue · /bg · /steer · Ctrl+C cancel"
             if cli_ref._voice_mode:
-                _label = cli_ref._voice_record_key_label()
-                return f"type or {_label} to record"
+                return "type or Ctrl+B to record"
             return ""
 
         input_area.control.input_processors.append(_PlaceholderProcessor(_get_placeholder))
@@ -13578,10 +17307,7 @@ class HermesCLI:
                 # guard against any future width mismatch.
                 wrap_lines=False,
             ),
-            filter=Condition(
-                lambda: cli_ref._status_bar_visible
-                and not getattr(cli_ref, "_status_bar_suppressed_after_resize", False)
-            ),
+            filter=Condition(lambda: cli_ref._status_bar_visible),
         )
 
         # Allow wrapper CLIs to register extra keybindings.
@@ -13616,16 +17342,11 @@ class HermesCLI:
         
         # Style for the application
         self._tui_style_base = {
-            # Input area / prompt: empty style strings inherit the
-            # terminal's default foreground/background, so the typed
-            # text is readable in both light and dark Terminal.app
-            # color schemes.  (Hardcoding a near-white #FFF8DC made
-            # input invisible on light backgrounds.)
-            'input-area': '',
-            'placeholder': '#888888 italic',
-            'prompt': '',
+            'input-area': '#FFF8DC',
+            'placeholder': '#555555 italic',
+            'prompt': '#FFF8DC',
             'prompt-working': '#888888 italic',
-            'hint': '#888888 italic',
+            'hint': '#555555 italic',
             'status-bar': 'bg:#1a1a2e #C0C0C0',
             'status-bar-strong': 'bg:#1a1a2e #FFD700 bold',
             'status-bar-dim': 'bg:#1a1a2e #8B8682',
@@ -13633,7 +17354,6 @@ class HermesCLI:
             'status-bar-warn': 'bg:#1a1a2e #FFD700 bold',
             'status-bar-bad': 'bg:#1a1a2e #FF8C00 bold',
             'status-bar-critical': 'bg:#1a1a2e #FF6B6B bold',
-            'status-bar-yolo': 'bg:#1a1a2e #FF4444 bold',
             # Bronze horizontal rules around the input area
             'input-rule': '#CD7F32',
             # Clipboard image attachment badges
@@ -13685,92 +17405,88 @@ class HermesCLI:
         self._app = app  # Store reference for clarify_callback
 
         # ── Fix ghost status-bar lines on terminal resize ──────────────
-        # Resize handling: monkey-patch prompt_toolkit's _output_screen_diff
-        # to suppress the deliberate "reserve vertical space" scroll-up.
+        # When the terminal shrinks (e.g. un-maximize), the emulator reflows
+        # the previously-rendered full-width rows (status bar, input rules)
+        # into multiple narrower rows.  prompt_toolkit's _on_resize handler
+        # only cursor_up()s by the stored layout height, missing the extra
+        # rows created by reflow — leaving ghost duplicates visible.
         #
-        # Background: prompt_toolkit's renderer (renderer.py L232-242)
-        # explicitly moves the cursor to the bottom of the canvas after
-        # painting "to make sure the terminal scrolls up, even when the
-        # lower lines of the canvas just contain whitespace".  In
-        # non-fullscreen mode this scrolls chrome content (status bar,
-        # input rules) into terminal scrollback on every render.  When
-        # the terminal column-shrinks, the emulator reflows the previously
-        # rendered full-width rows into multiple narrower rows that get
-        # pushed up — leaving ghost duplicates AND polluting scrollback.
-        # Same issue as pt #29 (open since 2014), #1675, #1933.
-        #
-        # Surgical fix: wrap _output_screen_diff so that when its internal
-        # `if current_height > previous_screen.height` branch fires (the
-        # one that does the bottom-cursor-move), we make it fall through
-        # by inflating previous_screen.height first.
-        try:
-            import prompt_toolkit.renderer as _pt_renderer
-            from prompt_toolkit.renderer import _output_screen_diff as _orig_osd
-
-            if not getattr(_pt_renderer, "_hermes_osd_patched", False):
-                def _patched_output_screen_diff(
-                    app, output, screen, current_pos, color_depth,
-                    previous_screen, last_style, is_done, full_screen,
-                    attrs_for_style_string, style_string_has_style,
-                    size, previous_width,
-                ):
-                    """Wraps pt's _output_screen_diff to suppress the
-                    reserve-vertical-space scroll (renderer.py L232-242).
-
-                    Strategy: ONLY when previous_screen is non-None and
-                    its current height is genuinely smaller than the new
-                    screen's height, inflate it to match.  This prevents
-                    the bottom-cursor-move at L242 without changing any
-                    other code path's behavior.
-
-                    Critical: do NOT replace a None previous_screen with
-                    a fresh Screen() — that would skip the proper
-                    reset_attributes()+erase_down() at L178-185 which
-                    fires when previous_screen is None (first-paint /
-                    width-change).  Without that reset, ANSI styles
-                    leak between renders.
-                    """
-                    try:
-                        if previous_screen is not None and hasattr(previous_screen, "height"):
-                            if previous_screen.height < screen.height:
-                                previous_screen.height = screen.height
-                    except Exception:
-                        pass
-
-                    return _orig_osd(
-                        app, output, screen, current_pos, color_depth,
-                        previous_screen, last_style, is_done, full_screen,
-                        attrs_for_style_string, style_string_has_style,
-                        size, previous_width,
-                    )
-
-                _pt_renderer._output_screen_diff = _patched_output_screen_diff
-                _pt_renderer._hermes_osd_patched = True
-        except Exception:
-            pass
-
+        # It's not just column-shrink: widening, row-shrinking, and
+        # multiplexer-driven SIGWINCH-less redraws (cmux / tmux tab switch)
+        # all produce the same class of drift, where the renderer's tracked
+        # _cursor_pos.y no longer matches terminal reality. The only reliable
+        # recovery is a full screen-clear (\x1b[2J\x1b[H) before the next
+        # redraw, so we force one on every resize rather than trying to
+        # compute the exact drift.
         _original_on_resize = app._on_resize
 
         def _resize_clear_ghosts():
-            self._schedule_resize_recovery(app, _original_on_resize)
+            renderer = app.renderer
+            try:
+                out = renderer.output
+                # Reset attributes, erase the entire screen, and home the
+                # cursor. This overwrites any reflowed status-bar rows or
+                # stale content the terminal kept from the prior layout.
+                out.reset_attributes()
+                out.erase_screen()
+                out.cursor_goto(0, 0)
+                out.flush()
+                # Tell the renderer its tracked position is fresh so its
+                # own erase() inside _on_resize doesn't cursor_up() past
+                # the top of the screen.
+                renderer.reset(leave_alternate_screen=False)
+            except Exception:
+                pass  # never break resize handling
+            _original_on_resize()
 
         app._on_resize = _resize_clear_ghosts
 
+        def _set_terminal_title(title: str) -> None:
+            """Emit OSC 0 to update the terminal tab/window title.
+
+            Written directly to fd 1 (atomic os.write) rather than through
+            prompt_toolkit's shared output buffer, which would race with the
+            main render thread (or Textual's writer thread) and corrupt
+            escape-sequence framing.
+            """
+            try:
+                os.write(1, f"\033]0;{title}\007".encode())
+            except OSError:
+                pass  # title is cosmetic; a closed/redirected stdout is safe to skip
+
         def spinner_loop():
+            import time as _time
+
+            last_idle_refresh = 0.0
+            last_title: str = ""
             while not self._should_exit:
-                if not self._app:
-                    time.sleep(0.1)
+                # When Textual is running, _invalidate() is a no-op but title
+                # spinner still works. When neither TUI is ready, sleep.
+                if not self._app and _tui_app is None:
+                    _time.sleep(0.1)
                     continue
-                if self._command_running:
+                if self._command_running or self._agent_running:
                     self._invalidate(min_interval=0.1)
-                    time.sleep(0.1)
+                    if self._title_spinner:
+                        t_idx = int(_time.monotonic() * 10) % len(_TITLE_SPINNER_FRAMES)
+                        new_title = f"{_TITLE_SPINNER_FRAMES[t_idx]} {self._title_base}"
+                        if new_title != last_title:
+                            _set_terminal_title(new_title)
+                            last_title = new_title
+                    _time.sleep(0.1)
                 else:
-                    # Do not repaint the idle prompt every second. In non-full-screen
-                    # prompt_toolkit mode, background redraws can fight tmux/Ghostty/cmux
-                    # viewport restoration after focus changes and visually move the
-                    # command input area. Keep idle stable; input/agent events still
-                    # invalidate explicitly when the UI actually changes.
-                    time.sleep(0.2)
+                    # Idle path: avoid repainting every tick. In non-full-screen
+                    # prompt_toolkit mode, background redraws can fight
+                    # tmux/Ghostty/cmux viewport restoration after focus changes.
+                    # Title spinner restoration still runs once per second.
+                    now = _time.monotonic()
+                    if now - last_idle_refresh >= 1.0:
+                        last_idle_refresh = now
+                        if self._title_spinner and last_title != self._title_base:
+                            _set_terminal_title(self._title_base)
+                            last_title = self._title_base
+                    _time.sleep(0.2)
+
 
         spinner_thread = threading.Thread(target=spinner_loop, daemon=True)
         spinner_thread.start()
@@ -13799,9 +17515,13 @@ class HermesCLI:
                     if not user_input:
                         continue
 
-                    # The user has typed and submitted something, so any
-                    # post-resize transient suppression should end here.
-                    self._status_bar_suppressed_after_resize = False
+                    # L-R2: wait (do not drop) while a runtime tool retry shares the agent.
+                    if _tui_app is not None and getattr(_tui_app, "is_running", False):
+                        from hermes_cli.tui.services.tools import wait_for_retry_clear
+                        wait_for_retry_clear(
+                            _tui_app, timeout=30.0, poll=0.1,
+                            should_exit=lambda: self._should_exit,
+                        )
 
                     # Unpack image payload: (text, [Path, ...]) or plain str
                     submit_images = []
@@ -13832,33 +17552,140 @@ class HermesCLI:
                             )
 
                     if not _file_drop and isinstance(user_input, str) and _looks_like_slash_command(user_input):
+                        if _tui_app is not None and _tui_app._stream_ingress is not None:
+                            _ingress = _tui_app._stream_ingress
+                            # Commands reuse the process reader after its turn closes.
+                            # Drain that prefix before binding command output.
+                            if not _ingress.drain(time.monotonic() +
+                                    _ingress.transcript.policy.shutdown_drain_ms / 1000):
+                                from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+                                raise StreamDeliveryError("Prior stream prefix cannot drain for command")
+                            _ingress.bind_turn()
                         _cprint(f"\n⚙️  {user_input}")
                         if not self.process_command(user_input):
                             self._should_exit = True
                             # Schedule app exit
-                            if app.is_running:
+                            if _tui_app is not None:
+                                try:
+                                    _tui_app.call_from_thread(_tui_app.exit)
+                                except Exception:
+                                    pass
+                            elif app.is_running:
                                 app.exit()
                         continue
                     
                     # Expand paste references back to full content
                     _paste_ref_re = re.compile(r'\[Pasted text #\d+: \d+ lines \u2192 (.+?)\]')
                     paste_refs = list(_paste_ref_re.finditer(user_input)) if isinstance(user_input, str) else []
+                    # Expand paste references back to full content
+                    _display_text = user_input
                     if paste_refs:
-                        user_input = self._expand_paste_references(user_input)
-                    print()
-                    self._print_user_message_preview(user_input)
-                    
-                    # Show image attachment count
-                    if submit_images:
-                        n = len(submit_images)
-                        _cprint(f"  {_DIM}📎 {n} image{'s' if n > 1 else ''} attached{_RST}")
+                        # Build a display string for the paste summary before expanding
+                        expanded = self._expand_paste_references(user_input)
+                        total_lines = expanded.count('\n') + 1
+                        n_pastes = len(paste_refs)
+                        split_parts = _paste_ref_re.split(user_input)
+                        visible_user_text = " ".join(
+                            split_parts[i].strip() for i in range(0, len(split_parts), 2) if split_parts[i].strip()
+                        )
+                        if visible_user_text:
+                            _display_text = f"{visible_user_text} ({n_pastes} pasted block{'s' if n_pastes > 1 else ''}, {total_lines} lines total)"
+                        else:
+                            _display_text = f"[Pasted text: {total_lines} lines]"
+                        user_input = expanded
+
+                    # Echo user message
+                    _n_images = len(submit_images) if submit_images else 0
+                    _deferred_echo = None
+                    if _tui_app is not None:
+                        try:
+                            from functools import partial
+                            from hermes_cli.tui.services._thread_utils import safe_call_from_thread
+                            _echo = partial(
+                                safe_call_from_thread, _tui_app,
+                                _tui_app.echo_user_message, _display_text, _n_images,
+                                submitted_text=user_input, attachments=submit_images)
+                            _gate = getattr(self, "_tool_readiness", None)
+                            if _gate is not None and _gate.deferred and _gate.snapshot()[0] in ("pending", "failed"):
+                                _deferred_echo = _echo
+                            else:
+                                _echo()
+                        except Exception:
+                            logger.exception("Textual user echo failed")
+                    else:
+                        print()
+                        self._print_user_message_preview(_display_text)
+                        if _n_images:
+                            _cprint(f"  {_DIM}📎 {_n_images} image{'s' if _n_images > 1 else ''} attached{_RST}")
+
+                    # TUI command intercept (undo/retry/rollback)
+                    if _tui_app is not None and isinstance(user_input, str):
+                        try:
+                            if _tui_app._handle_tui_command(user_input):
+                                continue
+                        except Exception:
+                            pass
 
                     # Regular chat - run agent
                     self._agent_running = True
-                    app.invalidate()  # Refresh status line
+                    if _tui_app is not None:
+                        try:
+                            _tui_app.call_from_thread(
+                                setattr, _tui_app, "_last_user_input", user_input
+                            )
+                        except Exception:
+                            pass
+                        _panel_ready = None
+                        try:
+                            import threading as _thr
+                            _panel_ready = _thr.Event()
+                            # Inject the event BEFORE setting agent_running so
+                            # watch_agent_running(True) finds it when it fires.
+                            # MessagePanel.on_mount() calls _panel_ready.set() once
+                            # the engine is fully initialised, then streaming can start.
+                            _tui_app.call_from_thread(
+                                setattr, _tui_app, "_panel_ready_event", _panel_ready
+                            )
+                            _tui_app.call_from_thread(setattr, _tui_app, "agent_running", True)
+                        except Exception:
+                            _panel_ready = None
+                        if _panel_ready is not None:
+                            # Textual TUI correctness depends on the panel's
+                            # ResponseFlowEngine existing before the first
+                            # assistant chunk arrives. If we time out too
+                            # aggressively here, startup/first-turn output can
+                            # fall back to raw Text.from_ansi rendering, which
+                            # drops markdown structure and leaves LaTeX literal.
+                            _panel_ready_timeout_s = 5.0
+                            if not _panel_ready.wait(timeout=_panel_ready_timeout_s):
+                                logger.warning(
+                                    "TUI panel-ready wait timed out after %.1fs; "
+                                    "initial response rendering may fall back to raw text",
+                                    _panel_ready_timeout_s,
+                                )
+                    else:
+                        app.invalidate()  # Refresh PT status line
 
+                    _chat_error: bool = False
                     try:
-                        self.chat(user_input, images=submit_images or None)
+                        if _deferred_echo is None:
+                            self.chat(user_input, images=submit_images or None)
+                        else:
+                            self.chat(user_input, images=submit_images or None,
+                                      _user_echo=_deferred_echo)
+                    except Exception:
+                        _chat_error = True
+                        if _tui_app is not None:
+                            try:
+                                if hasattr(_tui_app, "_set_chevron_phase"):
+                                    _tui_app.call_from_thread(_tui_app._set_chevron_phase, "--phase-error")
+                                    _tui_app.call_from_thread(
+                                        _tui_app.set_timer, 1.0,
+                                        lambda: _tui_app._set_chevron_phase(""),
+                                    )
+                            except Exception:
+                                pass
+                        raise
                     finally:
                         self._agent_running = False
                         self._spinner_text = ""
@@ -13866,7 +17693,17 @@ class HermesCLI:
                         self._pending_tool_info.clear()
                         self._last_scrollback_tool = ""
 
-                        app.invalidate()  # Refresh status line
+                        if _tui_app is not None:
+                            try:
+                                _tui_app.call_from_thread(setattr, _tui_app, "agent_running", False)
+                            except Exception:
+                                pass
+                            try:
+                                self._push_tui_status()
+                            except Exception:
+                                pass
+                        else:
+                            app.invalidate()  # Refresh PT status line
 
                         # Goal continuation: if a standing goal is active, ask
                         # the judge whether the turn satisfied it. If not, and
@@ -13890,7 +17727,8 @@ class HermesCLI:
                                         self._voice_tts_done.wait(timeout=60)
                                         time.sleep(0.3)
                                     self._voice_start_recording()
-                                    app.invalidate()
+                                    if _tui_app is None:
+                                        app.invalidate()
                                 except Exception as e:
                                     _cprint(f"{_DIM}Voice auto-restart failed: {e}{_RST}")
                             threading.Thread(target=_restart_recording, daemon=True).start()
@@ -13904,9 +17742,9 @@ class HermesCLI:
                         except Exception:
                             pass  # Non-fatal — don't break the main loop
 
-                except Exception as e:
-                    logger.warning("process_loop unhandled error (msg may be lost): %s", e)
-        
+                except Exception:
+                    logger.warning("process_loop unhandled error (message may be lost)", exc_info=True)
+
         # Start processing thread
         process_thread = threading.Thread(target=process_loop, daemon=True)
         process_thread.start()
@@ -13916,112 +17754,15 @@ class HermesCLI:
         
         # Register signal handlers for graceful shutdown on SSH disconnect / SIGTERM
         def _signal_handler(signum, frame):
-            """Handle SIGHUP/SIGTERM by triggering graceful cleanup.
+            _handle_shutdown_signal(self, signum)
 
-            Calls ``self.agent.interrupt()`` first so the agent daemon
-            thread's poll loop sees the per-thread interrupt and kills the
-            tool's subprocess group via ``_kill_process`` (os.killpg).
-            Without this, the main thread dies from KeyboardInterrupt and
-            the daemon thread is killed with it — before it can run one
-            more poll iteration to clean up the subprocess, which was
-            spawned with ``os.setsid`` and therefore survives as an orphan
-            with PPID=1.
-
-            Grace window (``HERMES_SIGTERM_GRACE``, default 1.5 s) gives
-            the daemon time to: detect the interrupt (next 200 ms poll) →
-            call _kill_process (SIGTERM + 1 s wait + SIGKILL if needed) →
-            return from _wait_for_process.  ``time.sleep`` releases the
-            GIL so the daemon actually runs during the window.
-
-            Guarded ``logger.debug``: CPython's ``logging`` module is not
-            reentrant-safe.  ``Logger.isEnabledFor`` caches level results
-            in ``Logger._cache``; under shutdown races the cache can be
-            cleared (``_clear_cache``) or mid-mutation when the signal
-            fires, raising ``KeyError: <level_int>`` (e.g. ``KeyError: 10``
-            for DEBUG) inside the handler.  That KeyError then escapes
-            before ``raise KeyboardInterrupt()`` can fire, which bypasses
-            prompt_toolkit's normal interrupt unwind and surfaces as the
-            EIO cascade from issue #13710.  Wrap the log in a bare
-            ``try/except`` so the handler can never raise through it.
-            """
-            try:
-                logger.debug("Received signal %s, triggering graceful shutdown", signum)
-            except Exception:
-                pass  # never let logging raise from a signal handler (#13710 regression)
-            try:
-                if getattr(self, "agent", None) and getattr(self, "_agent_running", False):
-                    self.agent.interrupt(f"received signal {signum}")
-                    try:
-                        _grace = float(os.getenv("HERMES_SIGTERM_GRACE", "1.5"))
-                    except (TypeError, ValueError):
-                        _grace = 1.5
-                    if _grace > 0:
-                        time.sleep(_grace)
-            except Exception:
-                pass  # never block signal handling
-            # Prefer a clean prompt_toolkit exit over `raise KeyboardInterrupt()`.
-            # Raising KBI from a signal handler unwinds into whatever Python
-            # frame the interpreter happens to be running — typically an
-            # `await asyncio.sleep()` inside prompt_toolkit's
-            # `_poll_output_size` coroutine.  The KBI becomes a Task
-            # exception, prompt_toolkit's `_handle_exception` prints
-            # "Unhandled exception in event loop" + the full traceback, and
-            # parks the terminal on "Press ENTER to continue..." (#13710
-            # variant — same root cause, different surface).
-            #
-            # `app.exit()` scheduled via `call_soon_threadsafe` lets the
-            # event loop unwind normally; `app.run()` returns and our
-            # existing `except (EOFError, KeyboardInterrupt, BrokenPipeError)`
-            # block at the bottom of the input loop handles the rest.
-            try:
-                from prompt_toolkit.application.current import get_app_or_none
-                _app = get_app_or_none()
-                if _app is not None:
-                    _loop = getattr(_app, "loop", None)
-                    if _loop is not None:
-                        _loop.call_soon_threadsafe(_app.exit)
-                        return  # clean unwind — no traceback, no ENTER pause
-            except Exception:
-                pass
-            raise KeyboardInterrupt()  # fallback for non-prompt_toolkit contexts
-        
         try:
             import signal as _signal
             _signal.signal(_signal.SIGTERM, _signal_handler)
             if hasattr(_signal, 'SIGHUP'):
                 _signal.signal(_signal.SIGHUP, _signal_handler)
-
-            # Windows: install a SIGINT handler that absorbs the signal
-            # instead of letting Python's default handler raise
-            # KeyboardInterrupt in MainThread. Windows Terminal / Win32
-            # delivers spurious CTRL_C_EVENT to the hermes process when
-            # child processes are spawned from background threads (agent
-            # subprocess Popen path). The default Python SIGINT handler
-            # would then unwind prompt_toolkit's app.run(), trigger
-            # _run_cleanup mid-turn, and close browser sessions mid-open
-            # — causing "Daemon process exited during startup" errors.
-            #
-            # The handler is a silent no-op. Real user Ctrl+C still works
-            # because prompt_toolkit binds c-c at the TUI layer and never
-            # reaches this OS-signal path. This matches how Claude Code
-            # handles the same Windows quirk (cancellation is driven by
-            # the TUI key handler, not by OS signals).
-            #
-            # POSIX: leave the default SIGINT handler alone. prompt_toolkit
-            # installs its own handler there and it works as expected.
-            if sys.platform == "win32":
-                def _sigint_absorb(signum, frame):
-                    # Absorb silently. Do NOT call agent.interrupt() here:
-                    # Windows fires spurious CTRL_C_EVENT whenever a
-                    # background thread spawns a .cmd subprocess, and
-                    # interrupt() would inject a fake user message each
-                    # time. Real user Ctrl+C routes through prompt_toolkit's
-                    # own c-c key binding at the TUI layer (same pattern as
-                    # Claude Code's Windows handling).
-                    return
-                _signal.signal(_signal.SIGINT, _sigint_absorb)
         except Exception:
-            pass  # Signal handlers may fail in restricted environments
+            logger.error("Signal handler registration failed", exc_info=True)
         
         # Install a custom asyncio exception handler that suppresses the
         # "Event loop is closed" RuntimeError from httpx transport cleanup
@@ -14056,48 +17797,138 @@ class HermesCLI:
             self._print_exit_summary()
             return
 
-        # On macOS with uv-managed Python, kqueue's selector cannot register
-        # fd 0, raising OSError(EINVAL) from kqueue.control() when prompt_toolkit
-        # calls loop.add_reader (#6393). Probe kqueue and, if it can't watch
-        # stdin, switch to a SelectSelector-backed event loop policy.
-        if sys.platform == "darwin":
-            try:
-                import selectors as _selectors
-                if hasattr(_selectors, "KqueueSelector"):
-                    _kq = _selectors.KqueueSelector()
-                    try:
-                        _kq.register(0, _selectors.EVENT_READ)
-                        _kq.unregister(0)
-                    finally:
-                        _kq.close()
-            except (OSError, ValueError, KeyError):
-                import asyncio as _aio_probe
-                import selectors as _selectors
-
-                class _SelectEventLoopPolicy(_aio_probe.DefaultEventLoopPolicy):
-                    def new_event_loop(self):
-                        return _aio_probe.SelectorEventLoop(_selectors.SelectSelector())
-
-                _aio_probe.set_event_loop_policy(_SelectEventLoopPolicy())
-
-        # Run the application with patch_stdout for proper output handling
+        # Run the application with patch_stdout for proper output handling.
+        # Set the module-level _hermes_app reference so _cprint can route
+        # output through the Textual queue when the TUI is active.
+        global _hermes_app, _tui_run_started
         try:
-            with patch_stdout():
-                # Set the custom handler on prompt_toolkit's event loop
-                try:
-                    import asyncio as _aio
-                    # Use get_running_loop() to avoid DeprecationWarning on
-                    # Python 3.10+ when called outside an async context.
-                    _loop = _aio.get_running_loop()
-                    _loop.set_exception_handler(_suppress_closed_loop_errors)
-                except RuntimeError:
-                    pass  # No running loop -- nothing to patch
-                except Exception:
-                    pass
-                app.run()
+            import os as _os
+            _os.environ.setdefault("TEXTUAL_FPS", "60")
+            from hermes_cli.tui.app import HermesApp as _HApp
+            _cb_env = _os.environ.get("HERMES_CLIPBOARD", "").strip()
+            if _cb_env == "1":
+                _clipboard_ok = True
+            elif _cb_env == "0":
+                _clipboard_ok = False
+            else:
+                # Do not auto-probe OSC 52 at startup. Some terminals surface the
+                # readback payload as raw user input, which pollutes the input bar
+                # with `]52;c;...` clipboard data on a fresh start. Users can still
+                # force-enable clipboard support with HERMES_CLIPBOARD=1, and local
+                # clipboard helpers remain available via xclip/xsel/wl-copy.
+                _clipboard_ok = False
+            if not _clipboard_ok:
+                import shutil as _shutil
+                _sess = _os.environ.get("XDG_SESSION_TYPE", "").strip().lower()
+                _has_wl = bool(_os.environ.get("WAYLAND_DISPLAY")) or _sess == "wayland"
+                _has_x11 = bool(_os.environ.get("DISPLAY")) or _sess == "x11"
+                _wl = ["wl-copy"] if _shutil.which("wl-copy") else None
+                _xc = ["xclip", "-selection", "clipboard"] if _shutil.which("xclip") else None
+                _xs = ["xsel", "--clipboard", "--input"] if _shutil.which("xsel") else None
+                _xclip_cmd = (_wl or _xc or _xs) if _has_wl else (_xc or _xs or _wl) if _has_x11 else (_wl or _xc or _xs)
+            else:
+                _xclip_cmd = None
+            _tui_app = _HApp(
+                cli=self,
+                startup_fn=self._tui_startup_display,
+                clipboard_available=_clipboard_ok,
+                xclip_cmd=_xclip_cmd,
+            )
+            _tui_app._inline_image_bar_enabled = self._inline_image_bar_enabled
+            _scroll_raw = CLI_CONFIG.get("terminal", {}).get("scroll_lines", _tui_app._scroll_lines)
+            _tui_app._scroll_lines = max(1, min(20, int(_scroll_raw)))
+            _raw_ignore = CLI_CONFIG.get("terminal", {}).get(
+                "path_search_ignore",
+                [".git", "node_modules", "__pycache__", ".venv", "dist", "build"],
+            )
+            _tui_app._path_search_ignore = frozenset(_raw_ignore)
+            _tui_app._math_enabled = self._math_enabled
+            _tui_app._math_renderer = self._math_renderer
+            _tui_app._mermaid_enabled = self._mermaid_enabled
+            _tui_app._math_dpi = self._math_dpi
+            _tui_app._math_max_rows = self._math_max_rows
+            _tui_app._citations_enabled = self._citations_enabled
+            _tui_app._reasoning_rich_prose = self._reasoning_rich_prose
+            _tui_app._browse_markers_enabled = self._browse_markers_enabled
+            _tui_app._browse_reasoning_markers = self._browse_reasoning_markers
+            _tui_app._browse_minimap_default = self._browse_minimap_default
+            _tui_app._browse_minimap_viewport_rect = self._browse_minimap_viewport_rect
+            _tui_app._browse_streaming_flash = self._browse_streaming_flash
+            _tui_app._browse_turn_boundary_always = self._browse_turn_boundary_always
+            _tui_app._nameplate_effects = self._nameplate_effects
+            _tui_app._nameplate_idle_effect = self._nameplate_idle_effect
+            _tui_app._nameplate_morph_speed = self._nameplate_morph_speed
+            _tui_app._nameplate_glitch = self._nameplate_glitch
+            _tui_app._nameplate_name = self._nameplate_name
+            _tui_app._emoji_registry = getattr(self, "_emoji_registry", None)
+            _tui_app._emoji_reasoning = getattr(self, "_emoji_reasoning", True)
+            _tui_app._emoji_images_enabled = getattr(self, "_custom_emojis_enabled", True)
+            _tui_app._spinner_frames = _COMMAND_SPINNER_FRAMES
+            _hermes_app = _tui_app
+            # Apply skin to TUI at startup — component_vars + ui_accent
+            try:
+                from hermes_cli.skin_engine import get_active_skin as _get_startup_skin
+                _startup_skin = _get_startup_skin()
+                _skin_vars: dict[str, str] = {}
+                _primary = _startup_skin.get_color("ui_accent", "")
+                if _primary:
+                    _skin_vars["primary"] = _primary
+                # Pass component_vars as nested key so load_dict() extracts them
+                # into the component_vars layer (not the css_vars layer).
+                # This prevents COMPONENT_VAR_DEFAULTS from overwriting skin values.
+                if _startup_skin.component_vars:
+                    _skin_vars["component_vars"] = dict(_startup_skin.component_vars)
+                if _skin_vars:
+                    _tui_app.theming.apply_skin(_skin_vars)
+            except Exception:
+                pass
+        except ImportError:
+            _tui_app = None
+
+        gate = getattr(self, "_tool_readiness", None)
+        if gate is not None:
+            gate.start()
+        try:
+            if _tui_app is not None:
+                _install_tui_file_log()
+                self._start_prelaunch_banner_worker()
+                from hermes_cli.tui._banner_data_cache import schedule_refresh as _schedule_banner_refresh
+                _schedule_banner_refresh(skip_mcp_status=gate is not None and gate.snapshot()[0] == "pending")
+                # Textual path — _hermes_app is already set above; Textual owns the loop
+                _tui_run_started = True
+                _tui_app.run()
+                if _tui_app.return_code:
+                    logger.error("TUI exited with return_code=%s", _tui_app.return_code)
+            else:
+                # Fallback: prompt_toolkit Application (Textual not installed)
+                if gate is not None and gate.deferred:
+                    if not gate.wait_until_settled():
+                        return
+                    if gate.snapshot()[0] == "failed":
+                        logger.debug("MCP discovery failed before prompt_toolkit fallback")
+                    gate.deferred = False
+                with patch_stdout():
+                    def _pt_pre_run():
+                        # app.run() makes a fresh loop via asyncio.run(), so the
+                        # handler and clipboard service must bind to the running
+                        # loop here, not to get_event_loop() (#13710).
+                        try:
+                            import asyncio as _aio
+                            _loop = _aio.get_running_loop()
+                            _loop.set_exception_handler(_suppress_closed_loop_errors)
+                            # PS-NB-1: init non-blocking clipboard service with this loop
+                            from hermes_cli.tui.services.clipboard import PromptToolkitClipboardService
+                            self._clipboard_svc = PromptToolkitClipboardService(_loop)
+                        except Exception:
+                            _log_pt_clipboard = logging.getLogger(__name__)
+                            _log_pt_clipboard.warning("ClipboardService init failed; paste will be synchronous", exc_info=True)
+                    # set_exception_handler=False keeps prompt_toolkit from
+                    # replacing our handler with its own.
+                    app.run(pre_run=_pt_pre_run, set_exception_handler=False)
         except (EOFError, KeyboardInterrupt, BrokenPipeError):
-            pass
+            logger.debug("CLI input loop closed", exc_info=True)
         except (KeyError, OSError) as _stdin_err:
+            logger.debug("CLI stdin or stdout failed during shutdown", exc_info=True)
             # Catch selector registration failures from broken stdin (#6393)
             # and I/O errors from broken stdout during interrupt (#13710).
             _errno = getattr(_stdin_err, "errno", None) if isinstance(_stdin_err, OSError) else None
@@ -14112,13 +17943,13 @@ class HermesCLI:
             ):
                 print(
                     f"\nError: stdin is not usable ({_stdin_err}).\n"
-                    "This can happen with certain Python installations (e.g. uv-managed cPython on macOS)\n"
-                    "where kqueue cannot register fd 0.\n"
+                    "This can happen with certain Python installations (e.g. uv-managed cPython on macOS).\n"
                     "Try reinstalling Python via pyenv or Homebrew, then re-run: hermes setup"
                 )
             else:
                 raise
         finally:
+            _hermes_app = None  # clear before any atexit handlers fire
             self._should_exit = True
             # Interrupt the agent immediately so its daemon thread stops making
             # API calls and exits promptly (agent_thread is daemon, so the
@@ -14126,32 +17957,38 @@ class HermesCLI:
             # avoids wasted API calls and lets run_conversation clean up).
             if self.agent and getattr(self, '_agent_running', False):
                 try:
-                    self.agent.interrupt()
+                    logger.info("Stopping active agent because the CLI is shutting down")
+                    self.agent.interrupt("CLI shutdown")
                 except Exception:
-                    pass
+                    logger.exception("Failed to interrupt active agent during CLI shutdown")
             # Shut down voice recorder (release persistent audio stream)
             if hasattr(self, '_voice_recorder') and self._voice_recorder:
                 try:
                     self._voice_recorder.shutdown()
                 except Exception:
-                    pass
+                    logger.error("Voice recorder shutdown failed during CLI exit", exc_info=True)
                 self._voice_recorder = None
             # Clean up old temp voice recordings
             try:
                 from tools.voice_mode import cleanup_temp_recordings
                 cleanup_temp_recordings()
             except Exception:
-                pass
+                logger.error("Temporary voice recording cleanup failed", exc_info=True)
             # Unregister callbacks to avoid dangling references
             set_sudo_password_callback(None)
             set_approval_callback(None)
             set_secret_capture_callback(None)
+            try:
+                from tools.file_tools import set_write_approval_callback as _set_wac
+                _set_wac(None)
+            except ImportError:
+                logger.error("Write approval callback cleanup failed", exc_info=True)
             # Close session in SQLite
             if hasattr(self, '_session_db') and self._session_db and self.agent:
                 try:
                     self._session_db.end_session(self.agent.session_id, "cli_close")
                 except (Exception, KeyboardInterrupt) as e:
-                    logger.debug("Could not close session in DB: %s", e)
+                    logger.error("Could not close session in DB: %s", e, exc_info=True)
                 # /exit --delete: also remove the current session's transcripts
                 # and SQLite history. Ported from google-gemini/gemini-cli#19332.
                 if getattr(self, '_delete_session_on_exit', False):
@@ -14164,7 +18001,7 @@ class HermesCLI:
                         else:
                             _cprint(f"  {_DIM}✗ Session {_escape(_sid)} not found for deletion{_RST}")
                     except (Exception, KeyboardInterrupt) as e:
-                        logger.debug("Could not delete session on exit: %s", e)
+                        logger.error("Could not delete session on exit: %s", e, exc_info=True)
             # Plugin hook: on_session_end — safety net for interrupted exits.
             # run_conversation() already fires this per-turn on normal completion,
             # so only fire here if the agent was mid-turn (_agent_running) when
@@ -14181,7 +18018,7 @@ class HermesCLI:
                         platform=getattr(self.agent, 'platform', None) or "cli",
                     )
                 except Exception:
-                    pass
+                    logger.error("Session end hook failed during CLI exit", exc_info=True)
             _run_cleanup()
             self._print_exit_summary()
 
@@ -14193,6 +18030,81 @@ class HermesCLI:
         if getattr(self, '_pending_relaunch', None):
             from hermes_cli.relaunch import relaunch
             relaunch(self._pending_relaunch, preserve_inherited=False)
+
+
+# ============================================================================
+# TUI file logging — WARNING+ only, overwrites on restart
+# ============================================================================
+
+_TUI_LOG_PATH = Path.home() / ".hermes" / "logs" / "tui.log"
+_TUI_LOG_MAX_BYTES = 1 * 1024 * 1024  # 1 MB
+_tui_log_installed: bool = False
+
+
+class _HermesDebugFilter(logging.Filter):
+    """Pass DEBUG records only for hermes_cli.* and __main__; WARNING+ for everything else."""
+
+    _DEBUG_PREFIXES = ("hermes_cli.", "hermes_logging", "__main__", "cli")
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.levelno >= logging.WARNING:
+            return True
+        return any(record.name.startswith(p) for p in self._DEBUG_PREFIXES)
+
+
+def _install_tui_file_log() -> None:
+    """Attach a DEBUG-level FileHandler to the root Python logger (hermes_cli.* only at DEBUG).
+
+    Captures logger.warning() / logger.error() / logger.exception() from
+    hermes_cli.* and cli — but not Textual's internal log() calls (fps ticks,
+    widget lifecycle).  File is overwritten on every restart; truncated when
+    it exceeds 1 MB.  Safe to call multiple times (no-op after first call).
+    """
+    global _tui_log_installed
+    if _tui_log_installed:
+        return
+    _tui_log_installed = True
+
+    try:
+        _TUI_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    except Exception:
+        logger.error("TUI log directory creation failed", exc_info=True)
+        return
+
+    try:
+        import logging as _logging
+
+        handler = _logging.FileHandler(_TUI_LOG_PATH, mode="w", encoding="utf-8")
+        handler.setLevel(_logging.DEBUG)
+        handler.addFilter(_HermesDebugFilter())
+        handler.setFormatter(_logging.Formatter(
+            "%(asctime)s %(levelname)s %(name)s: %(message)s",
+            datefmt="%H:%M:%S",
+        ))
+
+        root = _logging.getLogger()
+        root.setLevel(_logging.DEBUG)
+        root.addHandler(handler)
+
+        def _truncate_if_large() -> None:
+            try:
+                if _TUI_LOG_PATH.stat().st_size >= _TUI_LOG_MAX_BYTES:
+                    _TUI_LOG_PATH.write_text("")
+            except Exception:
+                # Use stderr directly because the root handler would recurse into emit.
+                record = logger.makeRecord(__name__, logging.ERROR, __file__, 0,
+                                          "TUI log truncation failed", (), sys.exc_info())
+                logging.StreamHandler().handle(record)
+
+        _orig_emit = handler.emit
+
+        def _emit_with_cap(record: _logging.LogRecord) -> None:
+            _truncate_if_large()
+            _orig_emit(record)
+
+        handler.emit = _emit_with_cap  # type: ignore[method-assign]
+    except Exception:
+        logger.error("TUI log handler installation failed", exc_info=True)
 
 
 # ============================================================================
@@ -14221,12 +18133,15 @@ def main(
     w: bool = False,
     checkpoints: bool = False,
     pass_session_id: bool = False,
+    headless: bool = False,
+    worktree_session_id: str = None,
     ignore_user_config: bool = False,
     ignore_rules: bool = False,
+    defer_mcp_discovery: bool = False,
 ):
     """
     Hermes Agent CLI - Interactive AI Assistant
-    
+
     Args:
         query: Single query to execute (then exit). Alias: -q
         q: Shorthand for --query
@@ -14245,7 +18160,9 @@ def main(
         resume: Resume a previous session by its ID (e.g., 20260225_143052_a1b2c3)
         worktree: Run in an isolated git worktree (for parallel agents). Alias: -w
         w: Shorthand for --worktree
-    
+        headless: Run without TUI — background parallel session mode
+        worktree_session_id: Session ID for headless parallel session (used with --headless)
+
     Examples:
         python cli.py                            # Start interactive mode
         python cli.py --toolsets web,terminal    # Use specific toolsets
@@ -14259,19 +18176,26 @@ def main(
     """
     global _active_worktree
 
-    # Force UTF-8 stdio on Windows before any banner/print() runs — the
-    # Rich console prints Unicode box-drawing characters that would
-    # UnicodeEncodeError on cp1252.  No-op on Linux/macOS.
-    try:
-        from hermes_cli.stdio import configure_windows_stdio
-        configure_windows_stdio()
-    except Exception:
-        pass
-
     # Signal to terminal_tool that we're in interactive mode
     # This enables interactive sudo password prompts with timeout
     os.environ["HERMES_INTERACTIVE"] = "1"
-    
+
+    # Route to headless mode for background parallel sessions
+    if headless and worktree_session_id:
+        from pathlib import Path as _Path
+        from hermes_cli.tui.headless_session import HeadlessSession as _HS
+        _sessions_cfg = CLI_CONFIG.get("sessions", {})
+        _session_dir = _Path(_sessions_cfg.get("session_dir", "/tmp/hermes-sessions"))
+        _buf_lines = int(_sessions_cfg.get("output_buffer_lines", 2000))
+        # Build a minimal CLI-like object; HeadlessSession.run() calls cli.run()
+        # For now we just register PID and exit — full integration done at wiring time.
+        class _MinimalCLI:
+            def run(self) -> None:
+                pass
+        _hs = _HS(_MinimalCLI(), worktree_session_id, _session_dir, _buf_lines)
+        _hs.run()
+        return
+
     # Handle gateway mode (messaging + cron)
     if gateway:
         import asyncio
@@ -14342,6 +18266,7 @@ def main(
         checkpoints=checkpoints,
         pass_session_id=pass_session_id,
         ignore_rules=ignore_rules,
+        defer_mcp_discovery=defer_mcp_discovery,
     )
 
     if parsed_skills:
@@ -14368,7 +18293,113 @@ def main(
             f"The original repo is at {wt_info['repo_root']}.]"
         )
         cli.system_prompt = (cli.system_prompt or "") + wt_note
-    
+
+    # Inject math/mermaid rendering hint so the agent uses appropriate syntax
+    if getattr(cli, "_math_enabled", False) or getattr(cli, "_mermaid_enabled", False):
+        _hints: list[str] = []
+        if getattr(cli, "_math_enabled", False):
+            _hints.append(
+                "Mathematical expressions are rendered natively in this terminal: "
+                "use $$...$$ or \\[...\\] for block math (rendered as images), "
+                "$...$ (with LaTeX symbols like \\alpha or operators) for inline math "
+                "(rendered as unicode symbols like α)."
+            )
+        if getattr(cli, "_mermaid_enabled", False):
+            _hints.append(
+                "Mermaid diagram fences (```mermaid) are rendered as diagrams automatically — "
+                "prefer them over ASCII art for flowcharts, sequences, and graphs."
+            )
+        _math_hint = "\n\n[System note: " + " ".join(_hints) + "]"
+        cli.system_prompt = (cli.system_prompt or "") + _math_hint
+
+    # Footnote rendering hint — Phase A always active; no config gate
+    _footnote_hint = (
+        "\n\n[System note: This terminal renders Pandoc-style footnotes natively. "
+        "Use [^1] inline and [^1]: definition at the end of a section for "
+        "references, citations, or asides — they appear as superscripts with a "
+        "collapsible footnote section below the response.]"
+    )
+    cli.system_prompt = (cli.system_prompt or "") + _footnote_hint
+
+    # Citations hint — injected when citations are enabled (TUI mode only)
+    if getattr(cli, "_citations_enabled", True):
+        _cite_hint = (
+            "\n\n[System note: This terminal supports inline source citations. "
+            "When your response references web sources or documents, emit one "
+            "`[CITE:N Title \u2014 URL]` line per source (on its own line, N=1,2,3\u2026). "
+            "These lines are hidden from main output and shown as clickable chips "
+            "in a 'Sources' bar below your response. Use the same N to reference "
+            "the source inline as [N]. Only emit CITE tags when you have a real URL.]"
+        )
+        cli.system_prompt = (cli.system_prompt or "") + _cite_hint
+
+    # Inline media system prompt hint
+    try:
+        from hermes_cli.tui.media_player import _inline_media_config as _imc
+        _media_cfg = _imc()
+        if _media_cfg.enabled:
+            _media_kinds: list[str] = []
+            if _media_cfg.audio:
+                _media_kinds.append("audio files (mp3, wav, ogg, flac, aac, m4a, opus)")
+            if _media_cfg.video_thumbs:
+                _media_kinds.append("video files (mp4, mkv, webm, mov)")
+            if _media_cfg.youtube:
+                _media_kinds.append("YouTube URLs")
+            if _media_kinds:
+                _media_hint = (
+                    "The terminal supports inline media playback. "
+                    "When referencing " + ", ".join(_media_kinds) + ", "
+                    "include the bare URL on its own line so the player renders automatically. "
+                    "Example: \"Here's the track:\\nhttps://example.com/song.mp3\""
+                )
+                cli.system_prompt = (
+                    (cli.system_prompt + "\n\n" + _media_hint).strip()
+                    if cli.system_prompt
+                    else _media_hint
+                )
+    except Exception:
+        pass
+
+    # Inline image / code-generated chart hint
+    # Tell the model to prefer execute_code for charts and data visualisation so
+    # that the resulting image is rendered inline via the MEDIA: line mechanism,
+    # rather than resorting to web screenshots or external services.
+    try:
+        from hermes_cli.tui.kitty_graphics import get_inline_images_mode as _gim
+        if _gim() != "off":
+            _chart_hint = (
+                "\n\n[System note: This terminal renders images inline. "
+                "When the user asks for charts, graphs, plots, or any visual output, "
+                "ALWAYS generate them with execute_code (e.g. matplotlib, seaborn, plotly) "
+                "rather than fetching screenshots from the web or external services. "
+                "After saving an image to disk, print a line in the exact format "
+                "`MEDIA: /absolute/path/to/file.png` — the terminal will render it inline "
+                "automatically. Never use browser tools just to take a screenshot of a chart "
+                "you could generate with code.]"
+            )
+            cli.system_prompt = (cli.system_prompt or "") + _chart_hint
+    except Exception:
+        pass
+
+    # Load custom emoji registry and inject system prompt block
+    if getattr(cli, "_custom_emojis_enabled", True):
+        try:
+            from hermes_cli.tui.emoji_registry import EmojiRegistry as _EmojiRegistry
+            _emojis_dir = _hermes_home / "emojis"
+            _emojis_md = _emojis_dir / "emojis.md"
+            _emoji_cfg_block = {
+                "max_cell_width": getattr(cli, "_emoji_max_cell_width", 4),
+                "disk_cache": getattr(cli, "_emoji_disk_cache", True),
+            }
+            _registry = _EmojiRegistry(_emojis_dir, _emojis_md if _emojis_md.exists() else None, _emoji_cfg_block)
+            _registry.load()
+            cli._emoji_registry = _registry
+            _emoji_sp = _registry.system_prompt_block()
+            if _emoji_sp:
+                cli.system_prompt = (cli.system_prompt or "") + "\n\n" + _emoji_sp
+        except Exception:
+            pass
+
     # Handle list commands (don't init agent for these)
     if list_tools:
         cli.show_banner()
@@ -14407,11 +18438,12 @@ def main(
                 try:
                     _grace = float(os.getenv("HERMES_SIGTERM_GRACE", "1.5"))
                 except (TypeError, ValueError):
+                    logger.debug("Invalid signal cleanup grace; using default", exc_info=True)
                     _grace = 1.5
                 if _grace > 0:
                     time.sleep(_grace)
         except Exception:
-            pass  # never block signal handling
+            logger.error("Single-query signal cleanup failed", exc_info=True)
         raise KeyboardInterrupt()
     try:
         import signal as _signal
@@ -14419,7 +18451,7 @@ def main(
         if hasattr(_signal, "SIGHUP"):
             _signal.signal(_signal.SIGHUP, _signal_handler_q)
     except Exception:
-        pass  # signal handler may fail in restricted environments
+        logger.error("Single-query signal handler registration failed", exc_info=True)
     
     # Handle single query mode
     if query or image:
@@ -14465,18 +18497,7 @@ def main(
                     ):
                         cli.session_id = cli.agent.session_id
                     response = result.get("final_response", "") if isinstance(result, dict) else str(result)
-                    # Surface backend errors that produced no visible output
-                    # (e.g. invalid model slug → provider 4xx). Mirrors the
-                    # interactive CLI path. Write to stderr so piped stdout
-                    # stays clean for automation wrappers.
-                    if (
-                        not response
-                        and isinstance(result, dict)
-                        and result.get("error")
-                        and (result.get("failed") or result.get("partial"))
-                    ):
-                        print(f"Error: {result['error']}", file=sys.stderr)
-                    elif response:
+                    if response:
                         print(response)
                     # Session ID goes to stderr so piped stdout is clean.
                     print(f"\nsession_id: {cli.session_id}", file=sys.stderr)
@@ -14487,25 +18508,10 @@ def main(
             # Exit with error code if credentials or agent init fails
             sys.exit(1)
         else:
-            # Single-query mode (`hermes chat -q "…"`): skip the welcome
-            # banner. Building the banner takes ~420 ms on cold start —
-            # ~200 ms of that is the version-update check, the rest is
-            # toolset / skill enumeration and Rich panel rendering. None
-            # of that is useful for a one-shot query: the user already
-            # picked the prompt, doesn't need a toolset reference, and
-            # gets the session ID + resume hint from
-            # ``_print_exit_summary()`` after the response prints.
-            #
-            # The fully-quiet ``-Q`` / ``--quiet`` machine-readable path
-            # above was already banner-free; this brings the human-
-            # facing single-query path in line so all non-interactive
-            # invocations are fast.
+            cli.show_banner()
             _query_label = query or ("[image attached]" if single_query_images else "")
             if _query_label:
                 cli.console.print(f"[bold blue]Query:[/] {_query_label}")
-            # Surface security advisories before the agent runs — short
-            # banner, doesn't depend on the welcome banner being shown.
-            cli._show_security_advisories()
             cli.chat(query, images=single_query_images or None)
             cli._print_exit_summary()
         return

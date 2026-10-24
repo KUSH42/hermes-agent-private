@@ -1,0 +1,95 @@
+{
+  "tested_base": "a6afdd70d1f",
+  "timestamp": "2026-10-24T05:02:13Z",
+  "environment": {
+    "python": "3.11.13",
+    "textual": "8.2.8",
+    "platform": "Linux"
+  },
+  "limits": {
+    "cpu_quota": "100%",
+    "memory_max_bytes": 4294967296,
+    "memory_swap_max_bytes": 0,
+    "nice": 15,
+    "io_weight": 10,
+    "tasks_max": 96,
+    "xdist_workers": 1,
+    "serial_files": true,
+    "pytest_timeout_seconds": 30
+  },
+  "baseline": {
+    "passed": 429,
+    "failed": 0,
+    "skipped": 0,
+    "files": 9
+  },
+  "final": {
+    "passed": 479,
+    "failed": 0,
+    "skipped": 0,
+    "files": 10
+  },
+  "per_file": {
+    "stream_effects": [
+      66,
+      66
+    ],
+    "stream_effect_config": [
+      29,
+      29
+    ],
+    "se_stream_effects_wire": [
+      18,
+      18
+    ],
+    "thinking_widget_anim": [
+      22,
+      22
+    ],
+    "thinking_widget_v2": [
+      45,
+      45
+    ],
+    "stream_effect_rendering_contract": [
+      129,
+      142
+    ],
+    "character_pacer": [
+      12,
+      12
+    ],
+    "timer_pacer_lifecycle": [
+      27,
+      27
+    ],
+    "stream_presentation": [
+      0,
+      25
+    ],
+    "transcript_panel_integration": [
+      81,
+      93
+    ]
+  },
+  "code_git_blobs": {
+    "hermes_cli/stream_effects.py": "8445446259b939d7e6898c1f02d66b5795c8c3d0",
+    "hermes_cli/tui/stream_presentation.py": "a9ee79f37215e40ef7951b379a85956e396b5f78",
+    "hermes_cli/tui/transcript/presentation.py": "a7074ffc053cc64a419b2c383ae7edee2fea13c2",
+    "tests/tui/test_stream_effect_config.py": "55e4523ae99a936d94d62c729e926ee806432949",
+    "tests/tui/test_stream_effect_rendering_contract.py": "2fc61b1963a8c1357b5dd23f9416cf18bf4d9e49",
+    "tests/tui/test_stream_presentation.py": "54a87628e09d2a59ae221ce95a7cba5165b2e3eb",
+    "tests/tui/test_transcript_panel_integration.py": "246d2d99da4984d4ecf13c46c79f7a8fdac81f22"
+  },
+  "command": "HERMES_TEST_WORKERS=1 scripts/run_tests.sh tests/tui/test_<file>.py -q --junitxml=specs/stream-presentation-library-verification/<stage>-<file>.xml",
+  "excluded": [
+    "Default full suite: repository requires targeted TUI runs.",
+    "Terminal cursor blink and demo visuals: owned by the separate demo spec."
+  ],
+  "local_logs": "baseline-real.log, ser-focused.log, ser-fade-corrected.log, ser-fade-styles.log, library-focused.log, library-corrected.log, archive-focused.log, capture-corrected.log, final.log",
+  "corrections": [
+    "Two launcher attempts ran no tests; set the working directory and disable systemd environment expansion.",
+    "SER-4 fixture corrections preserve newline and canonical-style semantics.",
+    "Library paint tests allow scramble glyphs and sample continuous effects before asserting no visible change.",
+    "Mounted copy comparison uses raw source snapshots, including unprojected text."
+  ]
+}

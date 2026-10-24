@@ -1,0 +1,749 @@
+{
+  "runtime_revision": "a47f64b9baa",
+  "production_changes": false,
+  "fixture_repair": "Bind TranscriptService.pinned to setup_window service with service.app",
+  "environment": {
+    "python": "3.11.13 (main, Aug  8 2025, 17:07:28) [Clang 20.1.4 ]",
+    "textual": "8.2.8",
+    "sqlite": "3.49.1",
+    "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+    "terminal": "Textual run_test; no PTY",
+    "initial_host_snapshot": {
+      "logical_cpus": 28,
+      "available_ram_mib": 9472,
+      "used_swap_mib": 9423
+    }
+  },
+  "initial_gap_failure": {
+    "revision": "a47f64b9baa6af96ebcace7a691da5e67c311fd6",
+    "limits": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "started_at": "2026-10-20T20:46:30.116830Z",
+    "runs": [
+      {
+        "command": [
+          "scripts/run_tests.sh",
+          "-n",
+          "0",
+          "--tb=short",
+          "-q",
+          "-rA",
+          "-p",
+          "no:cacheprovider",
+          "--junitxml=<repo>/specs/transcript-paint-checkpoints-verification/../session-presentation-verification/geometry/scroll-baseline/gap-1/0.xml",
+          "--timeout=600",
+          "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+        ],
+        "returncode": 1
+      }
+    ],
+    "test_environment": {
+      "HERMES_TEST_WORKERS": "1",
+      "HERMES_TEST_TIMEOUT_SECONDS": "600",
+      "HERMES_HISTORY_BENCHMARK": "1"
+    },
+    "source_hashes_before": {
+      "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+      "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+      "hermes_cli/tui/transcript/window.py": "2a0f87de637b83b13c9f22923bc5656fb18dc24ce03cdaa9a27e1dcde126a490",
+      "tests/tui/test_transcript_resources.py": "0e4cdb52b8d34107c140f77197dc915f68d412f49c410e582d2419de08321013",
+      "tests/tui/test_transcript_window.py": "8eba6cf6f8daf32f89df83979923fc408f8e52b350d49821857c443403679c32"
+    },
+    "ended_at": "2026-10-20T20:46:39.024068Z",
+    "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+    "cpu_stat": "usage_usec 8432815\nuser_usec 7881696\nsystem_usec 551118\ncore_sched.force_idle_usec 0\nnr_periods 89\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+    "hashes": {
+      "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]": "0e4cdb52b8d34107c140f77197dc915f68d412f49c410e582d2419de08321013"
+    },
+    "source_hashes_after": {
+      "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+      "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+      "hermes_cli/tui/transcript/window.py": "2a0f87de637b83b13c9f22923bc5656fb18dc24ce03cdaa9a27e1dcde126a490",
+      "tests/tui/test_transcript_resources.py": "0e4cdb52b8d34107c140f77197dc915f68d412f49c410e582d2419de08321013",
+      "tests/tui/test_transcript_window.py": "8eba6cf6f8daf32f89df83979923fc408f8e52b350d49821857c443403679c32"
+    }
+  },
+  "gap_runs": [
+    {
+      "number": 1,
+      "command": {
+        "revision": "a47f64b9baa6af96ebcace7a691da5e67c311fd6",
+        "limits": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "started_at": "2026-10-20T20:50:15.257227Z",
+        "runs": [
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "--tb=short",
+              "-q",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=<repo>/specs/transcript-paint-checkpoints-verification/../session-presentation-verification/geometry/scroll-baseline/gap-repaired-1/0.xml",
+              "--timeout=600",
+              "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+            ],
+            "returncode": 0
+          }
+        ],
+        "test_environment": {
+          "HERMES_TEST_WORKERS": "1",
+          "HERMES_TEST_TIMEOUT_SECONDS": "600",
+          "HERMES_HISTORY_BENCHMARK": "1"
+        },
+        "source_hashes_before": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "2a0f87de637b83b13c9f22923bc5656fb18dc24ce03cdaa9a27e1dcde126a490",
+          "tests/tui/test_transcript_resources.py": "0e4cdb52b8d34107c140f77197dc915f68d412f49c410e582d2419de08321013",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        },
+        "ended_at": "2026-10-20T20:51:09.446056Z",
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "cpu_stat": "usage_usec 51913668\nuser_usec 50961482\nsystem_usec 952186\ncore_sched.force_idle_usec 0\nnr_periods 542\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+        "hashes": {
+          "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]": "0e4cdb52b8d34107c140f77197dc915f68d412f49c410e582d2419de08321013"
+        },
+        "source_hashes_after": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "2a0f87de637b83b13c9f22923bc5656fb18dc24ce03cdaa9a27e1dcde126a490",
+          "tests/tui/test_transcript_resources.py": "0e4cdb52b8d34107c140f77197dc915f68d412f49c410e582d2419de08321013",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        }
+      },
+      "result": {
+        "measurement": "timing",
+        "terminal_size": [
+          160,
+          48
+        ],
+        "workload": "active-bash",
+        "preparation": "cold",
+        "acceptance_complete": true,
+        "p95_ms": [
+          188.62134800292552,
+          223.57767101493664
+        ],
+        "frame_gap_max_ms": [
+          34.91782498895191,
+          34.31766899302602
+        ],
+        "frame_gap_p99_ms": [
+          23.268891003681347,
+          23.499032977269962
+        ],
+        "error": null
+      },
+      "movements_per_cycle": [
+        100,
+        100
+      ],
+      "suites": [
+        {
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "53.816"
+        }
+      ],
+      "launch": {
+        "command": [
+          "systemd-run",
+          "--user",
+          "--same-dir",
+          "--quiet",
+          "--wait",
+          "--pipe",
+          "--unit=spr-t4-gap-repaired-1",
+          "-p",
+          "CPUQuota=200%",
+          "-p",
+          "MemoryMax=6G",
+          "-p",
+          "MemorySwapMax=0",
+          "-p",
+          "Nice=15",
+          "-p",
+          "IOSchedulingClass=idle",
+          "venv/bin/python",
+          "specs/transcript-paint-checkpoints-verification/run.py",
+          "../session-presentation-verification/geometry/scroll-baseline/gap-repaired-1",
+          "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+        ],
+        "started_at": "2026-10-20T20:50:15.219446Z",
+        "returncode": 0,
+        "ended_at": "2026-10-20T20:51:09.451359Z"
+      }
+    },
+    {
+      "number": 2,
+      "command": {
+        "revision": "a47f64b9baa6af96ebcace7a691da5e67c311fd6",
+        "limits": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "started_at": "2026-10-20T20:51:09.491840Z",
+        "runs": [
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "--tb=short",
+              "-q",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=<repo>/specs/transcript-paint-checkpoints-verification/../session-presentation-verification/geometry/scroll-baseline/gap-repaired-2/0.xml",
+              "--timeout=600",
+              "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+            ],
+            "returncode": 0
+          }
+        ],
+        "test_environment": {
+          "HERMES_TEST_WORKERS": "1",
+          "HERMES_TEST_TIMEOUT_SECONDS": "600",
+          "HERMES_HISTORY_BENCHMARK": "1"
+        },
+        "source_hashes_before": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "2a0f87de637b83b13c9f22923bc5656fb18dc24ce03cdaa9a27e1dcde126a490",
+          "tests/tui/test_transcript_resources.py": "0e4cdb52b8d34107c140f77197dc915f68d412f49c410e582d2419de08321013",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        },
+        "ended_at": "2026-10-20T20:52:04.205424Z",
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "cpu_stat": "usage_usec 52444988\nuser_usec 51436373\nsystem_usec 1008615\ncore_sched.force_idle_usec 0\nnr_periods 547\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+        "hashes": {
+          "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]": "0e4cdb52b8d34107c140f77197dc915f68d412f49c410e582d2419de08321013"
+        },
+        "source_hashes_after": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "2a0f87de637b83b13c9f22923bc5656fb18dc24ce03cdaa9a27e1dcde126a490",
+          "tests/tui/test_transcript_resources.py": "0e4cdb52b8d34107c140f77197dc915f68d412f49c410e582d2419de08321013",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        }
+      },
+      "result": {
+        "measurement": "timing",
+        "terminal_size": [
+          160,
+          48
+        ],
+        "workload": "active-bash",
+        "preparation": "cold",
+        "acceptance_complete": true,
+        "p95_ms": [
+          206.28442597808316,
+          207.3353430023417
+        ],
+        "frame_gap_max_ms": [
+          33.19414900033735,
+          43.09423398808576
+        ],
+        "frame_gap_p99_ms": [
+          23.72049097903073,
+          22.996287007117644
+        ],
+        "error": null
+      },
+      "movements_per_cycle": [
+        100,
+        100
+      ],
+      "suites": [
+        {
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "54.318"
+        }
+      ],
+      "launch": {
+        "command": [
+          "systemd-run",
+          "--user",
+          "--same-dir",
+          "--quiet",
+          "--wait",
+          "--pipe",
+          "--unit=spr-t4-gap-repaired-2",
+          "-p",
+          "CPUQuota=200%",
+          "-p",
+          "MemoryMax=6G",
+          "-p",
+          "MemorySwapMax=0",
+          "-p",
+          "Nice=15",
+          "-p",
+          "IOSchedulingClass=idle",
+          "venv/bin/python",
+          "specs/transcript-paint-checkpoints-verification/run.py",
+          "../session-presentation-verification/geometry/scroll-baseline/gap-repaired-2",
+          "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+        ],
+        "started_at": "2026-10-20T20:51:09.451506Z",
+        "returncode": 0,
+        "ended_at": "2026-10-20T20:52:04.210296Z"
+      }
+    },
+    {
+      "number": 3,
+      "command": {
+        "revision": "a47f64b9baa6af96ebcace7a691da5e67c311fd6",
+        "limits": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "started_at": "2026-10-20T20:52:04.261647Z",
+        "runs": [
+          {
+            "command": [
+              "scripts/run_tests.sh",
+              "-n",
+              "0",
+              "--tb=short",
+              "-q",
+              "-rA",
+              "-p",
+              "no:cacheprovider",
+              "--junitxml=<repo>/specs/transcript-paint-checkpoints-verification/../session-presentation-verification/geometry/scroll-baseline/gap-repaired-3/0.xml",
+              "--timeout=600",
+              "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+            ],
+            "returncode": 0
+          }
+        ],
+        "test_environment": {
+          "HERMES_TEST_WORKERS": "1",
+          "HERMES_TEST_TIMEOUT_SECONDS": "600",
+          "HERMES_HISTORY_BENCHMARK": "1"
+        },
+        "source_hashes_before": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "2a0f87de637b83b13c9f22923bc5656fb18dc24ce03cdaa9a27e1dcde126a490",
+          "tests/tui/test_transcript_resources.py": "0e4cdb52b8d34107c140f77197dc915f68d412f49c410e582d2419de08321013",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        },
+        "ended_at": "2026-10-20T20:52:59.870929Z",
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "cpu_stat": "usage_usec 53331645\nuser_usec 52340982\nsystem_usec 990662\ncore_sched.force_idle_usec 0\nnr_periods 557\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+        "hashes": {
+          "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]": "0e4cdb52b8d34107c140f77197dc915f68d412f49c410e582d2419de08321013"
+        },
+        "source_hashes_after": {
+          "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_cli/tui/transcript/window.py": "2a0f87de637b83b13c9f22923bc5656fb18dc24ce03cdaa9a27e1dcde126a490",
+          "tests/tui/test_transcript_resources.py": "0e4cdb52b8d34107c140f77197dc915f68d412f49c410e582d2419de08321013",
+          "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+        }
+      },
+      "result": {
+        "measurement": "timing",
+        "terminal_size": [
+          160,
+          48
+        ],
+        "workload": "active-bash",
+        "preparation": "cold",
+        "acceptance_complete": true,
+        "p95_ms": [
+          220.5097110127099,
+          229.37358199851587
+        ],
+        "frame_gap_max_ms": [
+          39.475627010688186,
+          33.44246099004522
+        ],
+        "frame_gap_p99_ms": [
+          22.488891991088167,
+          22.29133399669081
+        ],
+        "error": null
+      },
+      "movements_per_cycle": [
+        100,
+        100
+      ],
+      "suites": [
+        {
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "55.210"
+        }
+      ],
+      "launch": {
+        "command": [
+          "systemd-run",
+          "--user",
+          "--same-dir",
+          "--quiet",
+          "--wait",
+          "--pipe",
+          "--unit=spr-t4-gap-repaired-3",
+          "-p",
+          "CPUQuota=200%",
+          "-p",
+          "MemoryMax=6G",
+          "-p",
+          "MemorySwapMax=0",
+          "-p",
+          "Nice=15",
+          "-p",
+          "IOSchedulingClass=idle",
+          "venv/bin/python",
+          "specs/transcript-paint-checkpoints-verification/run.py",
+          "../session-presentation-verification/geometry/scroll-baseline/gap-repaired-3",
+          "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+        ],
+        "started_at": "2026-10-20T20:52:04.210475Z",
+        "returncode": 0,
+        "ended_at": "2026-10-20T20:52:59.876889Z"
+      }
+    }
+  ],
+  "baseline_largest_frame_gap_ms": 43.09423398808576,
+  "owner_before": {
+    "command": {
+      "revision": "a47f64b9baa6af96ebcace7a691da5e67c311fd6",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "started_at": "2026-10-20T20:48:13.087952Z",
+      "runs": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "--tb=short",
+            "-q",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/transcript-paint-checkpoints-verification/../session-presentation-verification/geometry/scroll-baseline/fixture-before/0.xml",
+            "-k",
+            "not test_history_workloads_meet_local_latency_targets",
+            "tests/tui/test_transcript_window.py"
+          ],
+          "returncode": 0
+        }
+      ],
+      "test_environment": {
+        "HERMES_TEST_WORKERS": "1",
+        "TVV_TRACE_DIR": "<repo>/specs/transcript-paint-checkpoints-verification/../session-presentation-verification/geometry/scroll-baseline/fixture-before/frames"
+      },
+      "source_hashes_before": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "2a0f87de637b83b13c9f22923bc5656fb18dc24ce03cdaa9a27e1dcde126a490",
+        "tests/tui/test_transcript_window.py": "8eba6cf6f8daf32f89df83979923fc408f8e52b350d49821857c443403679c32"
+      },
+      "ended_at": "2026-10-20T20:50:06.656270Z",
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "cpu_stat": "usage_usec 103439553\nuser_usec 96690737\nsystem_usec 6748815\ncore_sched.force_idle_usec 0\nnr_periods 1133\nnr_throttled 2\nthrottled_usec 2788945\nnr_bursts 0\nburst_usec 0\n",
+      "hashes": {
+        "tests/tui/test_transcript_window.py": "8eba6cf6f8daf32f89df83979923fc408f8e52b350d49821857c443403679c32"
+      },
+      "source_hashes_after": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "2a0f87de637b83b13c9f22923bc5656fb18dc24ce03cdaa9a27e1dcde126a490",
+        "tests/tui/test_transcript_window.py": "8eba6cf6f8daf32f89df83979923fc408f8e52b350d49821857c443403679c32"
+      }
+    },
+    "suites": [
+      {
+        "tests": "65",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "112.897"
+      }
+    ]
+  },
+  "owner_after": {
+    "command": {
+      "revision": "a47f64b9baa6af96ebcace7a691da5e67c311fd6",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "started_at": "2026-10-20T20:53:10.037043Z",
+      "runs": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "--tb=short",
+            "-q",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/transcript-paint-checkpoints-verification/../session-presentation-verification/geometry/scroll-baseline/fixture-after/0.xml",
+            "-k",
+            "not test_history_workloads_meet_local_latency_targets",
+            "tests/tui/test_transcript_window.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "--tb=short",
+            "-q",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/transcript-paint-checkpoints-verification/../session-presentation-verification/geometry/scroll-baseline/fixture-after/1.xml",
+            "-k",
+            "not test_history_workloads_meet_local_latency_targets",
+            "specs/session-presentation-verification/geometry/scroll-baseline/test_scroll_baseline.py"
+          ],
+          "returncode": 0
+        }
+      ],
+      "test_environment": {
+        "HERMES_TEST_WORKERS": "1",
+        "TVV_TRACE_DIR": "<repo>/specs/transcript-paint-checkpoints-verification/../session-presentation-verification/geometry/scroll-baseline/fixture-after/frames"
+      },
+      "source_hashes_before": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "2a0f87de637b83b13c9f22923bc5656fb18dc24ce03cdaa9a27e1dcde126a490",
+        "specs/session-presentation-verification/geometry/scroll-baseline/test_scroll_baseline.py": "30daeb427ca5bc2f88fd1f57e628a960dc3499bd171d121329d8b435a01c788c",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "ended_at": "2026-10-20T20:55:15.627624Z",
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "cpu_stat": "usage_usec 114590475\nuser_usec 107787749\nsystem_usec 6802726\ncore_sched.force_idle_usec 0\nnr_periods 1253\nnr_throttled 4\nthrottled_usec 7435305\nnr_bursts 0\nburst_usec 0\n",
+      "hashes": {
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d",
+        "specs/session-presentation-verification/geometry/scroll-baseline/test_scroll_baseline.py": "30daeb427ca5bc2f88fd1f57e628a960dc3499bd171d121329d8b435a01c788c"
+      },
+      "source_hashes_after": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "2a0f87de637b83b13c9f22923bc5656fb18dc24ce03cdaa9a27e1dcde126a490",
+        "specs/session-presentation-verification/geometry/scroll-baseline/test_scroll_baseline.py": "30daeb427ca5bc2f88fd1f57e628a960dc3499bd171d121329d8b435a01c788c",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      }
+    },
+    "suites": [
+      {
+        "tests": "65",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "113.141"
+      },
+      {
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "11.368"
+      }
+    ]
+  },
+  "current_source_hashes": {
+    "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/window.py": "2a0f87de637b83b13c9f22923bc5656fb18dc24ce03cdaa9a27e1dcde126a490",
+    "specs/session-presentation-verification/geometry/scroll-baseline/test_scroll_baseline.py": "30daeb427ca5bc2f88fd1f57e628a960dc3499bd171d121329d8b435a01c788c",
+    "tests/tui/test_transcript_resources.py": "0e4cdb52b8d34107c140f77197dc915f68d412f49c410e582d2419de08321013",
+    "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+  },
+  "scroll_summary": [
+    {
+      "case": "hermes-160x48",
+      "passes": 3,
+      "unchanged_passes": 1,
+      "all_source_anchors_equal": true,
+      "scroll_pairs": [
+        [
+          532.0,
+          532.0
+        ],
+        [
+          532.0,
+          532.0
+        ],
+        [
+          532.0,
+          532.0
+        ]
+      ],
+      "height_pairs": [
+        [
+          607,
+          607
+        ],
+        [
+          607,
+          607
+        ],
+        [
+          607,
+          607
+        ]
+      ]
+    },
+    {
+      "case": "hermes-80x24",
+      "passes": 3,
+      "unchanged_passes": 3,
+      "all_source_anchors_equal": true,
+      "scroll_pairs": [
+        [
+          572.0,
+          572.0
+        ],
+        [
+          572.0,
+          572.0
+        ],
+        [
+          572.0,
+          572.0
+        ]
+      ],
+      "height_pairs": [
+        [
+          607,
+          607
+        ],
+        [
+          607,
+          607
+        ],
+        [
+          607,
+          607
+        ]
+      ]
+    },
+    {
+      "case": "window-160x48",
+      "passes": 3,
+      "unchanged_passes": 3,
+      "all_source_anchors_equal": true,
+      "scroll_pairs": [
+        [
+          524.0,
+          524.0
+        ],
+        [
+          524.0,
+          524.0
+        ],
+        [
+          524.0,
+          524.0
+        ]
+      ],
+      "height_pairs": [
+        [
+          604,
+          604
+        ],
+        [
+          604,
+          604
+        ],
+        [
+          604,
+          604
+        ]
+      ]
+    },
+    {
+      "case": "window-80x24",
+      "passes": 3,
+      "unchanged_passes": 3,
+      "all_source_anchors_equal": true,
+      "scroll_pairs": [
+        [
+          564.0,
+          564.0
+        ],
+        [
+          564.0,
+          564.0
+        ],
+        [
+          564.0,
+          564.0
+        ]
+      ],
+      "height_pairs": [
+        [
+          604,
+          604
+        ],
+        [
+          604,
+          604
+        ],
+        [
+          604,
+          604
+        ]
+      ]
+    }
+  ],
+  "checks": {
+    "source_hashes_match": true,
+    "memory_events_zero": true,
+    "production_diff_empty": true,
+    "local_file_links_resolve": 72,
+    "skill_links": "passed",
+    "full_repository_suite": "not run: targeted TUI workflow",
+    "geometry_acceptance": "TG-AC2 through TG-AC4 unverified"
+  },
+  "evidence_hashes": {
+    "scroll-observations.json.gz": "9270d371ff46b2154af1021bd052a0a95b3bc623d92a8b60187f56fc6e6968e4",
+    "initial-gap-failure.log.gz": "ae73dbb7d0ed844a11adfc61196ab47f05bdcd192bae36e51bc36e41dcac6e04"
+  }
+}

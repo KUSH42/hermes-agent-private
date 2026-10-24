@@ -1,0 +1,474 @@
+[
+  {
+    "label": "runtime-0.14.0-1-first",
+    "utc": "2026-10-17T01:08:29.716168Z",
+    "environment": {
+      "textual": {
+        "version": "8.2.8",
+        "path": "<repo>/venv/lib/python3.11/site-packages/textual/__init__.py"
+      },
+      "terminaltexteffects": {
+        "version": "0.14.0",
+        "path": "/tmp/hermes-stt-tte-0140/terminaltexteffects/__init__.py"
+      }
+    },
+    "metadata_scope": "Separate interpreter with the same launch environment; no child import hook.",
+    "completion": [
+      [
+        "370",
+        "6.45",
+        "60",
+        "exhausted"
+      ]
+    ],
+    "white_redraw_captures": [
+      86,
+      87,
+      88,
+      89
+    ],
+    "cache_files": [
+      "hermes/banner_data/1aa538b9b0a2.json",
+      "hermes/tte/38996a44d12333.json.gz",
+      "hermes/tte/logo-dfe9c34930030f.json.gz",
+      "hermes/banner_geo/42a153fceb79.json"
+    ],
+    "hero_cache_hit": false,
+    "logo_cache_hit": false,
+    "captures": 136,
+    "log": "2026-10-17 03:08:31,175 INFO cli: PRELAUNCH: worker started t=0ms\n2026-10-17 03:08:31,780 INFO cli: PRELAUNCH: width ready t=605ms\n2026-10-17 03:08:31,979 INFO cli: TTE: waiting for StartupBannerWidget mount (effect=vhstape)\n2026-10-17 03:08:32,135 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:08:32,138 INFO cli: TTE: streaming producer starting effect=vhstape max_frames=360 max_wall_s=7.0\n2026-10-17 03:08:32,438 INFO cli: PLAY-TTE: join done +300ms was_alive=True now_alive=True\n2026-10-17 03:08:32,598 INFO cli: PRELAUNCH: ensure_artefacts done t=1423ms template=set\n2026-10-17 03:08:32,598 INFO cli: PLAY-TTE: ensure done +160ms template=set\n2026-10-17 03:08:32,598 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:08:32,683 INFO cli: PLAY-TTE: drain check eligible=False tte_state=none\n2026-10-17 03:08:32,689 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:08:32,690 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:08:32,823 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:08:32,872 INFO cli: TTE: prefetch ready frames=4 elapsed=0.74s\n2026-10-17 03:08:32,936 INFO cli: PRELAUNCH: pre-produce done t=1761ms tte_state=set\n2026-10-17 03:08:39,274 INFO cli: TTE: cache write-back scheduled effect=vhstape key=38996a44d12333 frames=345\n2026-10-17 03:08:39,356 INFO cli: TTE: playback done frames=370 elapsed=6.45s fps=60 stop=exhausted",
+    "passed": true
+  },
+  {
+    "label": "runtime-0.14.0-1-second",
+    "utc": "2026-10-17T01:08:43.928083Z",
+    "environment": {
+      "textual": {
+        "version": "8.2.8",
+        "path": "<repo>/venv/lib/python3.11/site-packages/textual/__init__.py"
+      },
+      "terminaltexteffects": {
+        "version": "0.14.0",
+        "path": "/tmp/hermes-stt-tte-0140/terminaltexteffects/__init__.py"
+      }
+    },
+    "metadata_scope": "Separate interpreter with the same launch environment; no child import hook.",
+    "completion": [
+      [
+        "370",
+        "6.14",
+        "60",
+        "cache"
+      ]
+    ],
+    "white_redraw_captures": [
+      79,
+      80,
+      81
+    ],
+    "cache_files": [
+      "hermes/banner_data/1aa538b9b0a2.json",
+      "hermes/tte/38996a44d12333.json.gz",
+      "hermes/tte/logo-dfe9c34930030f.json.gz",
+      "hermes/banner_geo/42a153fceb79.json"
+    ],
+    "hero_cache_hit": true,
+    "logo_cache_hit": true,
+    "captures": 136,
+    "log": "2026-10-17 03:08:45,243 INFO cli: PRELAUNCH: worker started t=0ms\n2026-10-17 03:08:45,830 INFO cli: PRELAUNCH: width ready t=588ms\n2026-10-17 03:08:46,023 INFO cli: TTE: waiting for StartupBannerWidget mount (effect=vhstape)\n2026-10-17 03:08:46,171 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:08:46,185 INFO cli: TTE: cache hit effect=vhstape key=38996a44d12333 frames=345 (deferred to post-ensure)\n2026-10-17 03:08:46,192 INFO cli: Logo TTE: cache hit key=logo-dfe9c34930030f frames=129\n2026-10-17 03:08:46,367 INFO cli: PRELAUNCH: ensure_artefacts done t=1125ms template=set\n2026-10-17 03:08:46,368 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:08:46,492 INFO cli: PLAY-TTE: join done +300ms was_alive=True now_alive=True\n2026-10-17 03:08:46,492 INFO cli: PLAY-TTE: ensure done +0ms template=set\n2026-10-17 03:08:46,507 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:08:46,511 INFO cli: PLAY-TTE: cache prefetch done +16ms frames=4/345\n2026-10-17 03:08:46,610 INFO cli: PRELAUNCH: pre-produce done t=1367ms tte_state=set\n2026-10-17 03:08:52,731 INFO cli: TTE: playback done frames=370 elapsed=6.14s fps=60 stop=cache",
+    "passed": true
+  },
+  {
+    "label": "runtime-0.14.0-2-first",
+    "utc": "2026-10-17T01:08:58.128153Z",
+    "environment": {
+      "textual": {
+        "version": "8.2.8",
+        "path": "<repo>/venv/lib/python3.11/site-packages/textual/__init__.py"
+      },
+      "terminaltexteffects": {
+        "version": "0.14.0",
+        "path": "/tmp/hermes-stt-tte-0140/terminaltexteffects/__init__.py"
+      }
+    },
+    "metadata_scope": "Separate interpreter with the same launch environment; no child import hook.",
+    "completion": [
+      [
+        "359",
+        "6.28",
+        "60",
+        "exhausted"
+      ]
+    ],
+    "white_redraw_captures": [
+      83,
+      84,
+      85
+    ],
+    "cache_files": [
+      "hermes/banner_data/1aa538b9b0a2.json",
+      "hermes/tte/38996a44d12333.json.gz",
+      "hermes/tte/logo-dfe9c34930030f.json.gz",
+      "hermes/banner_geo/42a153fceb79.json"
+    ],
+    "hero_cache_hit": false,
+    "logo_cache_hit": false,
+    "captures": 136,
+    "log": "2026-10-17 03:08:59,497 INFO cli: PRELAUNCH: worker started t=0ms\n2026-10-17 03:09:00,171 INFO cli: PRELAUNCH: width ready t=675ms\n2026-10-17 03:09:00,378 INFO cli: TTE: waiting for StartupBannerWidget mount (effect=vhstape)\n2026-10-17 03:09:00,561 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:09:00,563 INFO cli: TTE: streaming producer starting effect=vhstape max_frames=360 max_wall_s=7.0\n2026-10-17 03:09:00,844 INFO cli: PRELAUNCH: ensure_artefacts done t=1348ms template=set\n2026-10-17 03:09:00,844 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:09:00,912 INFO cli: PLAY-TTE: join done +348ms was_alive=True now_alive=True\n2026-10-17 03:09:00,931 INFO cli: PLAY-TTE: ensure done +0ms template=set\n2026-10-17 03:09:00,940 INFO cli: PLAY-TTE: drain check eligible=False tte_state=none\n2026-10-17 03:09:00,940 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:09:00,940 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:09:01,095 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:09:01,148 INFO cli: TTE: prefetch ready frames=4 elapsed=0.59s\n2026-10-17 03:09:01,198 INFO cli: PRELAUNCH: pre-produce done t=1702ms tte_state=set\n2026-10-17 03:09:07,344 INFO cli: TTE: cache write-back scheduled effect=vhstape key=38996a44d12333 frames=334\n2026-10-17 03:09:07,466 INFO cli: TTE: playback done frames=359 elapsed=6.28s fps=60 stop=exhausted",
+    "passed": true
+  },
+  {
+    "label": "runtime-0.14.0-2-second",
+    "utc": "2026-10-17T01:09:12.445694Z",
+    "environment": {
+      "textual": {
+        "version": "8.2.8",
+        "path": "<repo>/venv/lib/python3.11/site-packages/textual/__init__.py"
+      },
+      "terminaltexteffects": {
+        "version": "0.14.0",
+        "path": "/tmp/hermes-stt-tte-0140/terminaltexteffects/__init__.py"
+      }
+    },
+    "metadata_scope": "Separate interpreter with the same launch environment; no child import hook.",
+    "completion": [
+      [
+        "359",
+        "5.96",
+        "60",
+        "cache"
+      ]
+    ],
+    "white_redraw_captures": [
+      78,
+      79,
+      80,
+      81
+    ],
+    "cache_files": [
+      "hermes/banner_data/1aa538b9b0a2.json",
+      "hermes/tte/38996a44d12333.json.gz",
+      "hermes/tte/logo-dfe9c34930030f.json.gz",
+      "hermes/banner_geo/42a153fceb79.json"
+    ],
+    "hero_cache_hit": true,
+    "logo_cache_hit": true,
+    "captures": 136,
+    "log": "2026-10-17 03:09:13,900 INFO cli: PRELAUNCH: worker started t=0ms\n2026-10-17 03:09:14,525 INFO cli: PRELAUNCH: width ready t=625ms\n2026-10-17 03:09:14,740 INFO cli: TTE: waiting for StartupBannerWidget mount (effect=vhstape)\n2026-10-17 03:09:14,878 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:09:14,887 INFO cli: TTE: cache hit effect=vhstape key=38996a44d12333 frames=334 (deferred to post-ensure)\n2026-10-17 03:09:14,898 INFO cli: Logo TTE: cache hit key=logo-dfe9c34930030f frames=129\n2026-10-17 03:09:15,122 INFO cli: PRELAUNCH: ensure_artefacts done t=1222ms template=set\n2026-10-17 03:09:15,122 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:09:15,205 INFO cli: PLAY-TTE: join done +305ms was_alive=True now_alive=True\n2026-10-17 03:09:15,210 INFO cli: PLAY-TTE: ensure done +0ms template=set\n2026-10-17 03:09:15,231 INFO cli: PLAY-TTE: cache prefetch done +16ms frames=4/334\n2026-10-17 03:09:15,295 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:09:15,511 INFO cli: PRELAUNCH: pre-produce done t=1611ms tte_state=set\n2026-10-17 03:09:21,245 INFO cli: TTE: playback done frames=359 elapsed=5.96s fps=60 stop=cache",
+    "passed": true
+  },
+  {
+    "label": "runtime-0.14.0-3-first",
+    "utc": "2026-10-17T01:09:26.714658Z",
+    "environment": {
+      "textual": {
+        "version": "8.2.8",
+        "path": "<repo>/venv/lib/python3.11/site-packages/textual/__init__.py"
+      },
+      "terminaltexteffects": {
+        "version": "0.14.0",
+        "path": "/tmp/hermes-stt-tte-0140/terminaltexteffects/__init__.py"
+      }
+    },
+    "metadata_scope": "Separate interpreter with the same launch environment; no child import hook.",
+    "completion": [
+      [
+        "350",
+        "6.05",
+        "60",
+        "exhausted"
+      ]
+    ],
+    "white_redraw_captures": [
+      82,
+      83,
+      84
+    ],
+    "cache_files": [
+      "hermes/banner_data/1aa538b9b0a2.json",
+      "hermes/tte/38996a44d12333.json.gz",
+      "hermes/tte/logo-dfe9c34930030f.json.gz",
+      "hermes/banner_geo/42a153fceb79.json"
+    ],
+    "hero_cache_hit": false,
+    "logo_cache_hit": false,
+    "captures": 136,
+    "log": "2026-10-17 03:09:28,147 INFO cli: PRELAUNCH: worker started t=0ms\n2026-10-17 03:09:28,848 INFO cli: PRELAUNCH: width ready t=702ms\n2026-10-17 03:09:29,060 INFO cli: TTE: waiting for StartupBannerWidget mount (effect=vhstape)\n2026-10-17 03:09:29,233 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:09:29,237 INFO cli: TTE: streaming producer starting effect=vhstape max_frames=360 max_wall_s=7.0\n2026-10-17 03:09:29,486 INFO cli: PRELAUNCH: ensure_artefacts done t=1340ms template=set\n2026-10-17 03:09:29,487 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:09:29,560 INFO cli: PLAY-TTE: join done +322ms was_alive=True now_alive=True\n2026-10-17 03:09:29,566 INFO cli: PLAY-TTE: ensure done +0ms template=set\n2026-10-17 03:09:29,583 INFO cli: PLAY-TTE: drain check eligible=False tte_state=none\n2026-10-17 03:09:29,583 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:09:29,584 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:09:29,640 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:09:29,804 INFO cli: TTE: prefetch ready frames=4 elapsed=0.57s\n2026-10-17 03:09:29,808 INFO cli: PRELAUNCH: pre-produce done t=1661ms tte_state=set\n2026-10-17 03:09:35,796 INFO cli: TTE: cache write-back scheduled effect=vhstape key=38996a44d12333 frames=325\n2026-10-17 03:09:35,888 INFO cli: TTE: playback done frames=350 elapsed=6.05s fps=60 stop=exhausted",
+    "passed": true
+  },
+  {
+    "label": "runtime-0.14.0-3-second",
+    "utc": "2026-10-17T01:09:40.981932Z",
+    "environment": {
+      "textual": {
+        "version": "8.2.8",
+        "path": "<repo>/venv/lib/python3.11/site-packages/textual/__init__.py"
+      },
+      "terminaltexteffects": {
+        "version": "0.14.0",
+        "path": "/tmp/hermes-stt-tte-0140/terminaltexteffects/__init__.py"
+      }
+    },
+    "metadata_scope": "Separate interpreter with the same launch environment; no child import hook.",
+    "completion": [
+      [
+        "350",
+        "5.81",
+        "60",
+        "cache"
+      ]
+    ],
+    "white_redraw_captures": [
+      80,
+      81,
+      82
+    ],
+    "cache_files": [
+      "hermes/banner_data/1aa538b9b0a2.json",
+      "hermes/tte/38996a44d12333.json.gz",
+      "hermes/tte/logo-dfe9c34930030f.json.gz",
+      "hermes/banner_geo/42a153fceb79.json"
+    ],
+    "hero_cache_hit": true,
+    "logo_cache_hit": true,
+    "captures": 136,
+    "log": "2026-10-17 03:09:42,522 INFO cli: PRELAUNCH: worker started t=0ms\n2026-10-17 03:09:43,230 INFO cli: PRELAUNCH: width ready t=707ms\n2026-10-17 03:09:43,505 INFO cli: TTE: waiting for StartupBannerWidget mount (effect=vhstape)\n2026-10-17 03:09:43,688 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:09:43,704 INFO cli: TTE: cache hit effect=vhstape key=38996a44d12333 frames=325 (deferred to post-ensure)\n2026-10-17 03:09:43,713 INFO cli: Logo TTE: cache hit key=logo-dfe9c34930030f frames=129\n2026-10-17 03:09:44,008 INFO cli: PRELAUNCH: ensure_artefacts done t=1486ms template=set\n2026-10-17 03:09:44,008 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:09:44,019 INFO cli: PLAY-TTE: join done +304ms was_alive=True now_alive=True\n2026-10-17 03:09:44,087 INFO cli: PLAY-TTE: ensure done +0ms template=set\n2026-10-17 03:09:44,142 INFO cli: PLAY-TTE: cache prefetch done +31ms frames=4/325\n2026-10-17 03:09:44,195 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:09:44,460 INFO cli: PRELAUNCH: pre-produce done t=1938ms tte_state=set\n2026-10-17 03:09:50,004 INFO cli: TTE: playback done frames=350 elapsed=5.81s fps=60 stop=cache",
+    "passed": true
+  },
+  {
+    "label": "runtime-0.14.2-1-first",
+    "utc": "2026-10-17T01:09:55.387765Z",
+    "environment": {
+      "textual": {
+        "version": "8.2.8",
+        "path": "<repo>/venv/lib/python3.11/site-packages/textual/__init__.py"
+      },
+      "terminaltexteffects": {
+        "version": "0.14.2",
+        "path": "<repo>/venv/lib/python3.11/site-packages/terminaltexteffects/__init__.py"
+      }
+    },
+    "metadata_scope": "Separate interpreter with the same launch environment; no child import hook.",
+    "completion": [
+      [
+        "344",
+        "6.17",
+        "60",
+        "exhausted"
+      ]
+    ],
+    "white_redraw_captures": [
+      84,
+      85,
+      86
+    ],
+    "cache_files": [
+      "hermes/banner_data/1aa538b9b0a2.json",
+      "hermes/tte/38996a44d12333.json.gz",
+      "hermes/tte/logo-dfe9c34930030f.json.gz",
+      "hermes/banner_geo/42a153fceb79.json"
+    ],
+    "hero_cache_hit": false,
+    "logo_cache_hit": false,
+    "captures": 136,
+    "log": "2026-10-17 03:09:56,931 INFO cli: PRELAUNCH: worker started t=0ms\n2026-10-17 03:09:57,660 INFO cli: PRELAUNCH: width ready t=730ms\n2026-10-17 03:09:57,872 INFO cli: TTE: waiting for StartupBannerWidget mount (effect=vhstape)\n2026-10-17 03:09:58,066 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:09:58,068 INFO cli: TTE: streaming producer starting effect=vhstape max_frames=360 max_wall_s=7.0\n2026-10-17 03:09:58,360 INFO cli: PRELAUNCH: ensure_artefacts done t=1430ms template=set\n2026-10-17 03:09:58,360 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:09:58,373 INFO cli: PLAY-TTE: join done +305ms was_alive=True now_alive=True\n2026-10-17 03:09:58,451 INFO cli: PLAY-TTE: ensure done +0ms template=set\n2026-10-17 03:09:58,462 INFO cli: PLAY-TTE: drain check eligible=False tte_state=none\n2026-10-17 03:09:58,462 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:09:58,463 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:09:58,525 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:09:58,702 INFO cli: TTE: prefetch ready frames=4 elapsed=0.63s\n2026-10-17 03:09:58,765 INFO cli: PRELAUNCH: pre-produce done t=1834ms tte_state=set\n2026-10-17 03:10:04,864 INFO cli: TTE: cache write-back scheduled effect=vhstape key=38996a44d12333 frames=319\n2026-10-17 03:10:04,902 INFO cli: TTE: playback done frames=344 elapsed=6.17s fps=60 stop=exhausted",
+    "passed": true
+  },
+  {
+    "label": "runtime-0.14.2-1-second",
+    "utc": "2026-10-17T01:10:09.666787Z",
+    "environment": {
+      "textual": {
+        "version": "8.2.8",
+        "path": "<repo>/venv/lib/python3.11/site-packages/textual/__init__.py"
+      },
+      "terminaltexteffects": {
+        "version": "0.14.2",
+        "path": "<repo>/venv/lib/python3.11/site-packages/terminaltexteffects/__init__.py"
+      }
+    },
+    "metadata_scope": "Separate interpreter with the same launch environment; no child import hook.",
+    "completion": [
+      [
+        "344",
+        "5.71",
+        "60",
+        "cache"
+      ]
+    ],
+    "white_redraw_captures": [
+      82,
+      83,
+      84
+    ],
+    "cache_files": [
+      "hermes/banner_data/1aa538b9b0a2.json",
+      "hermes/tte/38996a44d12333.json.gz",
+      "hermes/tte/logo-dfe9c34930030f.json.gz",
+      "hermes/banner_geo/42a153fceb79.json"
+    ],
+    "hero_cache_hit": true,
+    "logo_cache_hit": true,
+    "captures": 136,
+    "log": "2026-10-17 03:10:11,389 INFO cli: PRELAUNCH: worker started t=0ms\n2026-10-17 03:10:12,163 INFO cli: PRELAUNCH: width ready t=774ms\n2026-10-17 03:10:12,402 INFO cli: TTE: waiting for StartupBannerWidget mount (effect=vhstape)\n2026-10-17 03:10:12,642 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:10:12,652 INFO cli: TTE: cache hit effect=vhstape key=38996a44d12333 frames=319 (deferred to post-ensure)\n2026-10-17 03:10:12,658 INFO cli: Logo TTE: cache hit key=logo-dfe9c34930030f frames=129\n2026-10-17 03:10:12,930 INFO cli: PRELAUNCH: ensure_artefacts done t=1541ms template=set\n2026-10-17 03:10:12,930 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:10:13,001 INFO cli: PLAY-TTE: join done +342ms was_alive=True now_alive=True\n2026-10-17 03:10:13,026 INFO cli: PLAY-TTE: ensure done +0ms template=set\n2026-10-17 03:10:13,054 INFO cli: PLAY-TTE: cache prefetch done +21ms frames=4/319\n2026-10-17 03:10:13,086 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:10:13,314 INFO cli: PRELAUNCH: pre-produce done t=1925ms tte_state=set\n2026-10-17 03:10:18,825 INFO cli: TTE: playback done frames=344 elapsed=5.71s fps=60 stop=cache",
+    "passed": true
+  },
+  {
+    "label": "runtime-0.14.2-2-first",
+    "utc": "2026-10-17T01:10:24.027077Z",
+    "environment": {
+      "textual": {
+        "version": "8.2.8",
+        "path": "<repo>/venv/lib/python3.11/site-packages/textual/__init__.py"
+      },
+      "terminaltexteffects": {
+        "version": "0.14.2",
+        "path": "<repo>/venv/lib/python3.11/site-packages/terminaltexteffects/__init__.py"
+      }
+    },
+    "metadata_scope": "Separate interpreter with the same launch environment; no child import hook.",
+    "completion": [
+      [
+        "354",
+        "6.27",
+        "60",
+        "exhausted"
+      ]
+    ],
+    "white_redraw_captures": [
+      91,
+      92,
+      93
+    ],
+    "cache_files": [
+      "hermes/banner_data/1aa538b9b0a2.json",
+      "hermes/tte/38996a44d12333.json.gz",
+      "hermes/tte/logo-dfe9c34930030f.json.gz",
+      "hermes/banner_geo/42a153fceb79.json"
+    ],
+    "hero_cache_hit": false,
+    "logo_cache_hit": false,
+    "captures": 136,
+    "log": "2026-10-17 03:10:25,975 INFO cli: PRELAUNCH: worker started t=0ms\n2026-10-17 03:10:26,814 INFO cli: PRELAUNCH: width ready t=839ms\n2026-10-17 03:10:27,115 INFO cli: TTE: waiting for StartupBannerWidget mount (effect=vhstape)\n2026-10-17 03:10:27,326 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:10:27,330 INFO cli: TTE: streaming producer starting effect=vhstape max_frames=360 max_wall_s=7.0\n2026-10-17 03:10:27,629 INFO cli: PRELAUNCH: ensure_artefacts done t=1654ms template=set\n2026-10-17 03:10:27,630 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:10:27,635 INFO cli: PLAY-TTE: join done +304ms was_alive=True now_alive=True\n2026-10-17 03:10:27,702 INFO cli: PLAY-TTE: ensure done +0ms template=set\n2026-10-17 03:10:27,727 INFO cli: PLAY-TTE: drain check eligible=False tte_state=none\n2026-10-17 03:10:27,727 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:10:27,727 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:10:27,869 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:10:27,923 INFO cli: TTE: prefetch ready frames=4 elapsed=0.60s\n2026-10-17 03:10:27,990 INFO cli: PRELAUNCH: pre-produce done t=2015ms tte_state=set\n2026-10-17 03:10:34,211 INFO cli: TTE: cache write-back scheduled effect=vhstape key=38996a44d12333 frames=329\n2026-10-17 03:10:34,231 INFO cli: TTE: playback done frames=354 elapsed=6.27s fps=60 stop=exhausted",
+    "passed": true
+  },
+  {
+    "label": "runtime-0.14.2-2-second",
+    "utc": "2026-10-17T01:10:38.403602Z",
+    "environment": {
+      "textual": {
+        "version": "8.2.8",
+        "path": "<repo>/venv/lib/python3.11/site-packages/textual/__init__.py"
+      },
+      "terminaltexteffects": {
+        "version": "0.14.2",
+        "path": "<repo>/venv/lib/python3.11/site-packages/terminaltexteffects/__init__.py"
+      }
+    },
+    "metadata_scope": "Separate interpreter with the same launch environment; no child import hook.",
+    "completion": [
+      [
+        "354",
+        "5.88",
+        "60",
+        "cache"
+      ]
+    ],
+    "white_redraw_captures": [
+      89,
+      90,
+      91,
+      92
+    ],
+    "cache_files": [
+      "hermes/banner_data/1aa538b9b0a2.json",
+      "hermes/tte/38996a44d12333.json.gz",
+      "hermes/tte/logo-dfe9c34930030f.json.gz",
+      "hermes/banner_geo/42a153fceb79.json"
+    ],
+    "hero_cache_hit": true,
+    "logo_cache_hit": true,
+    "captures": 136,
+    "log": "2026-10-17 03:10:40,548 INFO cli: PRELAUNCH: worker started t=0ms\n2026-10-17 03:10:41,394 INFO cli: PRELAUNCH: width ready t=846ms\n2026-10-17 03:10:41,589 INFO cli: TTE: waiting for StartupBannerWidget mount (effect=vhstape)\n2026-10-17 03:10:41,922 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:10:41,935 INFO cli: TTE: cache hit effect=vhstape key=38996a44d12333 frames=329 (deferred to post-ensure)\n2026-10-17 03:10:41,947 INFO cli: Logo TTE: cache hit key=logo-dfe9c34930030f frames=129\n2026-10-17 03:10:42,247 INFO cli: PLAY-TTE: join done +300ms was_alive=True now_alive=True\n2026-10-17 03:10:42,293 INFO cli: PRELAUNCH: ensure_artefacts done t=1745ms template=set\n2026-10-17 03:10:42,294 INFO cli: PLAY-TTE: ensure done +46ms template=set\n2026-10-17 03:10:42,294 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:10:42,420 INFO cli: PLAY-TTE: cache prefetch done +26ms frames=4/329\n2026-10-17 03:10:42,479 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:10:42,715 INFO cli: PRELAUNCH: pre-produce done t=2167ms tte_state=set\n2026-10-17 03:10:48,348 INFO cli: TTE: playback done frames=354 elapsed=5.88s fps=60 stop=cache",
+    "passed": true
+  },
+  {
+    "label": "runtime-0.14.2-3-first",
+    "utc": "2026-10-17T01:10:52.809897Z",
+    "environment": {
+      "textual": {
+        "version": "8.2.8",
+        "path": "<repo>/venv/lib/python3.11/site-packages/textual/__init__.py"
+      },
+      "terminaltexteffects": {
+        "version": "0.14.2",
+        "path": "<repo>/venv/lib/python3.11/site-packages/terminaltexteffects/__init__.py"
+      }
+    },
+    "metadata_scope": "Separate interpreter with the same launch environment; no child import hook.",
+    "completion": [
+      [
+        "346",
+        "6.12",
+        "60",
+        "exhausted"
+      ]
+    ],
+    "white_redraw_captures": [
+      97,
+      98,
+      99,
+      100
+    ],
+    "cache_files": [
+      "hermes/banner_data/1aa538b9b0a2.json",
+      "hermes/tte/38996a44d12333.json.gz",
+      "hermes/tte/logo-dfe9c34930030f.json.gz",
+      "hermes/banner_geo/42a153fceb79.json"
+    ],
+    "hero_cache_hit": false,
+    "logo_cache_hit": false,
+    "captures": 135,
+    "log": "2026-10-17 03:10:55,037 INFO cli: PRELAUNCH: worker started t=0ms\n2026-10-17 03:10:56,100 INFO cli: PRELAUNCH: width ready t=1062ms\n2026-10-17 03:10:56,372 INFO cli: TTE: waiting for StartupBannerWidget mount (effect=vhstape)\n2026-10-17 03:10:56,650 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:10:56,653 INFO cli: TTE: streaming producer starting effect=vhstape max_frames=360 max_wall_s=7.0\n2026-10-17 03:10:56,954 INFO cli: PLAY-TTE: join done +300ms was_alive=True now_alive=True\n2026-10-17 03:10:57,234 INFO cli: PRELAUNCH: ensure_artefacts done t=2197ms template=set\n2026-10-17 03:10:57,234 INFO cli: PLAY-TTE: ensure done +279ms template=set\n2026-10-17 03:10:57,234 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:10:57,347 INFO cli: PLAY-TTE: drain check eligible=False tte_state=none\n2026-10-17 03:10:57,350 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:10:57,350 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:10:57,513 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:10:57,570 INFO cli: TTE: prefetch ready frames=4 elapsed=0.92s\n2026-10-17 03:10:57,636 INFO cli: PRELAUNCH: pre-produce done t=2599ms tte_state=set\n2026-10-17 03:11:03,671 INFO cli: TTE: cache write-back scheduled effect=vhstape key=38996a44d12333 frames=321\n2026-10-17 03:11:03,723 INFO cli: TTE: playback done frames=346 elapsed=6.12s fps=60 stop=exhausted",
+    "passed": true
+  },
+  {
+    "label": "runtime-0.14.2-3-second",
+    "utc": "2026-10-17T01:11:07.248307Z",
+    "environment": {
+      "textual": {
+        "version": "8.2.8",
+        "path": "<repo>/venv/lib/python3.11/site-packages/textual/__init__.py"
+      },
+      "terminaltexteffects": {
+        "version": "0.14.2",
+        "path": "<repo>/venv/lib/python3.11/site-packages/terminaltexteffects/__init__.py"
+      }
+    },
+    "metadata_scope": "Separate interpreter with the same launch environment; no child import hook.",
+    "completion": [
+      [
+        "346",
+        "5.75",
+        "60",
+        "cache"
+      ]
+    ],
+    "white_redraw_captures": [
+      90,
+      91,
+      92
+    ],
+    "cache_files": [
+      "hermes/banner_data/1aa538b9b0a2.json",
+      "hermes/tte/38996a44d12333.json.gz",
+      "hermes/tte/logo-dfe9c34930030f.json.gz",
+      "hermes/banner_geo/42a153fceb79.json"
+    ],
+    "hero_cache_hit": true,
+    "logo_cache_hit": true,
+    "captures": 123,
+    "log": "2026-10-17 03:11:09,697 INFO cli: PRELAUNCH: worker started t=0ms\n2026-10-17 03:11:10,690 INFO cli: PRELAUNCH: width ready t=993ms\n2026-10-17 03:11:11,068 INFO cli: TTE: waiting for StartupBannerWidget mount (effect=vhstape)\n2026-10-17 03:11:11,337 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:11:11,353 INFO cli: TTE: cache hit effect=vhstape key=38996a44d12333 frames=321 (deferred to post-ensure)\n2026-10-17 03:11:11,367 INFO cli: Logo TTE: cache hit key=logo-dfe9c34930030f frames=129\n2026-10-17 03:11:11,671 INFO cli: PLAY-TTE: join done +300ms was_alive=True now_alive=True\n2026-10-17 03:11:11,995 INFO cli: PRELAUNCH: ensure_artefacts done t=2298ms template=set\n2026-10-17 03:11:11,995 INFO cli: PLAY-TTE: ensure done +324ms template=set\n2026-10-17 03:11:11,995 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)\n2026-10-17 03:11:12,189 INFO cli: PLAY-TTE: cache prefetch done +30ms frames=4/321\n2026-10-17 03:11:12,231 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)\n2026-10-17 03:11:12,511 INFO cli: PRELAUNCH: pre-produce done t=2815ms tte_state=set\n2026-10-17 03:11:18,005 INFO cli: TTE: playback done frames=346 elapsed=5.75s fps=60 stop=cache",
+    "passed": true
+  }
+]

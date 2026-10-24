@@ -1,0 +1,271 @@
+# Handover: concept docs, upstream merge gap, unmerged Textual fixes
+
+Date: 2026-10-10
+Repo: `/home/xush/.hermes/hermes-agent`
+Branch: `feat/textual-migration`
+HEAD at update: `b01518a47ee` (updated 2026-10-11; originally `8d33f8a5ca4`)
+Working tree: clean. Nothing is pushed.
+
+## Result
+
+The primary focus is code consolidation and recovery of dropped commits.
+Recover each missing change, or port/adapt its behavior to the current code.
+Gateway removal is optional. Do not make removal a prerequisite for recovery.
+
+Commit `e6e872e48fa` ports two Textual fixes. Targeted checks report 321
+passes and nine pre-existing failures. Full-suite and manual UI checks did
+not run. The follow-up report holds the failure names and verification limits:
+`/home/xush/.hermes/2026-10-10-upstream-gap-follow-up.md`.
+
+## Update 2026-10-11: recovery state
+
+The recovery ledger is the owner of per-candidate dispositions:
+`/home/xush/.hermes/2026-10-11-code-recovery-ledger.md`. Read it first.
+This handover keeps the candidate lists and the order of work.
+
+Recovered or adapted since 2026-10-10:
+
+- `e6e872e48fa`: `f87d1ac301a` and the code-only fix from `cb9f23e8db6`.
+- `19615afbcc3`, `625a9e73ba2`, `dcb1a2f6d5b`, `de19bc26ebe`: interceptor and
+  timeout gaps from `e07327163b0`, `5400f6ae012`, `792e190ab2d`, `443cde838fd`.
+  Whole-commit recovery of those three commits is still unresolved.
+- `1a5e9bd4ebb`: scroll follow intent from `6522baa6924`.
+- `b01518a47ee`: picker rollback from stash `53bdd662a86`.
+- `929f93ece8a`: already present. `60180c0e464`: already present.
+
+Still unresolved in the ledger: `5b1aff9f642`, `eb1050359b0`, `104921b3246`,
+`7d6bf1764ac`, `3e55688b501`, `e9898e72220`, `3b27726d195`, renderer-swap
+accounting, historical timing hooks, accessibility behavior, and the semantic
+checks for the braille, theme, skin, and app-shell stashes.
+
+### Coverage gaps (verified 2026-10-11, neither the ledger nor the follow-up covers these)
+
+1. The 29 upstream gap commits have no per-commit disposition. All are
+   ancestors of `HEAD`, so any loss came from merge conflict resolution
+   (2026-05-16). Only a behavior comparison can find it.
+2. About 25 local branches hold commits that are not in `HEAD`, and no document
+   names them. Largest by unmerged commit count: `fix/npm-ci-install` 153,
+   `feat/reasoning-block-rendering` 152, `dev` 150, `feat/theme-ui-chrome` 86,
+   `feat/markdown-stateful-blocks` 54, `pr-4582` 53,
+   `feat/pr5-terminaltexteffects-easteregg` 53, `kush42/pr5084-followup` 43,
+   `pr-5084` 42, `pr-4513` 37, and the `feat/theme-*` set. Tips date from
+   April 2026. Run `git cherry HEAD <branch>` for each and record a disposition.
+3. The `fork/*` and `remotes/fork/*` refs are not reviewed. `fork/main` currency
+   is unverified.
+4. Eight stashes exist, not three. Use the object IDs
+   in the ledger section "Other recovery sources".
+
+## Commits made
+
+| Commit | Content |
+|---|---|
+| `79ea24b6129` | `docs(repo)`: `AGENTS.md` lists all concept docs in a table. Freeze text updated. The earlier Runpod section is included. |
+| `2354ca202bc` | `docs(docs)`: `docs/concept.md` `set_axis` row names the ingress wake. A changelog entry was added. `docs/stream-isolation-a.md` points to the fix. |
+
+`.claude/CLAUDE.md` was also edited. It is git-ignored (`/.claude/`), so no
+commit holds it. It now cites the `AGENTS.md` "Concept docs" table.
+
+## Current priority: consolidation and recovery (user direction, 2026-10-10)
+
+The user states: "primary focus is consolidating all of our code and making
+sure we recover any of our dropped commits or at least port/adapt their work".
+This direction supersedes the earlier gateway-cut ordering and blanket
+low-value classification of gateway commits.
+
+- Audit local branches, archived branches, stashes, and the upstream gap list.
+  Preserve those sources until each candidate has a recorded disposition.
+- For each candidate, record the original commit, intended behavior, current
+  equivalent, recovery commit, and verification evidence.
+- Use these dispositions: recovered, adapted, already present, intentionally
+  excluded, or unresolved. A conflicting patch is unresolved until reviewed.
+- Prefer the current implementation when tests prove equivalent behavior.
+  Preserve existing working behavior when adapting an older change.
+- Gateway, cron, kanban, and curator removal is optional and deferred.
+  Do not discard their commits because removal was previously proposed.
+- Keep the earlier standalone-fork direction as background. This update does
+  not authorize a full upstream merge, remote changes, or a push.
+- Keep the `cli.py` split optional. Consolidation does not require a rewrite
+  or copying upstream mixin boundaries.
+
+`cli.py` size (measured 2026-10-10):
+
+- `HEAD`: 17,919 lines. Upstream `origin/main`: 1,781 lines.
+- Against the upstream base `edb2d910577` (14,518 lines): +6,131 / -2,730
+  lines (net +3,401).
+- Against the 2026-04-15 upstream state (10,147 lines): +9,203 / -1,431.
+- `git blame` on `HEAD`: KUSH42 5,849 lines, Teknium 7,618, others about 4,450.
+  Blame credits the person who last changed a line. A merge resolution or a
+  reformat moves credit. Treat these numbers as approximate.
+- 117 lines mention `_tui_app`, `hermes_cli.tui`, or `HermesApp`.
+
+Optional `cli.py` split (assessment from context, code not read):
+
+- Benefits: easier search and review, smaller diffs, focused tests, less
+  context per agent edit. Upstream's first split took a file from 22,284 to
+  9,150 lines across 10 mixins (`eb74a00c712`).
+- Limits: mixins share state through `self`, so coupling stays hidden. Known
+  gotchas from memory: MRO conflicts, non-`DOMNode` mixin `BINDINGS` are
+  invisible, and mutable globals do not survive module splits.
+- Risk: a large move can drop symbols silently. Run a removed-symbol audit.
+- Order: finish recovery before considering structural cleanup. Review any
+  later split along actual callers and shared state. Do not delete classic-CLI
+  code until the Textual path no longer depends on that code.
+- Rank: maintainability work, not a feature. Do it last.
+
+Open questions for the fork:
+
+- Gateway coupling has a partial import scan. Shared session context, process
+  checks, and image caching serve local paths. A complete inventory is needed
+  only if gateway removal becomes an explicit task.
+- How much of `cli.py` is classic-CLI code that the Textual path never runs.
+- Upstream licence terms before a rename or public release (not checked).
+- Which two or three dev-agent features the user wants that Hermes lacks.
+
+## Facts
+
+- The owner of the concept-doc list is the `AGENTS.md` "Concept docs" table.
+- `docs/concept.md` is v3.9. The freeze lifted on 2026-05-11. New clauses and
+  version bumps need explicit user approval.
+- `tests/tui/test_invariants.py`: 1 failed, 256 passed, with and without these
+  edits. The failing test is `test_il8_justification_specificity`. It is
+  pre-existing and unfixed.
+- `private/main` is `edb2d910577`. That is an upstream (NousResearch) commit
+  dated 2026-05-20. The 2026-05 merges took a current snapshot. The loss came
+  from conflict resolution that kept our side.
+- `origin/main` is 42,003 commits ahead of `HEAD`. It is 43,172 ahead of the
+  local `fork/main` ref (`da086a0154f`, 2026-05-09). `fork/main` may be a stale
+  local ref. No fetch ran.
+- Upstream has 0 commits touching `hermes_cli/tui`. It has no Textual UI.
+
+## Upstream merge gap: 29 unapplied commits (inference, code not read)
+
+Details are in the memory file `project_upstream_merge_gap_2026_10_06.md`
+(section "Triage 2026-10-10").
+
+- Port: gateway menus in `hermes_cli/commands.py` (`a717199bbf`, `e2cea6eeba`,
+  `8825e9044c`, `5eac6084bc`, `5d5b8912be`, `c4c0e5abc2`, `86e64c1d3b`,
+  `9b2488af2a`, `bc961c13f3`).
+- Port: `4aec25bc44`, the `terminal_tool.py` part of `ebf2ea584a`, the
+  `gateway/run.py` part of `5b6d413476`, and `5f234d4057`.
+- Check first: `99faac212e`, banner commits (`6051fba9dc`, `9fc9c15b4a`,
+  `384ec9684e`, `b6e07417c5`), and skin commits (`c323217188`, `6b09df39be`,
+  `50158a60f9`).
+- Likely moot (classic CLI in `cli.py`): `76074d9ee6`, `e2b2d48610`,
+  `eabd8c1fd1`, `054f568578`, `cc9e788c14`, `1ccd063786`, `7696ddc59e`,
+  `edbbc96b55`.
+- A wider scan (2026-01-01 to 2026-04-15, 3,161 commits) found no new silent
+  drops. The test cannot separate intentional replacement from loss.
+
+## Unmerged Textual fixes on other branches
+
+The original `git cherry` scan identifies recovery candidates. Patch absence
+does not prove behavior absence. The following scan predates `e6e872e48fa`.
+
+- `private/integration/kush42-complete`: 12 commits, merge base `c7a19cdff2c`
+  (2026-10-05), 86 commits behind `HEAD`. Trial application of each commit alone:
+  - Applies cleanly: `f87d1ac301a` (`HERMES_MARKDOWN=0` shows response text),
+    `443cde838fd`, `5b1aff9f642`, `eb1050359b0`.
+  - Conflicts: `104921b3246`, `cb9f23e8db6`, `7d6bf1764ac`, `3e55688b501`
+    (reasoning prose), `e07327163b0`, `5400f6ae012` (interceptor),
+    `929f93ece8a` (compaction), `792e190ab2d` (tool batch timeout).
+  - `response_flow.py` and `message_panel.py` differ from `HEAD` by about 100
+    lines.
+- `fix/output-scroll-lock`: `6522baa6924`, dated 2026-10-10. This looks like
+  active work. Its `/tmp` worktree is marked prunable.
+- `feat/crl-clear`: `60180c0e464`. Possibly superseded. Not verified.
+- `feat/textual-migration-v3-archive`: `e9898e72220`, `3b27726d195`. Likely
+  superseded. Not verified.
+- Eight stashes hold old WIP. The ledger compares them by object ID. Behavior
+  checks are partial.
+
+## Unverified
+
+- Remaining reasoning candidates beyond the verified code-only fix and existing
+  prose-order behavior. See the follow-up report before changing either path.
+- Whether the interceptor, compaction, and timeout commits are already ported
+  in another form. `HEAD` already has `tools/output_interceptor.py`.
+- Whether the `fork/main` ref is current.
+- The `stream_ingress.py` code path. The `concept.md` wording came from
+  `docs/stream-isolation-a.md`.
+
+## Next steps (recommended order)
+
+The recovery ledger must distinguish missing work from equivalent current code.
+
+1. Build the ledger from the candidates above and the follow-up report. Mark
+   `f87d1ac301a` and the code-only fix from `cb9f23e8db6` as adapted by
+   `e6e872e48fa`. Record prose ordering as already present for that behavior
+   only; do not mark every reasoning commit as recovered.
+2. Inspect `e07327163b0` and `5400f6ae012` (interceptor), `929f93ece8a`
+   (compaction), and `792e190ab2d` (tool batch timeout) separately. Compare
+   callers, current implementations, and behavior tests before porting.
+3. Review the remaining integration commits, output-scroll-lock branch,
+   `feat/crl-clear`, archived Textual commits, and all eight stashes. Preserve
+   each source until its work is recovered or its exclusion has a reason.
+4. Reassess the 29-commit upstream gap list by behavior. Do not skip the
+   13-commit gateway/non-UI group based on the earlier removal proposal.
+   Read `eb1050359b0` before taking it; it overlaps the `AGENTS.md` table.
+5. Recover or adapt confirmed gaps in small changes. Run required baselines,
+   targeted single tests, and verification. Record pre-existing failures
+   separately. Run no full `tests/tui/` suite.
+6. Review the nine pre-existing failures as a separate task. Keep full-suite
+   and manual UI acceptance limits explicit until those checks run.
+
+Gateway removal, rename, and structural cleanup remain deferred. No removal
+spec or complete gateway dependency inventory is required for recovery.
+
+## Cautions
+
+- Do not run `hermes` for a smoke test without a scratch `HERMES_HOME`. It
+  rewrites `~/.hermes/skills`.
+- Verify the branch before each edit. Never branch-check and commit in one
+  command.
+- Keep the Textual path as the default. Do not use `ui-tui/` or `tui_gateway/`.
+- Do not edit `concept.md` clauses without user approval.
+- This session ran `git reset --hard` on a clean tree during trial
+  cherry-picks. It lost nothing. Repeat such trials in a scratch worktree
+  instead.
+
+## Added 2026-10-11 next actions
+
+1. Write a disposition table for the 29 upstream commits, grouped as in the
+   section above. Compare behavior in current owners. Do not cherry-pick.
+2. Run `git cherry` on each older local branch and the `fork/*` refs. Record
+   one disposition per branch in the ledger. Preserve all branches and stashes.
+3. Close the unresolved ledger rows listed in the update section.
+4. Keep baseline test repairs separate from recovery commits.
+
+## Scratch files
+
+Scripts live in `/home/xush/.claude/jobs/3dfdb485/tmp/` (`chk.py`,
+`triage.py`, `scan.py`, `scan.tsv`). The directory is deleted with the job. Copy
+anything you want to keep.
+
+## Update 2026-10-11 (later): 29-commit table done
+
+The per-commit table is `/home/xush/.hermes/2026-10-11-upstream-29-disposition.md`.
+It runs the upstream tests against `HEAD`. Nine commits have a confirmed gap, six
+are present, seven are unresolved, seven are moot candidates. Next: recover the
+menu gaps, then `5f234d4057` and `4aec25bc44`, in separate commits.
+
+### User decisions 2026-10-11 (for the next agent)
+
+- The default skin is `hermes`. Do not rename it to `default`. Fix the 13 failing
+  upstream skin tests by changing their expected name, in a separate test-repair
+  commit.
+- Banner update checks (`6051fba9dc`, `384ec9684e`, `9fc9c15b4a`): the user did
+  not understand the question. Ask again in plain words: "Should the startup
+  banner link to the latest release and warn when a newer version exists?"
+  Until answered, leave them unresolved. Do not recover them.
+- Start work from the "Next actions" in the disposition table. Build any trial
+  patch in a scratch worktree, and remove the worktree afterwards.
+
+Update (user, 2026-10-11): banner commits `6051fba9dc`, `384ec9684e`, `9fc9c15b4a`
+are intentionally excluded. Telegram is out of scope now, so the Telegram menu
+commits are deferred. Next work: `5f234d4057`, then `4aec25bc44`, then the
+Discord clamp warnings if small.
+
+Rule in `AGENTS.md` (section "Scope: gateway support", commit `e09b3cf6ae6`,
+2026-10-11): gateway support is out of scope. Defer gateway-only gaps, including
+the Discord clamp warnings (`5eac6084bc`, `5d5b8912be`) and the Telegram menu
+commits. Next work is `5f234d4057`, then `4aec25bc44`.

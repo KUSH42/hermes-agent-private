@@ -1,0 +1,5 @@
+{"event": "start", "nodeid": "tests/tui/test_aud_c_core_services.py::TestSessionBarDeferred::test_init_sessions_immediate_update_when_bar_present", "monotonic": 91245.967535927, "utc": "2026-10-19T13:17:26.101973Z"}
+{"event": "passed", "nodeid": "tests/tui/test_aud_c_core_services.py::TestSessionBarDeferred::test_init_sessions_immediate_update_when_bar_present", "monotonic": 91246.564495929, "utc": "2026-10-19T13:17:26.698933Z"}
+{"event": "finish", "nodeid": "tests/tui/test_aud_c_core_services.py::TestSessionBarDeferred::test_init_sessions_immediate_update_when_bar_present", "monotonic": 91246.564877569, "utc": "2026-10-19T13:17:26.699314Z"}
+{"event": "start", "nodeid": "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_fires_streaming_end", "monotonic": 91246.565080426, "utc": "2026-10-19T13:17:26.699517Z"}
+{"event": "watchdog", "nodeid": "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_fires_streaming_end", "monotonic": 91291.60836832, "utc": "2026-10-19T13:18:11.742808Z"}

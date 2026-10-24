@@ -1,0 +1,14 @@
+{
+  "started_at": "2026-10-23T12:40:01.965818Z",
+  "resources": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "success_result_retained": true,
+  "cleanup_failure_result_missing": true,
+  "ended_at": "2026-10-23T12:40:02.377540Z",
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+}

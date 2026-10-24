@@ -1,0 +1,512 @@
+[
+  {
+    "file": "agent/agent_init.py",
+    "line": 267,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/agent_init.py",
+    "line": 278,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/agent_init.py",
+    "line": 427,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/agent_init.py",
+    "line": 903,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/agent_init.py",
+    "line": 1078,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/agent_init.py",
+    "line": 1117,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/agent_init.py",
+    "line": 1310,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/agent_init.py",
+    "line": 983,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/agent_init.py",
+    "line": 599,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/agent_init.py",
+    "line": 1328,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/agent_init.py",
+    "line": 1040,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/agent_init.py",
+    "line": 700,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/agent_init.py",
+    "line": 1016,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/agent_init.py",
+    "line": 662,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/agent_runtime_helpers.py",
+    "line": 1595,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/agent_runtime_helpers.py",
+    "line": 724,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/agent_runtime_helpers.py",
+    "line": 2013,
+    "handler": "except BlockingIOError:"
+  },
+  {
+    "file": "agent/agent_runtime_helpers.py",
+    "line": 2059,
+    "handler": "except (TypeError, ValueError):"
+  },
+  {
+    "file": "agent/agent_runtime_helpers.py",
+    "line": 2069,
+    "handler": "except (TypeError, ValueError):"
+  },
+  {
+    "file": "agent/agent_runtime_helpers.py",
+    "line": 2213,
+    "handler": "except OSError:"
+  },
+  {
+    "file": "agent/agent_runtime_helpers.py",
+    "line": 2217,
+    "handler": "except OSError:"
+  },
+  {
+    "file": "agent/agent_runtime_helpers.py",
+    "line": 2020,
+    "handler": "except OSError:"
+  },
+  {
+    "file": "agent/agent_runtime_helpers.py",
+    "line": 168,
+    "handler": "except (json.JSONDecodeError, AttributeError):"
+  },
+  {
+    "file": "agent/agent_runtime_helpers.py",
+    "line": 1646,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 392,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 793,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 198,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 224,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 542,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 1314,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 1418,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 1644,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 2035,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 2041,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 2059,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 1238,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 1416,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 1665,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 2099,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 1663,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 1465,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 1808,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 1816,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 1841,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/chat_completion_helpers.py",
+    "line": 1899,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "agent/transports/chat_completions.py",
+    "line": 576,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 72,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 221,
+    "handler": "except OSError:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 242,
+    "handler": "except OSError:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 396,
+    "handler": "except (OSError, NotImplementedError):"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 420,
+    "handler": "except (OSError, IOError):"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 439,
+    "handler": "except (OSError, NotImplementedError):"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 3864,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 5137,
+    "handler": "except UnicodeEncodeError:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 5526,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 5852,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 5949,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 3918,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 5206,
+    "handler": "except OSError:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 5263,
+    "handler": "except OSError:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 3996,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 5113,
+    "handler": "except OSError:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 5218,
+    "handler": "except OSError:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 5223,
+    "handler": "except OSError:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 5274,
+    "handler": "except OSError:"
+  },
+  {
+    "file": "hermes_cli/config.py",
+    "line": 5279,
+    "handler": "except OSError:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 27,
+    "handler": "except ModuleNotFoundError:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 665,
+    "handler": "except (OSError, ValueError):"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 740,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 757,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 1892,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 1954,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 1980,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2099,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2137,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2146,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2168,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2174,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2180,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2193,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2202,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2837,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 1011,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2012,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2016,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2025,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2036,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2050,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2911,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 3139,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 3154,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 3170,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 1604,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 1732,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 1767,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2191,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 3239,
+    "handler": "except OSError:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 3281,
+    "handler": "except OSError:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 3033,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2135,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 3019,
+    "handler": "except Exception:"
+  },
+  {
+    "file": "run_agent.py",
+    "line": 2895,
+    "handler": "except Exception:"
+  }
+]

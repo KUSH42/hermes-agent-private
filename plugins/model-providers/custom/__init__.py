@@ -10,6 +10,8 @@ from typing import Any
 
 from providers import register_provider
 from providers.base import ProviderProfile
+from agent.transports.custom_thinking import qwen_chat_template_extras
+from hermes_cli.config import QWEN_CHAT_TEMPLATE_THINKING_STYLE
 
 
 class CustomProfile(ProviderProfile):
@@ -29,6 +31,14 @@ class CustomProfile(ProviderProfile):
             options = extra_body.get("options", {})
             options["num_ctx"] = ollama_num_ctx
             extra_body["options"] = options
+
+        if (ctx.get("custom_thinking_eligible")
+                and ctx.get("thinking_style") == QWEN_CHAT_TEMPLATE_THINKING_STYLE):
+            dynamic, top_level = qwen_chat_template_extras(
+                reasoning_config, include_effort=True,
+            )
+            extra_body.update(dynamic)
+            return extra_body, top_level
 
         # Disable thinking when reasoning is turned off
         if reasoning_config and isinstance(reasoning_config, dict):

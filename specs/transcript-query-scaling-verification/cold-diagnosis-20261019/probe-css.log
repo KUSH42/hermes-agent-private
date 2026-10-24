@@ -1,0 +1,4 @@
+▶ running pytest with 4 workers, hermetic env, in ~/.hermes/hermes-agent
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+.                                                                        [100%]
+1 passed in 277.65s (0:04:37)

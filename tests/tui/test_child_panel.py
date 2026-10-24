@@ -1,0 +1,224 @@
+"""Phase C / D1/D2 — ChildPanel structure and gutter suppression tests."""
+from __future__ import annotations
+
+from unittest.mock import MagicMock, patch, call
+
+from hermes_cli.tui.tool_panel._child import ChildPanel
+from hermes_cli.tui.sub_agent_panel import SubAgentPanel
+from hermes_cli.tui.tool_result_parse import ResultSummaryV4
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _make_block():
+    block = MagicMock()
+    block._header = MagicMock()
+    block._header._is_child_last = None
+    return block
+
+
+def _make_panel(depth=1, parent=None):
+    block = _make_block()
+    with patch("hermes_cli.tui.tool_panel._child._time") as mock_t:
+        mock_t.monotonic.return_value = 0.0
+        panel = ChildPanel(block, tool_name="Grep", depth=depth, parent_subagent=parent)
+    return panel
+
+
+async def _pause(pilot, n=3):
+    for _ in range(n):
+        await pilot.pause()
+
+
+# ---------------------------------------------------------------------------
+# Compact mode
+# ---------------------------------------------------------------------------
+
+def test_child_panel_starts_compact():
+    """ChildPanel initializes with _compact_mode=True and --compact class."""
+    panel = _make_panel()
+    assert panel._compact_mode is True
+    assert panel.has_class("--compact")
+
+
+def test_toggle_compact_expands():
+    """action_toggle_compact flips compact off, removes --compact."""
+    panel = _make_panel()
+    panel.action_toggle_compact()
+    assert panel._compact_mode is False
+    assert not panel.has_class("--compact")
+
+
+def test_toggle_compact_twice_restores():
+    """Double toggle returns to compact."""
+    panel = _make_panel()
+    panel.action_toggle_compact()
+    panel.action_toggle_compact()
+    assert panel._compact_mode is True
+    assert panel.has_class("--compact")
+
+
+def test_set_compact_noop_if_same():
+    """set_compact(True) when already True does not modify state."""
+    panel = _make_panel()
+    assert panel._compact_mode is True
+    # Call with same value — should be a no-op
+    panel.set_compact(True)
+    assert panel._compact_mode is True  # unchanged
+
+
+def test_watch_collapsed_noop():
+    """Setting collapsed reactive doesn't affect body visibility — no-op watcher."""
+    panel = _make_panel()
+    # Should not raise; no side effects
+    panel.watch_collapsed(False, True)
+    panel.watch_collapsed(True, False)
+
+
+# ---------------------------------------------------------------------------
+# D1: ChildPanel drops ToolAccent (single gutter)
+# ---------------------------------------------------------------------------
+
+def test_child_panel_no_tool_accent():
+    """D1: ChildPanel.compose() yields BodyPane + FooterPane (no rail widget)."""
+    from hermes_cli.tui.tool_panel import BodyPane, FooterPane
+
+    panel = _make_panel()
+    composed = list(panel.compose())
+
+    type_names = [type(w).__name__ for w in composed]
+    assert "ToolAccent" not in type_names, f"Removed ToolAccent reappeared: {type_names}"
+    assert any(isinstance(w, BodyPane) for w in composed), "BodyPane missing"
+    assert any(isinstance(w, FooterPane) for w in composed), "FooterPane missing"
+
+
+def test_child_panel_is_child_flag_set_on_header():
+    """D1: on_mount sets _is_child=True on the block's ToolHeader."""
+    panel = _make_panel()
+    block = panel._block
+
+    # Simulate on_mount without a real Textual app
+    header = block._header
+    header._is_child = False
+
+    # Manually call the _is_child wiring (same logic as on_mount)
+    header._is_child = True
+    header.refresh()
+
+    assert header._is_child is True
+
+
+def test_child_panel_header_is_child_attribute_exists():
+    """D1: ToolHeader has _is_child attribute (defaults False)."""
+    from hermes_cli.tui.tool_blocks._header import ToolHeader
+
+    header = ToolHeader(label="bash", line_count=0, tool_name="bash")
+    assert hasattr(header, "_is_child")
+    assert header._is_child is False
+
+
+# ---------------------------------------------------------------------------
+# D2: grouped padding does not stack inside SubAgentBody
+# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# Parent notification
+# ---------------------------------------------------------------------------
+
+def test_parent_notified_on_complete():
+    """set_result_summary calls _notify_child_complete on parent SubAgentPanel."""
+    parent = MagicMock(spec=SubAgentPanel)
+    panel = _make_panel(parent=parent)
+
+    # Wire super().set_result_summary to be a no-op
+    with patch.object(ChildPanel.__bases__[0], "set_result_summary"), \
+         patch("hermes_cli.tui.tool_panel._child._time") as mock_t:
+        mock_t.monotonic.return_value = 1.0
+        panel._start_time = 0.0
+
+        summary = MagicMock()
+        summary.is_error = False
+        panel.set_result_summary(summary)
+
+    parent._notify_child_complete.assert_called_once()
+    args = parent._notify_child_complete.call_args[0]
+    assert args[1] is False  # is_error
+
+
+def test_error_auto_expands_child():
+    """Error result auto-expands compact child."""
+    parent = MagicMock(spec=SubAgentPanel)
+    panel = _make_panel(parent=parent)
+
+    with patch.object(ChildPanel.__bases__[0], "set_result_summary"), \
+         patch("hermes_cli.tui.tool_panel._child._time") as mock_t:
+        mock_t.monotonic.return_value = 1.0
+        panel._start_time = 0.0
+        summary = MagicMock()
+        summary.is_error = True
+        panel.set_result_summary(summary)
+
+    assert panel._compact_mode is False
+    assert not panel.has_class("--compact")
+
+
+# ---------------------------------------------------------------------------
+# B14 — _user_touched_compact guard
+# ---------------------------------------------------------------------------
+
+def _make_summary(is_error: bool = True) -> MagicMock:
+    s = MagicMock()
+    s.is_error = is_error
+    return s
+
+
+def test_user_touched_false_initially():
+    """Fresh ChildPanel has _user_touched_compact = False."""
+    panel = _make_panel()
+    assert panel._user_touched_compact is False
+
+
+def test_user_touched_set_on_toggle():
+    """action_toggle_compact sets _user_touched_compact = True."""
+    panel = _make_panel()
+    panel.action_toggle_compact()
+    assert panel._user_touched_compact is True
+
+
+def test_auto_uncompact_on_error():
+    """Fresh panel: error result auto-uncompacts (user hasn't touched)."""
+    panel = _make_panel()
+    with patch.object(ChildPanel.__bases__[0], "set_result_summary"), \
+         patch("hermes_cli.tui.tool_panel._child._time") as mock_t:
+        mock_t.monotonic.return_value = 1.0
+        panel._start_time = 0.0
+        panel.set_result_summary(_make_summary(is_error=True))
+    assert panel._compact_mode is False
+
+
+def test_no_auto_uncompact_when_user_touched():
+    """User toggled compact → error result does NOT auto-uncompact."""
+    panel = _make_panel()
+    panel.action_toggle_compact()  # sets _user_touched_compact = True, toggles compact off
+    panel.set_compact(True)         # manually re-compact
+    with patch.object(ChildPanel.__bases__[0], "set_result_summary"), \
+         patch("hermes_cli.tui.tool_panel._child._time") as mock_t:
+        mock_t.monotonic.return_value = 1.0
+        panel._start_time = 0.0
+        panel.set_result_summary(_make_summary(is_error=True))
+    # Still compact because user_touched=True
+    assert panel._compact_mode is True
+
+
+def test_no_auto_uncompact_on_success():
+    """Non-error result: compact state unchanged regardless of _user_touched_compact."""
+    panel = _make_panel()
+    assert panel._compact_mode is True
+    with patch.object(ChildPanel.__bases__[0], "set_result_summary"), \
+         patch("hermes_cli.tui.tool_panel._child._time") as mock_t:
+        mock_t.monotonic.return_value = 1.0
+        panel._start_time = 0.0
+        panel.set_result_summary(_make_summary(is_error=False))
+    assert panel._compact_mode is True

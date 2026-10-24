@@ -47,6 +47,14 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from hermes_cli.config import get_hermes_home
+from tools.output_interceptor_config import OUTPUT_VERBOSITIES
+from tools.output_interceptor import (
+    CommandExecutionResult,
+    InterceptorRequest,
+    intercept_output,
+    resolve_output_verbosity,
+    result_to_json_dict,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -931,7 +939,7 @@ class ProcessRegistry:
         )
         self._move_to_finished(session)
 
-    def poll(self, session_id: str) -> dict:
+    def poll(self, session_id: str, verbosity: str | None = None) -> dict:
         """Check status and get new output for a background process."""
         from tools.ansi_strip import strip_ansi
 
@@ -944,7 +952,27 @@ class ProcessRegistry:
         self._reconcile_local_exit(session)
 
         with session._lock:
-            output_preview = strip_ansi(session.output_buffer[-1000:]) if session.output_buffer else ""
+            raw_output = session.output_buffer or ""
+
+        effective_verbosity = resolve_output_verbosity(verbosity)
+        intercepted = intercept_output(
+            InterceptorRequest(
+                execution=CommandExecutionResult(
+                    command=session.command,
+                    cwd=session.cwd,
+                    exit_code=session.exit_code,
+                    stdout=raw_output,
+                    stderr="",
+                    combined_output=raw_output,
+                    source="process_poll",
+                ),
+                verbosity=effective_verbosity,
+                task_id=session.task_id,
+                background_context=True,
+            ),
+        )
+        output_preview = intercepted.summary or strip_ansi(raw_output[-1000:])
+        payload = result_to_json_dict(intercepted, effective_verbosity)
 
         result = {
             "session_id": session.id,
@@ -953,6 +981,7 @@ class ProcessRegistry:
             "pid": session.pid,
             "uptime_seconds": int(time.time() - session.started_at),
             "output_preview": output_preview,
+            **payload,
         }
         if session.exited:
             result["exit_code"] = session.exit_code
@@ -993,7 +1022,7 @@ class ProcessRegistry:
             self._completion_consumed.add(session_id)
         return result
 
-    def wait(self, session_id: str, timeout: int = None) -> dict:
+    def wait(self, session_id: str, timeout: int = None, verbosity: str | None = None) -> dict:
         """
         Block until a process exits, timeout, or interrupt.
 
@@ -1030,6 +1059,7 @@ class ProcessRegistry:
             return {"status": "not_found", "error": f"No process with ID {session_id}"}
 
         deadline = time.monotonic() + effective_timeout
+        effective_verbosity = resolve_output_verbosity(verbosity)
 
         while time.monotonic() < deadline:
             session = self._refresh_detached_session(session)
@@ -1039,19 +1069,47 @@ class ProcessRegistry:
             self._reconcile_local_exit(session)
             if session.exited:
                 self._completion_consumed.add(session_id)
+                intercepted = intercept_output(
+                    InterceptorRequest(
+                        execution=CommandExecutionResult(
+                            command=session.command,
+                            cwd=session.cwd,
+                            exit_code=session.exit_code,
+                            stdout=session.output_buffer,
+                            stderr="",
+                            combined_output=session.output_buffer,
+                            source="process_wait",
+                        ),
+                        verbosity=effective_verbosity,
+                        task_id=session.task_id,
+                        background_context=True,
+                    ),
+                )
+                payload = result_to_json_dict(intercepted, effective_verbosity)
                 result = {
                     "status": "exited",
                     "exit_code": session.exit_code,
-                    "output": strip_ansi(session.output_buffer[-2000:]),
+                    **payload,
                 }
                 if timeout_note:
                     result["timeout_note"] = timeout_note
                 return result
 
             if _is_interrupted():
+                interrupted_output = strip_ansi(session.output_buffer[-1000:])
                 result = {
                     "status": "interrupted",
-                    "output": strip_ansi(session.output_buffer[-1000:]),
+                    "output": interrupted_output,
+                    "summary": None,
+                    "structured": None,
+                    "verbosity": effective_verbosity,
+                    "raw_available": bool(interrupted_output),
+                    "derived_output": False,
+                    "interceptor_kind": None,
+                    "raw_output_path": None,
+                    "truncated": False,
+                    "confidence": "raw",
+                    "capture_mode": "none",
                     "note": "User sent a new message -- wait interrupted",
                 }
                 if timeout_note:
@@ -1060,9 +1118,20 @@ class ProcessRegistry:
 
             time.sleep(1)
 
+        timeout_output = strip_ansi(session.output_buffer[-1000:])
         result = {
             "status": "timeout",
-            "output": strip_ansi(session.output_buffer[-1000:]),
+            "output": timeout_output,
+            "summary": None,
+            "structured": None,
+            "verbosity": effective_verbosity,
+            "raw_available": bool(timeout_output),
+            "derived_output": False,
+            "interceptor_kind": None,
+            "raw_output_path": None,
+            "truncated": False,
+            "confidence": "raw",
+            "capture_mode": "none",
         }
         if timeout_note:
             result["timeout_note"] = timeout_note
@@ -1491,6 +1560,11 @@ PROCESS_SCHEMA = {
                 "description": "Max seconds to block for 'wait' action. Returns partial output on timeout.",
                 "minimum": 1
             },
+            "verbosity": {
+                "type": "string",
+                "enum": list(OUTPUT_VERBOSITIES),
+                "description": "For poll and wait only: summary is cheapest, medium adds targeted details, full returns sanitized raw output.",
+            },
             "offset": {
                 "type": "integer",
                 "description": "Line offset for 'log' action (default: last 200 lines)"
@@ -1518,12 +1592,15 @@ def _handle_process(args, **kw):
         if not session_id:
             return tool_error(f"session_id is required for {action}")
         if action == "poll":
-            return json.dumps(process_registry.poll(session_id), ensure_ascii=False)
+            return json.dumps(process_registry.poll(session_id, verbosity=args.get("verbosity")), ensure_ascii=False)
         elif action == "log":
             return json.dumps(process_registry.read_log(
                 session_id, offset=args.get("offset", 0), limit=args.get("limit", 200)), ensure_ascii=False)
         elif action == "wait":
-            return json.dumps(process_registry.wait(session_id, timeout=args.get("timeout")), ensure_ascii=False)
+            return json.dumps(
+                process_registry.wait(session_id, timeout=args.get("timeout"), verbosity=args.get("verbosity")),
+                ensure_ascii=False,
+            )
         elif action == "kill":
             return json.dumps(process_registry.kill_process(session_id), ensure_ascii=False)
         elif action == "write":

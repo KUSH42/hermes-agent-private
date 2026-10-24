@@ -1,0 +1,198 @@
+[
+  {
+    "case": "test_existing_code_rows_survive_each_revision_paint[False-size0-assistant]",
+    "outcome": "failed",
+    "trace": "traces/code-assistant-100-False.jsonl.gz",
+    "sources": "traces/code-assistant-100-False.sources.json.gz",
+    "disposition": "Revision replacement: first missing/duplicate marker at frame 33; accepted source snapshot retains print(101). No forced replacement delay."
+  },
+  {
+    "case": "test_existing_code_rows_survive_each_revision_paint[True-size1-assistant]",
+    "outcome": "failed",
+    "trace": "traces/code-assistant-80-True.jsonl.gz",
+    "sources": "traces/code-assistant-80-True.sources.json.gz",
+    "disposition": "Revision replacement: first missing/duplicate marker at frame 50; accepted source snapshot retains print(101). No forced replacement delay."
+  },
+  {
+    "case": "test_existing_code_rows_survive_each_revision_paint[False-size1-assistant]",
+    "outcome": "failed",
+    "trace": "traces/code-assistant-80-False.jsonl.gz",
+    "sources": "traces/code-assistant-80-False.sources.json.gz",
+    "disposition": "Revision replacement: first missing/duplicate marker at frame 31; accepted source snapshot retains print(101). No forced replacement delay."
+  },
+  {
+    "case": "test_existing_code_rows_survive_each_revision_paint[True-size0-assistant]",
+    "outcome": "failed",
+    "trace": "traces/code-assistant-100-True.jsonl.gz",
+    "sources": "traces/code-assistant-100-True.sources.json.gz",
+    "disposition": "Revision replacement: first missing/duplicate marker at frame 47; accepted source snapshot retains print(101). No forced replacement delay."
+  },
+  {
+    "case": "test_existing_code_rows_survive_each_revision_paint[True-size1-reasoning]",
+    "outcome": "failed",
+    "trace": "traces/code-reasoning-80-True.jsonl.gz",
+    "sources": "traces/code-reasoning-80-True.sources.json.gz",
+    "disposition": "Revision replacement: first missing/duplicate marker at frame 22; accepted source snapshot retains print(101). No forced replacement delay."
+  },
+  {
+    "case": "test_existing_code_rows_survive_each_revision_paint[False-size1-reasoning]",
+    "outcome": "failed",
+    "trace": "traces/code-reasoning-80-False.jsonl.gz",
+    "sources": "traces/code-reasoning-80-False.sources.json.gz",
+    "disposition": "Revision replacement: first missing/duplicate marker at frame 8; accepted source snapshot retains print(101). No forced replacement delay."
+  },
+  {
+    "case": "test_existing_code_rows_survive_each_revision_paint[False-size0-reasoning]",
+    "outcome": "failed",
+    "trace": "traces/code-reasoning-100-False.jsonl.gz",
+    "sources": "traces/code-reasoning-100-False.sources.json.gz",
+    "disposition": "Revision replacement: first missing/duplicate marker at frame 9; accepted source snapshot retains print(101). No forced replacement delay."
+  },
+  {
+    "case": "test_existing_code_rows_survive_each_revision_paint[True-size0-reasoning]",
+    "outcome": "failed",
+    "trace": "traces/code-reasoning-100-True.jsonl.gz",
+    "sources": "traces/code-reasoning-100-True.sources.json.gz",
+    "disposition": "Revision replacement: first missing/duplicate marker at frame 15; accepted source snapshot retains print(101). No forced replacement delay."
+  },
+  {
+    "case": "test_unchanged_anchor_roundtrip_cannot_move_reader[reasoning]",
+    "outcome": "failed",
+    "trace": "traces/roundtrip-reasoning.jsonl.gz",
+    "sources": "traces/roundtrip-reasoning.sources.json.gz",
+    "disposition": "Anchor drift: ten unchanged capture/restore cycles move scroll by -10 rows; post-assertion fallback checks are not reached."
+  },
+  {
+    "case": "test_unchanged_anchor_roundtrip_cannot_move_reader[assistant]",
+    "outcome": "failed",
+    "trace": "traces/roundtrip-assistant.jsonl.gz",
+    "sources": "traces/roundtrip-assistant.sources.json.gz",
+    "disposition": "Anchor drift: ten unchanged capture/restore cycles move scroll by -10 rows; post-assertion fallback checks are not reached."
+  },
+  {
+    "case": "test_stream_growth_below_reader_keeps_source_row_each_paint[assistant]",
+    "outcome": "failed",
+    "trace": "traces/anchored-assistant.jsonl.gz",
+    "sources": "traces/anchored-assistant.sources.json.gz",
+    "disposition": "Required located read is absent after growth (assert located_reads). The later painted-row assertion is not reached; no measured growth-drift claim."
+  },
+  {
+    "case": "test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]",
+    "outcome": "failed",
+    "trace": "traces/anchored-reasoning.jsonl.gz",
+    "sources": "traces/anchored-reasoning.sources.json.gz",
+    "disposition": "Required located read is absent after growth (assert located_reads). The later painted-row assertion is not reached; no measured growth-drift claim."
+  },
+  {
+    "case": "test_investigation_flows_retain_painted_frame_traces[False-size0-turns]",
+    "outcome": "passed",
+    "trace": "traces/turns-80-False.jsonl.gz",
+    "sources": "traces/turns-80-False.sources.json.gz",
+    "disposition": "Completed baseline flow; passing assertions do not prove visual acceptance."
+  },
+  {
+    "case": "test_investigation_flows_retain_painted_frame_traces[False-size0-overflow]",
+    "outcome": "passed",
+    "trace": "traces/overflow-80-False.jsonl.gz",
+    "sources": "traces/overflow-80-False.sources.json.gz",
+    "disposition": "Completed baseline flow; passing assertions do not prove visual acceptance."
+  },
+  {
+    "case": "test_investigation_flows_retain_painted_frame_traces[False-size0-delays]",
+    "outcome": "passed",
+    "trace": "traces/delays-80-False.jsonl.gz",
+    "sources": "traces/delays-80-False.sources.json.gz",
+    "disposition": "Completed baseline flow; passing assertions do not prove visual acceptance."
+  },
+  {
+    "case": "test_investigation_flows_retain_painted_frame_traces[False-size0-paging]",
+    "outcome": "passed",
+    "trace": "traces/paging-80-False.jsonl.gz",
+    "sources": "traces/paging-80-False.sources.json.gz",
+    "disposition": "Completed baseline flow; passing assertions do not prove visual acceptance."
+  },
+  {
+    "case": "test_investigation_flows_retain_painted_frame_traces[False-size1-turns]",
+    "outcome": "passed",
+    "trace": "traces/turns-160-False.jsonl.gz",
+    "sources": "traces/turns-160-False.sources.json.gz",
+    "disposition": "Completed baseline flow; passing assertions do not prove visual acceptance."
+  },
+  {
+    "case": "test_investigation_flows_retain_painted_frame_traces[False-size1-overflow]",
+    "outcome": "passed",
+    "trace": "traces/overflow-160-False.jsonl.gz",
+    "sources": "traces/overflow-160-False.sources.json.gz",
+    "disposition": "Completed baseline flow; passing assertions do not prove visual acceptance."
+  },
+  {
+    "case": "test_investigation_flows_retain_painted_frame_traces[False-size1-delays]",
+    "outcome": "passed",
+    "trace": "traces/delays-160-False.jsonl.gz",
+    "sources": "traces/delays-160-False.sources.json.gz",
+    "disposition": "Completed baseline flow; passing assertions do not prove visual acceptance."
+  },
+  {
+    "case": "test_investigation_flows_retain_painted_frame_traces[False-size1-paging]",
+    "outcome": "passed",
+    "trace": "traces/paging-160-False.jsonl.gz",
+    "sources": "traces/paging-160-False.sources.json.gz",
+    "disposition": "Completed baseline flow; passing assertions do not prove visual acceptance."
+  },
+  {
+    "case": "test_investigation_flows_retain_painted_frame_traces[True-size0-turns]",
+    "outcome": "passed",
+    "trace": "traces/turns-80-True.jsonl.gz",
+    "sources": "traces/turns-80-True.sources.json.gz",
+    "disposition": "Completed baseline flow; passing assertions do not prove visual acceptance."
+  },
+  {
+    "case": "test_investigation_flows_retain_painted_frame_traces[True-size0-overflow]",
+    "outcome": "passed",
+    "trace": "traces/overflow-80-True.jsonl.gz",
+    "sources": "traces/overflow-80-True.sources.json.gz",
+    "disposition": "Completed baseline flow; passing assertions do not prove visual acceptance."
+  },
+  {
+    "case": "test_investigation_flows_retain_painted_frame_traces[True-size1-turns]",
+    "outcome": "passed",
+    "trace": "traces/turns-160-True.jsonl.gz",
+    "sources": "traces/turns-160-True.sources.json.gz",
+    "disposition": "Completed baseline flow; passing assertions do not prove visual acceptance."
+  },
+  {
+    "case": "test_investigation_flows_retain_painted_frame_traces[True-size0-paging]",
+    "outcome": "passed",
+    "trace": "traces/paging-80-True.jsonl.gz",
+    "sources": "traces/paging-80-True.sources.json.gz",
+    "disposition": "Completed baseline flow; passing assertions do not prove visual acceptance."
+  },
+  {
+    "case": "test_investigation_flows_retain_painted_frame_traces[True-size0-delays]",
+    "outcome": "passed",
+    "trace": "traces/delays-80-True.jsonl.gz",
+    "sources": "traces/delays-80-True.sources.json.gz",
+    "disposition": "Completed baseline flow; passing assertions do not prove visual acceptance."
+  },
+  {
+    "case": "test_investigation_flows_retain_painted_frame_traces[True-size1-overflow]",
+    "outcome": "failed",
+    "trace": "traces/overflow-160-True.jsonl.gz",
+    "sources": "traces/overflow-160-True.sources.json.gz",
+    "disposition": "Incomplete at initial settle: 12-second watchdog; teardown raises NoActiveAppError. Later input and rejoin are not exercised."
+  },
+  {
+    "case": "test_investigation_flows_retain_painted_frame_traces[True-size1-paging]",
+    "outcome": "passed",
+    "trace": "traces/paging-160-True.jsonl.gz",
+    "sources": "traces/paging-160-True.sources.json.gz",
+    "disposition": "Completed baseline flow; passing assertions do not prove visual acceptance."
+  },
+  {
+    "case": "test_investigation_flows_retain_painted_frame_traces[True-size1-delays]",
+    "outcome": "passed",
+    "trace": "traces/delays-160-True.jsonl.gz",
+    "sources": "traces/delays-160-True.sources.json.gz",
+    "disposition": "Completed baseline flow; passing assertions do not prove visual acceptance."
+  }
+]

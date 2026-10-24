@@ -1,0 +1,15 @@
+{"event": "start", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestPressureMetric::test_pressure_cleared_at_50pct", "monotonic": 88880.019578324}
+{"event": "passed", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestPressureMetric::test_pressure_cleared_at_50pct", "monotonic": 88880.423892578}
+{"event": "finish", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestPressureMetric::test_pressure_cleared_at_50pct", "monotonic": 88880.424352451}
+{"event": "start", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestPressureMetric::test_pressure_cleared_not_below_50", "monotonic": 88880.427281645}
+{"event": "passed", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestPressureMetric::test_pressure_cleared_not_below_50", "monotonic": 88880.430253515}
+{"event": "finish", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestPressureMetric::test_pressure_cleared_not_below_50", "monotonic": 88880.43076068}
+{"event": "start", "nodeid": "tests/tui/test_streaming_perf.py::test_code_block_per_line_highlight_under_2ms", "monotonic": 88880.431042045}
+{"event": "passed", "nodeid": "tests/tui/test_streaming_perf.py::test_code_block_per_line_highlight_under_2ms", "monotonic": 88882.075453825}
+{"event": "finish", "nodeid": "tests/tui/test_streaming_perf.py::test_code_block_per_line_highlight_under_2ms", "monotonic": 88882.076693653}
+{"event": "start", "nodeid": "tests/tui/test_streaming_perf.py::test_history_render_results_50_turns_under_50ms", "monotonic": 88882.077135563}
+{"event": "passed", "nodeid": "tests/tui/test_streaming_perf.py::test_history_render_results_50_turns_under_50ms", "monotonic": 88882.651066743}
+{"event": "finish", "nodeid": "tests/tui/test_streaming_perf.py::test_history_render_results_50_turns_under_50ms", "monotonic": 88882.652275457}
+{"event": "start", "nodeid": "tests/tui/test_streaming_perf.py::test_timer_fires_under_load_no_starvation", "monotonic": 88882.652599581}
+{"event": "passed", "nodeid": "tests/tui/test_streaming_perf.py::test_timer_fires_under_load_no_starvation", "monotonic": 88883.300996875}
+{"event": "finish", "nodeid": "tests/tui/test_streaming_perf.py::test_timer_fires_under_load_no_starvation", "monotonic": 88883.302134873}

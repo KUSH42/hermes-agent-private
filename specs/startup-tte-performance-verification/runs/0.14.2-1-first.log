@@ -1,0 +1,17 @@
+2026-10-16 14:48:09,037 INFO cli: PRELAUNCH: worker started t=0ms
+2026-10-16 14:48:09,694 INFO cli: PRELAUNCH: width ready t=658ms
+2026-10-16 14:48:09,923 INFO cli: TTE: waiting for StartupBannerWidget mount (effect=vhstape)
+2026-10-16 14:48:10,107 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)
+2026-10-16 14:48:10,110 INFO cli: TTE: streaming producer starting effect=vhstape max_frames=360 max_wall_s=7.0
+2026-10-16 14:48:10,410 INFO cli: PLAY-TTE: join done +300ms was_alive=True now_alive=True
+2026-10-16 14:48:10,671 INFO cli: PRELAUNCH: ensure_artefacts done t=1634ms template=set
+2026-10-16 14:48:10,671 INFO cli: PLAY-TTE: ensure done +261ms template=set
+2026-10-16 14:48:10,671 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)
+2026-10-16 14:48:10,671 INFO cli: PLAY-TTE: drain check eligible=False tte_state=none
+2026-10-16 14:48:10,687 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'vhstape' (overrides skin palette)
+2026-10-16 14:48:10,693 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)
+2026-10-16 14:48:10,948 WARNING hermes_cli.tui.tte_runner: tte_runner: using custom colors from config for 'highlight' (overrides skin palette)
+2026-10-16 14:48:10,962 INFO cli: TTE: prefetch ready frames=4 elapsed=0.85s
+2026-10-16 14:48:11,071 INFO cli: PRELAUNCH: pre-produce done t=2034ms tte_state=set
+2026-10-16 14:48:17,114 WARNING cli: TTE: effect=vhstape stopped by max_wall_s after 283 frames before completion
+2026-10-16 14:48:17,655 INFO cli: TTE: playback done frames=308 elapsed=6.62s fps=60 stop=max_wall_s

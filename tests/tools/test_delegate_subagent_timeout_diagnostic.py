@@ -284,3 +284,85 @@ class TestRunSingleChildTimeoutDump:
         if logs_dir.is_dir():
             dumps = list(logs_dir.glob("subagent-timeout-*.log"))
             assert dumps == []
+
+
+class TestChildTimeoutIsIdleBased:
+    """child_timeout_seconds limits idle time, so an actively streaming
+    child is never discarded and its return value is kept."""
+
+    def test_regression_active_child_outlives_timeout_and_returns(self, hermes_home, monkeypatch):
+        from tools import delegate_tool
+        monkeypatch.setattr(delegate_tool, "_get_child_timeout", lambda: 0.3)
+        monkeypatch.setattr(delegate_tool, "_CHILD_WAIT_POLL_SECONDS", 0.05)
+
+        class _ActiveChild(_StubChild):
+            def get_activity_summary(self):
+                return {
+                    "api_call_count": 3, "max_iterations": 30,
+                    "current_tool": None, "seconds_since_activity": 0.0,
+                }
+
+            def run_conversation(self, user_message, task_id=None):
+                time.sleep(1.0)  # 3x the timeout, but always "active"
+                return {"final_response": "done", "completed": True, "api_calls": 3}
+
+        parent = MagicMock()
+        parent._current_task_id = None
+        result = delegate_tool._run_single_child(
+            task_index=0, goal="g", child=_ActiveChild(), parent_agent=parent,
+        )
+        assert result["status"] == "completed"
+        assert result["summary"] == "done"
+
+
+class TestHeartbeatCountsStreamingActivity:
+    def test_regression_streaming_child_is_not_stale(self, hermes_home, monkeypatch):
+        """A child streaming one long response must keep the parent heartbeat
+        alive, or the gateway kills the parent and the child result is lost."""
+        from tools import delegate_tool
+        monkeypatch.setattr(delegate_tool, "_HEARTBEAT_INTERVAL", 0.02)
+        monkeypatch.setattr(delegate_tool, "_HEARTBEAT_STALE_CYCLES_IDLE", 3)
+
+        class _StreamChild(_StubChild):
+            def get_activity_summary(self):
+                return {
+                    "api_call_count": 1, "max_iterations": 30,
+                    "current_tool": None, "seconds_since_activity": 0.0,
+                    "last_activity_ts": time.time(),
+                }
+
+            def run_conversation(self, user_message, task_id=None):
+                time.sleep(0.5)
+                return {"final_response": "ok", "completed": True, "api_calls": 1}
+
+        parent = MagicMock()
+        parent._current_task_id = None
+        touches = []
+        parent._touch_activity = lambda d: touches.append(time.monotonic())
+        result = delegate_tool._run_single_child(
+            task_index=0, goal="g", child=_StreamChild(), parent_agent=parent,
+        )
+        assert result["status"] == "completed"
+        assert len(touches) > 10  # heartbeat never stopped (stale limit is 3)
+
+
+class TestTimeoutSalvagesPartialOutput:
+    def test_regression_idle_timeout_keeps_partial_assistant_output(self, hermes_home, monkeypatch):
+        """An idle-timeout must hand the parent the child's last assistant
+        text; discarding it loses work the child already finished."""
+        from tools import delegate_tool
+        monkeypatch.setattr(delegate_tool, "_get_child_timeout", lambda: 0.3)
+        child = _StubChild(api_call_count=3, hang_seconds=10.0)
+        child._session_messages = [
+            {"role": "user", "content": "go"},
+            {"role": "assistant", "content": "found X and Y"},
+            {"role": "tool", "content": "raw"},
+            {"role": "assistant", "content": ""},
+        ]
+        parent = MagicMock()
+        parent._current_task_id = None
+        result = delegate_tool._run_single_child(
+            task_index=0, goal="g", child=child, parent_agent=parent,
+        )
+        assert result["status"] == "timeout"
+        assert result["summary"] == "found X and Y"

@@ -1,0 +1,1590 @@
+[
+  {
+    "case": "error-retry",
+    "snapshots": [
+      {
+        "step": "started",
+        "live": {
+          "phase": "started",
+          "args": {
+            "command": "synthetic-command"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": false,
+          "previewable": false,
+          "renderer": "ShellRenderer",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [],
+          "panel_mounted": true,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "history": [],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-error-retry",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          }
+        ],
+        "session_retries": []
+      },
+      {
+        "step": "streamed",
+        "live": {
+          "phase": "streaming",
+          "args": {
+            "command": "synthetic-command"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": false,
+          "previewable": false,
+          "renderer": "ShellRenderer",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [
+            "original evidence"
+          ],
+          "panel_mounted": true,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "history": [],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-error-retry",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          },
+          {
+            "before": "started",
+            "requested": "streaming"
+          }
+        ],
+        "session_retries": []
+      },
+      {
+        "step": "error-complete",
+        "live": null,
+        "history": [
+          {
+            "phase": "error",
+            "args": {
+              "command": "synthetic-command"
+            },
+            "retry_count": 0,
+            "retry_of": false,
+            "awaiting": false,
+            "previewable": false,
+            "renderer": "ShellRenderer",
+            "stderr_tail": [
+              "{\"output\": \"synthetic-command: command not found\", \"exit_code\": 127, \"success\": false, \"error\": \"synthetic-command: command not found\"}"
+            ],
+            "payload": "{\"output\": \"synthetic-command: command not found\", \"exit_code\": 127, \"success\": false, \"error\": \"synthetic-command: command not found\"}",
+            "lines": [
+              "original evidence"
+            ],
+            "panel_mounted": true,
+            "panel_summary_error": true,
+            "panel_bound_id": null
+          }
+        ],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-error-retry",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          },
+          {
+            "before": "started",
+            "requested": "streaming"
+          },
+          {
+            "before": "streaming",
+            "requested": "completing"
+          },
+          {
+            "before": "completing",
+            "requested": "error"
+          }
+        ],
+        "session_retries": []
+      },
+      {
+        "step": "retry-key",
+        "live": null,
+        "history": [
+          {
+            "phase": "error",
+            "args": {
+              "command": "synthetic-command"
+            },
+            "retry_count": 0,
+            "retry_of": false,
+            "awaiting": false,
+            "previewable": false,
+            "renderer": "ShellRenderer",
+            "stderr_tail": [
+              "{\"output\": \"synthetic-command: command not found\", \"exit_code\": 127, \"success\": false, \"error\": \"synthetic-command: command not found\"}"
+            ],
+            "payload": "{\"output\": \"synthetic-command: command not found\", \"exit_code\": 127, \"success\": false, \"error\": \"synthetic-command: command not found\"}",
+            "lines": [
+              "original evidence"
+            ],
+            "panel_mounted": true,
+            "panel_summary_error": true,
+            "panel_bound_id": null
+          }
+        ],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-error-retry",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          },
+          {
+            "before": "started",
+            "requested": "streaming"
+          },
+          {
+            "before": "streaming",
+            "requested": "completing"
+          },
+          {
+            "before": "completing",
+            "requested": "error"
+          }
+        ],
+        "session_retries": [
+          "initiate_retry"
+        ],
+        "focused": "ToolPanel"
+      },
+      {
+        "step": "retry-handler",
+        "live": null,
+        "history": [
+          {
+            "phase": "error",
+            "args": {
+              "command": "synthetic-command"
+            },
+            "retry_count": 0,
+            "retry_of": false,
+            "awaiting": false,
+            "previewable": false,
+            "renderer": "ShellRenderer",
+            "stderr_tail": [
+              "{\"output\": \"synthetic-command: command not found\", \"exit_code\": 127, \"success\": false, \"error\": \"synthetic-command: command not found\"}"
+            ],
+            "payload": "{\"output\": \"synthetic-command: command not found\", \"exit_code\": 127, \"success\": false, \"error\": \"synthetic-command: command not found\"}",
+            "lines": [
+              "original evidence"
+            ],
+            "panel_mounted": true,
+            "panel_summary_error": true,
+            "panel_bound_id": null
+          }
+        ],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-error-retry",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          },
+          {
+            "before": "started",
+            "requested": "streaming"
+          },
+          {
+            "before": "streaming",
+            "requested": "completing"
+          },
+          {
+            "before": "completing",
+            "requested": "error"
+          }
+        ],
+        "session_retries": [
+          "initiate_retry",
+          "initiate_retry"
+        ]
+      },
+      {
+        "step": "retry-service-diagnostic",
+        "live": null,
+        "history": [
+          {
+            "phase": "error",
+            "args": {
+              "command": "synthetic-command"
+            },
+            "retry_count": 0,
+            "retry_of": false,
+            "awaiting": false,
+            "previewable": false,
+            "renderer": "ShellRenderer",
+            "stderr_tail": [
+              "{\"output\": \"synthetic-command: command not found\", \"exit_code\": 127, \"success\": false, \"error\": \"synthetic-command: command not found\"}"
+            ],
+            "payload": "{\"output\": \"synthetic-command: command not found\", \"exit_code\": 127, \"success\": false, \"error\": \"synthetic-command: command not found\"}",
+            "lines": [
+              "original evidence"
+            ],
+            "panel_mounted": true,
+            "panel_summary_error": true,
+            "panel_bound_id": null
+          }
+        ],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-error-retry",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [
+          "synthetic-error-retry"
+        ],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          },
+          {
+            "before": "started",
+            "requested": "streaming"
+          },
+          {
+            "before": "streaming",
+            "requested": "completing"
+          },
+          {
+            "before": "completing",
+            "requested": "error"
+          }
+        ],
+        "session_retries": [
+          "initiate_retry",
+          "initiate_retry"
+        ]
+      },
+      {
+        "step": "late-after-error",
+        "live": null,
+        "history": [
+          {
+            "phase": "error",
+            "args": {
+              "command": "synthetic-command"
+            },
+            "retry_count": 0,
+            "retry_of": false,
+            "awaiting": false,
+            "previewable": false,
+            "renderer": "ShellRenderer",
+            "stderr_tail": [
+              "{\"output\": \"synthetic-command: command not found\", \"exit_code\": 127, \"success\": false, \"error\": \"synthetic-command: command not found\"}"
+            ],
+            "payload": "{\"output\": \"synthetic-command: command not found\", \"exit_code\": 127, \"success\": false, \"error\": \"synthetic-command: command not found\"}",
+            "lines": [
+              "original evidence"
+            ],
+            "panel_mounted": true,
+            "panel_summary_error": true,
+            "panel_bound_id": null
+          }
+        ],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-error-retry",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [
+          "synthetic-error-retry"
+        ],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          },
+          {
+            "before": "started",
+            "requested": "streaming"
+          },
+          {
+            "before": "streaming",
+            "requested": "completing"
+          },
+          {
+            "before": "completing",
+            "requested": "error"
+          }
+        ],
+        "session_retries": [
+          "initiate_retry",
+          "initiate_retry"
+        ]
+      }
+    ],
+    "runtime_dispatch": [],
+    "metadata_calls": [
+      "call.__bool__()"
+    ]
+  },
+  {
+    "case": "id-reuse",
+    "snapshots": [
+      {
+        "step": "started",
+        "live": {
+          "phase": "started",
+          "args": {
+            "command": "synthetic-command"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": false,
+          "previewable": false,
+          "renderer": "ShellRenderer",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [],
+          "panel_mounted": true,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "history": [],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-id-reuse",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          }
+        ],
+        "session_retries": []
+      },
+      {
+        "step": "streamed",
+        "live": {
+          "phase": "streaming",
+          "args": {
+            "command": "synthetic-command"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": false,
+          "previewable": false,
+          "renderer": "ShellRenderer",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [
+            "original evidence"
+          ],
+          "panel_mounted": true,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "history": [],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-id-reuse",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          },
+          {
+            "before": "started",
+            "requested": "streaming"
+          }
+        ],
+        "session_retries": []
+      },
+      {
+        "step": "reused-id",
+        "live": {
+          "phase": "started",
+          "args": {
+            "command": "synthetic-command"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": false,
+          "previewable": false,
+          "renderer": "ShellRenderer",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [],
+          "panel_mounted": true,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "history": [
+          {
+            "phase": "removed",
+            "args": {
+              "command": "synthetic-command"
+            },
+            "retry_count": 0,
+            "retry_of": false,
+            "awaiting": false,
+            "previewable": false,
+            "renderer": "ShellRenderer",
+            "stderr_tail": [],
+            "payload": "",
+            "lines": [
+              "original evidence"
+            ],
+            "panel_mounted": true,
+            "panel_summary_error": null,
+            "panel_bound_id": null
+          }
+        ],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-id-reuse",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          },
+          {
+            "args": [
+              "synthetic-id-reuse",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          },
+          {
+            "before": "started",
+            "requested": "streaming"
+          },
+          {
+            "before": "streaming",
+            "requested": "removed"
+          },
+          {
+            "before": "started",
+            "requested": "started"
+          }
+        ],
+        "session_retries": [],
+        "prior": {
+          "phase": "removed",
+          "args": {
+            "command": "synthetic-command"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": false,
+          "previewable": false,
+          "renderer": "ShellRenderer",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [
+            "original evidence"
+          ],
+          "panel_mounted": true,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "distinct_view": true
+      },
+      {
+        "step": "old-callback-after-reuse",
+        "live": {
+          "phase": "streaming",
+          "args": {
+            "command": "synthetic-command"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": false,
+          "previewable": false,
+          "renderer": "ShellRenderer",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [
+            "late from original attempt"
+          ],
+          "panel_mounted": true,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "history": [
+          {
+            "phase": "removed",
+            "args": {
+              "command": "synthetic-command"
+            },
+            "retry_count": 0,
+            "retry_of": false,
+            "awaiting": false,
+            "previewable": false,
+            "renderer": "ShellRenderer",
+            "stderr_tail": [],
+            "payload": "",
+            "lines": [
+              "original evidence"
+            ],
+            "panel_mounted": true,
+            "panel_summary_error": null,
+            "panel_bound_id": null
+          }
+        ],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-id-reuse",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          },
+          {
+            "args": [
+              "synthetic-id-reuse",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          },
+          {
+            "before": "started",
+            "requested": "streaming"
+          },
+          {
+            "before": "streaming",
+            "requested": "removed"
+          },
+          {
+            "before": "started",
+            "requested": "started"
+          },
+          {
+            "before": "started",
+            "requested": "streaming"
+          }
+        ],
+        "session_retries": [],
+        "prior": {
+          "phase": "removed",
+          "args": {
+            "command": "synthetic-command"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": false,
+          "previewable": false,
+          "renderer": "ShellRenderer",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [
+            "original evidence"
+          ],
+          "panel_mounted": true,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        }
+      },
+      {
+        "step": "old-completion-after-reuse",
+        "live": null,
+        "history": [
+          {
+            "phase": "removed",
+            "args": {
+              "command": "synthetic-command"
+            },
+            "retry_count": 0,
+            "retry_of": false,
+            "awaiting": false,
+            "previewable": false,
+            "renderer": "ShellRenderer",
+            "stderr_tail": [],
+            "payload": "",
+            "lines": [
+              "original evidence"
+            ],
+            "panel_mounted": true,
+            "panel_summary_error": null,
+            "panel_bound_id": null
+          },
+          {
+            "phase": "done",
+            "args": {
+              "command": "synthetic-command"
+            },
+            "retry_count": 0,
+            "retry_of": false,
+            "awaiting": false,
+            "previewable": false,
+            "renderer": "ShellRenderer",
+            "stderr_tail": [],
+            "payload": "",
+            "lines": [
+              "late from original attempt"
+            ],
+            "panel_mounted": true,
+            "panel_summary_error": false,
+            "panel_bound_id": null
+          }
+        ],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-id-reuse",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          },
+          {
+            "args": [
+              "synthetic-id-reuse",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          },
+          {
+            "before": "started",
+            "requested": "streaming"
+          },
+          {
+            "before": "streaming",
+            "requested": "removed"
+          },
+          {
+            "before": "started",
+            "requested": "started"
+          },
+          {
+            "before": "started",
+            "requested": "streaming"
+          },
+          {
+            "before": "streaming",
+            "requested": "completing"
+          },
+          {
+            "before": "completing",
+            "requested": "done"
+          }
+        ],
+        "session_retries": []
+      },
+      {
+        "step": "new-output-after-stale-completion",
+        "live": null,
+        "history": [
+          {
+            "phase": "removed",
+            "args": {
+              "command": "synthetic-command"
+            },
+            "retry_count": 0,
+            "retry_of": false,
+            "awaiting": false,
+            "previewable": false,
+            "renderer": "ShellRenderer",
+            "stderr_tail": [],
+            "payload": "",
+            "lines": [
+              "original evidence"
+            ],
+            "panel_mounted": true,
+            "panel_summary_error": null,
+            "panel_bound_id": null
+          },
+          {
+            "phase": "done",
+            "args": {
+              "command": "synthetic-command"
+            },
+            "retry_count": 0,
+            "retry_of": false,
+            "awaiting": false,
+            "previewable": false,
+            "renderer": "ShellRenderer",
+            "stderr_tail": [],
+            "payload": "",
+            "lines": [
+              "late from original attempt"
+            ],
+            "panel_mounted": true,
+            "panel_summary_error": false,
+            "panel_bound_id": null
+          }
+        ],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-id-reuse",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          },
+          {
+            "args": [
+              "synthetic-id-reuse",
+              "terminal",
+              {
+                "command": "synthetic-command"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          },
+          {
+            "before": "started",
+            "requested": "streaming"
+          },
+          {
+            "before": "streaming",
+            "requested": "removed"
+          },
+          {
+            "before": "started",
+            "requested": "started"
+          },
+          {
+            "before": "started",
+            "requested": "streaming"
+          },
+          {
+            "before": "streaming",
+            "requested": "completing"
+          },
+          {
+            "before": "completing",
+            "requested": "done"
+          }
+        ],
+        "session_retries": []
+      }
+    ],
+    "runtime_dispatch": [],
+    "metadata_calls": [
+      "call.__bool__()"
+    ]
+  },
+  {
+    "case": "approval-direct",
+    "snapshots": [
+      {
+        "step": "started",
+        "live": {
+          "phase": "started",
+          "args": {
+            "path": "/synthetic/proposed.py",
+            "content": "value = 7\n"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": false,
+          "previewable": false,
+          "renderer": "FileRenderer",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [],
+          "panel_mounted": true,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "history": [],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-approval-direct",
+              "write_file",
+              {
+                "path": "/synthetic/proposed.py",
+                "content": "value = 7\n"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          }
+        ],
+        "session_retries": []
+      },
+      {
+        "step": "approval-open",
+        "live": {
+          "phase": "started",
+          "args": {
+            "path": "/synthetic/proposed.py",
+            "content": "value = 7\n"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": true,
+          "previewable": false,
+          "renderer": "FileRenderer",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [],
+          "panel_mounted": true,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "history": [],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-approval-direct",
+              "write_file",
+              {
+                "path": "/synthetic/proposed.py",
+                "content": "value = 7\n"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          }
+        ],
+        "session_retries": [],
+        "overlay_kind": "InterruptKind.APPROVAL",
+        "overlay_display": true,
+        "screen_text": [
+          "\u258a\u2594 Write to ../../../../synthetic/proposed.py \u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a\u258a\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u258e                            \u258e",
+          "\u258a\u258a                                                                    \u258e                            \u258e",
+          "\u258a\u258a  !  Write to ../../../../synthetic/proposed.py                     \u258e                            \u258e",
+          "\u258a\u258a  \u258a\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u258e  \u258e                            \u258e",
+          "\u258a\u258a  \u258a                                                              \u258e  \u258e                            \u258e",
+          "\u258a\u258a  \u258a\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u258e  \u258e                            \u258e",
+          "\u258a\u258a       [ once \u2190]  [ session ]  [ always ]  [ deny ]                 \u258e                            \u258e",
+          "\u258a\u258a                                                                    \u258e                            \u258e",
+          "\u258a\u258a\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u258e                            \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u258e",
+          "",
+          "",
+          "",
+          "",
+          "",
+          " \u2191\u2193 navigate \u00b7 Enter confirm \u00b7 Esc close",
+          "\u2695 Hermes     \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 live \u25b6\u25b6\u25b6",
+          "\u276f                                                                                                  \u283c",
+          "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
+          " connecting\u2026                                                                                \u25cf tools"
+        ]
+      },
+      {
+        "step": "preview-handler",
+        "live": {
+          "phase": "started",
+          "args": {
+            "path": "/synthetic/proposed.py",
+            "content": "value = 7\n"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": true,
+          "previewable": false,
+          "renderer": "FileRenderer",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [],
+          "panel_mounted": true,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "history": [],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-approval-direct",
+              "write_file",
+              {
+                "path": "/synthetic/proposed.py",
+                "content": "value = 7\n"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          }
+        ],
+        "session_retries": [],
+        "screen_type": "_HermesScreen"
+      },
+      {
+        "step": "preview-key",
+        "live": {
+          "phase": "started",
+          "args": {
+            "path": "/synthetic/proposed.py",
+            "content": "value = 7\n"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": false,
+          "previewable": false,
+          "renderer": "FileRenderer",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [],
+          "panel_mounted": true,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "history": [],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-approval-direct",
+              "write_file",
+              {
+                "path": "/synthetic/proposed.py",
+                "content": "value = 7\n"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          }
+        ],
+        "session_retries": [],
+        "screen_type": "_HermesScreen",
+        "screen_text": [
+          " \u25be  \udb83\uddc8 /synthetic/proposed.py  953ms",
+          "    content: 10 chars \u00b7 2 lines",
+          "    \u276f 0 lines written",
+          "  writing\u2026",
+          "   \udb83\uddc8 \u00b7 \u00b7 \u00b7",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "\u258eThinking\u2026",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          " \u2191\u2193 navigate \u00b7 Enter confirm \u00b7 Esc close",
+          "\u2695 Hermes     \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 live \u25b6\u25b6\u25b6",
+          "\u276fType a message \u00b7 @file \u00b7 /cmd \u00b7 $skill \u00b7 !shell                                                   \u280f",
+          "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
+          " connecting\u2026                                                                                \u25cf tools"
+        ]
+      },
+      {
+        "step": "approval-resolved",
+        "live": {
+          "phase": "started",
+          "args": {
+            "path": "/synthetic/proposed.py",
+            "content": "value = 7\n"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": false,
+          "previewable": false,
+          "renderer": "FileRenderer",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [],
+          "panel_mounted": true,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "history": [],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-approval-direct",
+              "write_file",
+              {
+                "path": "/synthetic/proposed.py",
+                "content": "value = 7\n"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "started",
+            "requested": "started"
+          }
+        ],
+        "session_retries": [],
+        "callback_answer": "allow"
+      }
+    ],
+    "runtime_dispatch": [],
+    "metadata_calls": [
+      "call.__bool__()"
+    ]
+  },
+  {
+    "case": "approval-generated",
+    "snapshots": [
+      {
+        "step": "started",
+        "live": {
+          "phase": "started",
+          "args": {
+            "path": "/synthetic/proposed.py",
+            "content": "value = 7\n"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": false,
+          "previewable": false,
+          "renderer": "NoneType",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [],
+          "panel_mounted": false,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "history": [],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-approval-generated",
+              "write_file",
+              {
+                "path": "/synthetic/proposed.py",
+                "content": "value = 7\n"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "generated",
+            "requested": "started"
+          }
+        ],
+        "session_retries": []
+      },
+      {
+        "step": "approval-open",
+        "live": {
+          "phase": "started",
+          "args": {
+            "path": "/synthetic/proposed.py",
+            "content": "value = 7\n"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": true,
+          "previewable": false,
+          "renderer": "NoneType",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [],
+          "panel_mounted": false,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "history": [],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-approval-generated",
+              "write_file",
+              {
+                "path": "/synthetic/proposed.py",
+                "content": "value = 7\n"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "generated",
+            "requested": "started"
+          }
+        ],
+        "session_retries": [],
+        "overlay_kind": "InterruptKind.APPROVAL",
+        "overlay_display": true,
+        "screen_text": [
+          "\u258a\u2594 Write to ../../../../synthetic/proposed.py \u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a\u258a\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u258e                            \u258e",
+          "\u258a\u258a                                                                    \u258e                            \u258e",
+          "\u258a\u258a  !  Write to ../../../../synthetic/proposed.py                     \u258e                            \u258e",
+          "\u258a\u258a  \u258a\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u2594\u258e  \u258e                            \u258e",
+          "\u258a\u258a  \u258a                                                              \u258e  \u258e                            \u258e",
+          "\u258a\u258a  \u258a\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u258e  \u258e                            \u258e",
+          "\u258a\u258a       [ once \u2190]  [ session ]  [ always ]  [ deny ]                 \u258e                            \u258e",
+          "\u258a\u258a                                                                    \u258e                            \u258e",
+          "\u258a\u258a\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u258e                            \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a                                                                                                  \u258e",
+          "\u258a\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u2581\u258e",
+          "",
+          "",
+          "",
+          "",
+          "",
+          " \u2191\u2193 navigate \u00b7 Enter confirm \u00b7 Esc close",
+          "\u2695 \u25cf thinking \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 live \u25b6\u25b6\u25b6",
+          "\u276f                                                                                                  \u280f",
+          "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
+          " connecting\u2026                                                                                \u25cf tools"
+        ]
+      },
+      {
+        "step": "preview-handler",
+        "live": {
+          "phase": "started",
+          "args": {
+            "path": "/synthetic/proposed.py",
+            "content": "value = 7\n"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": true,
+          "previewable": false,
+          "renderer": "NoneType",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [],
+          "panel_mounted": false,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "history": [],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-approval-generated",
+              "write_file",
+              {
+                "path": "/synthetic/proposed.py",
+                "content": "value = 7\n"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "generated",
+            "requested": "started"
+          }
+        ],
+        "session_retries": [],
+        "screen_type": "_HermesScreen"
+      },
+      {
+        "step": "preview-key",
+        "live": {
+          "phase": "started",
+          "args": {
+            "path": "/synthetic/proposed.py",
+            "content": "value = 7\n"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": false,
+          "previewable": false,
+          "renderer": "NoneType",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [],
+          "panel_mounted": false,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "history": [],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-approval-generated",
+              "write_file",
+              {
+                "path": "/synthetic/proposed.py",
+                "content": "value = 7\n"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "generated",
+            "requested": "started"
+          }
+        ],
+        "session_retries": [],
+        "screen_type": "_HermesScreen",
+        "screen_text": [
+          " \u25be  \udb83\uddc8 /synthetic/proposed.py  1753ms",
+          "    \u276f 0 lines written \u00b7 1s",
+          "  value = 7",
+          "  writing \u00b7 60B / 60B",
+          "   \udb83\uddc8 \u00b7 \u00b7 \u00b7",
+          "",
+          "",
+          "",
+          "",
+          "\u258eThinking\u2026",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          " \u2191\u2193 navigate \u00b7 Enter confirm \u00b7 Esc close",
+          "\u2695 \u25cf thinking \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 live \u25b6\u25b6\u25b6",
+          "\u276fType a message \u00b7 @file \u00b7 /cmd \u00b7 $skill \u00b7 !shell                                                   \u2838",
+          "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
+          " connecting\u2026                                                                                \u25cf tools"
+        ]
+      },
+      {
+        "step": "approval-resolved",
+        "live": {
+          "phase": "started",
+          "args": {
+            "path": "/synthetic/proposed.py",
+            "content": "value = 7\n"
+          },
+          "retry_count": 0,
+          "retry_of": false,
+          "awaiting": false,
+          "previewable": false,
+          "renderer": "NoneType",
+          "stderr_tail": [],
+          "payload": "",
+          "lines": [],
+          "panel_mounted": false,
+          "panel_summary_error": null,
+          "panel_bound_id": null
+        },
+        "history": [],
+        "dispatch": [],
+        "ui_starts": [
+          {
+            "args": [
+              "synthetic-approval-generated",
+              "write_file",
+              {
+                "path": "/synthetic/proposed.py",
+                "content": "value = 7\n"
+              },
+              null
+            ],
+            "kwargs": {}
+          }
+        ],
+        "retry_requests": [],
+        "transitions": [
+          {
+            "before": "generated",
+            "requested": "started"
+          }
+        ],
+        "session_retries": [],
+        "callback_answer": "allow"
+      }
+    ],
+    "runtime_dispatch": [],
+    "metadata_calls": [
+      "call.__bool__()"
+    ]
+  }
+]

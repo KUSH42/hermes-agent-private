@@ -1,0 +1,73 @@
+{
+  "command": [
+    "timeout",
+    "--signal=TERM",
+    "--kill-after=10",
+    "240",
+    "bash",
+    "scripts/run_tests.sh",
+    "tests/tui/test_transcript_frame_continuity.py::test_existing_code_rows_survive_each_revision_paint",
+    "tests/tui/test_transcript_frame_continuity.py::test_unchanged_anchor_roundtrip_cannot_move_reader",
+    "tests/tui/test_transcript_frame_continuity.py::test_stream_growth_below_reader_keeps_source_row_each_paint",
+    "tests/tui/test_transcript_frame_continuity.py::test_investigation_flows_retain_painted_frame_traces",
+    "--junitxml=<workspace>/junit.xml"
+  ],
+  "environment_manifest": "environment.json",
+  "environment_sha256": "a0968e526a37d988c06545d23685d61f51ebd770019f88a3212bbefaae960dea",
+  "expected": "28 outcomes: 16 investigation cases and 12 revision/anchor regression cases. Pre-fix failures and timeouts are retained.",
+  "fixture": "Unchanged deterministic synthetic fixtures from frame_harness.py; no random seed",
+  "harness": {
+    "commit": "b87d5f20f8faef813f1ac797de659929bc005fce",
+    "patch": "harness.patch",
+    "patch_sha256": "17951f53d03d97853d803188f4c0edb1413c7debca28e265a46b0157282072cc",
+    "path": "tests/tui/test_transcript_frame_continuity.py",
+    "sha256": "99801ff65201c8a7563e1f5c35bd8ea54a623aa329de6315c47847d0c5d7c52a",
+    "source": "frame_harness.py"
+  },
+  "historical_provenance": "unverified",
+  "kind": "New pre-fix reconstruction; historical dirty baseline remains unattributed",
+  "matrix": {
+    "effects": [
+      false,
+      true
+    ],
+    "flows": [
+      "turns",
+      "overflow",
+      "paging",
+      "delays"
+    ],
+    "sizes": [
+      [
+        80,
+        24
+      ],
+      [
+        160,
+        48
+      ]
+    ]
+  },
+  "recorded_before_execution": "2026-10-18T15:58:08.048555Z",
+  "runtime": {
+    "commit": "14aa221487335fa163130c6e1d092907329c3535",
+    "patch": "runtime.patch",
+    "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "skipped": [
+    "Full default suite: no repository runtime or test changes; targeted TUI policy",
+    "PTY: TVV-T5 owns terminal acceptance"
+  ],
+  "snapshot_archive_sha256": "b6fc8a4086bdd1c989beb91993f11b6cc57ffe6b9a383a806a9c8dede9fb343e",
+  "snapshot_export": "git archive --format=tar 14aa221487335fa163130c6e1d092907329c3535",
+  "source_hashes_before": "source-hashes-before.json",
+  "source_hashes_before_sha256": "1968a2b454ed9405fc259bdc4ac2086709db080efbbae92f45c6268d9ed09a19",
+  "source_integrity_scope": [
+    "hermes_cli/tui/transcript/anchor.py",
+    "hermes_cli/tui/transcript/window.py",
+    "hermes_cli/tui/transcript/replay.py",
+    "hermes_cli/tui/services/transcript.py",
+    "tests/tui/test_transcript_frame_continuity.py"
+  ],
+  "working_directory": "<workspace>/snapshot"
+}

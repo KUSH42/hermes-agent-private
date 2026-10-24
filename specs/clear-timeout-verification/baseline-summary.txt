@@ -1,0 +1,15 @@
+FAILED tests/tui/test_inline_image_bar_lifecycle.py::TestInlineImageBarDedupe::test_inline_image_bar_dedupe_uses_mtime_to_distinguish_overwritten_files
+FAILED tests/tui/test_inline_image_bar_lifecycle.py::TestInlineImageBarLRUCap::test_inline_image_bar_oldness_chip_count_grows_with_more_evictions
+FAILED tests/tui/test_inline_image_bar_lifecycle.py::TestInlineImageBarDedupe::test_inline_image_bar_dedupe_highlight_pulses_existing_chip
+FAILED tests/tui/test_inline_image_bar_lifecycle.py::TestInlineImageBarLRUCap::test_inline_image_bar_lru_cap_at_max_thumbnails
+FAILED tests/tui/test_inline_image_bar_lifecycle.py::TestInlineImageBarDedupe::test_inline_image_bar_dedupe_on_realpath
+FAILED tests/tui/test_inline_image_bar_lifecycle.py::TestInlineImageBarLRUCap::test_inline_image_bar_oldness_chip_appears_after_first_eviction
+FAILED tests/tui/test_inline_image_bar_lifecycle.py::TestInlineImageBarClear::test_inline_image_bar_clear_removes_oldness_chip_and_resets_counter
+FAILED tests/tui/test_inline_image_bar_lifecycle.py::TestInlineImageBarLRUCap::test_inline_image_bar_evict_oldest_when_cap_exceeded
+FAILED tests/tui/test_inline_image_bar_lifecycle.py::TestInlineImageBarClear::test_inline_image_bar_clear_removes_all_thumbnails
+FAILED tests/tui/test_inline_image_bar_lifecycle.py::TestInlineThumbnailTooltip::test_inline_thumbnail_tooltip_relative_when_under_cwd
+FAILED tests/tui/test_inline_image_bar_lifecycle.py::TestInlineThumbnailTooltip::test_inline_thumbnail_tooltip_absolute_when_outside_cwd
+FAILED tests/tui/test_inline_image_bar_lifecycle.py::TestThumbClickNoMatch::test_thumb_click_match_scrolls_and_pulses
+FAILED tests/tui/test_inline_image_bar_lifecycle.py::TestInlineImageBarVisibility::test_inline_image_bar_visible_class_added_on_add
+FAILED tests/tui/test_inline_image_bar_lifecycle.py::TestInlineImageBarVisibility::test_inline_image_bar_visible_class_removed_on_clear
+================== 14 failed, 76 passed, 1 warning in 22.69s ===================

@@ -1,0 +1,56 @@
+{
+  "utc": "2026-10-18T13:22:07.960631Z",
+  "head": "029a12916137472ae34d535a8d7ed265bab3a143",
+  "python": "3.11.13",
+  "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+  "textual": "8.2.8",
+  "interpreter": "<REPO>/venv/bin/python",
+  "commands": [
+    {
+      "folder": "assistant",
+      "command": "PYTHONPATH=. venv/bin/python specs/tvv-verification/diagnostic_probe.py --flow anchored-assistant --output specs/tvv-verification/diagnostic-followup/assistant",
+      "variant": "unforced"
+    },
+    {
+      "folder": "context",
+      "command": "PYTHONPATH=. venv/bin/python specs/tvv-verification/diagnostic_probe.py --flow context --output specs/tvv-verification/diagnostic-followup/context",
+      "variant": "unforced"
+    },
+    {
+      "folder": "reasoning",
+      "command": "PYTHONPATH=. venv/bin/python specs/tvv-verification/diagnostic_probe.py --flow anchored-reasoning --output specs/tvv-verification/diagnostic-followup/reasoning",
+      "variant": "unforced"
+    },
+    {
+      "folder": "context-missing",
+      "command": "PYTHONPATH=. venv/bin/python specs/tvv-verification/diagnostic_probe.py --flow context-missing --output specs/tvv-verification/diagnostic-followup/context-missing",
+      "variant": "whole-scenario empty context; rejected control"
+    },
+    {
+      "folder": "context-mount-control",
+      "command": "PYTHONPATH=. venv/bin/python specs/tvv-verification/diagnostic_probe.py --flow context-missing --output specs/tvv-verification/diagnostic-followup/context-mount-control",
+      "variant": "mount-only empty context"
+    },
+    {
+      "folder": "context-observed",
+      "command": "PYTHONPATH=. venv/bin/python specs/tvv-verification/diagnostic_probe.py --flow context --output specs/tvv-verification/diagnostic-followup/context-observed",
+      "variant": "unforced"
+    }
+  ],
+  "current_file_sha256": {
+    "hermes_cli/tui/transcript/window.py": "e775140ac05f4fff99644da05b37debb72e303fc41b6b49acd5891088ebf9287",
+    "hermes_cli/tui/transcript/replay.py": "de5a6d68d5cf988663b16257cc57ceb1ae8b4246d0ac8934cd99675a8f7e09b1",
+    "hermes_cli/tui/services/transcript.py": "fa7ecd68eb3890bd786dd6a7ded69367d6e1950fee865989888b7ad0cc565f7b",
+    "hermes_cli/tui/widgets/output_panel.py": "cd2c625b4cc19ed82dbaa20dc8e595cf418db648be8ebd7dff436f4fdecee1dd",
+    "hermes_cli/tui/animation.py": "224052f0ef3f9ac52cfb3a1d45e57132df608f9c1e9357e8057e9694004038e6",
+    "hermes_cli/tui/transcript/presentation.py": "4198fa08c6ce289cbf3e4e703a3d447beca2ee4b2ecbf49181a8f1bebadcc553",
+    "tests/tui/test_transcript_frame_continuity.py": "879ca056f1eadd4fad8048abd01f74e5852ff28df534e526e781fb85a5404b1f",
+    "specs/tvv-verification/diagnostic_probe.py": "373ba54d8f692bbb50df94e0dfac1165f18cbc6a372ac09d443024e34728ce93"
+  },
+  "limitations": [
+    "Hashes record files after the probes, not an immutable before-run snapshot.",
+    "The probe gained schedule tracing after the first assistant/context run.",
+    "The first context-missing control cleared the whole scenario context; final probe clears only mount context.",
+    "No runtime source fix or third scoped-suite run occurs."
+  ]
+}

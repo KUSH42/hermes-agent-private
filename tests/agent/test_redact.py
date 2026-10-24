@@ -56,7 +56,15 @@ class TestKnownPrefixes:
 
     def test_short_token_fully_masked(self):
         result = redact_sensitive_text("key=sk-short1234567")
-        assert "***" in result
+        assert "[REDACTED]" in result
+
+    def test_short_secret_mask_is_not_value_like(self):
+        """A 9-char value was masked as '***', which a model could copy back
+        as the real value. The mask must be an unambiguous marker."""
+        result = redact_sensitive_text("API_KEY=localtest")
+        assert "localtest" not in result
+        assert "***" not in result
+        assert "[REDACTED]" in result
 
 
 class TestEnvAssignments:
@@ -150,7 +158,7 @@ class TestTelegramTokens:
         text = "bot123456789:ABCDEfghij-KLMNopqrst_UVWXyz12345"
         result = redact_sensitive_text(text)
         assert "ABCDEfghij" not in result
-        assert "123456789:***" in result
+        assert "123456789:[REDACTED]" in result
 
     def test_raw_token(self):
         text = "12345678901:ABCDEfghijKLMNopqrstUVWXyz1234567890"
@@ -348,12 +356,12 @@ class TestDiscordMentions:
     def test_normal_mention(self):
         result = redact_sensitive_text("Hello <@222589316709220353>")
         assert "222589316709220353" not in result
-        assert "<@***>" in result
+        assert "<@[REDACTED]>" in result
 
     def test_nickname_mention(self):
         result = redact_sensitive_text("Ping <@!1331549159177846844>")
         assert "1331549159177846844" not in result
-        assert "<@!***>" in result
+        assert "<@![REDACTED]>" in result
 
     def test_multiple_mentions(self):
         text = "<@111111111111111111> and <@222222222222222222>"
@@ -389,14 +397,14 @@ class TestUrlQueryParamRedaction:
         text = "GET https://api.example.com/oauth/cb?code=abc123xyz789&state=csrf_ok"
         result = redact_sensitive_text(text)
         assert "abc123xyz789" not in result
-        assert "code=***" in result
+        assert "code=[REDACTED]" in result
         assert "state=csrf_ok" in result  # state is not sensitive
 
     def test_access_token_query(self):
         text = "Fetching https://example.com/api?access_token=opaque_value_here_1234&format=json"
         result = redact_sensitive_text(text)
         assert "opaque_value_here_1234" not in result
-        assert "access_token=***" in result
+        assert "access_token=[REDACTED]" in result
         assert "format=json" in result
 
     def test_refresh_token_query(self):
@@ -426,8 +434,8 @@ class TestUrlQueryParamRedaction:
         result = redact_sensitive_text(text)
         assert "abcdef" not in result
         assert "ghijkl" not in result
-        assert "api_key=***" in result
-        assert "secret=***" in result
+        assert "api_key=[REDACTED]" in result
+        assert "secret=[REDACTED]" in result
 
     def test_substring_match_does_not_trigger(self):
         """`token_count` and `session_id` must NOT match `token` / `session`."""
@@ -459,7 +467,7 @@ class TestUrlUserinfoRedaction:
         text = "URL: https://user:supersecretpw@host.example.com/path"
         result = redact_sensitive_text(text)
         assert "supersecretpw" not in result
-        assert "https://user:***@host.example.com" in result
+        assert "https://user:[REDACTED]@host.example.com" in result
 
     def test_http_userinfo(self):
         text = "http://admin:plaintextpass@internal.example.com/api"

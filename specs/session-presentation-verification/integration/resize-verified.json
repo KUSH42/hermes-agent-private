@@ -1,0 +1,913 @@
+{
+  "base_revision": "a409adba7cd16ec68458582c01c504ab3fdf0594",
+  "source_hashes": {
+    "revision": "a409adba7cd16ec68458582c01c504ab3fdf0594",
+    "candidate": {
+      "hermes_cli/tui/app.py": "d28ca7ed7a67785d2013d4d9154fbc548de9427f538462a1acfd1207b39e64c5",
+      "tests/tui/test_app_resize_delivery.py": "8cb4c9e375779c7f3e2c85d73d4a3e5a73f7f57710a272ed8c1791219ebdd987",
+      "tests/tui/test_kitty_resize.py": "3161328bc3d67274436dbda461f09c68af60bef6dc68ede9a6bb981ef2d7b5be",
+      "tests/tui/test_taud2_widget_lifecycle_teardown.py": "3c1bd112872348ca681644ac7fb1974591ba555c1c92a5468324164943fc53a7",
+      "specs/session-presentation-verification/integration/resize_probe.py": "421d6d9d94e35b8bf870b3a6c71728bdc121f03a3dcba71cee0338f9abe995dd"
+    },
+    "baseline": {
+      "hermes_cli/tui/app.py": "c65518b050eaa5539da099f4907b3872f197aa125211ceebdbd1700f257bb1cb",
+      "tests/tui/test_kitty_resize.py": "bd0e409e0e20bdd70fedc23ef8bdb9251aa690ec7eb93f5b1dd5261a40fbe703",
+      "tests/tui/test_taud2_widget_lifecycle_teardown.py": "055c75354cf5d7042c4efa2ce9b909fb8b11cc8cd458cd8ff378733c45d60e9a"
+    }
+  },
+  "checks": {
+    "baseline": {
+      "counts": {
+        "passed": 337,
+        "failed": 21,
+        "errors": 0,
+        "skipped": 1
+      },
+      "failures": [
+        "tests.tui.test_resize_integration.TestResizeDuringReasoning.test_output_panel_resize_no_crash_while_streaming",
+        "tests.tui.test_resize_integration.TestResizeDuringReasoning.test_output_panel_resize_fractional_with_zero_height",
+        "tests.tui.test_resize_integration.TestResizeWithCompletionOpen.test_completion_overlay_narrow_class_on_wide_to_narrow",
+        "tests.tui.test_resize_integration.TestResizeWithCompletionOpen.test_completion_overlay_last_applied_w_updated",
+        "tests.tui.test_resize_integration.TestResizeWithDrawbrailleActive.test_drawbraille_dims_scale_correctly",
+        "tests.tui.test_resize_integration.TestResizeWithDrawbrailleActive.test_drawbraille_multiple_resizes_refresh_each_time",
+        "tests.tui.test_resize_integration.TestResizeDuringMedia.test_seekbar_refresh_during_playback",
+        "tests.tui.test_resize_spec.TestOutputPanelScrollAnchor.test_pinned_calls_scroll_end",
+        "tests.tui.test_resize_spec.TestOutputPanelScrollAnchor.test_fractional_position_preserved",
+        "tests.tui.test_resize_spec.TestSeekBarRefresh.test_seekbar_refresh_called",
+        "tests.tui.test_resize_app_flush.TestDebounceDocumentation.test_debounce_constant_documented",
+        "tests.tui.test_resize_app_flush.TestFlushExceptionLogging.test_flush_logs_on_missing_size",
+        "tests.tui.test_resize_app_flush.TestFlushExceptionLogging.test_flush_normal_path_no_warning",
+        "tests.tui.test_resize_app_flush.TestFlushGeometryGate.test_first_flush_runs_all_steps",
+        "tests.tui.test_resize_app_flush.TestFlushGeometryGate.test_height_only_resize_skips_auto_compact",
+        "tests.tui.test_resize_app_flush.TestFlushGeometryGate.test_height_only_resize_calls_pane_on_geom_change",
+        "tests.tui.test_resize_app_flush.TestFlushGeometryGate.test_width_only_resize_runs_auto_compact",
+        "tests.tui.test_resize_app_flush.TestFlushGeometryGate.test_unchanged_resize_skips_geom_steps",
+        "tests.tui.test_resize_app_flush.TestFlushGeometryGate.test_emoji_reload_runs_each_flush",
+        "tests.tui.test_resize_app_flush.TestFlushGeometryGate.test_hard_floor_compact_only_on_width_change",
+        "tests.tui.test_resize_app_flush.TestFlushGeometryGate.test_last_flushed_size_updates"
+      ],
+      "skipped": [
+        "tests.tui.test_invariants.test_ruff_f841_f821_baseline"
+      ],
+      "commands": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-baseline/0.xml",
+            "tests/tui/test_resize_integration.py"
+          ],
+          "returncode": 1
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-baseline/1.xml",
+            "tests/tui/test_resize_spec.py"
+          ],
+          "returncode": 1
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-baseline/2.xml",
+            "tests/tui/test_kitty_resize.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-baseline/3.xml",
+            "tests/tui/test_taud2_widget_lifecycle_teardown.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-baseline/4.xml",
+            "tests/tui/test_app_shutdown_metrics_timer.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-baseline/5.xml",
+            "tests/tui/test_resize_app_flush.py"
+          ],
+          "returncode": 1
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-baseline/6.xml",
+            "tests/tui/test_aud2_al_app_lifecycle.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-baseline/7.xml",
+            "tests/tui/test_invariants.py"
+          ],
+          "returncode": 0
+        }
+      ],
+      "started_at": "2026-10-22T10:31:58.873861Z",
+      "ended_at": "2026-10-22T10:32:41.042092Z",
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "runner_hashes_stable": true,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      }
+    },
+    "red": {
+      "counts": {
+        "passed": 1,
+        "failed": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      "failures": [
+        "tests.tui.test_app_resize_delivery.test_app_debounce_preserves_pending_screen_resize[True]",
+        "tests.tui.test_app_resize_delivery.test_resize_burst_retires_only_the_prior_app_debounce"
+      ],
+      "skipped": [],
+      "commands": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-red/0.xml",
+            "tests/tui/test_app_resize_delivery.py::test_app_debounce_preserves_pending_screen_resize"
+          ],
+          "returncode": 1
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-red/1.xml",
+            "tests/tui/test_app_resize_delivery.py::test_resize_burst_retires_only_the_prior_app_debounce"
+          ],
+          "returncode": 1
+        }
+      ],
+      "started_at": "2026-10-22T10:34:00.281628Z",
+      "ended_at": "2026-10-22T10:34:02.324757Z",
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "runner_hashes_stable": true,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      }
+    },
+    "focused": {
+      "counts": {
+        "passed": 7,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "skipped": [],
+      "commands": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-focused/0.xml",
+            "tests/tui/test_app_resize_delivery.py::test_app_debounce_preserves_pending_screen_resize"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-focused/1.xml",
+            "tests/tui/test_app_resize_delivery.py::test_resize_burst_retires_only_the_prior_app_debounce"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-focused/2.xml",
+            "tests/tui/test_app_resize_delivery.py::test_saved_session_pane_receives_extra_resize_and_return"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-focused/3.xml",
+            "tests/tui/test_kitty_resize.py::TestKittyResizeCacheInvalidation::test_resize_clears_cell_px_cache"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-focused/4.xml",
+            "tests/tui/test_taud2_widget_lifecycle_teardown.py::TestResizeGuard::test_resize_mounted_creates_timer"
+          ],
+          "returncode": 0
+        }
+      ],
+      "started_at": "2026-10-22T10:34:23.982797Z",
+      "ended_at": "2026-10-22T10:34:31.684776Z",
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "runner_hashes_stable": true,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      }
+    },
+    "flush": {
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "skipped": [],
+      "commands": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-flush/0.xml",
+            "tests/tui/test_app_resize_delivery.py::test_app_resize_flush_keeps_pending_screen_delivery_alive"
+          ],
+          "returncode": 0
+        }
+      ],
+      "started_at": "2026-10-22T10:34:50.802409Z",
+      "ended_at": "2026-10-22T10:34:51.779052Z",
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "runner_hashes_stable": true,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      }
+    },
+    "final": {
+      "counts": {
+        "passed": 343,
+        "failed": 21,
+        "errors": 0,
+        "skipped": 1
+      },
+      "failures": [
+        "tests.tui.test_resize_integration.TestResizeDuringReasoning.test_output_panel_resize_no_crash_while_streaming",
+        "tests.tui.test_resize_integration.TestResizeDuringReasoning.test_output_panel_resize_fractional_with_zero_height",
+        "tests.tui.test_resize_integration.TestResizeWithCompletionOpen.test_completion_overlay_narrow_class_on_wide_to_narrow",
+        "tests.tui.test_resize_integration.TestResizeWithCompletionOpen.test_completion_overlay_last_applied_w_updated",
+        "tests.tui.test_resize_integration.TestResizeWithDrawbrailleActive.test_drawbraille_dims_scale_correctly",
+        "tests.tui.test_resize_integration.TestResizeWithDrawbrailleActive.test_drawbraille_multiple_resizes_refresh_each_time",
+        "tests.tui.test_resize_integration.TestResizeDuringMedia.test_seekbar_refresh_during_playback",
+        "tests.tui.test_resize_spec.TestOutputPanelScrollAnchor.test_pinned_calls_scroll_end",
+        "tests.tui.test_resize_spec.TestOutputPanelScrollAnchor.test_fractional_position_preserved",
+        "tests.tui.test_resize_spec.TestSeekBarRefresh.test_seekbar_refresh_called",
+        "tests.tui.test_resize_app_flush.TestDebounceDocumentation.test_debounce_constant_documented",
+        "tests.tui.test_resize_app_flush.TestFlushExceptionLogging.test_flush_logs_on_missing_size",
+        "tests.tui.test_resize_app_flush.TestFlushExceptionLogging.test_flush_normal_path_no_warning",
+        "tests.tui.test_resize_app_flush.TestFlushGeometryGate.test_first_flush_runs_all_steps",
+        "tests.tui.test_resize_app_flush.TestFlushGeometryGate.test_height_only_resize_skips_auto_compact",
+        "tests.tui.test_resize_app_flush.TestFlushGeometryGate.test_height_only_resize_calls_pane_on_geom_change",
+        "tests.tui.test_resize_app_flush.TestFlushGeometryGate.test_width_only_resize_runs_auto_compact",
+        "tests.tui.test_resize_app_flush.TestFlushGeometryGate.test_unchanged_resize_skips_geom_steps",
+        "tests.tui.test_resize_app_flush.TestFlushGeometryGate.test_emoji_reload_runs_each_flush",
+        "tests.tui.test_resize_app_flush.TestFlushGeometryGate.test_hard_floor_compact_only_on_width_change",
+        "tests.tui.test_resize_app_flush.TestFlushGeometryGate.test_last_flushed_size_updates"
+      ],
+      "skipped": [
+        "tests.tui.test_invariants.test_ruff_f841_f821_baseline"
+      ],
+      "commands": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-final/0.xml",
+            "tests/tui/test_resize_integration.py"
+          ],
+          "returncode": 1
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-final/1.xml",
+            "tests/tui/test_resize_spec.py"
+          ],
+          "returncode": 1
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-final/2.xml",
+            "tests/tui/test_kitty_resize.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-final/3.xml",
+            "tests/tui/test_taud2_widget_lifecycle_teardown.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-final/4.xml",
+            "tests/tui/test_app_shutdown_metrics_timer.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-final/5.xml",
+            "tests/tui/test_resize_app_flush.py"
+          ],
+          "returncode": 1
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-final/6.xml",
+            "tests/tui/test_aud2_al_app_lifecycle.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-final/7.xml",
+            "tests/tui/test_invariants.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=specs/session-presentation-verification/rendering/../integration/resize-final/8.xml",
+            "tests/tui/test_app_resize_delivery.py"
+          ],
+          "returncode": 0
+        }
+      ],
+      "started_at": "2026-10-22T10:35:47.547875Z",
+      "ended_at": "2026-10-22T10:36:33.189965Z",
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "runner_hashes_stable": true,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      }
+    }
+  },
+  "native": {
+    "passed": true,
+    "at": "2026-10-22T10:36:58.642983Z",
+    "resources": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "cases": [
+      {
+        "passed": true,
+        "at": "2026-10-22T10:36:53.091091Z",
+        "skin": "default",
+        "initial": [
+          80,
+          24
+        ],
+        "observations": [
+          {
+            "app": [
+              100,
+              32
+            ],
+            "screen": [
+              100,
+              32
+            ],
+            "pane": [
+              100,
+              27
+            ],
+            "delivered": [
+              100,
+              27
+            ]
+          },
+          {
+            "app": [
+              80,
+              24
+            ],
+            "screen": [
+              80,
+              24
+            ],
+            "pane": [
+              80,
+              19
+            ],
+            "delivered": [
+              80,
+              19
+            ]
+          }
+        ],
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "source_hashes": {
+          "hermes_cli/tui/app.py": "d28ca7ed7a67785d2013d4d9154fbc548de9427f538462a1acfd1207b39e64c5"
+        }
+      },
+      {
+        "passed": true,
+        "at": "2026-10-22T10:36:54.787986Z",
+        "skin": "mono",
+        "initial": [
+          80,
+          24
+        ],
+        "observations": [
+          {
+            "app": [
+              100,
+              32
+            ],
+            "screen": [
+              100,
+              32
+            ],
+            "pane": [
+              100,
+              27
+            ],
+            "delivered": [
+              100,
+              27
+            ]
+          },
+          {
+            "app": [
+              80,
+              24
+            ],
+            "screen": [
+              80,
+              24
+            ],
+            "pane": [
+              80,
+              19
+            ],
+            "delivered": [
+              80,
+              19
+            ]
+          }
+        ],
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "source_hashes": {
+          "hermes_cli/tui/app.py": "d28ca7ed7a67785d2013d4d9154fbc548de9427f538462a1acfd1207b39e64c5"
+        }
+      },
+      {
+        "passed": true,
+        "at": "2026-10-22T10:36:56.499456Z",
+        "skin": "default",
+        "initial": [
+          160,
+          48
+        ],
+        "observations": [
+          {
+            "app": [
+              100,
+              32
+            ],
+            "screen": [
+              100,
+              32
+            ],
+            "pane": [
+              100,
+              27
+            ],
+            "delivered": [
+              100,
+              27
+            ]
+          },
+          {
+            "app": [
+              160,
+              48
+            ],
+            "screen": [
+              160,
+              48
+            ],
+            "pane": [
+              160,
+              43
+            ],
+            "delivered": [
+              160,
+              43
+            ]
+          }
+        ],
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "source_hashes": {
+          "hermes_cli/tui/app.py": "d28ca7ed7a67785d2013d4d9154fbc548de9427f538462a1acfd1207b39e64c5"
+        }
+      },
+      {
+        "passed": true,
+        "at": "2026-10-22T10:36:58.204187Z",
+        "skin": "mono",
+        "initial": [
+          160,
+          48
+        ],
+        "observations": [
+          {
+            "app": [
+              100,
+              32
+            ],
+            "screen": [
+              100,
+              32
+            ],
+            "pane": [
+              100,
+              27
+            ],
+            "delivered": [
+              100,
+              27
+            ]
+          },
+          {
+            "app": [
+              160,
+              48
+            ],
+            "screen": [
+              160,
+              48
+            ],
+            "pane": [
+              160,
+              43
+            ],
+            "delivered": [
+              160,
+              43
+            ]
+          }
+        ],
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "source_hashes": {
+          "hermes_cli/tui/app.py": "d28ca7ed7a67785d2013d4d9154fbc548de9427f538462a1acfd1207b39e64c5"
+        }
+      }
+    ]
+  },
+  "existing_app_handlers": {
+    "total": 87,
+    "pass_only": 50
+  },
+  "raw_input_hashes": {
+    "specs/session-presentation-verification/integration/resize-baseline/0.log": "95d210a0de8de8c6f4bc4cd914bec8a7cc0bc9876b2b93d4f794ea0b799730a6",
+    "specs/session-presentation-verification/integration/resize-baseline/0.xml": "66db97ba2ab9ccb2f30f89d2b932ca38a049480bf51f9d2a458eafb6be6b4d91",
+    "specs/session-presentation-verification/integration/resize-baseline/1.log": "a7b74ae4cbdf28ab161bc87f2e10f85c17203c4740c72806157b7f9c6d902da7",
+    "specs/session-presentation-verification/integration/resize-baseline/1.xml": "de9a436f119f944acb2e721f1089de431c4a9223a3806dbeb3647982d1b71bb6",
+    "specs/session-presentation-verification/integration/resize-baseline/2.log": "22362e0778e4d3c7876e4a526084e7cee305dcb13391578c23547b0d06442da6",
+    "specs/session-presentation-verification/integration/resize-baseline/2.xml": "3d34501046a81c4b4b13016c7a32247bd1e1b9e66468ef60e2906e1bf3b561db",
+    "specs/session-presentation-verification/integration/resize-baseline/3.log": "dbab764d0a66f7c72eb5924ec7d13d699d745ccf25c6df251361bd38cac8f591",
+    "specs/session-presentation-verification/integration/resize-baseline/3.xml": "e9983cbbed0a338b70363a6723c6b7cfa6e58b663e1eda47954d4a88b8767d7a",
+    "specs/session-presentation-verification/integration/resize-baseline/4.log": "7f2a41fc1eceb03a68c4e0ad566770159e67c74b3f4eb875a8e799018b0bab3b",
+    "specs/session-presentation-verification/integration/resize-baseline/4.xml": "4e1c3555c551c84cae6df40fb69a001a105da429aa9e4a99375d7f8954528f02",
+    "specs/session-presentation-verification/integration/resize-baseline/5.log": "26bbcb7680215a916d7fa8b1023b5b2913b37f6b8d3896e96510764b7a808f3d",
+    "specs/session-presentation-verification/integration/resize-baseline/5.xml": "ce811764b78f91b927eb7817f5ff0bb797fe478900e8174a81845179253e172d",
+    "specs/session-presentation-verification/integration/resize-baseline/6.log": "7d04441a964911cf3505dcf82c240b66ae7b4bb78e477c0ab11bc9dec101f5f0",
+    "specs/session-presentation-verification/integration/resize-baseline/6.xml": "7c5e3fd7e612f800bbf706c17bf4620bb79bdb59fe1026c6ec3ae054cf56eb1a",
+    "specs/session-presentation-verification/integration/resize-baseline/7.log": "ba3a3a415eb019cc7e18760129ea96422e6f3252e5ba141306dd255584d7ed62",
+    "specs/session-presentation-verification/integration/resize-baseline/7.xml": "372820cb321f7e9d279216ba274f8838117107fa83ecfaaea7f30796c9dfc8c7",
+    "specs/session-presentation-verification/integration/resize-baseline/command.json": "59fb5ade925498f810829d165e0a38dac99f01344f422b9195148756034f562a",
+    "specs/session-presentation-verification/integration/resize-red/0.log": "6e8f0c3892c071a5f7825fa4a25bcf8dd9ceb6e5e9805706a547fca01dbefb02",
+    "specs/session-presentation-verification/integration/resize-red/0.xml": "46254f5f8c8e5c1c441ef031d383d832fc3de635bc1697c727ef9bd4299b3309",
+    "specs/session-presentation-verification/integration/resize-red/1.log": "9c6ff59ee438f698f0f95aba2d88b6559534b23409872e3b7a80f2a44139395a",
+    "specs/session-presentation-verification/integration/resize-red/1.xml": "ed92be55d72a318db50c07917b6bf972fd04751b8ac04eff750d26f2e347d4f4",
+    "specs/session-presentation-verification/integration/resize-red/command.json": "a9a672f4da583ce6ad56ebb7125aa2027b5b31f4494e8ec0e368b1e33ab01dc6",
+    "specs/session-presentation-verification/integration/resize-focused/0.log": "fe556a0fbe24fe930d9f14d43dcc8f27b91826d46a958b892a604e2b72bcc2dc",
+    "specs/session-presentation-verification/integration/resize-focused/0.xml": "f28848007751d3421a4f47e3cc79044af20efa791a008b99917fe2d5434e0073",
+    "specs/session-presentation-verification/integration/resize-focused/1.log": "69c283387059cdf678aabb8b377bfdec8340c5618d1719f2de4b47ec8d0d4ef7",
+    "specs/session-presentation-verification/integration/resize-focused/1.xml": "32b32476af5444df54e66798eb838a5a797b3129479b7b69a1af6933a38f2803",
+    "specs/session-presentation-verification/integration/resize-focused/2.log": "087e023844b7a8c648b2a9120701adb1b2d236ffec2155fda2fd4b51b8172d70",
+    "specs/session-presentation-verification/integration/resize-focused/2.xml": "60e5fd6f7c0c3e2196a9ea81692af1c860691cc6709e3bf516db601046fd3b6c",
+    "specs/session-presentation-verification/integration/resize-focused/3.log": "98e32c794a679910fed384808e62e2fe5e5ab11b8f1eab8b8cb0e4fe434b6dc8",
+    "specs/session-presentation-verification/integration/resize-focused/3.xml": "7cc44b596adcffc9349320dafbdaaeb0b4213058fd9f96e082d634d621666567",
+    "specs/session-presentation-verification/integration/resize-focused/4.log": "2e895f251156434bc50c20ad9303dfe2de04dc15de6db053920fb3d8f0bf770b",
+    "specs/session-presentation-verification/integration/resize-focused/4.xml": "643f29570a8019e241eb6db99d747ae9a0ef447ea62043871ebaf9a3606cec9c",
+    "specs/session-presentation-verification/integration/resize-focused/command.json": "9ed8bd8219f23207c66ffeaf4970fe87f5ce8265ab88ae434e11e1339930099f",
+    "specs/session-presentation-verification/integration/resize-flush/0.log": "c6f1a40156a51fc06959818b8f9caf4e8552610e08a15c23598d5eb21c5542d1",
+    "specs/session-presentation-verification/integration/resize-flush/0.xml": "397045faea93732298d00b4aa4230cee9a5a65abc5e60aee8d4425cf7a72c2f5",
+    "specs/session-presentation-verification/integration/resize-flush/command.json": "b9673a33335adce30007aff25c1c1036b2117964a6447f87f5ec37a25965df6a",
+    "specs/session-presentation-verification/integration/resize-final/0.log": "19505757ba7d6a62252c50e1dd65080bcf790b0f0ab21d3af325601297b74f80",
+    "specs/session-presentation-verification/integration/resize-final/0.xml": "57aa8a2a4872a4724ac775722d5b13717e931ed45e7787b3afd4d222b3c2977a",
+    "specs/session-presentation-verification/integration/resize-final/1.log": "b7fa334a6ee25c343397f7305500bd199f5906196267d3a1d4747748fb70432b",
+    "specs/session-presentation-verification/integration/resize-final/1.xml": "e85e3967d55b03177768d70bc8778c1a57f00b870f9def35b7fcacdd870be07f",
+    "specs/session-presentation-verification/integration/resize-final/2.log": "7a45498cb9938486025c184a41e19dc71b3767e2b4b3fd0c62b595aeba634d4f",
+    "specs/session-presentation-verification/integration/resize-final/2.xml": "57b7dd110265095a490c7fdd5cdc22eb92155e7e9d806b526fc118fc73439ad9",
+    "specs/session-presentation-verification/integration/resize-final/3.log": "451ce0030aa02d8633e7d42e2a5f3d65a31032b5c6622085d490ccee42093478",
+    "specs/session-presentation-verification/integration/resize-final/3.xml": "6afcb008130add6496934498cba621cde77cca3fcabdeb2e6eb3367ce4b88532",
+    "specs/session-presentation-verification/integration/resize-final/4.log": "35a22a53da945e29ec393531bcf7c2e2483d6f0bcc81b0dabb0c5b8a42c01365",
+    "specs/session-presentation-verification/integration/resize-final/4.xml": "88892e78dc5f33c22b3eedb09387a988c8dee08def2fc707e32089b5baa5bca9",
+    "specs/session-presentation-verification/integration/resize-final/5.log": "26bbcb7680215a916d7fa8b1023b5b2913b37f6b8d3896e96510764b7a808f3d",
+    "specs/session-presentation-verification/integration/resize-final/5.xml": "a872c804c7cba9a48f3e4e7ad33cae5030791adfd13bbd8645eb0164a96da492",
+    "specs/session-presentation-verification/integration/resize-final/6.log": "cca89b501ad57a0ed466128445c5b1bf18923d04098ce4f03c278738cf9958e6",
+    "specs/session-presentation-verification/integration/resize-final/6.xml": "cf0222f4e208126be892a895f5ec2c2ef55e02630fa809f58631074011774166",
+    "specs/session-presentation-verification/integration/resize-final/7.log": "f5d3cbb4076f75c35d5e2994e743efa5a8a2dbcc78244041327ea3c4d4366b67",
+    "specs/session-presentation-verification/integration/resize-final/7.xml": "f22afb4803f0e6d1fc82728b6427c2e65596cf1aaba5dc39afda182b774c8368",
+    "specs/session-presentation-verification/integration/resize-final/8.log": "6497f92382406388b078cde31d6ce6654620b82741e8471d011df3b2c959a32d",
+    "specs/session-presentation-verification/integration/resize-final/8.xml": "3340591d32d70af5afb66bf61f8a5b3b1a8809d7810b86c6cb807394e87054b9",
+    "specs/session-presentation-verification/integration/resize-final/command.json": "b74c3fd8088e87e12cb0416a4afc5f2c6870993f35ba4e5e6b38d5cabe492a95"
+  },
+  "exclusions": [
+    "historical resize event order",
+    "writer setup delay",
+    "full default suite",
+    "whole TUI suite",
+    "renewed timing gates",
+    "real providers",
+    "independent dependency installation",
+    "live-profile recovery",
+    "historical fallback causes"
+  ]
+}

@@ -948,6 +948,12 @@ class TestBuildSystemPrompt:
         prompt = agent._build_system_prompt()
         assert DEFAULT_AGENT_IDENTITY in prompt
 
+    def test_always_warns_that_masks_are_not_values(self, agent):
+        """Without this line a model may write a mask like [REDACTED] into a
+        command or config as if it were the real secret."""
+        from agent.prompt_builder import SECRET_MASK_GUIDANCE
+        assert SECRET_MASK_GUIDANCE in agent._build_system_prompt()
+
     def test_can_use_soul_identity_even_when_context_files_are_skipped(self):
         with (
             patch("run_agent.get_tool_definitions", return_value=_make_tool_defs("terminal")),
@@ -2094,7 +2100,176 @@ class TestConcurrentToolExecution:
         assert messages[1]["tool_call_id"] == "c2"
         assert "result_fast" in messages[1]["content"]
 
-    def test_concurrent_handles_tool_error(self, agent):
+    def test_tool_call_timeout_unblocks_turn_when_one_tool_hangs(self, agent):
+        """agent.tool_call_timeout exists so one hung tool cannot pin the whole
+        turn: the slow slot gets a timeout error, the fast result is kept, and
+        the call returns without waiting for the hung thread."""
+        import threading
+        import time as _time
+
+        release = threading.Event()
+        tc1 = _mock_tool_call(name="web_search", arguments='{"q":"hang"}', call_id="c1")
+        tc2 = _mock_tool_call(name="web_search", arguments='{"q":"fast"}', call_id="c2")
+        mock_msg = _mock_assistant_msg(content="", tool_calls=[tc1, tc2])
+        messages = []
+
+        def fake_handle(name, args, task_id, **kwargs):
+            if args.get("q") == "hang":
+                release.wait(10)
+            return f"result_{args.get('q')}"
+
+        agent._tool_call_timeout = 0.3
+        start = _time.monotonic()
+        try:
+            with patch("run_agent.handle_function_call", side_effect=fake_handle):
+                agent._execute_tool_calls_concurrent(mock_msg, messages, "task-1")
+            elapsed = _time.monotonic() - start
+        finally:
+            release.set()
+
+        assert elapsed < 5, f"turn blocked on hung tool for {elapsed:.1f}s"
+        assert "timed out" in messages[0]["content"]
+        assert "result_fast" in messages[1]["content"]
+
+    @pytest.mark.parametrize("raw,expected", [
+        (0, None), (-1, None), (None, None), (True, None), (False, None),
+        ("2", None), ("invalid", None), (float("inf"), None),
+        (float("nan"), None), (10 ** 400, None), (2, 2.0), (0.25, 0.25),
+    ])
+    def test_timeout_config_accepts_only_finite_positive_numbers(self, raw, expected):
+        """Invalid config must not enable a deadline or break agent initialization."""
+        with (
+            patch("hermes_cli.config.load_config", return_value={"agent": {"tool_call_timeout": raw}}),
+            patch("run_agent.get_tool_definitions", return_value=_make_tool_defs("web_search")),
+            patch("run_agent.check_toolset_requirements", return_value={}),
+            patch("run_agent.OpenAI"),
+        ):
+            configured = AIAgent(
+                api_key="synthetic-test-key", base_url="https://example.invalid/v1",
+                quiet_mode=True, skip_context_files=True, skip_memory=True,
+            )
+        assert configured._tool_call_timeout == expected
+
+    @pytest.mark.parametrize("forbid_wall_time", [False, True])
+    @pytest.mark.parametrize("hold_fast_cleanup", [False, True])
+    def test_late_completion_cannot_replace_timeout_before_consumption(self, agent, forbid_wall_time, hold_fast_cleanup):
+        """The deadline result must remain stable even when a worker finishes before display."""
+        import concurrent.futures
+        import threading
+        import time as real_time
+
+        release = threading.Event()
+        original_shutdown = concurrent.futures.ThreadPoolExecutor.shutdown
+        calls = [
+            _mock_tool_call(name="web_search", arguments='{"q":"slow"}', call_id="c1"),
+            _mock_tool_call(name="web_search", arguments='{"q":"fast"}', call_id="c2"),
+        ]
+        messages = []
+        shutdown_calls = []
+        fast_threads = set()
+        original_interrupt = run_agent._set_interrupt
+
+        def synchronized_interrupt(value, tid):
+            if not value and tid in fast_threads and hold_fast_cleanup:
+                assert release.wait(5), "test must release fast worker cleanup"
+            original_interrupt(value, tid)
+
+        def fake_handle(name, args, task_id, **kwargs):
+            if args["q"] == "slow":
+                assert release.wait(5), "test must release the worker"
+            else:
+                fast_threads.add(threading.get_ident())
+            return f"result_{args['q']}"
+
+        def synchronized_shutdown(executor, wait=True, **kwargs):
+            shutdown_calls.append(wait)
+            release.set()
+            # Force the worker's publication before the main thread consumes results.
+            original_shutdown(executor, wait=True, **kwargs)
+
+        agent._tool_call_timeout = 0.1
+        try:
+            with (
+                patch("run_agent.handle_function_call", side_effect=fake_handle),
+                patch("run_agent._set_interrupt", side_effect=synchronized_interrupt),
+                patch("agent.tool_executor.concurrent.futures.ThreadPoolExecutor.shutdown", new=synchronized_shutdown),
+                patch("agent.tool_executor.time", SimpleNamespace(
+                    monotonic=real_time.monotonic,
+                    time=MagicMock(side_effect=AssertionError("durations must use monotonic time")) if forbid_wall_time else real_time.time,
+                )),
+            ):
+                agent._execute_tool_calls_concurrent(_mock_assistant_msg(content="", tool_calls=calls), messages, "synthetic-task")
+        finally:
+            release.set()
+        assert shutdown_calls == [False]
+        assert "timed out" in messages[0]["content"]
+        assert "result_slow" not in messages[0]["content"]
+        assert "result_fast" in messages[1]["content"]
+
+    def test_expired_slot_worker_does_not_start_tool(self, agent):
+        """A worker that starts after its slot expired must not run the tool:
+        the model already got a timeout error, so a late start would add side
+        effects (file writes, commands) the turn no longer accounts for."""
+        import contextvars
+        import threading
+
+        gate = threading.Event()
+        worker_done = threading.Event()
+        started = []
+        real_copy_context = contextvars.copy_context
+
+        class _GatedContext:
+            """Hold slot 0 after the executor marks the future RUNNING."""
+
+            def __init__(self, ctx):
+                self._ctx = ctx
+
+            def run(self, fn, index, *rest):
+                if index == 0:
+                    assert gate.wait(5), "test must release the gated worker"
+                try:
+                    return self._ctx.run(fn, index, *rest)
+                finally:
+                    if index == 0:
+                        worker_done.set()
+
+        calls = [
+            _mock_tool_call(name="web_search", arguments='{"q":"late"}', call_id="c1"),
+            _mock_tool_call(name="web_search", arguments='{"q":"fast"}', call_id="c2"),
+        ]
+        messages = []
+
+        def fake_handle(name, args, task_id, **kwargs):
+            started.append(args["q"])
+            return f"result_{args['q']}"
+
+        agent._tool_call_timeout = 0.2
+        try:
+            with (
+                patch("run_agent.handle_function_call", side_effect=fake_handle),
+                patch("agent.tool_executor.contextvars.copy_context",
+                      side_effect=lambda: _GatedContext(real_copy_context())),
+            ):
+                agent._execute_tool_calls_concurrent(_mock_assistant_msg(content="", tool_calls=calls), messages, "synthetic-task")
+                # Release the expired slot's worker while the patches still apply.
+                gate.set()
+                assert worker_done.wait(5), "gated worker must finish"
+        finally:
+            gate.set()
+
+        assert "timed out" in messages[0]["content"]
+        assert "result_fast" in messages[1]["content"]
+        assert started == ["fast"], f"expired slot's tool started: {started}"
+
+    def test_tool_call_timeout_default_is_no_limit(self, agent):
+        """The shipped default (0) must keep the old wait-for-all behaviour:
+        slow but legitimate tools (long builds, crawls) must not be cut off
+        unless the user opts in."""
+        from hermes_cli.config import DEFAULT_CONFIG
+
+        assert DEFAULT_CONFIG["agent"]["tool_call_timeout"] == 0
+        assert agent._tool_call_timeout is None
+
         """If one tool raises, others should still complete."""
         tc1 = _mock_tool_call(name="web_search", arguments='{}', call_id="c1")
         tc2 = _mock_tool_call(name="web_search", arguments='{}', call_id="c2")
@@ -2609,6 +2784,28 @@ class TestRunConversation:
             result = agent.run_conversation("hello")
         assert result["final_response"] == "Final answer"
         assert result["completed"] is True
+
+    def test_stored_system_message_not_sent_twice_so_cached_prompt_wins(self, agent):
+        """A role=system entry in history must not reach the API beside the
+        cached prompt: Anthropic conversion is last-write-wins (stale copy
+        would replace the real prompt) and local servers lose KV-cache reuse."""
+        self._setup_agent(agent)
+        agent.client.chat.completions.create.return_value = _mock_response(content="ok")
+        history = [
+            {"role": "system", "content": "STALE historical system prompt"},
+            {"role": "user", "content": "earlier"},
+            {"role": "assistant", "content": "earlier reply"},
+        ]
+        with (
+            patch.object(agent, "_persist_session"),
+            patch.object(agent, "_save_trajectory"),
+            patch.object(agent, "_cleanup_task_resources"),
+        ):
+            agent.run_conversation("hello", conversation_history=history)
+        sent = agent.client.chat.completions.create.call_args.kwargs["messages"]
+        system_msgs = [m for m in sent if m.get("role") == "system"]
+        assert len(system_msgs) == 1
+        assert "STALE" not in str(system_msgs[0]["content"])
 
     def test_tool_calls_then_stop(self, agent):
         self._setup_agent(agent)

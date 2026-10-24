@@ -11,6 +11,29 @@ This guide walks you through connecting Hermes Agent to GitHub so it automatical
 
 When a PR is opened or updated, GitHub sends a webhook POST to your Hermes instance. Hermes runs the agent with a prompt that instructs it to retrieve the diff via the `gh` CLI, and the response is posted back to the PR thread.
 
+Unlike a cron-based review, which wakes on a schedule and burns inference tokens on empty queues, a webhook runs the agent exactly once per real event: no polling and no idle runs.
+
+```
+┌─────────────────┐   POST /webhooks/      ┌───────────────────────┐
+│  GitHub         │   github-pr-review     │  Hermes Gateway       │
+│  (PR opened /   │ ─────────────────────▶ │  • validates HMAC sig │
+│   updated)      │                        │  • renders prompt     │
+└─────────────────┘                        └──────────┬────────────┘
+                                                      │ spawns agent
+                                                      ▼
+                                           ┌───────────────────────┐
+                                           │  Hermes Agent         │
+                                           │  gh pr diff {number}  │
+                                           │  → reviews diff       │
+                                           └──────────┬────────────┘
+                                                      │ gh pr comment
+                                                      ▼
+                                           ┌───────────────────────┐
+                                           │  GitHub PR thread     │
+                                           │  (review comment)     │
+                                           └───────────────────────┘
+```
+
 :::tip Want a simpler setup without a public endpoint?
 If you don't have a public URL or just want to get started quickly, check out [Build a GitHub PR Review Agent](./github-pr-review-agent.md) — uses cron jobs to poll for PRs on a schedule, works behind NAT and firewalls.
 :::
@@ -132,11 +155,13 @@ GitHub will immediately send a `ping` event to confirm the connection. It is saf
 
 Create a branch, push a change, and open a PR. Within 30–90 seconds (depending on PR size and model), Hermes should post a review comment.
 
-To follow the agent's progress in real time:
+Follow the agent's progress in real time. Gateway startup messages and all incoming webhook events go to the log file, not stdout:
 
 ```bash
 tail -f "${HERMES_HOME:-$HOME/.hermes}/logs/gateway.log"
 ```
+
+You should see the webhook arrive, the `gh pr diff` tool call, and the response being delivered.
 
 ---
 
@@ -147,6 +172,11 @@ If Hermes is running on your laptop, use [ngrok](https://ngrok.com/) to expose i
 ```bash
 ngrok http 8644
 ```
+
+:::warning Common ngrok mistakes
+- Pass the **port number only**: `ngrok http 8644`, not `ngrok http https://localhost:8644`. The latter tells ngrok to speak TLS to your server, which fails with `ERR_NGROK_3004`.
+- The Payload URL must have **no trailing slash**: `…/webhooks/github-pr-review`, not `…/webhooks/github-pr-review/`. A trailing slash returns `404`.
+:::
 
 Copy the `https://...ngrok-free.app` URL and use it as your GitHub Payload URL. On the free ngrok tier the URL changes each time ngrok restarts — update your GitHub webhook each session. Paid ngrok accounts get a static domain.
 
@@ -289,6 +319,9 @@ GitLab payload fields differ from GitHub's — e.g. `{object_attributes.title}` 
 | No comment posted | `gh` not installed, not on PATH, or not authenticated (`gh auth login`) |
 | Agent runs but no comment | Check the gateway log — if the agent output was empty or just "SKIP", delivery is still attempted |
 | Port already in use | Change `extra.port` in config.yaml |
+| `404 Not Found` on `/webhooks/…` | Trailing slash in the Payload URL — remove it |
+| `ERR_NGROK_3004` (invalid HTTP response) | ngrok started with `ngrok http https://localhost:8644` instead of `ngrok http 8644` |
+| `ERR_NGROK_8012` (connection refused) | Gateway isn't running — start `hermes gateway run` first, then start ngrok |
 | Agent runs but reviews only the PR description | The prompt isn't including the `gh pr diff` instruction — the diff is not in the webhook payload |
 | Can't see the ping event | Ignored events return `{"status":"ignored","event":"ping"}` at DEBUG log level only — check GitHub's delivery log (repo → Settings → Webhooks → your webhook → Recent Deliveries) |
 

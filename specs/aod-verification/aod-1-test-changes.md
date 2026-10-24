@@ -1,0 +1,65 @@
+# AOD-1 test changes
+
+All 50 parameterized nodes pass after the permitted stubs and in the approved
+selection through file 73. AOD-T5 stops on an unrelated new profile-loading
+failure; nine files remain unverified. See `capacity-20261019/SUMMARY.md`.
+
+| Test node | HEAD reference | First pending error | Stub | Focused result |
+| --- | --- | --- | --- | --- |
+| `tests/tui/test_aud2_st_streaming_tools.py::TestMSTSmallFixes::test_m_st_14_worker_call_uses_call_soon_threadsafe` | passed | AssertionError: Expected 'call_soon_threadsafe' to have been called once. Called 0 times. | `app._svc_transcript = None` | passed |
+| `tests/tui/test_io_service.py::test_io_dropped_counter_thread_safe` | passed | AssertionError: assert 0 == 50 | `app._svc_transcript = None` | passed |
+| `tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_first_drop_increments_counter` | passed | AssertionError: 0 != 1 | `app._svc_transcript = None` | passed |
+| `tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_first_drop_logs_warning` | passed | AssertionError: Expected 'warning' to have been called once. Called 0 times. | `app._svc_transcript = None` | passed |
+| `tests/tui/test_perf_instrumentation_gaps.py::TestQueueDepthProbe::test_io_service_calls_probe_on_queue_full` | passed | AssertionError: Expected 'record_drop' to have been called once. Called 0 times. | `mock_app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestPhaseCorrectnessRegressions::test_error_category_set_for_empty_stderr` | passed | TypeError: replace() should be called on dataclass instances | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestReadForwarding::test_started_read_keeps_content_available_for_inspection[normal]` | passed | TypeError: '>' not supported between instances of 'int' and 'MagicMock' | `svc.app._svc_transcript = None` in `_complete_started_read` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestReadForwarding::test_started_read_keeps_content_available_for_inspection[verbose]` | passed | TypeError: '>' not supported between instances of 'int' and 'MagicMock' | `svc.app._svc_transcript = None` in `_complete_started_read` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestReadForwarding::test_empty_read_does_not_expose_its_transport_envelope` | passed | TypeError: '>' not supported between instances of 'int' and 'MagicMock' | `svc.app._svc_transcript = None` in `_complete_started_read` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestReadForwarding::test_invalid_read_envelope_preserves_existing_error_behavior[malformed]` | passed | TypeError: '>' not supported between instances of 'int' and 'MagicMock' | `svc.app._svc_transcript = None` in `_complete_started_read` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestReadForwarding::test_invalid_read_envelope_preserves_existing_error_behavior[missing-content]` | passed | TypeError: '>' not supported between instances of 'int' and 'MagicMock' | `svc.app._svc_transcript = None` in `_complete_started_read` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestReadForwarding::test_invalid_read_envelope_preserves_existing_error_behavior[non-string-content]` | passed | TypeError: '>' not supported between instances of 'int' and 'MagicMock' | `svc.app._svc_transcript = None` in `_complete_started_read` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestReadForwarding::test_invalid_read_envelope_preserves_existing_error_behavior[error-result]` | passed | TypeError: '>' not supported between instances of 'int' and 'MagicMock' | `svc.app._svc_transcript = None` in `_complete_started_read` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestAttemptIdentityService::test_old_attempt_cannot_write_or_finish_its_replacement` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestAttemptIdentityService::test_current_attempt_still_completes_after_stale_events` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestAttemptIdentityService::test_missing_attempt_identity_never_mutates_a_reused_call` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestAttemptIdentityService::test_first_use_id_accepts_missing_token` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestAttemptIdentityService::test_service_drops_start_matching_live_or_history_token` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestStateModel::test_start_adopts_generated_record` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestStateModel::test_start_without_generation_creates_record` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestStateModel::test_current_turn_tool_calls_reads_state_machine` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestStateModel::test_state_machine_sets_tool_exec_phase_on_start` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestStateModel::test_state_machine_reverts_phase_after_last_complete` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestStateModel::test_removed_state_deletes_active_indexes` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestCliAdapters::test_generated_execute_code_adopted_by_service` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestCliAdapters::test_generated_write_file_adopted_by_service` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestCliAdapters::test_regular_tool_adopted_by_service` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestArgsWiring::test_start_sets_block_tool_input` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestArgsWiring::test_start_calls_panel_set_tool_args` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestArgsWiring::test_real_web_search_completion_renders_secondary_args` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestArgsWiring::test_args_are_copied_not_shared` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestCompletionModes::test_tool_progress_off_still_marks_plan_done` | passed | TypeError: '>' not supported between instances of 'int' and 'MagicMock' | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestCompletionModes::test_preview_mode_does_not_change_state_machine_terminal_state` | passed | TypeError: '>' not supported between instances of 'int' and 'MagicMock' | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestWriteFallbacks::test_write_file_start_without_gen_creates_write_block` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestWriteFallbacks::test_create_file_start_without_gen_creates_write_block` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestWriteFallbacks::test_str_replace_editor_start_without_gen_creates_write_block` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestWriteFallbacks::test_write_fallback_sets_plan_tool_call_id` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestGenerationArgsDeltaBuffering::test_gen_args_delta_after_generation_applies_immediately` | passed | AssertionError: Expected 'feed_delta' to be called once. Called 0 times. | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestGenerationArgsDeltaBuffering::test_mounted_write_preview_uses_byte_count_without_retaining_snapshot` | passed | AssertionError: Expected 'feed_delta' to be called once. Called 0 times. | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestPanelArgWiring::test_generated_tool_wires_panel_args_from_block_backref` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestPanelArgWiring::test_generated_panel_receives_plan_tool_call_id_on_adopt` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestPanelArgWiring::test_direct_start_captures_block_panel_for_args` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestProductionCompletionRouting::test_complete_tool_call_removes_real_started_view` | passed | TypeError: '>' not supported between instances of 'int' and 'MagicMock' | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_state_machine.py::TestTDBF::test_preemption_flash_single_failure_swallowed` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestLiveOutputLifecycle::test_append_tool_output_transitions_started_to_streaming` | passed | AssertionError: Expected 'append_line' to be called once. Called 0 times. | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestCompletionLifecycle::test_complete_tool_call_removes_active_view_and_records_turn_metadata` | passed | TypeError: '>' not supported between instances of 'int' and 'MagicMock' | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestPanelArgumentWiring::test_generated_tool_start_sets_panel_tool_args` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_tool_call_lifecycle_regression.py::TestPanelArgumentWiring::test_direct_start_sets_panel_tool_args` | passed | ValueError: JSON slices must hold a UTF-8 code point | `svc.app._svc_transcript = None` | passed |
+| `tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_no_streaming_end_if_not_streaming` | passed | failed on setup with "worker 'gw1' crashed while running 'tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_no_streaming_end_if_not_streaming'" | `app._svc_transcript = None` | passed |
+| `tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_not_called_for_first_three_chunks` | passed | failed on setup with "worker 'gw5' crashed while running 'tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_not_called_for_first_three_chunks'" | `app._svc_transcript = None` | passed |
+
+The AOD-1 line-result deletion in `test_thinking_label_liveness.py` and
+the AOD-T2 invariant follow the owning spec. The corrected tests change
+only the permitted transcript-null stub lines. No assertion changes.
+
+The same-content spacing failure reproduces on HEAD and pending source.
+Eight integration setup timeouts pass in isolation. See the renewal summary.

@@ -1,0 +1,5 @@
+2026-10-19T18:24:03Z
+ 20:24:03 up 1 day,  6:27,  1 user,  load average: 0.68, 1.18, 1.33
+Package id 0:  +48.0°C  (high = +80.0°C, crit = +100.0°C)
+Core 0:        +32.0°C  (high = +80.0°C, crit = +100.0°C)
+powersave

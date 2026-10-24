@@ -1,0 +1,1767 @@
+{
+  "baseline": {
+    "passed": true,
+    "revision": "cd21e95b38adbd54e33fb7638fa64f06cb0bf42c",
+    "checks": 7,
+    "forwarding": 5,
+    "source_hashes": {
+      "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+      "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+      "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+      "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+      "specs/session-presentation-verification/geometry/range/pty_probe.py": "435156f41f0266700fca4dd08705e6d480c1a13d442d522f4ed02b113b1ef521",
+      "specs/session-presentation-verification/integration/writer_targeted.py": "97d020ad4535e180a84a71ac62daa3c48a04ae213b73f113df02d069d9362b95",
+      "specs/session-presentation-verification/integration/writer_targeted_verify.py": "a0ab2155c62f188d0d9ebd866c08a825ad3f8e205d4db2803547aec2c14fa6f5",
+      "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+      "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+      "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+      "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+      "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a"
+    }
+  },
+  "final": {
+    "started_at": "2026-10-23T23:07:42.079454Z",
+    "resources": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "source_hashes": {
+      "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+      "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+      "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+      "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+      "specs/session-presentation-verification/geometry/range/pty_probe.py": "4ac1834ab66785ade91326716dac54f0b786d6fc2d213edeebada0292f9a0237",
+      "specs/session-presentation-verification/integration/writer_targeted.py": "d4ad48b74baa0d0f7fd60c0d467087f84c7bb79bec2913171d5e2e9270c3fb3d",
+      "specs/session-presentation-verification/integration/writer_targeted_verify.py": "dc05e798d43c84c8253146ac1cad58ce5140a0ad56db3e7e0d0e4207b2a96870",
+      "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+      "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+      "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+      "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+      "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a"
+    },
+    "checks": [
+      {
+        "case": "success",
+        "attach_on_drain": false,
+        "passed": true,
+        "checks": {
+          "receipts": true,
+          "source": true
+        },
+        "observation": {
+          "passed": true,
+          "stage": "complete",
+          "syscall_limit": 256,
+          "frame_limit": 12,
+          "selected": {
+            "native_id": 3881481,
+            "start_ticks": 47226219
+          },
+          "permission_revoked": true,
+          "ignored_other_database": 0,
+          "ignored_later_writer": 0,
+          "drain_boundaries": [
+            {
+              "entry": {
+                "lower_offset_ns": 21103028,
+                "epoch_ns": 1792796862352689665,
+                "upper_offset_ns": 21104178
+              },
+              "returned": true,
+              "deadline_offset_ns": 5021097711,
+              "tracer_exit_at_entry": null,
+              "end": {
+                "lower_offset_ns": 343403889,
+                "epoch_ns": 1792796862674990964,
+                "upper_offset_ns": 343405498
+              },
+              "tracer_exit_at_return": null
+            },
+            {
+              "entry": {
+                "lower_offset_ns": 343665987,
+                "epoch_ns": 1792796862675252309,
+                "upper_offset_ns": 343666799
+              },
+              "returned": true,
+              "deadline_offset_ns": 5343659455,
+              "tracer_exit_at_entry": null,
+              "end": {
+                "lower_offset_ns": 343672604,
+                "epoch_ns": 1792796862675258329,
+                "upper_offset_ns": 343672826
+              },
+              "tracer_exit_at_return": null
+            }
+          ],
+          "attachment_trigger": "constructor",
+          "attachment_entry": {
+            "lower_offset_ns": 601434,
+            "epoch_ns": 1792796862332187585,
+            "upper_offset_ns": 602062
+          },
+          "attachment_ns": 14741242,
+          "tracer_pid": 3881482,
+          "attachment_verified": true,
+          "attachment_return": {
+            "lower_offset_ns": 15344986,
+            "epoch_ns": 1792796862346931214,
+            "upper_offset_ns": 15345719
+          },
+          "tracer_terminated_by_observer": true,
+          "tracer_exit_code": -15,
+          "final_task_tracer": null,
+          "final_writer": {
+            "pending": 0,
+            "committed_operation": 17,
+            "failed": false,
+            "alive": false
+          },
+          "stack_counts": {
+            "frames": 1813,
+            "truncated_stacks": 133,
+            "calls": 153,
+            "complete": 153,
+            "take_gil_calls": 74
+          },
+          "clock_mapping": {
+            "available": true,
+            "epoch_minus_offset_lower_ns": 1792796862331585523,
+            "epoch_minus_offset_upper_ns": 1792796862331585725
+          },
+          "timestamped_calls": 153,
+          "first_call": {
+            "lower_offset_ns": 14748575,
+            "upper_offset_ns": 14748777
+          },
+          "last_call": {
+            "lower_offset_ns": 349850112,
+            "upper_offset_ns": 349850314
+          },
+          "timestamps_nondecreasing": true,
+          "trace_sha256": "5abea261bc9302ceb32429f9d90f9e63c661f2ab9fe4030461864a1803c10828",
+          "trace_bytes": 229136
+        }
+      },
+      {
+        "case": "background",
+        "attach_on_drain": false,
+        "passed": true,
+        "checks": {
+          "receipts": true,
+          "source": true
+        },
+        "observation": {
+          "passed": true,
+          "stage": "complete",
+          "syscall_limit": 256,
+          "frame_limit": 12,
+          "selected": {
+            "native_id": 3881487,
+            "start_ticks": 47226268
+          },
+          "permission_revoked": true,
+          "ignored_other_database": 0,
+          "ignored_later_writer": 0,
+          "drain_boundaries": [
+            {
+              "entry": {
+                "lower_offset_ns": 21549234,
+                "epoch_ns": 1792796862838953050,
+                "upper_offset_ns": 21549646
+              },
+              "returned": true,
+              "deadline_offset_ns": 5021547475,
+              "tracer_exit_at_entry": null,
+              "end": {
+                "lower_offset_ns": 365027335,
+                "epoch_ns": 1792796863182431898,
+                "upper_offset_ns": 365028699
+              },
+              "tracer_exit_at_return": null
+            },
+            {
+              "entry": {
+                "lower_offset_ns": 365405833,
+                "epoch_ns": 1792796863182809611,
+                "upper_offset_ns": 365406261
+              },
+              "returned": true,
+              "deadline_offset_ns": 5365395667,
+              "tracer_exit_at_entry": null,
+              "end": {
+                "lower_offset_ns": 365413136,
+                "epoch_ns": 1792796863182816761,
+                "upper_offset_ns": 365413398
+              },
+              "tracer_exit_at_return": null
+            }
+          ],
+          "attachment_trigger": "constructor",
+          "attachment_entry": {
+            "lower_offset_ns": 925677,
+            "epoch_ns": 1792796862818330109,
+            "upper_offset_ns": 926736
+          },
+          "attachment_ns": 15163625,
+          "tracer_pid": 3881488,
+          "attachment_verified": true,
+          "attachment_return": {
+            "lower_offset_ns": 16090754,
+            "epoch_ns": 1792796862833494636,
+            "upper_offset_ns": 16091260
+          },
+          "tracer_terminated_by_observer": true,
+          "tracer_exit_code": -15,
+          "final_task_tracer": null,
+          "final_writer": {
+            "pending": 0,
+            "committed_operation": 17,
+            "failed": false,
+            "alive": false
+          },
+          "stack_counts": {
+            "frames": 1968,
+            "truncated_stacks": 146,
+            "calls": 166,
+            "complete": 166,
+            "take_gil_calls": 79
+          },
+          "clock_mapping": {
+            "available": true,
+            "epoch_minus_offset_lower_ns": 1792796862817403404,
+            "epoch_minus_offset_upper_ns": 1792796862817403625
+          },
+          "timestamped_calls": 166,
+          "first_call": {
+            "lower_offset_ns": 15947471,
+            "upper_offset_ns": 15947692
+          },
+          "last_call": {
+            "lower_offset_ns": 375929325,
+            "upper_offset_ns": 375929546
+          },
+          "timestamps_nondecreasing": true,
+          "trace_sha256": "72efab9eeda416427ce5a3f4207d31716b39331e539cf5957599e6b307d8a412",
+          "trace_bytes": 248020
+        }
+      },
+      {
+        "case": "other-database",
+        "attach_on_drain": false,
+        "passed": true,
+        "checks": {
+          "receipts": true,
+          "source": true
+        },
+        "observation": {
+          "passed": true,
+          "stage": "complete",
+          "syscall_limit": 256,
+          "frame_limit": 12,
+          "selected": {
+            "native_id": 3881509,
+            "start_ticks": 47226323
+          },
+          "permission_revoked": true,
+          "ignored_other_database": 1,
+          "ignored_later_writer": 0,
+          "drain_boundaries": [
+            {
+              "entry": {
+                "lower_offset_ns": 58768540,
+                "epoch_ns": 1792796863397965980,
+                "upper_offset_ns": 58769500
+              },
+              "returned": true,
+              "deadline_offset_ns": 5058765429,
+              "tracer_exit_at_entry": null,
+              "end": {
+                "lower_offset_ns": 411421621,
+                "epoch_ns": 1792796863750619902,
+                "upper_offset_ns": 411423470
+              },
+              "tracer_exit_at_return": null
+            },
+            {
+              "entry": {
+                "lower_offset_ns": 411778192,
+                "epoch_ns": 1792796863750975106,
+                "upper_offset_ns": 411778648
+              },
+              "returned": true,
+              "deadline_offset_ns": 5411767992,
+              "tracer_exit_at_entry": null,
+              "end": {
+                "lower_offset_ns": 411785623,
+                "epoch_ns": 1792796863750982308,
+                "upper_offset_ns": 411785796
+              },
+              "tracer_exit_at_return": null
+            }
+          ],
+          "attachment_trigger": "constructor",
+          "attachment_entry": {
+            "lower_offset_ns": 33966222,
+            "epoch_ns": 1792796863373163244,
+            "upper_offset_ns": 33966799
+          },
+          "attachment_ns": 19168755,
+          "tracer_pid": 3881510,
+          "attachment_verified": true,
+          "attachment_return": {
+            "lower_offset_ns": 53137743,
+            "epoch_ns": 1792796863392335033,
+            "upper_offset_ns": 53138577
+          },
+          "tracer_terminated_by_observer": true,
+          "tracer_exit_code": -15,
+          "final_task_tracer": null,
+          "final_writer": {
+            "pending": 0,
+            "committed_operation": 17,
+            "failed": false,
+            "alive": false
+          },
+          "stack_counts": {
+            "frames": 1896,
+            "truncated_stacks": 140,
+            "calls": 160,
+            "complete": 160,
+            "take_gil_calls": 73
+          },
+          "clock_mapping": {
+            "available": true,
+            "epoch_minus_offset_lower_ns": 1792796863339196512,
+            "epoch_minus_offset_upper_ns": 1792796863339196685
+          },
+          "timestamped_calls": 160,
+          "first_call": {
+            "lower_offset_ns": 52395975,
+            "upper_offset_ns": 52396148
+          },
+          "last_call": {
+            "lower_offset_ns": 422495512,
+            "upper_offset_ns": 422495685
+          },
+          "timestamps_nondecreasing": true,
+          "trace_sha256": "8b17716940fd58f1b01e3ab0dc8c8f3ab0e2dbf3c4d2a8cb332dc4c23c67d6f3",
+          "trace_bytes": 238927
+        }
+      },
+      {
+        "case": "body-error",
+        "attach_on_drain": false,
+        "passed": true,
+        "checks": {
+          "receipts": true,
+          "source": true
+        },
+        "observation": {
+          "passed": false,
+          "stage": "attached",
+          "syscall_limit": 256,
+          "frame_limit": 12,
+          "selected": {
+            "native_id": 3881514,
+            "start_ticks": 47226375
+          },
+          "permission_revoked": true,
+          "ignored_other_database": 0,
+          "ignored_later_writer": 0,
+          "drain_boundaries": [
+            {
+              "entry": {
+                "lower_offset_ns": 26660463,
+                "epoch_ns": 1792796863920282048,
+                "upper_offset_ns": 26661431
+              },
+              "returned": true,
+              "deadline_offset_ns": 5026655613,
+              "tracer_exit_at_entry": null,
+              "end": {
+                "lower_offset_ns": 367481378,
+                "epoch_ns": 1792796864261103167,
+                "upper_offset_ns": 367482606
+              },
+              "tracer_exit_at_return": null
+            }
+          ],
+          "attachment_trigger": "constructor",
+          "attachment_entry": {
+            "lower_offset_ns": 611932,
+            "epoch_ns": 1792796863894233247,
+            "upper_offset_ns": 612626
+          },
+          "attachment_ns": 20592815,
+          "tracer_pid": 3881515,
+          "attachment_verified": true,
+          "attachment_return": {
+            "lower_offset_ns": 21206930,
+            "epoch_ns": 1792796863914828286,
+            "upper_offset_ns": 21207668
+          },
+          "failure_type": "RuntimeError",
+          "tracer_terminated_by_observer": true,
+          "tracer_exit_code": -15,
+          "final_task_tracer": 0,
+          "final_writer": {
+            "pending": 0,
+            "committed_operation": 16,
+            "failed": false,
+            "alive": true
+          },
+          "stack_counts": {
+            "frames": 1971,
+            "truncated_stacks": 148,
+            "calls": 165,
+            "complete": 165,
+            "take_gil_calls": 82
+          },
+          "clock_mapping": {
+            "available": true,
+            "epoch_minus_offset_lower_ns": 1792796863893620621,
+            "epoch_minus_offset_upper_ns": 1792796863893621315
+          },
+          "timestamped_calls": 165,
+          "first_call": {
+            "lower_offset_ns": 20651844,
+            "upper_offset_ns": 20652538
+          },
+          "last_call": {
+            "lower_offset_ns": 367449279,
+            "upper_offset_ns": 367449973
+          },
+          "timestamps_nondecreasing": true,
+          "trace_sha256": "d0d2b2434bbf59915332f55e3bb156151b1016389799e5062fac0a3590b4c03a",
+          "trace_bytes": 248590
+        }
+      },
+      {
+        "case": "authorization-error",
+        "attach_on_drain": false,
+        "passed": true,
+        "checks": {
+          "receipts": null,
+          "source": null
+        },
+        "observation": {
+          "passed": false,
+          "stage": "attaching",
+          "syscall_limit": 256,
+          "frame_limit": 12,
+          "selected": {
+            "native_id": 3881528,
+            "start_ticks": 47226427
+          },
+          "permission_revoked": null,
+          "ignored_other_database": 0,
+          "ignored_later_writer": 0,
+          "drain_boundaries": [],
+          "attachment_trigger": "constructor",
+          "attachment_entry": {
+            "lower_offset_ns": 765635,
+            "epoch_ns": 1792796864413040239,
+            "upper_offset_ns": 766465
+          },
+          "failure_type": "OSError",
+          "tracer_terminated_by_observer": true,
+          "tracer_exit_code": -15,
+          "attachment_failure_shutdown": true,
+          "final_task_tracer": null,
+          "final_writer": {
+            "pending": 0,
+            "committed_operation": 1,
+            "failed": false,
+            "alive": false
+          }
+        }
+      },
+      {
+        "case": "no-writer",
+        "attach_on_drain": false,
+        "passed": true,
+        "checks": {
+          "receipts": null,
+          "source": null
+        },
+        "observation": {
+          "passed": false,
+          "stage": "waiting-for-writer",
+          "syscall_limit": 256,
+          "frame_limit": 12,
+          "selected": null,
+          "permission_revoked": null,
+          "ignored_other_database": 0,
+          "ignored_later_writer": 0,
+          "drain_boundaries": [],
+          "attachment_trigger": "constructor",
+          "failure_type": "AssertionError"
+        }
+      },
+      {
+        "case": "detach-live",
+        "attach_on_drain": false,
+        "passed": true,
+        "checks": {
+          "receipts": true,
+          "source": true
+        },
+        "observation": {
+          "passed": true,
+          "stage": "complete",
+          "syscall_limit": 256,
+          "frame_limit": 12,
+          "selected": {
+            "native_id": 3881530,
+            "start_ticks": 47226454
+          },
+          "permission_revoked": true,
+          "ignored_other_database": 0,
+          "ignored_later_writer": 0,
+          "drain_boundaries": [],
+          "attachment_trigger": "constructor",
+          "attachment_entry": {
+            "lower_offset_ns": 575104,
+            "epoch_ns": 1792796864682193073,
+            "upper_offset_ns": 575751
+          },
+          "attachment_ns": 19708043,
+          "tracer_pid": 3881531,
+          "attachment_verified": true,
+          "attachment_return": {
+            "lower_offset_ns": 20285275,
+            "epoch_ns": 1792796864701903228,
+            "upper_offset_ns": 20285909
+          },
+          "tracer_terminated_by_observer": true,
+          "tracer_exit_code": -15,
+          "final_task_tracer": 0,
+          "final_writer": {
+            "pending": 0,
+            "committed_operation": 0,
+            "failed": false,
+            "alive": true
+          },
+          "stack_counts": {
+            "unterminated_detach": 1,
+            "calls": 1,
+            "incomplete": 1
+          },
+          "clock_mapping": {
+            "available": true,
+            "epoch_minus_offset_lower_ns": 1792796864681617322,
+            "epoch_minus_offset_upper_ns": 1792796864681617953
+          },
+          "timestamped_calls": 1,
+          "first_call": {
+            "lower_offset_ns": 19282530,
+            "upper_offset_ns": 19283161
+          },
+          "last_call": {
+            "lower_offset_ns": 19282530,
+            "upper_offset_ns": 19283161
+          },
+          "timestamps_nondecreasing": true,
+          "trace_sha256": "d6e1034f21b9ed11ed87ac0ab9ab9fe89266fbf4748ea7a46f9de38e235867ce",
+          "trace_bytes": 122
+        }
+      },
+      {
+        "case": "success",
+        "attach_on_drain": true,
+        "passed": true,
+        "checks": {
+          "receipts": true,
+          "source": true
+        },
+        "observation": {
+          "passed": true,
+          "stage": "complete",
+          "syscall_limit": 256,
+          "frame_limit": 12,
+          "selected": {
+            "native_id": 3881534,
+            "start_ticks": 47226471
+          },
+          "permission_revoked": true,
+          "ignored_other_database": 0,
+          "ignored_later_writer": 0,
+          "drain_boundaries": [
+            {
+              "entry": {
+                "lower_offset_ns": 5625186,
+                "epoch_ns": 1792796864853854444,
+                "upper_offset_ns": 5626018
+              },
+              "returned": true,
+              "deadline_offset_ns": 5005623290,
+              "tracer_exit_at_entry": null,
+              "end": {
+                "lower_offset_ns": 344420605,
+                "epoch_ns": 1792796865192650333,
+                "upper_offset_ns": 344421961
+              },
+              "tracer_exit_at_return": null
+            },
+            {
+              "entry": {
+                "lower_offset_ns": 344641685,
+                "epoch_ns": 1792796865192870385,
+                "upper_offset_ns": 344641948
+              },
+              "returned": true,
+              "deadline_offset_ns": 5344634758,
+              "tracer_exit_at_entry": null,
+              "end": {
+                "lower_offset_ns": 344645941,
+                "epoch_ns": 1792796865192874500,
+                "upper_offset_ns": 344646048
+              },
+              "tracer_exit_at_return": null
+            }
+          ],
+          "attachment_trigger": "first-drain",
+          "attachment_entry": {
+            "lower_offset_ns": 204585061,
+            "epoch_ns": 1792796865052814574,
+            "upper_offset_ns": 204586180
+          },
+          "attachment_ns": 45912491,
+          "tracer_pid": 3881543,
+          "attachment_verified": true,
+          "attachment_return": {
+            "lower_offset_ns": 250499795,
+            "epoch_ns": 1792796865098728763,
+            "upper_offset_ns": 250500379
+          },
+          "tracer_terminated_by_observer": true,
+          "tracer_exit_code": -15,
+          "final_task_tracer": null,
+          "final_writer": {
+            "pending": 0,
+            "committed_operation": 17,
+            "failed": false,
+            "alive": false
+          },
+          "stack_counts": {
+            "frames": 637,
+            "truncated_stacks": 35,
+            "calls": 55,
+            "complete": 55
+          },
+          "clock_mapping": {
+            "available": true,
+            "epoch_minus_offset_lower_ns": 1792796864848228452,
+            "epoch_minus_offset_upper_ns": 1792796864848228559
+          },
+          "timestamped_calls": 55,
+          "first_call": {
+            "lower_offset_ns": 212010659,
+            "upper_offset_ns": 212010766
+          },
+          "last_call": {
+            "lower_offset_ns": 351769133,
+            "upper_offset_ns": 351769240
+          },
+          "timestamps_nondecreasing": true,
+          "trace_sha256": "64600b820ea5b0b18a6cdfe867a044538b6d15776d6bb280b5579a2d9af70927",
+          "trace_bytes": 78799
+        }
+      },
+      {
+        "case": "background",
+        "attach_on_drain": true,
+        "passed": true,
+        "checks": {
+          "receipts": true,
+          "source": true
+        },
+        "observation": {
+          "passed": true,
+          "stage": "complete",
+          "syscall_limit": 256,
+          "frame_limit": 12,
+          "selected": {
+            "native_id": 3881548,
+            "start_ticks": 47226521
+          },
+          "permission_revoked": true,
+          "ignored_other_database": 0,
+          "ignored_later_writer": 0,
+          "drain_boundaries": [
+            {
+              "entry": {
+                "lower_offset_ns": 5847644,
+                "epoch_ns": 1792796865352558233,
+                "upper_offset_ns": 5848673
+              },
+              "returned": true,
+              "deadline_offset_ns": 5005845133,
+              "tracer_exit_at_entry": null,
+              "end": {
+                "lower_offset_ns": 377258687,
+                "epoch_ns": 1792796865723969211,
+                "upper_offset_ns": 377259702
+              },
+              "tracer_exit_at_return": null
+            },
+            {
+              "entry": {
+                "lower_offset_ns": 377501558,
+                "epoch_ns": 1792796865724211542,
+                "upper_offset_ns": 377501987
+              },
+              "returned": true,
+              "deadline_offset_ns": 5377495703,
+              "tracer_exit_at_entry": null,
+              "end": {
+                "lower_offset_ns": 377507426,
+                "epoch_ns": 1792796865724217156,
+                "upper_offset_ns": 377507585
+              },
+              "tracer_exit_at_return": null
+            }
+          ],
+          "attachment_trigger": "first-drain",
+          "attachment_entry": {
+            "lower_offset_ns": 204578867,
+            "epoch_ns": 1792796865551289711,
+            "upper_offset_ns": 204580162
+          },
+          "attachment_ns": 46037239,
+          "tracer_pid": 3881551,
+          "attachment_verified": true,
+          "attachment_return": {
+            "lower_offset_ns": 250618956,
+            "epoch_ns": 1792796865597329355,
+            "upper_offset_ns": 250619845
+          },
+          "tracer_terminated_by_observer": true,
+          "tracer_exit_code": -15,
+          "final_task_tracer": null,
+          "final_writer": {
+            "pending": 0,
+            "committed_operation": 17,
+            "failed": false,
+            "alive": false
+          },
+          "stack_counts": {
+            "frames": 636,
+            "truncated_stacks": 35,
+            "calls": 55,
+            "complete": 55
+          },
+          "clock_mapping": {
+            "available": true,
+            "epoch_minus_offset_lower_ns": 1792796865346709571,
+            "epoch_minus_offset_upper_ns": 1792796865346709730
+          },
+          "timestamped_calls": 55,
+          "first_call": {
+            "lower_offset_ns": 212034373,
+            "upper_offset_ns": 212034532
+          },
+          "last_call": {
+            "lower_offset_ns": 384573794,
+            "upper_offset_ns": 384573953
+          },
+          "timestamps_nondecreasing": true,
+          "trace_sha256": "3ecb04d3edbbc87850ad4b1ddb4e85be2c0a5696abd4b22ff94dac48060326fb",
+          "trace_bytes": 78720
+        }
+      },
+      {
+        "case": "other-database",
+        "attach_on_drain": true,
+        "passed": true,
+        "checks": {
+          "receipts": true,
+          "source": true
+        },
+        "observation": {
+          "passed": true,
+          "stage": "complete",
+          "syscall_limit": 256,
+          "frame_limit": 12,
+          "selected": {
+            "native_id": 3881556,
+            "start_ticks": 47226576
+          },
+          "permission_revoked": true,
+          "ignored_other_database": 1,
+          "ignored_later_writer": 0,
+          "drain_boundaries": [
+            {
+              "entry": {
+                "lower_offset_ns": 41929772,
+                "epoch_ns": 1792796865908163782,
+                "upper_offset_ns": 41930985
+              },
+              "returned": true,
+              "deadline_offset_ns": 5041926570,
+              "tracer_exit_at_entry": null,
+              "end": {
+                "lower_offset_ns": 379910293,
+                "epoch_ns": 1792796866246144439,
+                "upper_offset_ns": 379911599
+              },
+              "tracer_exit_at_return": null
+            },
+            {
+              "entry": {
+                "lower_offset_ns": 380235837,
+                "epoch_ns": 1792796866246469190,
+                "upper_offset_ns": 380236316
+              },
+              "returned": true,
+              "deadline_offset_ns": 5380228049,
+              "tracer_exit_at_entry": null,
+              "end": {
+                "lower_offset_ns": 380242124,
+                "epoch_ns": 1792796866246475203,
+                "upper_offset_ns": 380242297
+              },
+              "tracer_exit_at_return": null
+            }
+          ],
+          "attachment_trigger": "first-drain",
+          "attachment_entry": {
+            "lower_offset_ns": 230801875,
+            "epoch_ns": 1792796866097035433,
+            "upper_offset_ns": 230802521
+          },
+          "attachment_ns": 55793263,
+          "tracer_pid": 3881565,
+          "attachment_verified": true,
+          "attachment_return": {
+            "lower_offset_ns": 286597730,
+            "epoch_ns": 1792796866152831314,
+            "upper_offset_ns": 286598441
+          },
+          "tracer_terminated_by_observer": true,
+          "tracer_exit_code": -15,
+          "final_task_tracer": null,
+          "final_writer": {
+            "pending": 0,
+            "committed_operation": 17,
+            "failed": false,
+            "alive": false
+          },
+          "stack_counts": {
+            "frames": 637,
+            "truncated_stacks": 35,
+            "calls": 55,
+            "complete": 55
+          },
+          "clock_mapping": {
+            "available": true,
+            "epoch_minus_offset_lower_ns": 1792796865866232912,
+            "epoch_minus_offset_upper_ns": 1792796865866233079
+          },
+          "timestamped_calls": 55,
+          "first_call": {
+            "lower_offset_ns": 238190560,
+            "upper_offset_ns": 238190727
+          },
+          "last_call": {
+            "lower_offset_ns": 386248661,
+            "upper_offset_ns": 386248828
+          },
+          "timestamps_nondecreasing": true,
+          "trace_sha256": "ba735ee3f0c9f512bf68a9874c4f99b48cc2b99c12f48e4911a76fb25497d2f4",
+          "trace_bytes": 78799
+        }
+      },
+      {
+        "case": "body-error",
+        "attach_on_drain": true,
+        "passed": true,
+        "checks": {
+          "receipts": true,
+          "source": true
+        },
+        "observation": {
+          "passed": false,
+          "stage": "attached",
+          "syscall_limit": 256,
+          "frame_limit": 12,
+          "selected": {
+            "native_id": 3881590,
+            "start_ticks": 47226625
+          },
+          "permission_revoked": true,
+          "ignored_other_database": 0,
+          "ignored_later_writer": 0,
+          "drain_boundaries": [
+            {
+              "entry": {
+                "lower_offset_ns": 5857810,
+                "epoch_ns": 1792796866392062398,
+                "upper_offset_ns": 5858599
+              },
+              "returned": true,
+              "deadline_offset_ns": 5005855882,
+              "tracer_exit_at_entry": null,
+              "end": {
+                "lower_offset_ns": 334208093,
+                "epoch_ns": 1792796866720413150,
+                "upper_offset_ns": 334209408
+              },
+              "tracer_exit_at_return": null
+            }
+          ],
+          "attachment_trigger": "first-drain",
+          "attachment_entry": {
+            "lower_offset_ns": 214896956,
+            "epoch_ns": 1792796866601101587,
+            "upper_offset_ns": 214897810
+          },
+          "attachment_ns": 35597425,
+          "tracer_pid": 3881593,
+          "attachment_verified": true,
+          "attachment_return": {
+            "lower_offset_ns": 250495880,
+            "epoch_ns": 1792796866636700293,
+            "upper_offset_ns": 250496492
+          },
+          "failure_type": "RuntimeError",
+          "tracer_terminated_by_observer": true,
+          "tracer_exit_code": -15,
+          "final_task_tracer": 0,
+          "final_writer": {
+            "pending": 0,
+            "committed_operation": 16,
+            "failed": false,
+            "alive": true
+          },
+          "stack_counts": {
+            "frames": 579,
+            "truncated_stacks": 32,
+            "calls": 49,
+            "complete": 49
+          },
+          "clock_mapping": {
+            "available": true,
+            "epoch_minus_offset_lower_ns": 1792796866386203801,
+            "epoch_minus_offset_upper_ns": 1792796866386204413
+          },
+          "timestamped_calls": 49,
+          "first_call": {
+            "lower_offset_ns": 222111447,
+            "upper_offset_ns": 222112059
+          },
+          "last_call": {
+            "lower_offset_ns": 334180428,
+            "upper_offset_ns": 334181040
+          },
+          "timestamps_nondecreasing": true,
+          "trace_sha256": "41ec6907f19a28fab064c25f77e0ec86d168dad7aca2680ea1528dd6197a01b5",
+          "trace_bytes": 71723
+        }
+      },
+      {
+        "case": "authorization-error",
+        "attach_on_drain": true,
+        "passed": true,
+        "checks": {
+          "receipts": null,
+          "source": null
+        },
+        "observation": {
+          "passed": false,
+          "stage": "attaching",
+          "syscall_limit": 256,
+          "frame_limit": 12,
+          "selected": {
+            "native_id": 3881597,
+            "start_ticks": 47226671
+          },
+          "permission_revoked": null,
+          "ignored_other_database": 0,
+          "ignored_later_writer": 0,
+          "drain_boundaries": [
+            {
+              "entry": {
+                "lower_offset_ns": 5613727,
+                "epoch_ns": 1792796866857979872,
+                "upper_offset_ns": 5614823
+              },
+              "returned": null,
+              "deadline_offset_ns": 5005611684,
+              "tracer_exit_at_entry": null,
+              "failure_type": "OSError",
+              "end": {
+                "lower_offset_ns": 184329045,
+                "epoch_ns": 1792796867036694281,
+                "upper_offset_ns": 184329243
+              },
+              "tracer_exit_at_return": null
+            }
+          ],
+          "attachment_trigger": "first-drain",
+          "attachment_entry": {
+            "lower_offset_ns": 184309173,
+            "epoch_ns": 1792796867036675354,
+            "upper_offset_ns": 184310348
+          },
+          "failure_type": "OSError",
+          "tracer_terminated_by_observer": true,
+          "tracer_exit_code": -15,
+          "attachment_failure_shutdown": true,
+          "final_task_tracer": null,
+          "final_writer": {
+            "pending": 0,
+            "committed_operation": 17,
+            "failed": false,
+            "alive": false
+          }
+        }
+      },
+      {
+        "case": "no-writer",
+        "attach_on_drain": true,
+        "passed": true,
+        "checks": {
+          "receipts": null,
+          "source": null
+        },
+        "observation": {
+          "passed": false,
+          "stage": "waiting-for-writer",
+          "syscall_limit": 256,
+          "frame_limit": 12,
+          "selected": null,
+          "permission_revoked": null,
+          "ignored_other_database": 0,
+          "ignored_later_writer": 0,
+          "drain_boundaries": [],
+          "attachment_trigger": "first-drain",
+          "failure_type": "AssertionError"
+        }
+      },
+      {
+        "case": "detach-live",
+        "attach_on_drain": true,
+        "passed": true,
+        "checks": {
+          "receipts": true,
+          "source": true
+        },
+        "observation": {
+          "passed": true,
+          "stage": "complete",
+          "syscall_limit": 256,
+          "frame_limit": 12,
+          "selected": {
+            "native_id": 3881609,
+            "start_ticks": 47226730
+          },
+          "permission_revoked": true,
+          "ignored_other_database": 0,
+          "ignored_later_writer": 0,
+          "drain_boundaries": [
+            {
+              "entry": {
+                "lower_offset_ns": 334981,
+                "epoch_ns": 1792796867436676041,
+                "upper_offset_ns": 336342
+              },
+              "returned": true,
+              "deadline_offset_ns": 5000331950,
+              "tracer_exit_at_entry": null,
+              "end": {
+                "lower_offset_ns": 17771022,
+                "epoch_ns": 1792796867454111151,
+                "upper_offset_ns": 17771222
+              },
+              "tracer_exit_at_return": null
+            }
+          ],
+          "attachment_trigger": "first-drain",
+          "attachment_entry": {
+            "lower_offset_ns": 899163,
+            "epoch_ns": 1792796867437239392,
+            "upper_offset_ns": 899493
+          },
+          "attachment_ns": 16862450,
+          "tracer_pid": 3881610,
+          "attachment_verified": true,
+          "attachment_return": {
+            "lower_offset_ns": 17763423,
+            "epoch_ns": 1792796867454103913,
+            "upper_offset_ns": 17764015
+          },
+          "tracer_terminated_by_observer": true,
+          "tracer_exit_code": -15,
+          "final_task_tracer": 0,
+          "final_writer": {
+            "pending": 0,
+            "committed_operation": 0,
+            "failed": false,
+            "alive": true
+          },
+          "stack_counts": {
+            "unterminated_detach": 1,
+            "calls": 1,
+            "incomplete": 1
+          },
+          "clock_mapping": {
+            "available": true,
+            "epoch_minus_offset_lower_ns": 1792796867436339929,
+            "epoch_minus_offset_upper_ns": 1792796867436340129
+          },
+          "timestamped_calls": 1,
+          "first_call": {
+            "lower_offset_ns": 17681513,
+            "upper_offset_ns": 17681713
+          },
+          "last_call": {
+            "lower_offset_ns": 17681513,
+            "upper_offset_ns": 17681713
+          },
+          "timestamps_nondecreasing": true,
+          "trace_sha256": "bd565ad134cd294627b1899644140d4e540bd0fa1c98dac2e04dc1d57aaea8bb",
+          "trace_bytes": 122
+        }
+      },
+      {
+        "case": "no-drain",
+        "attach_on_drain": true,
+        "passed": true,
+        "checks": {
+          "receipts": null,
+          "source": null
+        },
+        "observation": {
+          "passed": false,
+          "stage": "waiting-for-drain",
+          "syscall_limit": 256,
+          "frame_limit": 12,
+          "selected": null,
+          "permission_revoked": null,
+          "ignored_other_database": 0,
+          "ignored_later_writer": 0,
+          "drain_boundaries": [],
+          "attachment_trigger": "first-drain",
+          "failure_type": "AssertionError",
+          "final_task_tracer": 0,
+          "final_writer": {
+            "pending": 0,
+            "committed_operation": 0,
+            "failed": false,
+            "alive": true
+          }
+        }
+      }
+    ],
+    "revision": "cd21e95b38adbd54e33fb7638fa64f06cb0bf42c",
+    "memory_events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+    "linux_uapi_constant_matches": true,
+    "timing_controls": 15,
+    "forwarding": [
+      "parent-exec",
+      "child-cli",
+      "parent-cli",
+      "parent-reject-missing-cpu",
+      "child-reject-missing-cpu"
+    ],
+    "passed": true,
+    "ended_at": "2026-10-23T23:07:47.703647Z",
+    "source_hashes_after": {
+      "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+      "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+      "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+      "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+      "specs/session-presentation-verification/geometry/range/pty_probe.py": "4ac1834ab66785ade91326716dac54f0b786d6fc2d213edeebada0292f9a0237",
+      "specs/session-presentation-verification/integration/writer_targeted.py": "d4ad48b74baa0d0f7fd60c0d467087f84c7bb79bec2913171d5e2e9270c3fb3d",
+      "specs/session-presentation-verification/integration/writer_targeted_verify.py": "dc05e798d43c84c8253146ac1cad58ce5140a0ad56db3e7e0d0e4207b2a96870",
+      "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+      "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+      "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+      "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+      "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a"
+    },
+    "memory_events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+  },
+  "compatibility": {
+    "passed": true,
+    "deadline_unchanged": true,
+    "complete_receipts": true,
+    "complete_source": true,
+    "resources": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "cpu": {
+      "clock_ticks_per_second": 100,
+      "returned_drains": 2,
+      "drains": [
+        {
+          "returned": true,
+          "elapsed_ns": 115645298,
+          "sample_span_ns": 115874593,
+          "sampling_excess_ns": 229295,
+          "budget_at_entry_ms": 4983.4245319943875,
+          "remaining_at_return_ms": 4867.77923401678,
+          "entry": {
+            "counters": {
+              "user_ticks": 0,
+              "system_ticks": 0,
+              "start_ticks": 47230335
+            },
+            "unavailable": null,
+            "scheduler": {
+              "runtime_ns": 103302,
+              "runqueue_wait_ns": 0,
+              "timeslices": 6
+            },
+            "scheduler_unavailable": null,
+            "started_offset_ns": -59246,
+            "ended_offset_ns": -1765
+          },
+          "end": {
+            "counters": {
+              "user_ticks": 0,
+              "system_ticks": 0,
+              "start_ticks": 47230335
+            },
+            "unavailable": null,
+            "scheduler": {
+              "runtime_ns": 10491340,
+              "runqueue_wait_ns": 7634,
+              "timeslices": 1120
+            },
+            "scheduler_unavailable": null,
+            "started_offset_ns": 115647279,
+            "ended_offset_ns": 115815347
+          },
+          "cpu_ns": 0,
+          "unavailable": null,
+          "scheduler_delta": {
+            "runtime_ns": 10388038,
+            "runqueue_wait_ns": 7634,
+            "timeslices": 1114,
+            "unavailable": null
+          },
+          "committed_at_entry": 0,
+          "committed_at_return": 16,
+          "pending_at_entry": 16,
+          "pending_at_return": 0,
+          "failed": false
+        },
+        {
+          "returned": true,
+          "elapsed_ns": 2314,
+          "sample_span_ns": 140602,
+          "sampling_excess_ns": 138288,
+          "budget_at_entry_ms": 4999.90788201103,
+          "remaining_at_return_ms": 4999.905568023678,
+          "entry": {
+            "counters": {
+              "user_ticks": 0,
+              "system_ticks": 0,
+              "start_ticks": 47230335
+            },
+            "unavailable": null,
+            "scheduler": {
+              "runtime_ns": 10491340,
+              "runqueue_wait_ns": 7634,
+              "timeslices": 1120
+            },
+            "scheduler_unavailable": null,
+            "started_offset_ns": -77754,
+            "ended_offset_ns": -1441
+          },
+          "end": {
+            "counters": {
+              "user_ticks": 0,
+              "system_ticks": 0,
+              "start_ticks": 47230335
+            },
+            "unavailable": null,
+            "scheduler": {
+              "runtime_ns": 10491340,
+              "runqueue_wait_ns": 7634,
+              "timeslices": 1120
+            },
+            "scheduler_unavailable": null,
+            "started_offset_ns": 2525,
+            "ended_offset_ns": 62848
+          },
+          "cpu_ns": 0,
+          "unavailable": null,
+          "scheduler_delta": {
+            "runtime_ns": 0,
+            "runqueue_wait_ns": 0,
+            "timeslices": 0,
+            "unavailable": null
+          },
+          "committed_at_entry": 16,
+          "committed_at_return": 16,
+          "pending_at_entry": 0,
+          "pending_at_return": 0,
+          "failed": false
+        }
+      ]
+    },
+    "targeted": {
+      "passed": true,
+      "stage": "complete",
+      "syscall_limit": 256,
+      "frame_limit": 12,
+      "selected": {
+        "native_id": 3882067,
+        "start_ticks": 47230335
+      },
+      "permission_revoked": true,
+      "ignored_other_database": 0,
+      "ignored_later_writer": 0,
+      "drain_boundaries": [
+        {
+          "entry": {
+            "lower_offset_ns": 769217,
+            "epoch_ns": 1792796903490571594,
+            "upper_offset_ns": 770193
+          },
+          "returned": true,
+          "deadline_offset_ns": 5000766355,
+          "tracer_exit_at_entry": null,
+          "end": {
+            "lower_offset_ns": 133184834,
+            "epoch_ns": 1792796903622986820,
+            "upper_offset_ns": 133185488
+          },
+          "tracer_exit_at_return": null
+        },
+        {
+          "entry": {
+            "lower_offset_ns": 133472570,
+            "epoch_ns": 1792796903623274450,
+            "upper_offset_ns": 133473073
+          },
+          "returned": true,
+          "deadline_offset_ns": 5133465447,
+          "tracer_exit_at_entry": null,
+          "end": {
+            "lower_offset_ns": 133633617,
+            "epoch_ns": 1792796903623435321,
+            "upper_offset_ns": 133633932
+          },
+          "tracer_exit_at_return": null
+        }
+      ],
+      "attachment_trigger": "first-drain",
+      "attachment_entry": {
+        "lower_offset_ns": 1340476,
+        "epoch_ns": 1792796903491142361,
+        "upper_offset_ns": 1340952
+      },
+      "attachment_ns": 15928261,
+      "tracer_pid": 3882068,
+      "attachment_verified": true,
+      "attachment_return": {
+        "lower_offset_ns": 17271483,
+        "epoch_ns": 1792796903507073456,
+        "upper_offset_ns": 17272091
+      },
+      "tracer_terminated_by_observer": true,
+      "tracer_exit_code": -15,
+      "final_task_tracer": null,
+      "final_writer": {
+        "pending": 0,
+        "committed_operation": 17,
+        "failed": false,
+        "alive": false
+      },
+      "stack_counts": {
+        "frames": 636,
+        "truncated_stacks": 35,
+        "calls": 55,
+        "complete": 55
+      },
+      "clock_mapping": {
+        "available": true,
+        "epoch_minus_offset_lower_ns": 1792796903489801409,
+        "epoch_minus_offset_upper_ns": 1792796903489801704
+      },
+      "timestamped_calls": 55,
+      "first_call": {
+        "lower_offset_ns": 16220057,
+        "upper_offset_ns": 16220352
+      },
+      "last_call": {
+        "lower_offset_ns": 143806432,
+        "upper_offset_ns": 143806727
+      },
+      "timestamps_nondecreasing": true,
+      "trace_sha256": "c9e71d0285280ffdb3ad0fd20ad7cf19825d1a9f0ab3e553ca7885585b97e40c",
+      "trace_bytes": 78731
+    },
+    "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+  },
+  "preparation_failures": [
+    {
+      "passed": false,
+      "reason": "Attachment-failure cleanup waits for a closing barrier while holding the condition.",
+      "completed_checks": 11,
+      "source_hashes": {
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+        "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+        "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+        "specs/session-presentation-verification/geometry/range/pty_probe.py": "4ac1834ab66785ade91326716dac54f0b786d6fc2d213edeebada0292f9a0237",
+        "specs/session-presentation-verification/integration/writer_targeted.py": "f39554d082e6e2990131a81dae60e2bd6f33472de8246b08d51278b36c291389",
+        "specs/session-presentation-verification/integration/writer_targeted_verify.py": "a9771b6fde433b20473e7325445a24ef03c2935680061ed1aff0721f7a1b0c2a",
+        "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+        "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+        "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+        "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+        "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a"
+      },
+      "failure_type": "CaptureStopped"
+    },
+    {
+      "passed": false,
+      "reason": "Delayed attachment does not guarantee the short competing thread still holds the interpreter lock.",
+      "completed_checks": 7,
+      "source_hashes": {
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+        "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+        "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+        "specs/session-presentation-verification/geometry/range/pty_probe.py": "4ac1834ab66785ade91326716dac54f0b786d6fc2d213edeebada0292f9a0237",
+        "specs/session-presentation-verification/integration/writer_targeted.py": "d4ad48b74baa0d0f7fd60c0d467087f84c7bb79bec2913171d5e2e9270c3fb3d",
+        "specs/session-presentation-verification/integration/writer_targeted_verify.py": "a9771b6fde433b20473e7325445a24ef03c2935680061ed1aff0721f7a1b0c2a",
+        "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+        "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+        "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+        "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+        "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a"
+      },
+      "failure_type": "AssertionError"
+    }
+  ],
+  "native": {
+    "command": {
+      "started_at": "2026-10-23T23:08:55.748512Z",
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "memory_events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "source_hashes": {
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+        "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+        "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+        "specs/session-presentation-verification/geometry/range/pty_probe.py": "4ac1834ab66785ade91326716dac54f0b786d6fc2d213edeebada0292f9a0237",
+        "specs/session-presentation-verification/integration/writer_targeted.py": "d4ad48b74baa0d0f7fd60c0d467087f84c7bb79bec2913171d5e2e9270c3fb3d",
+        "specs/session-presentation-verification/integration/writer_targeted_verify.py": "dc05e798d43c84c8253146ac1cad58ce5140a0ad56db3e7e0d0e4207b2a96870",
+        "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+        "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+        "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+        "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+        "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a"
+      },
+      "revision": "cd21e95b38adbd54e33fb7638fa64f06cb0bf42c",
+      "ended_at": "2026-10-23T23:09:14.393161Z",
+      "returncode": 0,
+      "memory_events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "source_hashes_after": {
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+        "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+        "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+        "specs/session-presentation-verification/geometry/range/pty_probe.py": "4ac1834ab66785ade91326716dac54f0b786d6fc2d213edeebada0292f9a0237",
+        "specs/session-presentation-verification/integration/writer_targeted.py": "d4ad48b74baa0d0f7fd60c0d467087f84c7bb79bec2913171d5e2e9270c3fb3d",
+        "specs/session-presentation-verification/integration/writer_targeted_verify.py": "dc05e798d43c84c8253146ac1cad58ce5140a0ad56db3e7e0d0e4207b2a96870",
+        "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+        "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+        "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+        "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+        "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a"
+      }
+    },
+    "result": {
+      "at": "2026-10-23T23:09:13.560040Z",
+      "passed": true,
+      "effects": true,
+      "resources": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397",
+      "pinned_resize": true,
+      "late_body_page": true,
+      "late_hint_read": true,
+      "cases": [
+        {
+          "phase": "wheel",
+          "paints": 12,
+          "eligible": 12,
+          "focus": "OutputPanel"
+        },
+        {
+          "phase": "keyboard",
+          "paints": 21,
+          "eligible": 21,
+          "focus": "OutputPanel"
+        },
+        {
+          "phase": "stationary",
+          "paints": 11,
+          "eligible": 11,
+          "focus": "OutputPanel"
+        },
+        {
+          "phase": "moving",
+          "paints": 14,
+          "eligible": 14,
+          "focus": "OutputPanel"
+        }
+      ]
+    },
+    "writer_stacks": {
+      "passed": true,
+      "stage": "complete",
+      "syscall_limit": 256,
+      "frame_limit": 12,
+      "selected": {
+        "native_id": 3882532,
+        "start_ticks": 47233688
+      },
+      "permission_revoked": true,
+      "ignored_other_database": 0,
+      "ignored_later_writer": 0,
+      "drain_boundaries": [
+        {
+          "entry": {
+            "lower_offset_ns": 3643512931,
+            "epoch_ns": 1792796940042404218,
+            "upper_offset_ns": 3643514105
+          },
+          "returned": true,
+          "deadline_offset_ns": 8643106610,
+          "tracer_exit_at_entry": null,
+          "end": {
+            "lower_offset_ns": 8278254614,
+            "epoch_ns": 1792796944677145738,
+            "upper_offset_ns": 8278255568
+          },
+          "tracer_exit_at_return": 0
+        },
+        {
+          "entry": {
+            "lower_offset_ns": 17545087536,
+            "epoch_ns": 1792796953943979062,
+            "upper_offset_ns": 17545089029
+          },
+          "returned": true,
+          "deadline_offset_ns": 19543677465,
+          "tracer_exit_at_entry": 0,
+          "end": {
+            "lower_offset_ns": 17565194875,
+            "epoch_ns": 1792796953964085783,
+            "upper_offset_ns": 17565195631
+          },
+          "tracer_exit_at_return": 0
+        }
+      ],
+      "attachment_trigger": "first-drain",
+      "attachment_entry": {
+        "lower_offset_ns": 3644207147,
+        "epoch_ns": 1792796940043098124,
+        "upper_offset_ns": 3644207947
+      },
+      "attachment_ns": 32205296,
+      "tracer_pid": 3882565,
+      "attachment_verified": true,
+      "attachment_return": {
+        "lower_offset_ns": 3676414592,
+        "epoch_ns": 1792796940075305507,
+        "upper_offset_ns": 3676415345
+      },
+      "tracer_terminated_by_observer": false,
+      "tracer_exit_code": 0,
+      "final_task_tracer": null,
+      "final_writer": {
+        "pending": 0,
+        "committed_operation": 2071,
+        "failed": false,
+        "alive": false
+      },
+      "stack_counts": {
+        "frames": 3072,
+        "truncated_stacks": 234,
+        "calls": 256,
+        "complete": 256,
+        "take_gil_calls": 144
+      },
+      "clock_mapping": {
+        "available": true,
+        "epoch_minus_offset_lower_ns": 1792796936398890177,
+        "epoch_minus_offset_upper_ns": 1792796936398890908
+      },
+      "timestamped_calls": 256,
+      "first_call": {
+        "lower_offset_ns": 3658796287,
+        "upper_offset_ns": 3658797018
+      },
+      "last_call": {
+        "lower_offset_ns": 4299920171,
+        "upper_offset_ns": 4299920902
+      },
+      "timestamps_nondecreasing": true,
+      "trace_sha256": "3c1b569f9af185b63973e50fcd95555582c31bdb641807bf6473aeb2556fc096",
+      "trace_bytes": 386565
+    },
+    "writer_cpu": {
+      "clock_ticks_per_second": 100,
+      "returned_drains": 2,
+      "drains": [
+        {
+          "returned": true,
+          "elapsed_ns": 4600180446,
+          "sample_span_ns": 4601808122,
+          "sampling_excess_ns": 1627676,
+          "budget_at_entry_ms": 4966.575775004458,
+          "remaining_at_return_ms": 366.3953290088102,
+          "entry": {
+            "counters": {
+              "user_ticks": 0,
+              "system_ticks": 0,
+              "start_ticks": 47233688
+            },
+            "unavailable": null,
+            "scheduler": {
+              "runtime_ns": 6272844,
+              "runqueue_wait_ns": 15742,
+              "timeslices": 405
+            },
+            "scheduler_unavailable": null,
+            "started_offset_ns": -110140,
+            "ended_offset_ns": -2444
+          },
+          "end": {
+            "counters": {
+              "user_ticks": 149,
+              "system_ticks": 15,
+              "start_ticks": 47233688
+            },
+            "unavailable": null,
+            "scheduler": {
+              "runtime_ns": 1653623369,
+              "runqueue_wait_ns": 2725330,
+              "timeslices": 21041
+            },
+            "scheduler_unavailable": null,
+            "started_offset_ns": 4600181878,
+            "ended_offset_ns": 4601697982
+          },
+          "cpu_ns": 1640000000,
+          "unavailable": null,
+          "scheduler_delta": {
+            "runtime_ns": 1647350525,
+            "runqueue_wait_ns": 2709588,
+            "timeslices": 20636,
+            "unavailable": null
+          },
+          "committed_at_entry": 5,
+          "committed_at_return": 2059,
+          "pending_at_entry": 2054,
+          "pending_at_return": 0,
+          "failed": false
+        },
+        {
+          "returned": true,
+          "elapsed_ns": 19489898,
+          "sample_span_ns": 20072169,
+          "sampling_excess_ns": 582271,
+          "budget_at_entry_ms": 1998.2678910018876,
+          "remaining_at_return_ms": 1978.777993004769,
+          "entry": {
+            "counters": {
+              "user_ticks": 150,
+              "system_ticks": 15,
+              "start_ticks": 47233688
+            },
+            "unavailable": null,
+            "scheduler": {
+              "runtime_ns": 1661935334,
+              "runqueue_wait_ns": 2725330,
+              "timeslices": 21298
+            },
+            "scheduler_unavailable": null,
+            "started_offset_ns": -311454,
+            "ended_offset_ns": -2480
+          },
+          "end": {
+            "counters": {
+              "user_ticks": 152,
+              "system_ticks": 15,
+              "start_ticks": 47233688
+            },
+            "unavailable": null,
+            "scheduler": {
+              "runtime_ns": 1677489199,
+              "runqueue_wait_ns": 2726618,
+              "timeslices": 21652
+            },
+            "scheduler_unavailable": null,
+            "started_offset_ns": 19490917,
+            "ended_offset_ns": 19760715
+          },
+          "cpu_ns": 20000000,
+          "unavailable": null,
+          "scheduler_delta": {
+            "runtime_ns": 15553865,
+            "runqueue_wait_ns": 1288,
+            "timeslices": 354,
+            "unavailable": null
+          },
+          "committed_at_entry": 2064,
+          "committed_at_return": 2070,
+          "pending_at_entry": 6,
+          "pending_at_return": 0,
+          "failed": false
+        }
+      ]
+    },
+    "child_exit": {
+      "exit_code": 0,
+      "terminated_by_parent": false
+    },
+    "trace_totals": {
+      "take_gil": {
+        "calls": 144,
+        "elapsed_ns": 117022000,
+        "maximum_ns": 5052000
+      },
+      "other": {
+        "calls": 112,
+        "elapsed_ns": 18521000,
+        "maximum_ns": 17718000
+      },
+      "all": {
+        "calls": 256,
+        "elapsed_ns": 135543000,
+        "maximum_ns": 17718000
+      }
+    }
+  },
+  "historical_cause_verified": false,
+  "observer_overhead_verified": false
+}

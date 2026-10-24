@@ -1,0 +1,3 @@
+[
+  {"test": "tests.tui.test_session_resume::test_regression_resume_keeps_live_line_and_thinking_for_recap_output", "outcome": "passed"}
+]

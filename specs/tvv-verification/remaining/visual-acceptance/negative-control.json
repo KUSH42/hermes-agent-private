@@ -1,0 +1,1407 @@
+{
+  "integration": {
+    "manifest": {
+      "revision": "e53e999cce44aa213fc5a531ab90756770116efd",
+      "cwd": "<repo>",
+      "command": [
+        "scripts/run_tests.sh",
+        "tests/tui/test_transcript_anchor.py",
+        "tests/tui/test_transcript_copy.py",
+        "tests/tui/test_transcript_window.py",
+        "tests/tui/test_transcript_replay.py",
+        "tests/tui/test_transcript_panel_integration.py",
+        "tests/tui/test_archive_stream_effects.py",
+        "tests/tui/test_transcript_resources.py",
+        "tests/tui/test_transcript_frame_continuity.py",
+        "tests/tui/test_tool_mount_order.py",
+        "tests/tui/test_archive_code_controls.py",
+        "tests/tui/test_scroll_integration.py",
+        "tests/tui/test_scroll_rejoin_pinned.py",
+        "tests/tui/test_invariants.py",
+        "tests/tui/test_transcript_rollout.py",
+        "--junitxml=/tmp/tvv-visual-final/junit.xml"
+      ],
+      "synthetic_fixture": "test_transcript_frame_continuity; no provider calls",
+      "environment": "environment.json",
+      "environment_sha256": "eb43a3846aa211f60cff36f5336363b24b37879e5cd651fd14401c313f764d11",
+      "runtime_source": "base.tar.gz plus worktree.patch and untracked/",
+      "harness": "same snapshot; tests/tui/test_transcript_frame_continuity.py and specs/tvv-verification/terminal_probe.py",
+      "started": "2026-10-18T18:12:19.505868Z",
+      "settings": {
+        "TVV_TRACE_DIR": "/tmp/tvv-visual-final/traces",
+        "LANG": "C.UTF-8"
+      }
+    },
+    "execution": {
+      "started": "2026-10-18T18:12:19.505868Z",
+      "finished": "2026-10-18T18:15:50.954016Z",
+      "elapsed_seconds": 211.44805359800012,
+      "exit_status": 0,
+      "unchanged_sources": true
+    },
+    "source_hashes_match": true,
+    "tests": {
+      "tests": 685,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 16
+    }
+  },
+  "cases": [
+    {
+      "name": "delays-160-False",
+      "paints": 101,
+      "events": 561,
+      "source_retention": [
+        {
+          "source": "dc8cded9-9fe6-4cff-9003-a1b46758b4ae",
+          "accepted": 27,
+          "projected": 27,
+          "retained_bytes": 27,
+          "status": "ok"
+        },
+        {
+          "source": "39db40d7-3325-4a9a-ac34-7c1ff2469224",
+          "accepted": 1253,
+          "projected": 1253,
+          "retained_bytes": 1253,
+          "status": "ok"
+        }
+      ],
+      "anchored_failures": [],
+      "geometry_failures": [],
+      "required_code_failures": [],
+      "pinned_lag": [],
+      "blank_intervals": [
+        {
+          "first": 0,
+          "last": 0,
+          "phase": "delays-initial-settle",
+          "reason": "initial projection or reveal before first visible code"
+        }
+      ]
+    },
+    {
+      "name": "delays-160-True",
+      "paints": 184,
+      "events": 1048,
+      "source_retention": [
+        {
+          "source": "5fb7d80b-5d0e-4f8e-9663-5674bd16cf52",
+          "accepted": 27,
+          "projected": 27,
+          "retained_bytes": 27,
+          "status": "ok"
+        },
+        {
+          "source": "f730d449-686a-49bf-8c67-25dfd7ace6de",
+          "accepted": 1253,
+          "projected": 1253,
+          "retained_bytes": 1253,
+          "status": "ok"
+        }
+      ],
+      "anchored_failures": [],
+      "geometry_failures": [],
+      "required_code_failures": [],
+      "pinned_lag": [
+        {
+          "first": 155,
+          "last": 156,
+          "phase": "forced-capacity",
+          "origin": "content growth",
+          "duration_seconds": 0.020768418999068672,
+          "recovery_frame": 157,
+          "gaps": [
+            3,
+            3
+          ],
+          "preceding_event": "layout-measurement-begin",
+          "preceding_geometry": 885
+        }
+      ],
+      "blank_intervals": [
+        {
+          "first": 0,
+          "last": 108,
+          "phase": "delays-initial-stream",
+          "reason": "initial projection or reveal before first visible code"
+        }
+      ]
+    },
+    {
+      "name": "delays-80-False",
+      "paints": 109,
+      "events": 631,
+      "source_retention": [
+        {
+          "source": "0b46675d-9db4-41ca-9bf4-9981ad9b2c1e",
+          "accepted": 27,
+          "projected": 27,
+          "retained_bytes": 27,
+          "status": "ok"
+        },
+        {
+          "source": "732cd4c2-afc5-4380-b36c-ce9ff17874ce",
+          "accepted": 1253,
+          "projected": 1253,
+          "retained_bytes": 1253,
+          "status": "ok"
+        }
+      ],
+      "anchored_failures": [],
+      "geometry_failures": [],
+      "required_code_failures": [],
+      "pinned_lag": [
+        {
+          "first": 75,
+          "last": 75,
+          "phase": "forced-capacity",
+          "origin": "content growth",
+          "duration_seconds": 0.014663900001323782,
+          "recovery_frame": 76,
+          "gaps": [
+            3
+          ],
+          "preceding_event": "layout-measurement-begin",
+          "preceding_geometry": 410
+        }
+      ],
+      "blank_intervals": [
+        {
+          "first": 0,
+          "last": 0,
+          "phase": "delays-initial-stream",
+          "reason": "initial projection or reveal before first visible code"
+        }
+      ]
+    },
+    {
+      "name": "delays-80-True",
+      "paints": 176,
+      "events": 1008,
+      "source_retention": [
+        {
+          "source": "cd5ff02c-c0ed-4aed-9400-7a19b3fa82fc",
+          "accepted": 27,
+          "projected": 27,
+          "retained_bytes": 27,
+          "status": "ok"
+        },
+        {
+          "source": "629dd5c1-4d06-470a-8043-2f8e74f584b9",
+          "accepted": 1253,
+          "projected": 1253,
+          "retained_bytes": 1253,
+          "status": "ok"
+        }
+      ],
+      "anchored_failures": [],
+      "geometry_failures": [],
+      "required_code_failures": [],
+      "pinned_lag": [
+        {
+          "first": 153,
+          "last": 153,
+          "phase": "delays-final-settle",
+          "origin": "content growth",
+          "duration_seconds": 0.009915205999277532,
+          "recovery_frame": 154,
+          "gaps": [
+            3
+          ],
+          "preceding_event": "layout-measurement-begin",
+          "preceding_geometry": 854
+        }
+      ],
+      "blank_intervals": [
+        {
+          "first": 0,
+          "last": 103,
+          "phase": "delays-initial-stream",
+          "reason": "initial projection or reveal before first visible code"
+        }
+      ]
+    },
+    {
+      "name": "overflow-160-False",
+      "paints": 147,
+      "events": 690,
+      "source_retention": [
+        {
+          "source": "8f561fdf-a4be-4788-9fb2-b1fc50048893",
+          "accepted": 27,
+          "projected": 27,
+          "retained_bytes": 27,
+          "status": "ok"
+        },
+        {
+          "source": "b7c70f7a-0731-469a-ac8a-7881839e6e60",
+          "accepted": 1231,
+          "projected": 1231,
+          "retained_bytes": 1231,
+          "status": "ok"
+        }
+      ],
+      "anchored_failures": [],
+      "geometry_failures": [],
+      "required_code_failures": [],
+      "pinned_lag": [
+        {
+          "first": 118,
+          "last": 119,
+          "phase": "overflow-rejoin",
+          "origin": "explicit navigation",
+          "duration_seconds": 0.08582443300110754,
+          "recovery_frame": 120,
+          "gaps": [
+            49,
+            49
+          ],
+          "preceding_event": "layout-measurement-begin",
+          "preceding_geometry": 395
+        }
+      ],
+      "blank_intervals": [
+        {
+          "first": 0,
+          "last": 7,
+          "phase": "overflow-initial-stream",
+          "reason": "initial projection or reveal before first visible code"
+        }
+      ]
+    },
+    {
+      "name": "overflow-160-True",
+      "paints": 232,
+      "events": 1107,
+      "source_retention": [
+        {
+          "source": "f90c7a06-32e8-419e-be01-2ccd2354dbd6",
+          "accepted": 27,
+          "projected": 27,
+          "retained_bytes": 27,
+          "status": "ok"
+        },
+        {
+          "source": "d69e9a9e-5d84-4466-b615-35b7b95297f5",
+          "accepted": 1231,
+          "projected": 1231,
+          "retained_bytes": 1231,
+          "status": "ok"
+        }
+      ],
+      "anchored_failures": [],
+      "geometry_failures": [],
+      "required_code_failures": [],
+      "pinned_lag": [
+        {
+          "first": 195,
+          "last": 196,
+          "phase": "overflow-rejoin",
+          "origin": "explicit navigation",
+          "duration_seconds": 0.039241497001057724,
+          "recovery_frame": 197,
+          "gaps": [
+            50,
+            50
+          ],
+          "preceding_event": "layout-measurement-begin",
+          "preceding_geometry": 938
+        }
+      ],
+      "blank_intervals": [
+        {
+          "first": 0,
+          "last": 118,
+          "phase": "overflow-initial-stream",
+          "reason": "initial projection or reveal before first visible code"
+        }
+      ]
+    },
+    {
+      "name": "overflow-80-False",
+      "paints": 123,
+      "events": 624,
+      "source_retention": [
+        {
+          "source": "f473c667-922d-4f36-a8a3-38d4ec32c7e7",
+          "accepted": 27,
+          "projected": 27,
+          "retained_bytes": 27,
+          "status": "ok"
+        },
+        {
+          "source": "3194ec60-470b-4fb9-ad11-9104cca87c7a",
+          "accepted": 1231,
+          "projected": 1231,
+          "retained_bytes": 1231,
+          "status": "ok"
+        }
+      ],
+      "anchored_failures": [],
+      "geometry_failures": [],
+      "required_code_failures": [],
+      "pinned_lag": [
+        {
+          "first": 100,
+          "last": 100,
+          "phase": "overflow-rejoin",
+          "origin": "explicit navigation",
+          "duration_seconds": 0.027225615998759167,
+          "recovery_frame": 101,
+          "gaps": [
+            26.0
+          ],
+          "preceding_event": "layout-measurement-begin",
+          "preceding_geometry": 492
+        }
+      ],
+      "blank_intervals": [
+        {
+          "first": 0,
+          "last": 0,
+          "phase": "overflow-initial-stream",
+          "reason": "initial projection or reveal before first visible code"
+        }
+      ]
+    },
+    {
+      "name": "overflow-80-True",
+      "paints": 245,
+      "events": 1278,
+      "source_retention": [
+        {
+          "source": "1ccafb55-d0e6-4bd3-b359-73089c700336",
+          "accepted": 27,
+          "projected": 27,
+          "retained_bytes": 27,
+          "status": "ok"
+        },
+        {
+          "source": "4624d439-0c98-4f1d-a2d8-6d957b20d29f",
+          "accepted": 1231,
+          "projected": 1231,
+          "retained_bytes": 1231,
+          "status": "ok"
+        }
+      ],
+      "anchored_failures": [],
+      "geometry_failures": [],
+      "required_code_failures": [],
+      "pinned_lag": [
+        {
+          "first": 216,
+          "last": 217,
+          "phase": "overflow-rejoin",
+          "origin": "explicit navigation",
+          "duration_seconds": 0.03526695300024585,
+          "recovery_frame": 218,
+          "gaps": [
+            26.0,
+            26.0
+          ],
+          "preceding_event": "layout-measurement-begin",
+          "preceding_geometry": 1139
+        }
+      ],
+      "blank_intervals": [
+        {
+          "first": 0,
+          "last": 152,
+          "phase": "overflow-initial-stream",
+          "reason": "initial projection or reveal before first visible code"
+        }
+      ]
+    },
+    {
+      "name": "paging-160-False",
+      "paints": 171,
+      "events": 906,
+      "source_retention": [
+        {
+          "source": "e653ff56-2517-4a9c-a395-1c0754b1e5e0",
+          "accepted": 27,
+          "projected": 27,
+          "retained_bytes": 27,
+          "status": "ok"
+        },
+        {
+          "source": "87ce94d5-59b1-4451-821c-0b1bfb73ba17",
+          "accepted": 1220,
+          "projected": 1220,
+          "retained_bytes": 1220,
+          "status": "ok"
+        }
+      ],
+      "anchored_failures": [],
+      "geometry_failures": [],
+      "required_code_failures": [],
+      "pinned_lag": [
+        {
+          "first": 103,
+          "last": 104,
+          "phase": "paging-live",
+          "origin": "explicit navigation",
+          "duration_seconds": 0.15943094600152108,
+          "recovery_frame": 105,
+          "gaps": [
+            86,
+            86
+          ],
+          "preceding_event": "page-selection-end",
+          "preceding_geometry": 566
+        },
+        {
+          "first": 117,
+          "last": 118,
+          "phase": "resize-pinned",
+          "origin": "resize delivery",
+          "duration_seconds": 0.03137724399857689,
+          "recovery_frame": 119,
+          "gaps": [
+            16,
+            16
+          ],
+          "preceding_event": "layout-measurement-begin",
+          "preceding_geometry": 630
+        }
+      ],
+      "blank_intervals": [
+        {
+          "first": 0,
+          "last": 6,
+          "phase": "paging-initial-stream",
+          "reason": "initial projection or reveal before first visible code"
+        },
+        {
+          "first": 98,
+          "last": 99,
+          "phase": "paging-live",
+          "reason": "intentional collapse and explicit live navigation; see collapse/expand events"
+        }
+      ],
+      "resize_phases": {
+        "resize-pinned": {
+          "event_count": 70,
+          "marker_captures": [],
+          "source_resolutions": 0,
+          "deliveries": [
+            [
+              100,
+              27
+            ]
+          ]
+        },
+        "resize-anchored": {
+          "event_count": 92,
+          "marker_captures": [
+            {
+              "marker": "print(88)",
+              "row": 1,
+              "entry": "54ad401c-1814-4d76-aa09-db0eda8b3808",
+              "revision": 120,
+              "source_id": "87ce94d5-59b1-4451-821c-0b1bfb73ba17",
+              "source_byte_offset": 880,
+              "width": 100,
+              "user_rows": -8
+            }
+          ],
+          "source_resolutions": 5,
+          "deliveries": [
+            [
+              90,
+              23
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "paging-160-True",
+      "paints": 255,
+      "events": 1214,
+      "source_retention": [
+        {
+          "source": "8bce3182-9537-4aa9-a58c-283291c4ba5f",
+          "accepted": 27,
+          "projected": 27,
+          "retained_bytes": 27,
+          "status": "ok"
+        },
+        {
+          "source": "2a415496-8d7d-4b02-980a-e854f40f6639",
+          "accepted": 1220,
+          "projected": 1220,
+          "retained_bytes": 1220,
+          "status": "ok"
+        }
+      ],
+      "anchored_failures": [],
+      "geometry_failures": [],
+      "required_code_failures": [],
+      "pinned_lag": [
+        {
+          "first": 153,
+          "last": 155,
+          "phase": "paging-live",
+          "origin": "explicit navigation",
+          "duration_seconds": 0.08792695100055425,
+          "recovery_frame": 156,
+          "gaps": [
+            86,
+            86,
+            86
+          ],
+          "preceding_event": "page-selection-end",
+          "preceding_geometry": 841
+        },
+        {
+          "first": 172,
+          "last": 173,
+          "phase": "resize-pinned",
+          "origin": "resize delivery",
+          "duration_seconds": 0.030266676996689057,
+          "recovery_frame": 174,
+          "gaps": [
+            16,
+            16
+          ],
+          "preceding_event": "layout-measurement-begin",
+          "preceding_geometry": 908
+        }
+      ],
+      "blank_intervals": [
+        {
+          "first": 0,
+          "last": 98,
+          "phase": "paging-initial-stream",
+          "reason": "initial projection or reveal before first visible code"
+        },
+        {
+          "first": 145,
+          "last": 150,
+          "phase": "paging-live",
+          "reason": "intentional collapse and explicit live navigation; see collapse/expand events"
+        }
+      ],
+      "resize_phases": {
+        "resize-pinned": {
+          "event_count": 74,
+          "marker_captures": [],
+          "source_resolutions": 0,
+          "deliveries": [
+            [
+              100,
+              27
+            ]
+          ]
+        },
+        "resize-anchored": {
+          "event_count": 115,
+          "marker_captures": [
+            {
+              "marker": "print(88)",
+              "row": 1,
+              "entry": "8280896d-2691-4584-bb02-729891455e04",
+              "revision": 120,
+              "source_id": "2a415496-8d7d-4b02-980a-e854f40f6639",
+              "source_byte_offset": 880,
+              "width": 100,
+              "user_rows": -8
+            }
+          ],
+          "source_resolutions": 5,
+          "deliveries": [
+            [
+              90,
+              23
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "paging-80-False",
+      "paints": 191,
+      "events": 1010,
+      "source_retention": [
+        {
+          "source": "8ddbda23-98ee-4236-9b29-3227399510cc",
+          "accepted": 27,
+          "projected": 27,
+          "retained_bytes": 27,
+          "status": "ok"
+        },
+        {
+          "source": "9406e903-8c4c-4f14-bcbe-5ad9eafe19d0",
+          "accepted": 1220,
+          "projected": 1220,
+          "retained_bytes": 1220,
+          "status": "ok"
+        }
+      ],
+      "anchored_failures": [],
+      "geometry_failures": [],
+      "required_code_failures": [],
+      "pinned_lag": [
+        {
+          "first": 106,
+          "last": 107,
+          "phase": "paging-live",
+          "origin": "explicit navigation",
+          "duration_seconds": 0.0682653659969219,
+          "recovery_frame": 108,
+          "gaps": [
+            120,
+            120
+          ],
+          "preceding_event": "page-selection-end",
+          "preceding_geometry": 596
+        }
+      ],
+      "blank_intervals": [
+        {
+          "first": 0,
+          "last": 6,
+          "phase": "paging-initial-stream",
+          "reason": "initial projection or reveal before first visible code"
+        },
+        {
+          "first": 102,
+          "last": 107,
+          "phase": "paging-live",
+          "reason": "intentional collapse and explicit live navigation; see collapse/expand events"
+        }
+      ],
+      "resize_phases": {
+        "resize-pinned": {
+          "event_count": 104,
+          "marker_captures": [],
+          "source_resolutions": 0,
+          "deliveries": [
+            [
+              100,
+              27
+            ]
+          ]
+        },
+        "resize-anchored": {
+          "event_count": 88,
+          "marker_captures": [
+            {
+              "marker": "print(87)",
+              "row": 1,
+              "entry": "2ef4c253-6545-4018-b5a5-bf531f88b8cf",
+              "revision": 120,
+              "source_id": "9406e903-8c4c-4f14-bcbe-5ad9eafe19d0",
+              "source_byte_offset": 870,
+              "width": 100,
+              "user_rows": -8
+            }
+          ],
+          "source_resolutions": 5,
+          "deliveries": [
+            [
+              90,
+              23
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "paging-80-True",
+      "paints": 312,
+      "events": 1275,
+      "source_retention": [
+        {
+          "source": "dfdf2acf-1873-405f-b57b-0a072f18a6d1",
+          "accepted": 27,
+          "projected": 27,
+          "retained_bytes": 27,
+          "status": "ok"
+        },
+        {
+          "source": "87b02fa7-e5af-429c-a92c-f1d712b09b13",
+          "accepted": 1220,
+          "projected": 1220,
+          "retained_bytes": 1220,
+          "status": "ok"
+        }
+      ],
+      "anchored_failures": [],
+      "geometry_failures": [],
+      "required_code_failures": [],
+      "pinned_lag": [
+        {
+          "first": 149,
+          "last": 151,
+          "phase": "paging-live",
+          "origin": "explicit navigation",
+          "duration_seconds": 0.077265414998692,
+          "recovery_frame": 152,
+          "gaps": [
+            120,
+            120,
+            120
+          ],
+          "preceding_event": "page-selection-end",
+          "preceding_geometry": 833
+        }
+      ],
+      "blank_intervals": [
+        {
+          "first": 0,
+          "last": 91,
+          "phase": "paging-initial-stream",
+          "reason": "initial projection or reveal before first visible code"
+        },
+        {
+          "first": 143,
+          "last": 151,
+          "phase": "paging-live",
+          "reason": "intentional collapse and explicit live navigation; see collapse/expand events"
+        }
+      ],
+      "resize_phases": {
+        "resize-pinned": {
+          "event_count": 143,
+          "marker_captures": [],
+          "source_resolutions": 0,
+          "deliveries": [
+            [
+              100,
+              27
+            ]
+          ]
+        },
+        "resize-anchored": {
+          "event_count": 129,
+          "marker_captures": [
+            {
+              "marker": "print(87)",
+              "row": 1,
+              "entry": "e25db034-9dff-4e72-9b85-079f78072c3b",
+              "revision": 120,
+              "source_id": "87b02fa7-e5af-429c-a92c-f1d712b09b13",
+              "source_byte_offset": 870,
+              "width": 100,
+              "user_rows": -8
+            }
+          ],
+          "source_resolutions": 5,
+          "deliveries": [
+            [
+              90,
+              23
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "turns-160-False",
+      "paints": 103,
+      "events": 515,
+      "source_retention": [
+        {
+          "source": "6c200e37-951e-4c3d-91a7-05a635d23849",
+          "accepted": 27,
+          "projected": 27,
+          "retained_bytes": 27,
+          "status": "ok"
+        },
+        {
+          "source": "29cbf55e-7c73-44d4-b524-84c1fc927a34",
+          "accepted": 54,
+          "projected": 54,
+          "retained_bytes": 54,
+          "status": "ok"
+        },
+        {
+          "source": "4da18b8e-991a-45e7-a830-96c61235b76e",
+          "accepted": 18,
+          "projected": 18,
+          "retained_bytes": 18,
+          "status": "ok"
+        },
+        {
+          "source": "0470e7e1-3883-49d4-8c15-f48fb42a827c",
+          "accepted": 25,
+          "projected": 25,
+          "retained_bytes": 25,
+          "status": "ok"
+        },
+        {
+          "source": "6b7a9f14-2560-4b9e-b689-183140409e08",
+          "accepted": 25,
+          "projected": 25,
+          "retained_bytes": 25,
+          "status": "ok"
+        }
+      ],
+      "anchored_failures": [],
+      "geometry_failures": [],
+      "required_code_failures": [],
+      "pinned_lag": [],
+      "blank_intervals": [
+        {
+          "first": 0,
+          "last": 10,
+          "phase": "turns",
+          "reason": "initial projection or reveal before first visible code"
+        }
+      ]
+    },
+    {
+      "name": "turns-160-True",
+      "paints": 90,
+      "events": 416,
+      "source_retention": [
+        {
+          "source": "ff42a58f-161c-4a0d-9b5b-18738364b7c0",
+          "accepted": 27,
+          "projected": 27,
+          "retained_bytes": 27,
+          "status": "ok"
+        },
+        {
+          "source": "b0de9500-fd38-470e-bff5-871a7a20e24f",
+          "accepted": 54,
+          "projected": 54,
+          "retained_bytes": 54,
+          "status": "ok"
+        },
+        {
+          "source": "4491e44e-60f6-41b4-9600-10e9e7cbea09",
+          "accepted": 18,
+          "projected": 18,
+          "retained_bytes": 18,
+          "status": "ok"
+        },
+        {
+          "source": "92c61b28-4ac9-430d-9e4e-040d5b05b426",
+          "accepted": 25,
+          "projected": 25,
+          "retained_bytes": 25,
+          "status": "ok"
+        },
+        {
+          "source": "8b2b1dea-9449-4bfc-ae52-389ea4a8649d",
+          "accepted": 25,
+          "projected": 25,
+          "retained_bytes": 25,
+          "status": "ok"
+        }
+      ],
+      "anchored_failures": [],
+      "geometry_failures": [],
+      "required_code_failures": [],
+      "pinned_lag": [],
+      "blank_intervals": [
+        {
+          "first": 0,
+          "last": 10,
+          "phase": "turns",
+          "reason": "initial projection or reveal before first visible code"
+        }
+      ]
+    },
+    {
+      "name": "turns-80-False",
+      "paints": 93,
+      "events": 461,
+      "source_retention": [
+        {
+          "source": "8558f542-6996-403c-a898-0f99d92d2948",
+          "accepted": 27,
+          "projected": 27,
+          "retained_bytes": 27,
+          "status": "ok"
+        },
+        {
+          "source": "2b31edf5-546d-469e-8009-a32de53b4374",
+          "accepted": 54,
+          "projected": 54,
+          "retained_bytes": 54,
+          "status": "ok"
+        },
+        {
+          "source": "677b415b-efba-413e-a6ed-d852e0bdb076",
+          "accepted": 18,
+          "projected": 18,
+          "retained_bytes": 18,
+          "status": "ok"
+        },
+        {
+          "source": "5d7e5c21-8513-4ecc-a28f-efb53c56c67a",
+          "accepted": 25,
+          "projected": 25,
+          "retained_bytes": 25,
+          "status": "ok"
+        },
+        {
+          "source": "184f5064-e66d-49fa-b778-8a404a95edd1",
+          "accepted": 25,
+          "projected": 25,
+          "retained_bytes": 25,
+          "status": "ok"
+        }
+      ],
+      "anchored_failures": [],
+      "geometry_failures": [],
+      "required_code_failures": [],
+      "pinned_lag": [],
+      "blank_intervals": [
+        {
+          "first": 0,
+          "last": 2,
+          "phase": "turns",
+          "reason": "initial projection or reveal before first visible code"
+        }
+      ]
+    },
+    {
+      "name": "turns-80-True",
+      "paints": 91,
+      "events": 493,
+      "source_retention": [
+        {
+          "source": "c4b25d00-15bd-47ce-a8b3-e16a7d33be7c",
+          "accepted": 27,
+          "projected": 27,
+          "retained_bytes": 27,
+          "status": "ok"
+        },
+        {
+          "source": "e73e7cdf-4245-45f9-82e9-462e011e2708",
+          "accepted": 54,
+          "projected": 54,
+          "retained_bytes": 54,
+          "status": "ok"
+        },
+        {
+          "source": "05ff06af-411c-45f3-8edb-bb12bc057917",
+          "accepted": 18,
+          "projected": 18,
+          "retained_bytes": 18,
+          "status": "ok"
+        },
+        {
+          "source": "5532ff5f-1974-40b5-bf46-c01b34011167",
+          "accepted": 25,
+          "projected": 25,
+          "retained_bytes": 25,
+          "status": "ok"
+        },
+        {
+          "source": "97990337-b24d-4f36-af52-751e0b28e55d",
+          "accepted": 25,
+          "projected": 25,
+          "retained_bytes": 25,
+          "status": "ok"
+        }
+      ],
+      "anchored_failures": [],
+      "geometry_failures": [],
+      "required_code_failures": [],
+      "pinned_lag": [
+        {
+          "first": 52,
+          "last": 54,
+          "phase": "turns",
+          "origin": "content growth",
+          "duration_seconds": 0.05929365499832784,
+          "recovery_frame": 55,
+          "gaps": [
+            1.0,
+            1.0,
+            3.0
+          ],
+          "preceding_event": "layout-measurement-begin",
+          "preceding_geometry": 258
+        }
+      ],
+      "blank_intervals": [
+        {
+          "first": 0,
+          "last": 9,
+          "phase": "turns",
+          "reason": "initial projection or reveal before first visible code"
+        }
+      ]
+    }
+  ],
+  "terminal": [
+    {
+      "manifest": {
+        "revision": "7b5b0ea9d8dcda63bc4d54d0a6deaa458428ba59",
+        "cwd": "<repo>",
+        "command": [
+          "timeout",
+          "120",
+          "venv/bin/python",
+          "specs/tvv-verification/terminal_probe.py",
+          "--output",
+          "/tmp/tvv-visual-terminal-80-off-final/terminal"
+        ],
+        "synthetic_fixture": "test_transcript_frame_continuity; no provider calls",
+        "environment": "environment.json",
+        "environment_sha256": "e900925c6a1fd70a8d678a12b6d30275a39114f28bdf74fe88f509d1b2900702",
+        "runtime_source": "base.tar.gz plus worktree.patch and untracked/",
+        "harness": "same snapshot; tests/tui/test_transcript_frame_continuity.py and specs/tvv-verification/terminal_probe.py",
+        "started": "2026-10-18T18:16:45.351957Z",
+        "settings": {
+          "PYTHONPATH": ".",
+          "LANG": "C.UTF-8"
+        }
+      },
+      "execution": {
+        "started": "2026-10-18T18:16:45.351957Z",
+        "finished": "2026-10-18T18:16:57.654201Z",
+        "elapsed_seconds": 12.302151736999804,
+        "exit_status": 0,
+        "unchanged_sources": true
+      },
+      "source_hashes_match": true,
+      "case": {
+        "exact_source": true,
+        "anchored_frames_passed": true,
+        "follow": "pinned",
+        "scroll": 151,
+        "maximum": 151,
+        "size": [
+          80,
+          24
+        ],
+        "paints": 478,
+        "events": 2857,
+        "anchored_resize_passed": true,
+        "pinned_resize_passed": true,
+        "initial_size": [
+          80,
+          24
+        ],
+        "effects": false
+      },
+      "terminal_cell_checks": {
+        "anchored-screen": {
+          "marker": "print(66)",
+          "expected": 2,
+          "observed": [
+            2
+          ],
+          "passed": true
+        },
+        "anchored-resized-screen": {
+          "marker": "print(66)",
+          "expected": 2,
+          "observed": [
+            2
+          ],
+          "passed": true
+        },
+        "rejoined-screen": {
+          "last_source_visible": false
+        },
+        "raw_bytes": {
+          "artifact": "terminal.bytes",
+          "retained": true
+        }
+      },
+      "headless_comparison": {
+        "case": "paging-80-False",
+        "same_contracts": [
+          "exact anchored source row across resize",
+          "pinned measured maximum",
+          "exact retained source bytes"
+        ],
+        "fixture_difference": "Headless starts 120 lines; terminal grows 100 to 108 and uses real wheel input. Source identities differ by session."
+      }
+    },
+    {
+      "manifest": {
+        "revision": "7b5b0ea9d8dcda63bc4d54d0a6deaa458428ba59",
+        "cwd": "<repo>",
+        "command": [
+          "timeout",
+          "120",
+          "venv/bin/python",
+          "specs/tvv-verification/terminal_probe.py",
+          "--output",
+          "/tmp/tvv-visual-terminal-80-on-final/terminal",
+          "--effects"
+        ],
+        "synthetic_fixture": "test_transcript_frame_continuity; no provider calls",
+        "environment": "environment.json",
+        "environment_sha256": "e900925c6a1fd70a8d678a12b6d30275a39114f28bdf74fe88f509d1b2900702",
+        "runtime_source": "base.tar.gz plus worktree.patch and untracked/",
+        "harness": "same snapshot; tests/tui/test_transcript_frame_continuity.py and specs/tvv-verification/terminal_probe.py",
+        "started": "2026-10-18T18:17:26.637419Z",
+        "settings": {
+          "PYTHONPATH": ".",
+          "LANG": "C.UTF-8"
+        }
+      },
+      "execution": {
+        "started": "2026-10-18T18:17:26.637419Z",
+        "finished": "2026-10-18T18:17:38.900546Z",
+        "elapsed_seconds": 12.263029376001214,
+        "exit_status": 0,
+        "unchanged_sources": true
+      },
+      "source_hashes_match": true,
+      "case": {
+        "exact_source": true,
+        "anchored_frames_passed": true,
+        "follow": "pinned",
+        "scroll": 97,
+        "maximum": 97,
+        "size": [
+          80,
+          24
+        ],
+        "paints": 582,
+        "events": 3667,
+        "anchored_resize_passed": true,
+        "pinned_resize_passed": true,
+        "initial_size": [
+          80,
+          24
+        ],
+        "effects": true
+      },
+      "terminal_cell_checks": {
+        "anchored-screen": {
+          "marker": "print(66)",
+          "expected": 2,
+          "observed": [
+            2
+          ],
+          "passed": true
+        },
+        "anchored-resized-screen": {
+          "marker": "print(66)",
+          "expected": 2,
+          "observed": [
+            2
+          ],
+          "passed": true
+        },
+        "rejoined-screen": {
+          "last_source_visible": true
+        },
+        "raw_bytes": {
+          "artifact": "terminal.bytes",
+          "retained": true
+        }
+      },
+      "headless_comparison": {
+        "case": "paging-80-True",
+        "same_contracts": [
+          "exact anchored source row across resize",
+          "pinned measured maximum",
+          "exact retained source bytes"
+        ],
+        "fixture_difference": "Headless starts 120 lines; terminal grows 100 to 108 and uses real wheel input. Source identities differ by session."
+      }
+    },
+    {
+      "manifest": {
+        "revision": "7b5b0ea9d8dcda63bc4d54d0a6deaa458428ba59",
+        "cwd": "<repo>",
+        "command": [
+          "timeout",
+          "120",
+          "venv/bin/python",
+          "specs/tvv-verification/terminal_probe.py",
+          "--output",
+          "/tmp/tvv-visual-terminal-160-off-final/terminal",
+          "--cols",
+          "160",
+          "--rows",
+          "48"
+        ],
+        "synthetic_fixture": "test_transcript_frame_continuity; no provider calls",
+        "environment": "environment.json",
+        "environment_sha256": "e900925c6a1fd70a8d678a12b6d30275a39114f28bdf74fe88f509d1b2900702",
+        "runtime_source": "base.tar.gz plus worktree.patch and untracked/",
+        "harness": "same snapshot; tests/tui/test_transcript_frame_continuity.py and specs/tvv-verification/terminal_probe.py",
+        "started": "2026-10-18T18:17:26.660838Z",
+        "settings": {
+          "PYTHONPATH": ".",
+          "LANG": "C.UTF-8"
+        }
+      },
+      "execution": {
+        "started": "2026-10-18T18:17:26.660838Z",
+        "finished": "2026-10-18T18:17:37.319762Z",
+        "elapsed_seconds": 10.65882866499669,
+        "exit_status": 0,
+        "unchanged_sources": true
+      },
+      "source_hashes_match": true,
+      "case": {
+        "exact_source": true,
+        "anchored_frames_passed": true,
+        "follow": "pinned",
+        "scroll": 74,
+        "maximum": 74,
+        "size": [
+          160,
+          48
+        ],
+        "paints": 426,
+        "events": 2530,
+        "anchored_resize_passed": true,
+        "pinned_resize_passed": true,
+        "initial_size": [
+          160,
+          48
+        ],
+        "effects": false
+      },
+      "terminal_cell_checks": {
+        "anchored-screen": {
+          "marker": "print(42)",
+          "expected": 2,
+          "observed": [
+            2
+          ],
+          "passed": true
+        },
+        "anchored-resized-screen": {
+          "marker": "print(42)",
+          "expected": 2,
+          "observed": [
+            2
+          ],
+          "passed": true
+        },
+        "rejoined-screen": {
+          "last_source_visible": true
+        },
+        "raw_bytes": {
+          "artifact": "terminal.bytes",
+          "retained": true
+        }
+      },
+      "headless_comparison": {
+        "case": "paging-160-False",
+        "same_contracts": [
+          "exact anchored source row across resize",
+          "pinned measured maximum",
+          "exact retained source bytes"
+        ],
+        "fixture_difference": "Headless starts 120 lines; terminal grows 100 to 108 and uses real wheel input. Source identities differ by session."
+      }
+    },
+    {
+      "manifest": {
+        "revision": "7b5b0ea9d8dcda63bc4d54d0a6deaa458428ba59",
+        "cwd": "<repo>",
+        "command": [
+          "timeout",
+          "120",
+          "venv/bin/python",
+          "specs/tvv-verification/terminal_probe.py",
+          "--output",
+          "/tmp/tvv-visual-terminal-160-on-final/terminal",
+          "--cols",
+          "160",
+          "--rows",
+          "48",
+          "--effects"
+        ],
+        "synthetic_fixture": "test_transcript_frame_continuity; no provider calls",
+        "environment": "environment.json",
+        "environment_sha256": "e900925c6a1fd70a8d678a12b6d30275a39114f28bdf74fe88f509d1b2900702",
+        "runtime_source": "base.tar.gz plus worktree.patch and untracked/",
+        "harness": "same snapshot; tests/tui/test_transcript_frame_continuity.py and specs/tvv-verification/terminal_probe.py",
+        "started": "2026-10-18T18:17:26.646426Z",
+        "settings": {
+          "PYTHONPATH": ".",
+          "LANG": "C.UTF-8"
+        }
+      },
+      "execution": {
+        "started": "2026-10-18T18:17:26.646426Z",
+        "finished": "2026-10-18T18:17:37.273998Z",
+        "elapsed_seconds": 10.627478998998413,
+        "exit_status": 0,
+        "unchanged_sources": true
+      },
+      "source_hashes_match": true,
+      "case": {
+        "exact_source": true,
+        "anchored_frames_passed": true,
+        "follow": "pinned",
+        "scroll": 74,
+        "maximum": 74,
+        "size": [
+          160,
+          48
+        ],
+        "paints": 480,
+        "events": 3182,
+        "anchored_resize_passed": true,
+        "pinned_resize_passed": true,
+        "initial_size": [
+          160,
+          48
+        ],
+        "effects": true
+      },
+      "terminal_cell_checks": {
+        "anchored-screen": {
+          "marker": "print(42)",
+          "expected": 2,
+          "observed": [
+            2
+          ],
+          "passed": true
+        },
+        "anchored-resized-screen": {
+          "marker": "print(42)",
+          "expected": 2,
+          "observed": [
+            2
+          ],
+          "passed": true
+        },
+        "rejoined-screen": {
+          "last_source_visible": true
+        },
+        "raw_bytes": {
+          "artifact": "terminal.bytes",
+          "retained": true
+        }
+      },
+      "headless_comparison": {
+        "case": "paging-160-True",
+        "same_contracts": [
+          "exact anchored source row across resize",
+          "pinned measured maximum",
+          "exact retained source bytes"
+        ],
+        "fixture_difference": "Headless starts 120 lines; terminal grows 100 to 108 and uses real wheel input. Source identities differ by session."
+      }
+    }
+  ],
+  "acceptance": {
+    "matrix_cases": 16,
+    "unexplained_blanks": 0,
+    "anchored_failures": 0,
+    "eligible_code_failures": 0,
+    "completed_pinned_geometry_failures": 0,
+    "pinned_lag_intervals": 14,
+    "terminal_cases": 4,
+    "source_retention_failures": 0,
+    "terminal_cell_failures": 1,
+    "sources_unchanged": true,
+    "matrix_complete": true,
+    "terminal_complete": true,
+    "current_visual_passed": false
+  }
+}

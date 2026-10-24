@@ -1,0 +1,46 @@
+{
+  "recorded_at": "2026-10-23T22:46:59.436841Z",
+  "runtime_revision": "75846e68721a3efa30b2357f89c8674f2bb99ca3",
+  "trace_sha256": "d7bf2e2b0e2ea35918e34f4374b49768f29536f8eb8fe9e0892f25fee15ea69e",
+  "trace_bytes": 377888,
+  "summary_sha256": "a6a8fb6cdaadf0f3ec12797decf6740367031bcd2af04b598d50a23d509e4d1e",
+  "stack_counts": {
+    "frames": 3072,
+    "truncated_stacks": 252,
+    "calls": 256,
+    "complete": 256,
+    "take_gil_calls": 218
+  },
+  "groups": {
+    "take_gil": {
+      "calls": 218,
+      "elapsed_ns": 86609000,
+      "maximum_ns": 5024000
+    },
+    "other": {
+      "calls": 38,
+      "elapsed_ns": 2470643000,
+      "maximum_ns": 2016435000
+    },
+    "all": {
+      "calls": 256,
+      "elapsed_ns": 2557252000,
+      "maximum_ns": 2016435000
+    },
+    "leading_call": {
+      "calls": 1,
+      "elapsed_ns": 2016435000,
+      "maximum_ns": 2016435000
+    }
+  },
+  "has_per_call_timestamps": false,
+  "drain_overlap_verified": false,
+  "historical_cause_verified": false,
+  "native_repeated": false,
+  "source_hashes": {
+    "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+    "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+    "specs/session-presentation-verification/integration/writer_targeted.py": "47838bcfb4da5a8dcb8bce4154bb866873da0dd9d78a2c4873261e5ac66d937f",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b"
+  }
+}

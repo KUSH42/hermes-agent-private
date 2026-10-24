@@ -1,0 +1,21 @@
+{
+  "files": [
+    "tests/tui/test_aud2_st_streaming_tools.py",
+    "tests/tui/test_aud_c_core_services.py",
+    "tests/tui/test_aud_h_services_resource.py",
+    "tests/tui/test_io_service.py",
+    "tests/tui/test_io_service_queue_overflow.py",
+    "tests/tui/test_perf_instrumentation_gaps.py",
+    "tests/tui/test_thinking_label_liveness.py",
+    "tests/tui/test_tool_call_lifecycle_regression.py",
+    "tests/tui/test_tool_call_state_machine.py"
+  ],
+  "added_lines": 44,
+  "removed_lines": [
+    [
+      "tests/tui/test_thinking_label_liveness.py",
+      "svc.app._svc_transcript.enabled = True"
+    ]
+  ],
+  "unexpected_additions": []
+}

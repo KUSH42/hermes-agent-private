@@ -45,7 +45,8 @@ import logging
 import os
 import re
 import asyncio
-from typing import List, Dict, Any, Optional, TYPE_CHECKING
+from dataclasses import dataclass
+from typing import List, Dict, Any, Optional, TYPE_CHECKING, Callable
 import httpx  # noqa: F401 — kept at module top so tests can patch tools.web_tools.httpx
 # After the web-provider plugin migration (PR #25182), the Firecrawl SDK
 # proxy, client construction, and response-shape normalizers all live in
@@ -102,6 +103,9 @@ from agent.auxiliary_client import (
     extract_content_or_reasoning,
     get_async_text_auxiliary_client,
 )
+from agent.error_classifier import classify_api_error, FailoverReason
+from agent.model_metadata import get_model_context_length, estimate_request_tokens_rough
+from hermes_cli.config import load_config
 from tools.debug_helpers import DebugSession
 # Imported solely so unit tests can monkeypatch these names on
 # tools.web_tools (the firecrawl plugin reads them via its own import chain).
@@ -294,6 +298,189 @@ def _web_requires_env() -> list[str]:
 
 
 DEFAULT_MIN_LENGTH_FOR_SUMMARIZATION = 5000
+_WEB_SUMMARY_CONTENT_LIMIT = 2_000_000
+_WEB_SUMMARY_FINAL_LIMIT = 5000
+_WEB_SUMMARY_CONTEXT_CEILING = 32_768
+_WEB_SUMMARY_MARGIN_MIN = 256
+_WEB_SUMMARY_MARGIN_DIVISOR = 20
+_WEB_SUMMARY_OUTPUT_CEILING = 4096
+_WEB_SUMMARY_MAX_CHUNKS = 128
+_WEB_SUMMARY_REQUESTED_OUTPUT = 20_000
+_WEB_SUMMARY_CHUNK_OUTPUT = 10_000
+_WEB_SUMMARY_SHORTENED_NOTICE = "[Section summary shortened for request budget.]"
+
+# The order also owns mixed-chunk failure priority. Unknown reasons use failure.
+_WEB_SUMMARY_ADVICE = {
+    "budget": (0, "Summary request exceeds the planning budget or provider limit. Use a smaller source or an auxiliary model with a larger context limit."),
+    "auth": (1, "Summary authentication failed. Check the auxiliary provider credentials."),
+    "billing": (2, "Summary provider billing limit reached. Check the auxiliary provider account."),
+    "model_not_found": (3, "Summary model is unavailable. Check auxiliary.web_extract.model and provider settings."),
+    "failure": (4, "Summary request failed. Check the auxiliary model settings and logs."),
+    "timeout": (5, "Summary request timed out. Increase auxiliary.web_extract.timeout in config.yaml or use a faster auxiliary model."),
+    "temporary": (6, "Summary provider is temporarily unavailable. Try extraction again later."),
+    "empty": (7, "Summary model returned no usable content. Try another auxiliary model."),
+    "unavailable": (8, "Summary model is not configured. Configure an auxiliary web_extract model."),
+}
+
+
+def _web_summary_advice(reason: FailoverReason | str) -> tuple[int, str]:
+    """Select advice and priority without exposing provider exception text."""
+    if isinstance(reason, FailoverReason):
+        if reason in {FailoverReason.context_overflow, FailoverReason.payload_too_large}:
+            reason = "budget"
+        elif reason in {FailoverReason.auth, FailoverReason.auth_permanent}:
+            reason = "auth"
+        elif reason in {FailoverReason.rate_limit, FailoverReason.overloaded, FailoverReason.server_error}:
+            reason = "temporary"
+        else:
+            reason = reason.value
+    return _WEB_SUMMARY_ADVICE.get(reason, _WEB_SUMMARY_ADVICE["failure"])
+
+
+class _WebSummaryFailure(Exception):
+    """Carry a classified failure through parallel summary collection."""
+
+    def __init__(self, reason: FailoverReason | str):
+        self.reason = reason
+        super().__init__(_web_summary_advice(reason)[1])
+
+
+@dataclass(frozen=True)
+class _WebSummaryPlan:
+    model: str
+    provider: str
+    extra_body: Dict[str, Any]
+    context: int
+
+    def budget(self, requested_output: int) -> tuple[int, int]:
+        """Return reserved output and input capacity for this request."""
+        output = min(requested_output, _WEB_SUMMARY_OUTPUT_CEILING, self.context // 8)
+        margin = max(
+            _WEB_SUMMARY_MARGIN_MIN,
+            (self.context + _WEB_SUMMARY_MARGIN_DIVISOR - 1) // _WEB_SUMMARY_MARGIN_DIVISOR,
+        )
+        capacity = self.context - output - margin
+        if output < 1 or capacity < 1:
+            raise _WebSummaryFailure("budget")
+        return output, capacity
+
+
+async def _resolve_web_summary_plan(model: Optional[str]) -> _WebSummaryPlan:
+    """Resolve page-local auxiliary metadata without blocking the event loop."""
+    client, effective_model, extra_body = _resolve_web_extract_auxiliary(model)
+    if client is None or not effective_model:
+        raise _WebSummaryFailure("unavailable")
+    try:
+        config = load_config()
+        provider = config.get("auxiliary", {}).get("web_extract", {}).get("provider", "") or ""
+        if provider == "auto":
+            provider = ""
+        api_key = getattr(client, "api_key", "")
+        resolved_context = await asyncio.to_thread(
+            get_model_context_length,
+            effective_model,
+            base_url=str(getattr(client, "base_url", "") or ""),
+            api_key=api_key if isinstance(api_key, str) else "",
+            provider=provider,
+            custom_providers=config.get("custom_providers"),
+        )
+    except Exception as error:
+        logger.exception("%s", _web_summary_advice("budget")[1])
+        raise _WebSummaryFailure("budget") from error
+    if isinstance(resolved_context, bool) or not isinstance(resolved_context, int) or resolved_context <= 0:
+        raise _WebSummaryFailure("budget")
+    context = min(resolved_context, _WEB_SUMMARY_CONTEXT_CEILING)
+    logger.info("Web summary estimated capacity: resolved=%d planning=%d", resolved_context, context)
+    return _WebSummaryPlan(effective_model, provider, extra_body, context)
+
+
+def _estimate_web_summary_request_tokens(messages: List[Dict[str, str]]) -> int:
+    """Estimate text requests conservatively; provider token counts can differ."""
+    byte_count = sum(len(message["content"].encode("utf-8")) for message in messages)
+    return max(estimate_request_tokens_rough(messages), byte_count)
+
+
+def _clip_web_summary(content: str, *notices: str, raw: bool = False) -> str:
+    """Keep one content allowance, with explanatory notices outside it."""
+    result = content[:_WEB_SUMMARY_FINAL_LIMIT]
+    if len(content) > _WEB_SUMMARY_FINAL_LIMIT:
+        if raw:
+            result += (f"\n\n[Content truncated — showing first {_WEB_SUMMARY_FINAL_LIMIT:,} "
+                       f"of {len(content):,} chars. Use browser_navigate for the full page.]")
+        else:
+            result += "\n\n[... summary truncated for context management ...]"
+    for notice in notices:
+        if notice:
+            result += "\n\n" + notice
+    return result
+
+
+def _web_summary_failure_reason(error: Exception) -> FailoverReason | str:
+    if isinstance(error, _WebSummaryFailure):
+        return error.reason
+    return classify_api_error(error).reason
+
+
+def _log_web_summary_failure(error: Exception, reason: FailoverReason | str) -> None:
+    """Log actual tracebacks, including exceptions returned by gather."""
+    exc_info = (type(error), error, error.__traceback__)
+    advice = _web_summary_advice(reason)[1]
+    if reason == FailoverReason.unknown:
+        logger.exception("%s", advice, exc_info=exc_info)
+    else:
+        logger.warning("%s", advice, exc_info=exc_info)
+
+
+async def _request_web_summary(
+    messages: List[Dict[str, str]], plan: _WebSummaryPlan, requested_output: int,
+) -> str:
+    """Guard every request and share two total attempts across all outcomes."""
+    output, capacity = plan.budget(requested_output)
+    estimate = _estimate_web_summary_request_tokens(messages)
+    if estimate > capacity:
+        raise _WebSummaryFailure("budget")
+    for attempt in range(2):
+        try:
+            kwargs = {
+                "task": "web_extract", "model": plan.model, "messages": messages,
+                "temperature": 0.1, "max_tokens": output,
+            }
+            if plan.extra_body:
+                kwargs["extra_body"] = plan.extra_body
+            # Keep transport recovery and config-based timeouts in async_call_llm.
+            response = await async_call_llm(**kwargs)
+            summary = extract_content_or_reasoning(response)
+        except Exception as error:
+            classified = classify_api_error(
+                error, provider=plan.provider, model=plan.model,
+                context_length=plan.context, approx_tokens=estimate,
+                num_messages=len(messages),
+            )
+            if attempt or not classified.retryable or classified.reason not in {
+                FailoverReason.rate_limit, FailoverReason.overloaded,
+                FailoverReason.server_error, FailoverReason.timeout,
+            }:
+                raise _WebSummaryFailure(classified.reason) from error
+            logger.warning("%s", _web_summary_advice(classified.reason)[1], exc_info=True)
+        else:
+            if summary:
+                return summary
+            if attempt:
+                raise _WebSummaryFailure("empty")
+        await asyncio.sleep(2)
+    raise AssertionError("Summary attempts exhausted without a terminal outcome")
+
+
+def _largest_web_summary_prefix(length: int, fits: Callable[[int], bool]) -> int:
+    """Find the largest fitting prefix under a monotonic text estimate."""
+    low, high = 0, length
+    while low < high:
+        middle = (low + high + 1) // 2
+        if fits(middle):
+            low = middle
+        else:
+            high = middle - 1
+    return low
 
 def _is_nous_auxiliary_client(client: Any) -> bool:
     """Return True when the resolved auxiliary backend is Nous Portal."""
@@ -328,127 +515,44 @@ _debug = DebugSession("web_tools", env_var="WEB_TOOLS_DEBUG")
 
 
 async def process_content_with_llm(
-    content: str, 
-    url: str = "", 
+    content: str,
+    url: str = "",
     title: str = "",
     model: Optional[str] = None,
-    min_length: int = DEFAULT_MIN_LENGTH_FOR_SUMMARIZATION
+    min_length: int = DEFAULT_MIN_LENGTH_FOR_SUMMARIZATION,
 ) -> Optional[str]:
-    """
-    Process web content using LLM to create intelligent summaries with key excerpts.
-    
-    This function uses Gemini 3 Flash Preview (or specified model) via OpenRouter API 
-    to intelligently extract key information and create markdown summaries,
-    significantly reducing token usage while preserving all important information.
-    
-    For very large content (>500k chars), uses chunked processing with synthesis.
-    For extremely large content (>2M chars), refuses to process entirely.
-    
-    Args:
-        content (str): The raw content to process
-        url (str): The source URL (for context, optional)
-        title (str): The page title (for context, optional)
-        model (str): The model to use for processing (default: google/gemini-3-flash-preview)
-        min_length (int): Minimum content length to trigger processing (default: 5000)
-        
-    Returns:
-        Optional[str]: Processed markdown content, or None if content too short or processing fails
-    """
-    # Size thresholds
-    MAX_CONTENT_SIZE = 2_000_000  # 2M chars - refuse entirely above this
-    CHUNK_THRESHOLD = 500_000     # 500k chars - use chunked processing above this
-    CHUNK_SIZE = 100_000          # 100k chars per chunk
-    MAX_OUTPUT_SIZE = 5000        # Hard cap on final output size
-    
+    """Summarize a page within an estimated request budget, or preserve source."""
+    content_len = len(content)
+    if content_len > _WEB_SUMMARY_CONTENT_LIMIT:
+        size_mb = content_len / 1_000_000
+        logger.warning("Content too large (%.1fMB > 2MB limit). Refusing to process.", size_mb)
+        return f"[Content too large to process: {size_mb:.1f}MB. Try using web_crawl with specific extraction instructions, or search for a more focused source.]"
+    if content_len < min_length:
+        return None
+    context_info = []
+    if title:
+        context_info.append(f"Title: {title}")
+    if url:
+        context_info.append(f"Source: {url}")
+    context_str = "\n".join(context_info) + "\n\n" if context_info else ""
     try:
-        content_len = len(content)
-        
-        # Refuse if content is absurdly large
-        if content_len > MAX_CONTENT_SIZE:
-            size_mb = content_len / 1_000_000
-            logger.warning("Content too large (%.1fMB > 2MB limit). Refusing to process.", size_mb)
-            return f"[Content too large to process: {size_mb:.1f}MB. Try using web_crawl with specific extraction instructions, or search for a more focused source.]"
-        
-        # Skip processing if content is too short
-        if content_len < min_length:
-            logger.debug("Content too short (%d < %d chars), skipping LLM processing", content_len, min_length)
-            return None
-        
-        # Create context information
-        context_info = []
-        if title:
-            context_info.append(f"Title: {title}")
-        if url:
-            context_info.append(f"Source: {url}")
-        context_str = "\n".join(context_info) + "\n\n" if context_info else ""
-        
-        # Check if we need chunked processing
-        if content_len > CHUNK_THRESHOLD:
-            logger.info("Content large (%d chars). Using chunked processing...", content_len)
-            return await _process_large_content_chunked(
-                content, context_str, model, CHUNK_SIZE, MAX_OUTPUT_SIZE
-            )
-        
-        # Standard single-pass processing for normal content
-        logger.info("Processing content with LLM (%d characters)", content_len)
-        
-        processed_content = await _call_summarizer_llm(content, context_str, model)
-        
-        if processed_content:
-            # Enforce output cap
-            if len(processed_content) > MAX_OUTPUT_SIZE:
-                processed_content = processed_content[:MAX_OUTPUT_SIZE] + "\n\n[... summary truncated for context management ...]"
-            
-            # Log compression metrics
-            processed_length = len(processed_content)
-            compression_ratio = processed_length / content_len if content_len > 0 else 1.0
-            logger.info("Content processed: %d -> %d chars (%.1f%%)", content_len, processed_length, compression_ratio * 100)
-        
-        return processed_content
-        
-    except Exception as e:
-        logger.warning(
-            "web_extract LLM summarization failed (%s). "
-            "Tip: increase auxiliary.web_extract.timeout in config.yaml "
-            "or switch to a faster auxiliary model.",
-            str(e)[:120],
-        )
-        # Fall back to truncated raw content instead of returning a useless
-        # error message.  The first ~5000 chars are almost always more useful
-        # to the model than "[Failed to process content: ...]".
-        truncated = content[:MAX_OUTPUT_SIZE]
-        if len(content) > MAX_OUTPUT_SIZE:
-            truncated += (
-                f"\n\n[Content truncated — showing first {MAX_OUTPUT_SIZE:,} of "
-                f"{len(content):,} chars. LLM summarization timed out. "
-                f"To fix: increase auxiliary.web_extract.timeout in config.yaml, "
-                f"or use a faster auxiliary model. Use browser_navigate for the full page.]"
-            )
-        return truncated
+        plan = await _resolve_web_summary_plan(model)
+        _, capacity = plan.budget(_WEB_SUMMARY_REQUESTED_OUTPUT)
+        messages = _build_web_summary_messages(content, context_str)
+        if _estimate_web_summary_request_tokens(messages) > capacity:
+            return await _process_large_content_chunked(content, context_str, plan)
+        summary = await _call_summarizer_llm(content, context_str, model, plan=plan)
+        return _clip_web_summary(summary)
+    except Exception as error:
+        reason = _web_summary_failure_reason(error)
+        _log_web_summary_failure(error, reason)
+        return _clip_web_summary(content, _web_summary_advice(reason)[1], raw=True)
 
 
-async def _call_summarizer_llm(
-    content: str, 
-    context_str: str, 
-    model: Optional[str], 
-    max_tokens: int = 20000,
-    is_chunk: bool = False,
-    chunk_info: str = ""
-) -> Optional[str]:
-    """
-    Make a single LLM call to summarize content.
-    
-    Args:
-        content: The content to summarize
-        context_str: Context information (title, URL)
-        model: Model to use
-        max_tokens: Maximum output tokens
-        is_chunk: Whether this is a chunk of a larger document
-        chunk_info: Information about chunk position (e.g., "Chunk 2/5")
-        
-    Returns:
-        Summarized content or None on failure
-    """
+def _build_web_summary_messages(
+    content: str, context_str: str, is_chunk: bool = False, chunk_info: str = "",
+) -> List[Dict[str, str]]:
+    """Build complete text messages before estimating or sending them."""
     if is_chunk:
         # Chunk-specific prompt - aware that this is partial content
         system_prompt = """You are an expert content analyst processing a SECTION of a larger document. Your job is to extract and summarize the key information from THIS SECTION ONLY.
@@ -489,216 +593,153 @@ Your goal is to preserve ALL important information while reducing length. Never 
 
 Create a markdown summary that captures all key information in a well-organized, scannable format. Include important quotes and code snippets in their original formatting. Focus on actionable information, specific details, and unique insights."""
 
-    # Call the LLM with retry logic — keep retries low since summarization
-    # is a nice-to-have; the caller falls back to truncated content on failure.
-    max_retries = 2
-    retry_delay = 2
-    last_error = None
-
-    for attempt in range(max_retries):
-        try:
-            aux_client, effective_model, extra_body = _resolve_web_extract_auxiliary(model)
-            if aux_client is None or not effective_model:
-                logger.warning("No auxiliary model available for web content processing")
-                return None
-            call_kwargs = {
-                "task": "web_extract",
-                "model": effective_model,
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-                "temperature": 0.1,
-                "max_tokens": max_tokens,
-                # No explicit timeout — async_call_llm reads auxiliary.web_extract.timeout
-                # from config.yaml. Fresh configs ship with 360s; if the key is absent
-                # the runtime default is 30s (_DEFAULT_AUX_TIMEOUT in
-                # agent/auxiliary_client.py). Users with slow local models should set
-                # or increase auxiliary.web_extract.timeout in config.yaml.
-            }
-            if extra_body:
-                call_kwargs["extra_body"] = extra_body
-            response = await async_call_llm(**call_kwargs)
-            content = extract_content_or_reasoning(response)
-            if content:
-                return content
-            # Reasoning-only / empty response — let the retry loop handle it
-            logger.warning("LLM returned empty content (attempt %d/%d), retrying", attempt + 1, max_retries)
-            if attempt < max_retries - 1:
-                await asyncio.sleep(retry_delay)
-                retry_delay = min(retry_delay * 2, 60)
-                continue
-            return content  # Return whatever we got after exhausting retries
-        except RuntimeError:
-            logger.warning("No auxiliary model available for web content processing")
-            return None
-        except Exception as api_error:
-            last_error = api_error
-            if attempt < max_retries - 1:
-                logger.warning("LLM API call failed (attempt %d/%d): %s", attempt + 1, max_retries, str(api_error)[:100])
-                logger.warning("Retrying in %ds...", retry_delay)
-                await asyncio.sleep(retry_delay)
-                retry_delay = min(retry_delay * 2, 60)
-            else:
-                raise last_error
-    
-    return None
+    return [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_prompt},
+    ]
 
 
-async def _process_large_content_chunked(
-    content: str, 
-    context_str: str, 
-    model: Optional[str], 
-    chunk_size: int,
-    max_output_size: int
-) -> Optional[str]:
-    """
-    Process large content by chunking, summarizing each chunk in parallel,
-    then synthesizing the summaries.
-    
-    Args:
-        content: The large content to process
-        context_str: Context information
-        model: Model to use
-        chunk_size: Size of each chunk in characters
-        max_output_size: Maximum final output size
-        
-    Returns:
-        Synthesized summary or None on failure
-    """
-    # Split content into chunks
+async def _call_summarizer_llm(
+    content: str,
+    context_str: str,
+    model: Optional[str],
+    max_tokens: int = _WEB_SUMMARY_REQUESTED_OUTPUT,
+    is_chunk: bool = False,
+    chunk_info: str = "",
+    *,
+    plan: Optional[_WebSummaryPlan] = None,
+) -> str:
+    """Summarize through the shared guard, including direct private calls."""
+    if plan is None:
+        plan = await _resolve_web_summary_plan(model)
+    messages = _build_web_summary_messages(content, context_str, is_chunk, chunk_info)
+    return await _request_web_summary(messages, plan, max_tokens)
+
+
+def _plan_web_summary_chunks(content: str, context_str: str, plan: _WebSummaryPlan) -> List[str]:
+    """Partition all source text before starting any chunk requests."""
+    _, capacity = plan.budget(_WEB_SUMMARY_CHUNK_OUTPUT)
+    placeholder = f"[Processing chunk {_WEB_SUMMARY_MAX_CHUNKS} of {_WEB_SUMMARY_MAX_CHUNKS}]"
     chunks = []
-    for i in range(0, len(content), chunk_size):
-        chunk = content[i:i + chunk_size]
-        chunks.append(chunk)
-    
-    logger.info("Split into %d chunks of ~%d chars each", len(chunks), chunk_size)
-    
-    # Summarize each chunk in parallel
-    async def summarize_chunk(chunk_idx: int, chunk_content: str) -> tuple[int, Optional[str]]:
-        """Summarize a single chunk."""
-        try:
-            chunk_info = f"[Processing chunk {chunk_idx + 1} of {len(chunks)}]"
-            summary = await _call_summarizer_llm(
-                chunk_content, 
-                context_str, 
-                model, 
-                max_tokens=10000,
-                is_chunk=True,
-                chunk_info=chunk_info
-            )
-            if summary:
-                logger.info("Chunk %d/%d summarized: %d -> %d chars", chunk_idx + 1, len(chunks), len(chunk_content), len(summary))
-            return chunk_idx, summary
-        except Exception as e:
-            logger.warning("Chunk %d/%d failed: %s", chunk_idx + 1, len(chunks), str(e)[:50])
-            return chunk_idx, None
-    
-    # Run all chunk summarizations in parallel
-    tasks = [summarize_chunk(i, chunk) for i, chunk in enumerate(chunks)]
-    # Use return_exceptions=True so a single task failure does not discard
-    # all other successfully summarized chunks.
-    results = await asyncio.gather(*tasks, return_exceptions=True)
+    offset = 0
+    while offset < len(content):
+        if len(chunks) == _WEB_SUMMARY_MAX_CHUNKS:
+            raise _WebSummaryFailure("budget")
+        length = _largest_web_summary_prefix(
+            len(content) - offset,
+            lambda size: _estimate_web_summary_request_tokens(_build_web_summary_messages(
+                content[offset:offset + size], context_str, True, placeholder,
+            )) <= capacity,
+        )
+        if length == 0:
+            raise _WebSummaryFailure("budget")
+        chunks.append(content[offset:offset + length])
+        offset += length
+    # Check actual labels before any request starts; the common guard repeats it.
+    for index, chunk in enumerate(chunks, 1):
+        messages = _build_web_summary_messages(
+            chunk, context_str, True, f"[Processing chunk {index} of {len(chunks)}]",
+        )
+        if _estimate_web_summary_request_tokens(messages) > capacity:
+            raise _WebSummaryFailure("budget")
+    return chunks
 
-    # Filter out exceptions, then collect successful summaries in order
-    successful_results = []
-    for result_item in results:
-        if isinstance(result_item, BaseException):
-            logger.warning("Chunk summarization task failed: %s", result_item)
-            continue
-        successful_results.append(result_item)
 
-    summaries = []
-    for chunk_idx, summary in sorted(successful_results, key=lambda x: x[0]):
-        if summary:
-            summaries.append(f"## Section {chunk_idx + 1}\n{summary}")
-    
-    if not summaries:
-        logger.debug("All chunk summarizations failed")
-        return "[Failed to process large content: all chunk summarizations failed]"
-    
-    logger.info("Got %d/%d chunk summaries", len(summaries), len(chunks))
-    
-    # If only one chunk succeeded, just return it (with cap)
-    if len(summaries) == 1:
-        result = summaries[0]
-        if len(result) > max_output_size:
-            result = result[:max_output_size] + "\n\n[... truncated ...]"
-        return result
-    
-    # Synthesize the summaries into a final summary
-    logger.info("Synthesizing %d summaries...", len(summaries))
-    
-    combined_summaries = "\n\n---\n\n".join(summaries)
-    
-    synthesis_prompt = f"""You have been given summaries of different sections of a large document. 
+def _build_web_synthesis_messages(context_str: str, summaries: List[tuple[int, str]]) -> List[Dict[str, str]]:
+    combined = "\n\n---\n\n".join(f"## Section {index}\n{text}" for index, text in summaries)
+    prompt = f"""You have been given summaries of different sections of a large document.
 Synthesize these into ONE cohesive, comprehensive summary that:
 1. Removes redundancy between sections
 2. Preserves all key facts, figures, and actionable information
 3. Is well-organized with clear structure
-4. Is under {max_output_size} characters
+4. Is under {_WEB_SUMMARY_FINAL_LIMIT} characters
 
 {context_str}SECTION SUMMARIES:
-{combined_summaries}
+{combined}
 
 Create a single, unified markdown summary."""
+    return [
+        {"role": "system", "content": "You synthesize multiple summaries into one cohesive, comprehensive summary."},
+        {"role": "user", "content": prompt},
+    ]
 
+
+def _plan_web_synthesis(
+    context_str: str, summaries: List[tuple[int, str]], plan: _WebSummaryPlan,
+) -> tuple[List[Dict[str, str]], bool]:
+    """Share input capacity fairly across successful section prefixes."""
+    _, capacity = plan.budget(_WEB_SUMMARY_REQUESTED_OUTPUT)
+    fixed = _build_web_synthesis_messages(context_str, [(index, "") for index, _ in summaries])
+    if _estimate_web_summary_request_tokens(fixed) > capacity:
+        raise _WebSummaryFailure("budget")
+
+    def prefixes(allowance: int, reserve: bool) -> List[tuple[int, str]]:
+        return [
+            (index, text[:allowance] + (
+                "\n" + _WEB_SUMMARY_SHORTENED_NOTICE if reserve or allowance < len(text) else ""
+            ))
+            for index, text in summaries
+        ]
+
+    allowance = _largest_web_summary_prefix(
+        max(len(text) for _, text in summaries),
+        lambda size: _estimate_web_summary_request_tokens(
+            _build_web_synthesis_messages(context_str, prefixes(size, True))
+        ) <= capacity,
+    )
+    if allowance == 0:
+        raise _WebSummaryFailure("budget")
+    messages = _build_web_synthesis_messages(context_str, prefixes(allowance, False))
+    if _estimate_web_summary_request_tokens(messages) > capacity:
+        raise _WebSummaryFailure("budget")
+    return messages, any(len(text) > allowance for _, text in summaries)
+
+
+async def _process_large_content_chunked(
+    content: str, context_str: str, plan: _WebSummaryPlan,
+) -> str:
+    """Preserve successful sections and bound the synthesis request."""
+    chunks = _plan_web_summary_chunks(content, context_str, plan)
+    results = await asyncio.gather(*[
+        _call_summarizer_llm(
+            chunk, context_str, plan.model, max_tokens=_WEB_SUMMARY_CHUNK_OUTPUT,
+            is_chunk=True, chunk_info=f"[Processing chunk {index} of {len(chunks)}]", plan=plan,
+        )
+        for index, chunk in enumerate(chunks, 1)
+    ], return_exceptions=True)
+    summaries = []
+    failures = []
+    for index, result in enumerate(results, 1):
+        if isinstance(result, BaseException):
+            if not isinstance(result, Exception):
+                raise result
+            reason = _web_summary_failure_reason(result)
+            _log_web_summary_failure(result, reason)
+            failures.append((index, reason))
+        else:
+            summaries.append((index, result))
+    notices = []
+    if failures:
+        missing = ", ".join(str(index) for index, _ in failures)
+        notices.append(f"[Incomplete summary: {len(failures)} failed sections; missing sections: {missing}.]")
+    if not summaries:
+        reason = min(failures, key=lambda item: _web_summary_advice(item[1])[0])[1]
+        advice = _web_summary_advice(reason)[1]
+        logger.warning("%s", advice)
+        return _clip_web_summary(content, *notices, advice, raw=True)
+    combined = "\n\n".join(f"## Section {index}\n{text}" for index, text in summaries)
+    if len(summaries) == 1:
+        return _clip_web_summary(combined, *notices)
     try:
-        aux_client, effective_model, extra_body = _resolve_web_extract_auxiliary(model)
-        if aux_client is None or not effective_model:
-            logger.warning("No auxiliary model for synthesis, concatenating summaries")
-            fallback = "\n\n".join(summaries)
-            if len(fallback) > max_output_size:
-                fallback = fallback[:max_output_size] + "\n\n[... truncated ...]"
-            return fallback
-
-        call_kwargs = {
-            "task": "web_extract",
-            "model": effective_model,
-            "messages": [
-                {"role": "system", "content": "You synthesize multiple summaries into one cohesive, comprehensive summary. Be thorough but concise."},
-                {"role": "user", "content": synthesis_prompt},
-            ],
-            "temperature": 0.1,
-            "max_tokens": 20000,
-        }
-        if extra_body:
-            call_kwargs["extra_body"] = extra_body
-        response = await async_call_llm(**call_kwargs)
-        final_summary = extract_content_or_reasoning(response)
-
-        # Retry once on empty content (reasoning-only response)
-        if not final_summary:
-            logger.warning("Synthesis LLM returned empty content, retrying once")
-            response = await async_call_llm(**call_kwargs)
-            final_summary = extract_content_or_reasoning(response)
-
-        # If still None after retry, fall back to concatenated summaries
-        if not final_summary:
-            logger.warning("Synthesis failed after retry — concatenating chunk summaries")
-            fallback = "\n\n".join(summaries)
-            if len(fallback) > max_output_size:
-                fallback = fallback[:max_output_size] + "\n\n[... truncated ...]"
-            return fallback
-
-        # Enforce hard cap
-        if len(final_summary) > max_output_size:
-            final_summary = final_summary[:max_output_size] + "\n\n[... summary truncated for context management ...]"
-        
-        original_len = len(content)
-        final_len = len(final_summary)
-        compression = final_len / original_len if original_len > 0 else 1.0
-        
-        logger.info("Synthesis complete: %d -> %d chars (%.2f%%)", original_len, final_len, compression * 100)
-        return final_summary
-        
-    except Exception as e:
-        logger.warning("Synthesis failed: %s", str(e)[:100])
-        # Fall back to concatenated summaries with truncation
-        fallback = "\n\n".join(summaries)
-        if len(fallback) > max_output_size:
-            fallback = fallback[:max_output_size] + "\n\n[... truncated due to synthesis failure ...]"
-        return fallback
+        messages, shortened = _plan_web_synthesis(context_str, summaries, plan)
+        if shortened:
+            notices.append(_WEB_SUMMARY_SHORTENED_NOTICE)
+        summary = await _request_web_summary(messages, plan, _WEB_SUMMARY_REQUESTED_OUTPUT)
+        return _clip_web_summary(summary, *notices)
+    except Exception as error:
+        reason = _web_summary_failure_reason(error)
+        _log_web_summary_failure(error, reason)
+        return _clip_web_summary(combined, *notices, _web_summary_advice(reason)[1])
 
 
 def clean_base64_images(text: str) -> str:

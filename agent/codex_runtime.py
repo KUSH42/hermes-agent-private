@@ -179,6 +179,9 @@ def run_codex_stream(agent, api_kwargs: dict, client: Any = None, on_first_delta
     """Execute one streaming Responses API request and return the final response."""
     import httpx as _httpx
 
+    bind_delivery = getattr(agent, '_bind_stream_delivery', None)
+    if bind_delivery is not None:
+        bind_delivery()
     active_client = client or agent._ensure_primary_openai_client(reason="codex_stream_direct")
     max_stream_retries = 1
     has_tool_calls = False

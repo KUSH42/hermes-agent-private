@@ -1,0 +1,897 @@
+{
+  "recorded_at": "2026-10-21T18:26:41.817528Z",
+  "task": "SPR-T4-MIX1",
+  "approval": "User selected the interleaved WR-009 diagnostic on 2026-10-21",
+  "purpose": "Test whether the post-publication TG-AC4 excess is a real shift or run-order noise; not acceptance evidence",
+  "order": "BCCBBCCBBCCBBCCB",
+  "target": "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]",
+  "command_example": [
+    "systemd-run",
+    "--user",
+    "--wait",
+    "--pipe",
+    "--collect",
+    "--unit=hermes-spr-interleave-01",
+    "-p",
+    "WorkingDirectory=<repo>/.handoff/spr-post-publication-20261021/baseline",
+    "-p",
+    "CPUQuota=200%",
+    "-p",
+    "MemoryMax=6G",
+    "-p",
+    "MemorySwapMax=0",
+    "nice",
+    "-n",
+    "15",
+    "ionice",
+    "-c",
+    "3",
+    "<repo>/venv/bin/python",
+    "<repo>/.handoff/spr-post-publication-20261021/baseline/comparison_run.py",
+    "<repo>/specs/session-presentation-verification/geometry/range/interleaved-baseline-1",
+    "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+  ],
+  "baseline_snapshot": ".handoff/spr-post-publication-20261021/baseline (11379ac4493 runtime modules, TG-2 absent)",
+  "raw_record_sha256": "e0d5336adaa6693186403d3db1a8e63bb7e733f8d184300f9d0a293602560aad",
+  "runtime_edited": false,
+  "tests_edited": false,
+  "runs": [
+    {
+      "slot": 1,
+      "phase": "baseline",
+      "number": 1,
+      "returncode": 0,
+      "service_unit": "hermes-spr-interleave-01",
+      "started_at": "2026-10-21T18:10:08.232055Z",
+      "ended_at": "2026-10-21T18:11:09.703710Z",
+      "cpu_usage_s": 59.216205,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "7eef1dcf5b02d4ac5b64d8573c85c9cd31afc052febeea3ebf492d92e9318f14",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        227.65574196819216,
+        236.19663098361343
+      ],
+      "frame_gap_max_ms": [
+        30.290341994259506,
+        32.44285797700286
+      ],
+      "frame_gap_p99_ms": [
+        21.228475961834192,
+        21.877005987334996
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 2,
+      "phase": "candidate",
+      "number": 1,
+      "returncode": 0,
+      "service_unit": "hermes-spr-interleave-02",
+      "started_at": "2026-10-21T18:11:09.776822Z",
+      "ended_at": "2026-10-21T18:12:12.786183Z",
+      "cpu_usage_s": 62.575906,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        240.5746250296943,
+        239.1804280341603
+      ],
+      "frame_gap_max_ms": [
+        30.68084898404777,
+        36.658174998592585
+      ],
+      "frame_gap_p99_ms": [
+        20.774030010215938,
+        22.053527005482465
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 3,
+      "phase": "candidate",
+      "number": 2,
+      "returncode": 0,
+      "service_unit": "hermes-spr-interleave-03",
+      "started_at": "2026-10-21T18:12:12.833856Z",
+      "ended_at": "2026-10-21T18:13:16.708400Z",
+      "cpu_usage_s": 63.463655,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        249.81121096061543,
+        249.10504498984665
+      ],
+      "frame_gap_max_ms": [
+        32.12053602328524,
+        28.761422028765082
+      ],
+      "frame_gap_p99_ms": [
+        21.622295957058668,
+        21.57015400007367
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 4,
+      "phase": "baseline",
+      "number": 2,
+      "returncode": 0,
+      "service_unit": "hermes-spr-interleave-04",
+      "started_at": "2026-10-21T18:13:16.768076Z",
+      "ended_at": "2026-10-21T18:14:16.623973Z",
+      "cpu_usage_s": 57.470931,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "7eef1dcf5b02d4ac5b64d8573c85c9cd31afc052febeea3ebf492d92e9318f14",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        261.8043189868331,
+        224.25187600310892
+      ],
+      "frame_gap_max_ms": [
+        35.117907042149454,
+        30.154105043038726
+      ],
+      "frame_gap_p99_ms": [
+        22.54595997510478,
+        21.776137000415474
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 5,
+      "phase": "baseline",
+      "number": 3,
+      "returncode": 0,
+      "service_unit": "hermes-spr-interleave-05",
+      "started_at": "2026-10-21T18:14:16.687922Z",
+      "ended_at": "2026-10-21T18:15:14.263367Z",
+      "cpu_usage_s": 55.326676,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "7eef1dcf5b02d4ac5b64d8573c85c9cd31afc052febeea3ebf492d92e9318f14",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        232.74679499445483,
+        224.25885498523712
+      ],
+      "frame_gap_max_ms": [
+        27.749581029638648,
+        32.40225603803992
+      ],
+      "frame_gap_p99_ms": [
+        20.692120015155524,
+        21.539733977988362
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 6,
+      "phase": "candidate",
+      "number": 3,
+      "returncode": 0,
+      "service_unit": "hermes-spr-interleave-06",
+      "started_at": "2026-10-21T18:15:14.320460Z",
+      "ended_at": "2026-10-21T18:16:14.480703Z",
+      "cpu_usage_s": 59.733643,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        255.40559901855886,
+        214.76235397858545
+      ],
+      "frame_gap_max_ms": [
+        34.39326997613534,
+        30.306673026643693
+      ],
+      "frame_gap_p99_ms": [
+        21.05070697143674,
+        20.622871001251042
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 7,
+      "phase": "candidate",
+      "number": 4,
+      "returncode": 0,
+      "service_unit": "hermes-spr-interleave-07",
+      "started_at": "2026-10-21T18:16:14.540685Z",
+      "ended_at": "2026-10-21T18:17:16.111034Z",
+      "cpu_usage_s": 61.156869,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        222.9936440126039,
+        244.125458993949
+      ],
+      "frame_gap_max_ms": [
+        29.64895300101489,
+        34.89025600720197
+      ],
+      "frame_gap_p99_ms": [
+        20.464243018068373,
+        21.390845999121666
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 8,
+      "phase": "baseline",
+      "number": 4,
+      "returncode": 0,
+      "service_unit": "hermes-spr-interleave-08",
+      "started_at": "2026-10-21T18:17:16.166637Z",
+      "ended_at": "2026-10-21T18:18:12.931622Z",
+      "cpu_usage_s": 54.471188,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "7eef1dcf5b02d4ac5b64d8573c85c9cd31afc052febeea3ebf492d92e9318f14",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        211.04800701141357,
+        224.94444099720567
+      ],
+      "frame_gap_max_ms": [
+        26.019864017143846,
+        29.33266101172194
+      ],
+      "frame_gap_p99_ms": [
+        20.218416990246624,
+        21.25974604859948
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 9,
+      "phase": "baseline",
+      "number": 5,
+      "returncode": 0,
+      "service_unit": "hermes-spr-interleave-09",
+      "started_at": "2026-10-21T18:18:12.992271Z",
+      "ended_at": "2026-10-21T18:19:12.660788Z",
+      "cpu_usage_s": 57.508811,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "7eef1dcf5b02d4ac5b64d8573c85c9cd31afc052febeea3ebf492d92e9318f14",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        231.36692302068695,
+        253.48725501680747
+      ],
+      "frame_gap_max_ms": [
+        34.10887502832338,
+        38.34804199868813
+      ],
+      "frame_gap_p99_ms": [
+        20.718904037494212,
+        21.523852017708123
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 10,
+      "phase": "candidate",
+      "number": 5,
+      "returncode": 0,
+      "service_unit": "hermes-spr-interleave-10",
+      "started_at": "2026-10-21T18:19:12.732281Z",
+      "ended_at": "2026-10-21T18:20:17.915988Z",
+      "cpu_usage_s": 64.854623,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        246.39897601446137,
+        258.83049896219745
+      ],
+      "frame_gap_max_ms": [
+        29.268437006976455,
+        34.90086999954656
+      ],
+      "frame_gap_p99_ms": [
+        21.116236981470138,
+        22.66359404893592
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 11,
+      "phase": "candidate",
+      "number": 6,
+      "returncode": 0,
+      "service_unit": "hermes-spr-interleave-11",
+      "started_at": "2026-10-21T18:20:17.982049Z",
+      "ended_at": "2026-10-21T18:21:22.233766Z",
+      "cpu_usage_s": 63.855865,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        259.031996014528,
+        250.7912990404293
+      ],
+      "frame_gap_max_ms": [
+        30.624863982666284,
+        36.01612598868087
+      ],
+      "frame_gap_p99_ms": [
+        21.382667997386307,
+        21.175110014155507
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 12,
+      "phase": "baseline",
+      "number": 6,
+      "returncode": 0,
+      "service_unit": "hermes-spr-interleave-12",
+      "started_at": "2026-10-21T18:21:22.310730Z",
+      "ended_at": "2026-10-21T18:22:18.998008Z",
+      "cpu_usage_s": 54.52937,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "7eef1dcf5b02d4ac5b64d8573c85c9cd31afc052febeea3ebf492d92e9318f14",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        213.2016210234724,
+        227.66123502515256
+      ],
+      "frame_gap_max_ms": [
+        31.83377400273457,
+        28.31715199863538
+      ],
+      "frame_gap_p99_ms": [
+        20.590703992638737,
+        20.815422001760453
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 13,
+      "phase": "baseline",
+      "number": 7,
+      "returncode": 0,
+      "service_unit": "hermes-spr-interleave-13",
+      "started_at": "2026-10-21T18:22:19.063186Z",
+      "ended_at": "2026-10-21T18:23:14.920969Z",
+      "cpu_usage_s": 53.540169,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "7eef1dcf5b02d4ac5b64d8573c85c9cd31afc052febeea3ebf492d92e9318f14",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        196.98159297695383,
+        230.8724070317112
+      ],
+      "frame_gap_max_ms": [
+        27.331189019605517,
+        30.537503014784306
+      ],
+      "frame_gap_p99_ms": [
+        20.31444601016119,
+        20.783669024240226
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 14,
+      "phase": "candidate",
+      "number": 7,
+      "returncode": 0,
+      "service_unit": "hermes-spr-interleave-14",
+      "started_at": "2026-10-21T18:23:14.986717Z",
+      "ended_at": "2026-10-21T18:24:14.029519Z",
+      "cpu_usage_s": 58.535085,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        229.16373901534826,
+        203.20570596959442
+      ],
+      "frame_gap_max_ms": [
+        32.131334010045975,
+        30.064121005125344
+      ],
+      "frame_gap_p99_ms": [
+        20.386785035952926,
+        20.36893303738907
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 15,
+      "phase": "candidate",
+      "number": 8,
+      "returncode": 0,
+      "service_unit": "hermes-spr-interleave-15",
+      "started_at": "2026-10-21T18:24:14.087019Z",
+      "ended_at": "2026-10-21T18:25:13.441445Z",
+      "cpu_usage_s": 58.904077,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        240.93772104242817,
+        247.30444501619786
+      ],
+      "frame_gap_max_ms": [
+        35.69577704183757,
+        32.34616603003815
+      ],
+      "frame_gap_p99_ms": [
+        20.806963031645864,
+        20.958126988261938
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 16,
+      "phase": "baseline",
+      "number": 8,
+      "returncode": 0,
+      "service_unit": "hermes-spr-interleave-16",
+      "started_at": "2026-10-21T18:25:13.511759Z",
+      "ended_at": "2026-10-21T18:26:08.497660Z",
+      "cpu_usage_s": 52.673372,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "7eef1dcf5b02d4ac5b64d8573c85c9cd31afc052febeea3ebf492d92e9318f14",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        212.59969798848033,
+        224.18800398008898
+      ],
+      "frame_gap_max_ms": [
+        29.900391993578523,
+        26.977884001098573
+      ],
+      "frame_gap_p99_ms": [
+        19.816395011730492,
+        20.696593972388655
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    }
+  ],
+  "analysis": {
+    "returncodes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "order": "BCCBBCCBBCCBBCCB",
+    "run_max_ms": {
+      "baseline": [
+        32.44285797700286,
+        35.117907042149454,
+        32.40225603803992,
+        29.33266101172194,
+        38.34804199868813,
+        31.83377400273457,
+        30.537503014784306,
+        29.900391993578523
+      ],
+      "candidate": [
+        36.658174998592585,
+        32.12053602328524,
+        34.39326997613534,
+        34.89025600720197,
+        34.90086999954656,
+        36.01612598868087,
+        32.131334010045975,
+        35.69577704183757
+      ]
+    },
+    "slot_series": [
+      [
+        1,
+        "B",
+        32.443
+      ],
+      [
+        2,
+        "C",
+        36.658
+      ],
+      [
+        3,
+        "C",
+        32.121
+      ],
+      [
+        4,
+        "B",
+        35.118
+      ],
+      [
+        5,
+        "B",
+        32.402
+      ],
+      [
+        6,
+        "C",
+        34.393
+      ],
+      [
+        7,
+        "C",
+        34.89
+      ],
+      [
+        8,
+        "B",
+        29.333
+      ],
+      [
+        9,
+        "B",
+        38.348
+      ],
+      [
+        10,
+        "C",
+        34.901
+      ],
+      [
+        11,
+        "C",
+        36.016
+      ],
+      [
+        12,
+        "B",
+        31.834
+      ],
+      [
+        13,
+        "B",
+        30.538
+      ],
+      [
+        14,
+        "C",
+        32.131
+      ],
+      [
+        15,
+        "C",
+        35.696
+      ],
+      [
+        16,
+        "B",
+        29.9
+      ]
+    ],
+    "run_max": {
+      "baseline_median": 32.11801502038725,
+      "candidate_median": 34.895563003374264,
+      "baseline_mean": 32.48942413483746,
+      "candidate_mean": 34.600793005665764,
+      "baseline_sd": 2.9796981235254183,
+      "candidate_sd": 1.6861529089318885,
+      "baseline_max": 38.34804199868813,
+      "candidate_max": 36.658174998592585,
+      "mean_perm": [
+        2.1113688708283007,
+        0.05229215229215229
+      ],
+      "median_perm": [
+        2.7775479829870164,
+        0.0581973581973582
+      ]
+    },
+    "p99": {
+      "baseline_median": 20.79954551300034,
+      "candidate_median": 21.08347197645344,
+      "baseline_mean": 21.024848876550095,
+      "candidate_mean": 21.15044319361914,
+      "baseline_sd": 0.7039447202198047,
+      "candidate_sd": 0.6254183563713114,
+      "baseline_max": 22.54595997510478,
+      "candidate_max": 22.66359404893592
+    },
+    "cycle_max": {
+      "u_candidate_gt": 172,
+      "pairs": 256,
+      "baseline_mean": 30.679024075652706,
+      "candidate_mean": 32.406739319412736
+    },
+    "cpu_usage_s": {
+      "baseline_mean": 55.59209025,
+      "candidate_mean": 61.63496537500001,
+      "ratio": 1.108700268290416,
+      "mean_perm_one_sided_p": 0.0002331002331002331
+    },
+    "literal_tg_ac4_on_this_sample": {
+      "baseline_largest": 38.34804199868813,
+      "candidate_largest": 36.658174998592585
+    }
+  }
+}

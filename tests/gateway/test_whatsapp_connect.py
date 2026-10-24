@@ -235,6 +235,31 @@ class TestConnectCleanup:
         assert adapter._platform_lock_identity is None
 
 
+class TestBridgeDependencyInstall:
+    """The bridge must install from its lockfile so connect() does not dirty the checkout."""
+
+    @pytest.mark.asyncio
+    async def test_connect_installs_bridge_deps_with_npm_ci_and_timeout(self):
+        adapter = _make_adapter()
+
+        def _path_exists(path_obj):
+            return not str(path_obj).endswith("node_modules")
+
+        install_result = MagicMock(returncode=1, stderr="install failed")
+
+        with patch("gateway.platforms.whatsapp.check_whatsapp_requirements", return_value=True), \
+             patch.object(Path, "exists", autospec=True, side_effect=_path_exists), \
+             patch("hermes_cli.main._run_npm_install_deterministic", return_value=install_result) as mock_install, \
+             patch("gateway.status.acquire_scoped_lock", return_value=(True, None)), \
+             patch("gateway.status.release_scoped_lock"):
+            result = await adapter.connect()
+
+        assert result is False
+        mock_install.assert_called_once()
+        assert mock_install.call_args.kwargs["timeout"] == 300
+        assert mock_install.call_args.kwargs["extra_args"] == ("--silent",)
+
+
 class TestBridgeRuntimeFailure:
     """Verify runtime bridge death is surfaced as a fatal adapter error."""
 

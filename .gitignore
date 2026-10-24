@@ -1,4 +1,6 @@
 .DS_Store
+# User skins belong in ~/.hermes/skins/ not repo root
+/skins/
 /venv/
 /_pycache/
 *.pyc*
@@ -68,8 +70,36 @@ mini-swe-agent/
 .direnv/
 .nix-stamps/
 result
+# Wrong-language files (this is a Python project)
+*.java
+*.cpp
+
+# Scratch state / snapshot files
+.codex
+.skills_prompt_snapshot.json
+
+# Orphaned submodule / plugin checkout dirs
+caveman/
+
+# Specific large dump files committed by mistake
+/os
+/textual
+
 website/static/api/skills-index.json
 models-dev-upstream/
+
+# Triage 2026-05-16 — local noise
+nohup.out
+*.log
+*.gif
+*.mp3
+*.m4a
+/raw_takes/
+/tts/
+/rec/
+/.claude/
+test-write.md
+
 hermes_cli/tui_dist/*
 hermes_cli/scripts/
 docs/superpowers/*

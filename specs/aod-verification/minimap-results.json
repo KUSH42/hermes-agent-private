@@ -1,0 +1,11 @@
+[
+  {"test": "tests.tui.test_browse_minimap::test_minimap_render_line_glyph_for_anchor", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap::test_minimap_render_line_blank_for_empty_anchors", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap::test_minimap_cursor_row_uses_reverse_style", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap::test_minimap_blocked_when_markers_disabled", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap::test_minimap_default_true_auto_mounts", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap::test_minimap_does_not_raise_on_default_state", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap::test_minimap_zero_virtual_height_returns_blank", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap::test_minimap_mounts_on_backslash", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap::test_minimap_unmounts_on_second_backslash", "outcome": "passed"}
+]

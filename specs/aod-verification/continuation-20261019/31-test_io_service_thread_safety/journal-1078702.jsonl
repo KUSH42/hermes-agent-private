@@ -1,0 +1,6 @@
+{"event": "start", "nodeid": "tests/tui/test_io_service_thread_safety.py::TestIOServiceThreadSafety::test_reactive_writes_use_safe_call_from_thread", "monotonic": 91458.3288018, "utc": "2026-10-19T13:20:58.463239Z"}
+{"event": "failed", "nodeid": "tests/tui/test_io_service_thread_safety.py::TestIOServiceThreadSafety::test_reactive_writes_use_safe_call_from_thread", "monotonic": 91458.769727505, "utc": "2026-10-19T13:20:58.904165Z"}
+{"event": "finish", "nodeid": "tests/tui/test_io_service_thread_safety.py::TestIOServiceThreadSafety::test_reactive_writes_use_safe_call_from_thread", "monotonic": 91458.770144617, "utc": "2026-10-19T13:20:58.904582Z"}
+{"event": "start", "nodeid": "tests/tui/test_io_service_thread_safety.py::TestIOServiceThreadSafety::test_write_output_does_not_raise_from_thread", "monotonic": 91458.7702406, "utc": "2026-10-19T13:20:58.904677Z"}
+{"event": "passed", "nodeid": "tests/tui/test_io_service_thread_safety.py::TestIOServiceThreadSafety::test_write_output_does_not_raise_from_thread", "monotonic": 91458.774259553, "utc": "2026-10-19T13:20:58.908697Z"}
+{"event": "finish", "nodeid": "tests/tui/test_io_service_thread_safety.py::TestIOServiceThreadSafety::test_write_output_does_not_raise_from_thread", "monotonic": 91458.774569408, "utc": "2026-10-19T13:20:58.909006Z"}

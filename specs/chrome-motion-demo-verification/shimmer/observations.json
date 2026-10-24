@@ -1,0 +1,132 @@
+[
+  {
+    "sample_s": 2,
+    "source_characters": 12,
+    "highlighted_indices": [
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "sample_s": 3,
+    "source_characters": 20,
+    "highlighted_indices": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "sample_s": 4,
+    "source_characters": 28,
+    "highlighted_indices": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ]
+  },
+  {
+    "sample_s": 6,
+    "source_characters": 44,
+    "highlighted_indices": [
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43
+    ]
+  },
+  {
+    "sample_s": 8,
+    "source_characters": 60,
+    "highlighted_indices": []
+  },
+  {
+    "sample_s": 10,
+    "source_characters": 76,
+    "highlighted_indices": [
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+    ]
+  },
+  {
+    "sample_s": 12,
+    "source_characters": 92,
+    "highlighted_indices": [
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55
+    ]
+  },
+  {
+    "sample_s": 14,
+    "source_characters": 100,
+    "highlighted_indices": [
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84
+    ]
+  }
+]

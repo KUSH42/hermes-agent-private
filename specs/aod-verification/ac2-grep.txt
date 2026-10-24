@@ -1,0 +1,4 @@
+tests/tui/_non_archive.py:14:    service.enabled = False
+tests/tui/test_stream_ingress.py:39:    history.enabled, history.ready = False, True
+tests/tui/test_stream_ingress.py:375:    app._svc_transcript.enabled = False
+tests/tui/test_thinking_label_liveness.py:48:        svc.app._svc_transcript.enabled = True

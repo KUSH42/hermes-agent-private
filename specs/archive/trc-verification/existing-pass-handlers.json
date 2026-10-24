@@ -1,0 +1,777 @@
+[
+  {
+    "file": "tests/conftest.py",
+    "line": 67,
+    "comment_on_handler": false
+  },
+  {
+    "file": "tests/conftest.py",
+    "line": 393,
+    "comment_on_handler": false
+  },
+  {
+    "file": "tests/conftest.py",
+    "line": 454,
+    "comment_on_handler": false
+  },
+  {
+    "file": "tests/conftest.py",
+    "line": 462,
+    "comment_on_handler": false
+  },
+  {
+    "file": "tests/conftest.py",
+    "line": 483,
+    "comment_on_handler": false
+  },
+  {
+    "file": "tests/conftest.py",
+    "line": 492,
+    "comment_on_handler": false
+  },
+  {
+    "file": "tests/conftest.py",
+    "line": 512,
+    "comment_on_handler": false
+  },
+  {
+    "file": "tests/conftest.py",
+    "line": 519,
+    "comment_on_handler": false
+  },
+  {
+    "file": "tests/conftest.py",
+    "line": 532,
+    "comment_on_handler": false
+  },
+  {
+    "file": "tests/conftest.py",
+    "line": 639,
+    "comment_on_handler": false
+  },
+  {
+    "file": "tests/conftest.py",
+    "line": 644,
+    "comment_on_handler": false
+  },
+  {
+    "file": "tests/conftest.py",
+    "line": 922,
+    "comment_on_handler": false
+  },
+  {
+    "file": "tests/conftest.py",
+    "line": 510,
+    "comment_on_handler": false
+  },
+  {
+    "file": "agent/display.py",
+    "line": 121,
+    "comment_on_handler": false
+  },
+  {
+    "file": "agent/display.py",
+    "line": 224,
+    "comment_on_handler": false
+  },
+  {
+    "file": "agent/display.py",
+    "line": 933,
+    "comment_on_handler": false
+  },
+  {
+    "file": "agent/display.py",
+    "line": 946,
+    "comment_on_handler": false
+  },
+  {
+    "file": "agent/display.py",
+    "line": 959,
+    "comment_on_handler": false
+  },
+  {
+    "file": "agent/display.py",
+    "line": 995,
+    "comment_on_handler": false
+  },
+  {
+    "file": "agent/display.py",
+    "line": 988,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 72,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 958,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 965,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 972,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 982,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 1064,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 1827,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 1002,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 1168,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 2144,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 2555,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 17677,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 17698,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 1683,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 2251,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 2884,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 3066,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 3466,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 3470,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 3572,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 3942,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 7187,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 7390,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 7886,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8412,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8540,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8556,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8603,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8690,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8727,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 9057,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 9825,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 11039,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 11072,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 12392,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13027,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13320,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13364,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14083,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14830,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14905,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15066,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15077,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15092,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15179,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15194,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 17717,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 1044,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 2259,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 3610,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 3963,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 3985,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 4015,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 4034,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 4855,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 5038,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 5178,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 7963,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8429,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8482,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8721,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8771,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8925,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 10456,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 10785,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 10836,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13052,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13123,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13153,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13483,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13567,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13853,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13858,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14103,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14492,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14927,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15026,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 16717,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 16733,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 17212,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 1057,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 2200,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 4232,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 4867,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 6552,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 6859,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 7019,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8450,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8466,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8569,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8753,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 9105,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 10559,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 11956,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 12334,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 12359,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13105,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13236,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14293,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14295,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14352,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14578,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14756,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14785,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15064,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 7604,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 8943,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 10865,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 12623,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13490,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13574,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13828,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14393,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15353,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15753,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 6443,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 6720,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 10891,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13669,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13848,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 16888,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 16898,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 17000,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13500,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13585,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 14437,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 15335,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 16957,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 16961,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 13677,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 16790,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 16841,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 16944,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 10012,
+    "comment_on_handler": false
+  },
+  {
+    "file": "cli.py",
+    "line": 10027,
+    "comment_on_handler": false
+  }
+]

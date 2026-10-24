@@ -1,0 +1,273 @@
+{
+  "started_at": "2026-10-23T08:49:14.821474Z",
+  "revision": "0c4ef7b16fd52a4e5d3237aa001124a292d1f9c6",
+  "resources": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "source_hashes": {
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "specs/session-presentation-verification/rendering/run.py": "d0dff4b8dd8d9f49f9bc5030de292cd06e80ccd0a6b1e7858aeef89c318189cc",
+    "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+    "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+    "specs/session-presentation-verification/integration/writer_blocking.py": "2d992114fc1248931ae636447586ee3f4da06a347db1e1fa0b0591ef37c6886b"
+  },
+  "runs": [
+    {
+      "mode": "idle",
+      "drain_returned": true,
+      "drain_elapsed_ns": 1835691633,
+      "pending_at_entry": 2059,
+      "pending_at_return": 0,
+      "scheduler_delta": {
+        "runtime_ns": 1188865362,
+        "runqueue_wait_ns": 1399581,
+        "timeslices": 7327,
+        "unavailable": null
+      },
+      "operations": 2059,
+      "contiguous_receipts": true,
+      "complete_source": true,
+      "source_bytes": 5532,
+      "pragmas": {
+        "journal_mode": "wal",
+        "synchronous": 2,
+        "wal_autocheckpoint": 1000
+      },
+      "worker": {
+        "native_id": 3509493,
+        "cpu_ns": 1189151867
+      },
+      "traced": false
+    },
+    {
+      "mode": "thread",
+      "drain_returned": true,
+      "drain_elapsed_ns": 4384503004,
+      "pending_at_entry": 2059,
+      "pending_at_return": 0,
+      "scheduler_delta": {
+        "runtime_ns": 1733604577,
+        "runqueue_wait_ns": 3730123,
+        "timeslices": 7606,
+        "unavailable": null
+      },
+      "operations": 2059,
+      "contiguous_receipts": true,
+      "complete_source": true,
+      "source_bytes": 5532,
+      "pragmas": {
+        "journal_mode": "wal",
+        "synchronous": 2,
+        "wal_autocheckpoint": 1000
+      },
+      "worker": {
+        "native_id": 3509510,
+        "cpu_ns": 1733990239
+      },
+      "traced": false
+    },
+    {
+      "mode": "process",
+      "drain_returned": true,
+      "drain_elapsed_ns": 1912972211,
+      "pending_at_entry": 2045,
+      "pending_at_return": 0,
+      "scheduler_delta": {
+        "runtime_ns": 1263276503,
+        "runqueue_wait_ns": 1786086,
+        "timeslices": 7173,
+        "unavailable": null
+      },
+      "operations": 2059,
+      "contiguous_receipts": true,
+      "complete_source": true,
+      "source_bytes": 5532,
+      "pragmas": {
+        "journal_mode": "wal",
+        "synchronous": 2,
+        "wal_autocheckpoint": 1000
+      },
+      "worker": {
+        "native_id": 3509539,
+        "cpu_ns": 1266065617
+      },
+      "traced": false
+    },
+    {
+      "mode": "idle",
+      "drain_returned": true,
+      "drain_elapsed_ns": 4522484590,
+      "pending_at_entry": 2059,
+      "pending_at_return": 0,
+      "scheduler_delta": {
+        "runtime_ns": 2533200035,
+        "runqueue_wait_ns": 5728261,
+        "timeslices": 236549,
+        "unavailable": null
+      },
+      "operations": 2059,
+      "contiguous_receipts": true,
+      "complete_source": true,
+      "source_bytes": 5532,
+      "pragmas": {
+        "journal_mode": "wal",
+        "synchronous": 2,
+        "wal_autocheckpoint": 1000
+      },
+      "worker": {
+        "native_id": 3509563,
+        "cpu_ns": 2533880188
+      },
+      "traced": true,
+      "writer_syscalls": {
+        "futex": {
+          "calls": 8408,
+          "elapsed_ns": 126147000,
+          "maximum_ns": 5056000
+        },
+        "pwrite64": {
+          "calls": 82098,
+          "elapsed_ns": 475408000,
+          "maximum_ns": 715000
+        },
+        "fsync": {
+          "calls": 2196,
+          "elapsed_ns": 849512000,
+          "maximum_ns": 3881000
+        },
+        "pread64": {
+          "calls": 9227,
+          "elapsed_ns": 59433000,
+          "maximum_ns": 109000
+        }
+      },
+      "trace_sha256": "914d0cc697f078f553df130596f0799aa01bcdf1b2a8de3b335a6538e062d114"
+    },
+    {
+      "mode": "thread",
+      "drain_returned": false,
+      "drain_elapsed_ns": 5000069251,
+      "pending_at_entry": 2059,
+      "pending_at_return": 571,
+      "scheduler_delta": {
+        "runtime_ns": 1908097928,
+        "runqueue_wait_ns": 6264305,
+        "timeslices": 161619,
+        "unavailable": null
+      },
+      "operations": 2059,
+      "contiguous_receipts": true,
+      "complete_source": true,
+      "source_bytes": 5532,
+      "pragmas": {
+        "journal_mode": "wal",
+        "synchronous": 2,
+        "wal_autocheckpoint": 1000
+      },
+      "worker": {
+        "native_id": 3509606,
+        "cpu_ns": 3038563662
+      },
+      "traced": true,
+      "writer_syscalls": {
+        "futex": {
+          "calls": 9612,
+          "elapsed_ns": 1121047000,
+          "maximum_ns": 5110000
+        },
+        "pwrite64": {
+          "calls": 82098,
+          "elapsed_ns": 556907000,
+          "maximum_ns": 1416000
+        },
+        "fsync": {
+          "calls": 2196,
+          "elapsed_ns": 1623700000,
+          "maximum_ns": 7095000
+        },
+        "pread64": {
+          "calls": 9227,
+          "elapsed_ns": 62996000,
+          "maximum_ns": 101000
+        }
+      },
+      "trace_sha256": "4d4d2219c3019aafcc4c0e33d86520a023396520da5369691df4d40513ea1539"
+    },
+    {
+      "mode": "process",
+      "drain_returned": true,
+      "drain_elapsed_ns": 3493874725,
+      "pending_at_entry": 2042,
+      "pending_at_return": 0,
+      "scheduler_delta": {
+        "runtime_ns": 1882255281,
+        "runqueue_wait_ns": 3470225,
+        "timeslices": 235440,
+        "unavailable": null
+      },
+      "operations": 2059,
+      "contiguous_receipts": true,
+      "complete_source": true,
+      "source_bytes": 5532,
+      "pragmas": {
+        "journal_mode": "wal",
+        "synchronous": 2,
+        "wal_autocheckpoint": 1000
+      },
+      "worker": {
+        "native_id": 3509679,
+        "cpu_ns": 1891144819
+      },
+      "traced": true,
+      "writer_syscalls": {
+        "futex": {
+          "calls": 8564,
+          "elapsed_ns": 98943000,
+          "maximum_ns": 5275000
+        },
+        "pwrite64": {
+          "calls": 82098,
+          "elapsed_ns": 319412000,
+          "maximum_ns": 974000
+        },
+        "fsync": {
+          "calls": 2196,
+          "elapsed_ns": 863195000,
+          "maximum_ns": 6544000
+        },
+        "pread64": {
+          "calls": 9227,
+          "elapsed_ns": 38900000,
+          "maximum_ns": 57000
+        }
+      },
+      "trace_sha256": "5295e4483175c9556f9818a42870356fc2f247298225c2642d6b51301f65d050"
+    }
+  ],
+  "load_seconds": 1,
+  "memory_events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+  "workload_sha256": "8065881030c071763c79cb33c438c6b4e7ec8493654a91ea7a8d0442fc24b3b7",
+  "strace_version": "strace -- version 6.8",
+  "passed": true,
+  "ended_at": "2026-10-23T08:49:40.750926Z",
+  "source_hashes_after": {
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "specs/session-presentation-verification/rendering/run.py": "d0dff4b8dd8d9f49f9bc5030de292cd06e80ccd0a6b1e7858aeef89c318189cc",
+    "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+    "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+    "specs/session-presentation-verification/integration/writer_blocking.py": "2d992114fc1248931ae636447586ee3f4da06a347db1e1fa0b0591ef37c6886b"
+  },
+  "memory_events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+}

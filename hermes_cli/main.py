@@ -1346,6 +1346,19 @@ def _pin_kanban_board_env() -> None:
         pass
 
 
+def _defer_mcp_discovery(args):
+    """Defer handshakes only for the supported interactive Textual path."""
+    if (getattr(args, "command", None) not in (None, "chat") or
+            any(getattr(args, name, None) for name in ("oneshot", "query", "image")) or
+            getattr(args, "tui", False) or os.environ.get("HERMES_TUI") == "1"):
+        return False
+    try:
+        import textual  # noqa: F401
+    except ImportError:
+        return False  # The prompt_toolkit fallback retains eager discovery.
+    return True
+
+
 def cmd_chat(args):
     """Run interactive chat CLI."""
     use_tui = getattr(args, "tui", False) or os.environ.get("HERMES_TUI") == "1"
@@ -1497,6 +1510,8 @@ def cmd_chat(args):
         "ignore_user_config": getattr(args, "ignore_user_config", False),
     }
     # Filter out None values
+    if getattr(args, "defer_mcp_discovery", False):
+        kwargs["defer_mcp_discovery"] = True
     kwargs = {k: v for k, v in kwargs.items() if v is not None}
 
     try:
@@ -1647,12 +1662,10 @@ def cmd_whatsapp(args):
             print("  ✗ npm not found on PATH — install Node.js first")
             return
         try:
-            result = subprocess.run(
-                [npm, "install", "--no-fund", "--no-audit", "--progress=false"],
-                cwd=str(bridge_dir),
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.PIPE,
-                text=True,
+            result = _run_npm_install_deterministic(
+                npm,
+                bridge_dir,
+                extra_args=("--no-fund", "--no-audit", "--progress=false"),
             )
         except KeyboardInterrupt:
             print("\n  ✗ Install cancelled")
@@ -6083,6 +6096,7 @@ def _run_npm_install_deterministic(
     *,
     extra_args: tuple[str, ...] = (),
     capture_output: bool = True,
+    timeout: float | None = None,
 ) -> subprocess.CompletedProcess:
     """Run a deterministic npm install that does not mutate ``package-lock.json``.
 
@@ -6104,6 +6118,7 @@ def _run_npm_install_deterministic(
             encoding="utf-8",
             errors="replace",
             check=False,
+            timeout=timeout,
         )
         if ci_result.returncode == 0:
             return ci_result
@@ -6118,6 +6133,7 @@ def _run_npm_install_deterministic(
         encoding="utf-8",
         errors="replace",
         check=False,
+        timeout=timeout,
     )
 
 
@@ -10296,7 +10312,7 @@ _BUILTIN_SUBCOMMANDS = frozenset(
         "config", "cron", "curator", "dashboard", "debug", "doctor",
         "dump", "fallback", "gateway", "hooks", "import", "insights",
         "kanban", "login", "logout", "logs", "lsp", "mcp", "memory",
-        "model", "pairing", "plugins", "postinstall", "profile", "proxy",
+        "model", "native", "pairing", "plugins", "postinstall", "profile", "proxy",
         "send", "sessions", "setup",
         "skills", "slack", "status", "tools", "uninstall", "update",
         "version", "webhook", "whatsapp", "chat",
@@ -10410,6 +10426,16 @@ def main():
 
     parser, subparsers, chat_parser = build_top_level_parser()
     chat_parser.set_defaults(func=cmd_chat)
+
+    from hermes_cli.native_tools.cli import install_command, status_command
+
+    native_parser = subparsers.add_parser("native", help="Inspect managed native tools")
+    native_commands = native_parser.add_subparsers(dest="native_command", required=True)
+    native_status = native_commands.add_parser("status", help="Probe host native tools without running jobs")
+    native_status.set_defaults(func=status_command)
+    native_install = native_commands.add_parser("install", help="Install verified host native tools")
+    native_install.add_argument("tool", nargs="?")
+    native_install.set_defaults(func=install_command)
 
     # =========================================================================
     # model command
@@ -13138,6 +13164,7 @@ Examples:
         "mcp": ("mcp_action", {"serve"}),
     }
     _sub_attr, _sub_set = _AGENT_SUBCOMMANDS.get(args.command, (None, None))
+    args.defer_mcp_discovery = _defer_mcp_discovery(args)
     if args.command in _AGENT_COMMANDS or (
         _sub_attr and getattr(args, _sub_attr, None) in _sub_set
     ):
@@ -13158,7 +13185,8 @@ Examples:
             # via the same lazy import path (#16856).
             from tools.mcp_tool import discover_mcp_tools
 
-            discover_mcp_tools()
+            if not args.defer_mcp_discovery:
+                discover_mcp_tools()
         except Exception:
             logger.debug(
                 "MCP tool discovery failed at CLI startup",

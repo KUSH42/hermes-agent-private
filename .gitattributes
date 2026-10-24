@@ -1,2 +1,4 @@
 # Auto-generated files — collapse diffs and exclude from language stats
 web/package-lock.json linguist-generated=true
+
+tests/fixtures/output_interceptor/git_diff_*.txt whitespace=-blank-at-eol

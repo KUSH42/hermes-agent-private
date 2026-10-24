@@ -1,0 +1,48 @@
+│              ⠈⠳⠈⣡⠞⠁              Available Skills                                                                                                           │
+│                ⠈                 autonomous-ai-agents: claude-code, codex, hermes-agent …+2 more                                                            │
+│                                  creative: architecture-diagram, ascii-art, ascii-video …+17 more                                                           │
+│                                  data-science: jupyter-live-kernel                                                                                          │
+│                                  devops: kanban-orchestrator, kanban-worker …+1 more                                                                        │
+│                                  email: himalaya                                                                                                            │
+│                                  gaming: minecraft-modpack-server, pokemon-player                                                                           │
+│                                  general: dogfood, skin-yaml-authoring, tui-development …+1 more                                                            │
+│                                  github: codebase-inspection, github-auth …+4 more                                                                          │
+│                                  mcp: native-mcp                                                                                                            │
+│                                  media: gif-search, heartmula, songsee, spotify …+1 more                                                                    │
+│                                  mlops: audiocraft-audio-generation, dspy …+7 more                                                                          │
+│                                  note-taking: obsidian                                                                                                      │
+│                                  productivity: airtable, google-workspace, linear, maps …+5 more                                                            │
+│                                  red-teaming: godmode                                                                                                       │
+│                                  research: arxiv, blogwatcher, deep-research, llm-wiki …+2 more                                                             │▂
+│                                  smart-home: openhue                                                                                                        │
+│                                  social-media: xurl                                                                                                         │
+│  fake-model · Nous Research      software-development: debugging-hermes-tui-commands …+10 more                                                              │
+│  ~/…/ord-3/20261019T120832Z        ↳ press ? for full skill index                                                                                           │
+│  Session: …261019_140833_332ed4  Profile: custom                                                                                                            │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+status
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+▏ ●
+▏ Run the synthetic ORD acceptance fixture.
+
+▶ Hermes Agent ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── — tok/s · 5.4s · 14:08
+ORD paragraph one precedes the tool.
+
+ORD paragraph two also precedes the tool.
+
+▏▾  󰷈 write_file  4694ms
+▏   ❯ 0 lines written · 4s
+▏ writing · 15.5kB / 15.5kB
+▏  󰷈 · · ·
+▏
+▏
+
+
+
+ ⌃C interrupt · Esc dismiss
+⚕ Hermes Agent ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── live ▶▶▶
+ ❯                                                                                                                                                            ⠙
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ fake-model · effort medium · 16.9K/100K ctx                                                                                                         ● thinking

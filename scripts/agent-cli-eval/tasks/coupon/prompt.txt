@@ -1,0 +1,7 @@
+Add coupon support to the shop CLI (run it as `python3 -m shop.cli apple=3 pear`).
+- A new option `--coupon CODE` applies one coupon from `coupons.json` in the project root.
+- A `percent` coupon takes that percent off the subtotal. Round the discount down to whole cents.
+- An `amount_cents` coupon takes that amount off. The total never goes below 0.00.
+- If the code is unknown, or the subtotal is below the coupon's `min_subtotal_cents`, print one line that starts with `error:` to stderr and exit with status 2.
+- Keep the output format `total: X.YY`.
+Add unit tests for the new behavior under `tests/`, and make sure all tests pass with `python3 -m unittest discover -s tests -t .`.

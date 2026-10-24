@@ -1,0 +1,24 @@
+▶ running pytest with 4 workers, hermetic env, in <repo>
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 12%]
+................................................................F....... [ 24%]
+...sssssssss.sssss...................................................... [ 37%]
+......................ss................................................ [ 49%]
+........................................................................ [ 61%]
+........................................................................ [ 74%]
+........................................................................ [ 86%]
+........................................................................ [ 98%]
+.......                                                                  [100%]
+=================================== FAILURES ===================================
+_ TestPartialFlushKeepsSourceOrder.test_partial_flush_waits_while_table_header_is_held _
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/cli/test_cli_stream_per_token.py:660: in test_partial_flush_waits_while_table_header_is_held
+    assert writes and all(w.endswith("\n") for w in writes)
+E   AssertionError: assert (['a ', '| ', 'b ', '| ', 'c\n', '----- ', ...] and False)
+E    +  where False = all(<generator object TestPartialFlushKeepsSourceOrder.test_partial_flush_waits_while_table_header_is_held.<locals>.<genexpr> at 0x78466ad0b840>)
+=========================== short test summary info ============================
+SKIPPED [16] tests/tui/test_transcript_resources.py:599: Opt-in local latency and retained-allocation acceptance
+1 failed, 566 passed, 16 skipped in 48.17s

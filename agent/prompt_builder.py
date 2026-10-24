@@ -12,6 +12,7 @@ import threading
 from collections import OrderedDict
 from pathlib import Path
 
+from agent.redact import REDACTED_PLACEHOLDER
 from hermes_constants import get_hermes_home, get_skills_dir, is_wsl
 from typing import Optional
 
@@ -145,6 +146,13 @@ HERMES_AGENT_HELP_GUIDANCE = (
     "If the user asks about configuring, setting up, or using Hermes Agent "
     "itself, load the `hermes-agent` skill with skill_view(name='hermes-agent') "
     "before answering. Docs: https://hermes-agent.nousresearch.com/docs"
+)
+
+SECRET_MASK_GUIDANCE = (
+    f"Tool output may show a secret as {REDACTED_PLACEHOLDER} or as abc...xyz. "
+    "A mask is not the real value. Never put a mask in a command, file, or "
+    "config as if it were the value. Read the real value from its source, "
+    "such as an environment variable."
 )
 
 MEMORY_GUIDANCE = (
@@ -830,7 +838,7 @@ def build_environment_hints() -> str:
     return "\n\n".join(hints)
 
 
-CONTEXT_FILE_MAX_CHARS = 20_000
+CONTEXT_FILE_MAX_CHARS = 22_500
 CONTEXT_TRUNCATE_HEAD_RATIO = 0.7
 CONTEXT_TRUNCATE_TAIL_RATIO = 0.2
 
@@ -1316,6 +1324,9 @@ def load_soul_md() -> Optional[str]:
     Used as the agent identity (slot #1 in the system prompt).  When this
     returns content, ``build_context_files_prompt`` should be called with
     ``skip_soul=True`` so SOUL.md isn't injected twice.
+
+    Optional persona overlays (sections after the ``---`` separator) are
+    only included when ``agent.persona`` in config matches the overlay name.
     """
     try:
         from hermes_cli.config import ensure_hermes_home
@@ -1330,6 +1341,25 @@ def load_soul_md() -> Optional[str]:
         content = soul_path.read_text(encoding="utf-8").strip()
         if not content:
             return None
+
+        # Strip optional persona overlays unless the config activates one.
+        # The separator is a line containing only "---" followed by a
+        # "# Optional Persona" heading.
+        _PERSONA_SEP = "\n---\n"
+        if _PERSONA_SEP in content:
+            base, _, overlay = content.partition(_PERSONA_SEP)
+            try:
+                import yaml as _yaml
+                _cfg_path = get_hermes_home() / "config.yaml"
+                _raw = _yaml.safe_load(_cfg_path.read_text(encoding="utf-8")) or {}
+                _active_persona = str(_raw.get("agent", {}).get("persona", "default"))
+            except Exception:
+                _active_persona = "default"
+            if _active_persona and _active_persona.lower() != "default":
+                content = base.rstrip() + _PERSONA_SEP + overlay
+            else:
+                content = base.strip()
+
         content = _scan_context_content(content, "SOUL.md")
         content = _truncate_content(content, "SOUL.md")
         return content

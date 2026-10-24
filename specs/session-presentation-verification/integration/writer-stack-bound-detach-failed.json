@@ -1,0 +1,108 @@
+{
+  "started_at": "2026-10-23T12:56:51.138363Z",
+  "resources": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "source_hashes": {
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+    "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+    "specs/session-presentation-verification/integration/writer_stack_bound.py": "8852c83cf56bdac4fbb8ad1826c76888acd6ac865a9762a99be21a56d0e053b2"
+  },
+  "revision": "344660ccba16b7f5d56b0339f297545685db14e8",
+  "syscall_limit": 256,
+  "frame_limit": 12,
+  "runs": [
+    {
+      "mode": "thread",
+      "passed": true,
+      "stage": "complete",
+      "worker": {
+        "native_id": 3610714,
+        "cpu_ns": 6796153
+      },
+      "operations": 16,
+      "contiguous_receipts": true,
+      "complete_source": true,
+      "pragmas": {
+        "journal_mode": "wal",
+        "synchronous": 2,
+        "wal_autocheckpoint": 1000
+      },
+      "drain_returned": true,
+      "drain_elapsed_ns": 1000582957,
+      "pending_at_entry": 16,
+      "pending_at_return": 0,
+      "scheduler_delta": {
+        "runtime_ns": 6554503,
+        "runqueue_wait_ns": 10623,
+        "timeslices": 385,
+        "unavailable": null
+      },
+      "cleanup_returned": true,
+      "cleanup_state": {
+        "pending": 0,
+        "committed_operation": 16,
+        "failed": false
+      },
+      "source_bytes": 5532,
+      "finish_returned": true,
+      "final_state": {
+        "pending": 0,
+        "committed_operation": 17,
+        "failed": false,
+        "alive": false
+      },
+      "traced": false,
+      "child_exit_code": 0
+    },
+    {
+      "passed": false,
+      "result_unavailable": "child-result-missing",
+      "traced": true,
+      "tracer_exit_code": 0,
+      "child_exit_code": null
+    }
+  ],
+  "memory_events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+  "parser_controls": 6,
+  "workload_sha256": "116232edb45e97136ba8f84357bdd234efcde808a0c767be9ab10a684bbeb784",
+  "strace_version": "strace -- version 6.8",
+  "passed": false,
+  "ended_at": "2026-10-23T12:56:53.462511Z",
+  "source_hashes_after": {
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+    "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+    "specs/session-presentation-verification/integration/writer_stack_bound.py": "8852c83cf56bdac4fbb8ad1826c76888acd6ac865a9762a99be21a56d0e053b2"
+  },
+  "memory_events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+  "failure": "tracer-detached-before-child-result",
+  "causal_limit": "Writer identity, complete receipts, source bytes, and actual traced child exit remain unverified.",
+  "traces": [
+    {
+      "sha256": "e13aac391f45f3839c7440206455cec9a5ceeb487b69d229f5df553282130f12",
+      "bytes": 99485
+    },
+    {
+      "sha256": "165adc30b7f494af84dc492e91ad4481b6a2456d04349591a92225f7af78b486",
+      "bytes": 146400
+    },
+    {
+      "sha256": "1579082e8466800c3c04b85336372ffe45deebbf4d1290fac05d7e6bdd55d597",
+      "bytes": 131890
+    }
+  ]
+}

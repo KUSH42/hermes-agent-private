@@ -1,0 +1,432 @@
+[
+  {
+    "elapsed_seconds": 3.868719976991997,
+    "argument_stream": false,
+    "capture": "0000.term"
+  },
+  {
+    "elapsed_seconds": 3.9688539570051944,
+    "argument_stream": false,
+    "capture": "0001.term"
+  },
+  {
+    "elapsed_seconds": 4.068968469000538,
+    "argument_stream": false,
+    "capture": "0002.term"
+  },
+  {
+    "elapsed_seconds": 4.169038930995157,
+    "argument_stream": false,
+    "capture": "0003.term"
+  },
+  {
+    "elapsed_seconds": 4.269165482997778,
+    "argument_stream": false,
+    "capture": "0004.term"
+  },
+  {
+    "elapsed_seconds": 4.3692703370034,
+    "argument_stream": false,
+    "capture": "0005.term"
+  },
+  {
+    "elapsed_seconds": 4.4693323639949085,
+    "argument_stream": false,
+    "capture": "0006.term"
+  },
+  {
+    "elapsed_seconds": 4.569392384000821,
+    "argument_stream": false,
+    "capture": "0007.term"
+  },
+  {
+    "elapsed_seconds": 4.6694635239982745,
+    "argument_stream": false,
+    "capture": "0008.term"
+  },
+  {
+    "elapsed_seconds": 4.769526345000486,
+    "argument_stream": false,
+    "capture": "0009.term"
+  },
+  {
+    "elapsed_seconds": 4.869599094003206,
+    "argument_stream": false,
+    "capture": "0010.term"
+  },
+  {
+    "elapsed_seconds": 4.969666536999284,
+    "argument_stream": false,
+    "capture": "0011.term"
+  },
+  {
+    "elapsed_seconds": 5.069831625994993,
+    "argument_stream": false,
+    "capture": "0012.term"
+  },
+  {
+    "elapsed_seconds": 5.170001947000856,
+    "argument_stream": true,
+    "capture": "0013.term"
+  },
+  {
+    "elapsed_seconds": 5.270067972000106,
+    "argument_stream": true,
+    "capture": "0014.term"
+  },
+  {
+    "elapsed_seconds": 5.370172173992614,
+    "argument_stream": true,
+    "capture": "0015.term"
+  },
+  {
+    "elapsed_seconds": 5.47023546899436,
+    "argument_stream": true,
+    "capture": "0016.term"
+  },
+  {
+    "elapsed_seconds": 5.570296374004101,
+    "argument_stream": true,
+    "capture": "0017.term"
+  },
+  {
+    "elapsed_seconds": 5.670424206997268,
+    "argument_stream": true,
+    "capture": "0018.term"
+  },
+  {
+    "elapsed_seconds": 5.770489176997216,
+    "argument_stream": true,
+    "capture": "0019.term"
+  },
+  {
+    "elapsed_seconds": 5.870549384999322,
+    "argument_stream": true,
+    "capture": "0020.term"
+  },
+  {
+    "elapsed_seconds": 5.970641955995234,
+    "argument_stream": true,
+    "capture": "0021.term"
+  },
+  {
+    "elapsed_seconds": 6.070704028999899,
+    "argument_stream": true,
+    "capture": "0022.term"
+  },
+  {
+    "elapsed_seconds": 6.170814358993084,
+    "argument_stream": true,
+    "capture": "0023.term"
+  },
+  {
+    "elapsed_seconds": 6.270884308003588,
+    "argument_stream": true,
+    "capture": "0024.term"
+  },
+  {
+    "elapsed_seconds": 6.371024644002318,
+    "argument_stream": true,
+    "capture": "0025.term"
+  },
+  {
+    "elapsed_seconds": 6.471156077997875,
+    "argument_stream": true,
+    "capture": "0026.term"
+  },
+  {
+    "elapsed_seconds": 6.571235152994632,
+    "argument_stream": true,
+    "capture": "0027.term"
+  },
+  {
+    "elapsed_seconds": 6.671298757006298,
+    "argument_stream": true,
+    "capture": "0028.term"
+  },
+  {
+    "elapsed_seconds": 6.771366758999648,
+    "argument_stream": true,
+    "capture": "0029.term"
+  },
+  {
+    "elapsed_seconds": 6.871566422996693,
+    "argument_stream": true,
+    "capture": "0030.term"
+  },
+  {
+    "elapsed_seconds": 6.97163020100561,
+    "argument_stream": true,
+    "capture": "0031.term"
+  },
+  {
+    "elapsed_seconds": 7.07175139800529,
+    "argument_stream": true,
+    "capture": "0032.term"
+  },
+  {
+    "elapsed_seconds": 7.171899035995011,
+    "argument_stream": true,
+    "capture": "0033.term"
+  },
+  {
+    "elapsed_seconds": 7.271961730002658,
+    "argument_stream": true,
+    "capture": "0034.term"
+  },
+  {
+    "elapsed_seconds": 7.372025438991841,
+    "argument_stream": true,
+    "capture": "0035.term"
+  },
+  {
+    "elapsed_seconds": 7.472103359992616,
+    "argument_stream": true,
+    "capture": "0036.term"
+  },
+  {
+    "elapsed_seconds": 7.572171402993263,
+    "argument_stream": true,
+    "capture": "0037.term"
+  },
+  {
+    "elapsed_seconds": 7.672232094992069,
+    "argument_stream": true,
+    "capture": "0038.term"
+  },
+  {
+    "elapsed_seconds": 7.772356371991918,
+    "argument_stream": true,
+    "capture": "0039.term"
+  },
+  {
+    "elapsed_seconds": 7.872422511994955,
+    "argument_stream": true,
+    "capture": "0040.term"
+  },
+  {
+    "elapsed_seconds": 7.9724923909961944,
+    "argument_stream": true,
+    "capture": "0041.term"
+  },
+  {
+    "elapsed_seconds": 8.072551564997411,
+    "argument_stream": true,
+    "capture": "0042.term"
+  },
+  {
+    "elapsed_seconds": 8.172627495994675,
+    "argument_stream": true,
+    "capture": "0043.term"
+  },
+  {
+    "elapsed_seconds": 8.27269710499968,
+    "argument_stream": true,
+    "capture": "0044.term"
+  },
+  {
+    "elapsed_seconds": 8.37275947300077,
+    "argument_stream": true,
+    "capture": "0045.term"
+  },
+  {
+    "elapsed_seconds": 8.472834956992301,
+    "argument_stream": true,
+    "capture": "0046.term"
+  },
+  {
+    "elapsed_seconds": 8.57291813500342,
+    "argument_stream": true,
+    "capture": "0047.term"
+  },
+  {
+    "elapsed_seconds": 8.672985173994675,
+    "argument_stream": true,
+    "capture": "0048.term"
+  },
+  {
+    "elapsed_seconds": 8.773069408998708,
+    "argument_stream": true,
+    "capture": "0049.term"
+  },
+  {
+    "elapsed_seconds": 8.873198931003571,
+    "argument_stream": true,
+    "capture": "0050.term"
+  },
+  {
+    "elapsed_seconds": 8.973357184993802,
+    "argument_stream": true,
+    "capture": "0051.term"
+  },
+  {
+    "elapsed_seconds": 9.073553979003918,
+    "argument_stream": true,
+    "capture": "0052.term"
+  },
+  {
+    "elapsed_seconds": 9.173756296004285,
+    "argument_stream": true,
+    "capture": "0053.term"
+  },
+  {
+    "elapsed_seconds": 9.273924601991894,
+    "argument_stream": true,
+    "capture": "0054.term"
+  },
+  {
+    "elapsed_seconds": 9.37399228400318,
+    "argument_stream": true,
+    "capture": "0055.term"
+  },
+  {
+    "elapsed_seconds": 9.47406112900353,
+    "argument_stream": true,
+    "capture": "0056.term"
+  },
+  {
+    "elapsed_seconds": 9.574126790001174,
+    "argument_stream": true,
+    "capture": "0057.term"
+  },
+  {
+    "elapsed_seconds": 9.674225019000005,
+    "argument_stream": true,
+    "capture": "0058.term"
+  },
+  {
+    "elapsed_seconds": 9.774321828997927,
+    "argument_stream": true,
+    "capture": "0059.term"
+  },
+  {
+    "elapsed_seconds": 9.874486786997295,
+    "argument_stream": true,
+    "capture": "0060.term"
+  },
+  {
+    "elapsed_seconds": 9.974640771004488,
+    "argument_stream": true,
+    "capture": "0061.term"
+  },
+  {
+    "elapsed_seconds": 10.074771572006284,
+    "argument_stream": true,
+    "capture": "0062.term"
+  },
+  {
+    "elapsed_seconds": 10.174929040993447,
+    "argument_stream": true,
+    "capture": "0063.term"
+  },
+  {
+    "elapsed_seconds": 10.27507954199973,
+    "argument_stream": true,
+    "capture": "0064.term"
+  },
+  {
+    "elapsed_seconds": 10.375222970993491,
+    "argument_stream": true,
+    "capture": "0065.term"
+  },
+  {
+    "elapsed_seconds": 10.47528825099289,
+    "argument_stream": true,
+    "capture": "0066.term"
+  },
+  {
+    "elapsed_seconds": 10.575498036996578,
+    "argument_stream": true,
+    "capture": "0067.term"
+  },
+  {
+    "elapsed_seconds": 10.67566097699455,
+    "argument_stream": true,
+    "capture": "0068.term"
+  },
+  {
+    "elapsed_seconds": 10.775772168999538,
+    "argument_stream": true,
+    "capture": "0069.term"
+  },
+  {
+    "elapsed_seconds": 10.875870289004524,
+    "argument_stream": true,
+    "capture": "0070.term"
+  },
+  {
+    "elapsed_seconds": 10.975975854002172,
+    "argument_stream": true,
+    "capture": "0071.term"
+  },
+  {
+    "elapsed_seconds": 11.07604301700485,
+    "argument_stream": true,
+    "capture": "0072.term"
+  },
+  {
+    "elapsed_seconds": 11.176117544993758,
+    "argument_stream": true,
+    "capture": "0073.term"
+  },
+  {
+    "elapsed_seconds": 11.27632219500083,
+    "argument_stream": true,
+    "capture": "0074.term"
+  },
+  {
+    "elapsed_seconds": 11.376395008002874,
+    "argument_stream": true,
+    "capture": "0075.term"
+  },
+  {
+    "elapsed_seconds": 11.476605168005335,
+    "argument_stream": true,
+    "capture": "0076.term"
+  },
+  {
+    "elapsed_seconds": 11.57666855599382,
+    "argument_stream": true,
+    "capture": "0077.term"
+  },
+  {
+    "elapsed_seconds": 11.676744209005847,
+    "argument_stream": true,
+    "capture": "0078.term"
+  },
+  {
+    "elapsed_seconds": 11.776902163997875,
+    "argument_stream": true,
+    "capture": "0079.term"
+  },
+  {
+    "elapsed_seconds": 11.877087038999889,
+    "argument_stream": true,
+    "capture": "0080.term"
+  },
+  {
+    "elapsed_seconds": 11.977300219004974,
+    "argument_stream": true,
+    "capture": "0081.term"
+  },
+  {
+    "elapsed_seconds": 12.077410083002178,
+    "argument_stream": true,
+    "capture": "0082.term"
+  },
+  {
+    "elapsed_seconds": 12.177477878998616,
+    "argument_stream": true,
+    "capture": "0083.term"
+  },
+  {
+    "elapsed_seconds": 12.277552958999877,
+    "argument_stream": true,
+    "capture": "0084.term"
+  },
+  {
+    "elapsed_seconds": 12.377635733006173,
+    "argument_stream": false,
+    "capture": "0085.term"
+  }
+]

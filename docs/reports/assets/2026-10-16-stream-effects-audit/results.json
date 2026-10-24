@@ -1,0 +1,671 @@
+{
+  "timestamp": "2026-10-15T22:03:14.695059Z",
+  "python": "3.11.13",
+  "textual": "8.2.8",
+  "rich": "14.3.3",
+  "gc_enabled": true,
+  "samples_per_case": 30,
+  "results": [
+    {
+      "effect": "none",
+      "length": 80,
+      "state": "fresh",
+      "median_ms": 0.012606,
+      "p95_ms": 0.023457,
+      "spans": 0
+    },
+    {
+      "effect": "none",
+      "length": 80,
+      "state": "settled",
+      "median_ms": 0.0113825,
+      "p95_ms": 0.011893,
+      "spans": 0
+    },
+    {
+      "effect": "flash",
+      "length": 80,
+      "state": "fresh",
+      "median_ms": 0.0030264999999999997,
+      "p95_ms": 0.004415,
+      "spans": 1
+    },
+    {
+      "effect": "flash",
+      "length": 80,
+      "state": "settled",
+      "median_ms": 0.002987,
+      "p95_ms": 0.003208,
+      "spans": 1
+    },
+    {
+      "effect": "gradient_tail",
+      "length": 80,
+      "state": "fresh",
+      "median_ms": 0.038419,
+      "p95_ms": 0.041545,
+      "spans": 17
+    },
+    {
+      "effect": "gradient_tail",
+      "length": 80,
+      "state": "settled",
+      "median_ms": 0.0382575,
+      "p95_ms": 0.039248,
+      "spans": 17
+    },
+    {
+      "effect": "glow_settle",
+      "length": 80,
+      "state": "fresh",
+      "median_ms": 0.005013,
+      "p95_ms": 0.007185,
+      "spans": 1
+    },
+    {
+      "effect": "glow_settle",
+      "length": 80,
+      "state": "settled",
+      "median_ms": 0.0048605,
+      "p95_ms": 0.005151,
+      "spans": 1
+    },
+    {
+      "effect": "decrypt",
+      "length": 80,
+      "state": "fresh",
+      "median_ms": 0.066423,
+      "p95_ms": 0.071656,
+      "spans": 14
+    },
+    {
+      "effect": "decrypt",
+      "length": 80,
+      "state": "settled",
+      "median_ms": 0.010683999999999999,
+      "p95_ms": 0.011657,
+      "spans": 14
+    },
+    {
+      "effect": "shimmer",
+      "length": 80,
+      "state": "fresh",
+      "median_ms": 0.08505750000000001,
+      "p95_ms": 0.09107,
+      "spans": 80
+    },
+    {
+      "effect": "shimmer",
+      "length": 80,
+      "state": "settled",
+      "median_ms": 0.105209,
+      "p95_ms": 0.107913,
+      "spans": 80
+    },
+    {
+      "effect": "breathe",
+      "length": 80,
+      "state": "fresh",
+      "median_ms": 0.004014500000000001,
+      "p95_ms": 0.006416,
+      "spans": 0
+    },
+    {
+      "effect": "breathe",
+      "length": 80,
+      "state": "settled",
+      "median_ms": 0.003781,
+      "p95_ms": 0.004014,
+      "spans": 0
+    },
+    {
+      "effect": "glitch_morph",
+      "length": 80,
+      "state": "fresh",
+      "median_ms": 0.043318999999999996,
+      "p95_ms": 0.052605,
+      "spans": 80
+    },
+    {
+      "effect": "glitch_morph",
+      "length": 80,
+      "state": "settled",
+      "median_ms": 0.0421985,
+      "p95_ms": 0.046823,
+      "spans": 80
+    },
+    {
+      "effect": "cascade",
+      "length": 80,
+      "state": "fresh",
+      "median_ms": 0.059647,
+      "p95_ms": 0.062842,
+      "spans": 80
+    },
+    {
+      "effect": "cascade",
+      "length": 80,
+      "state": "settled",
+      "median_ms": 0.0608315,
+      "p95_ms": 0.064344,
+      "spans": 80
+    },
+    {
+      "effect": "nier",
+      "length": 80,
+      "state": "fresh",
+      "median_ms": 0.18655,
+      "p95_ms": 0.19992,
+      "spans": 80
+    },
+    {
+      "effect": "nier",
+      "length": 80,
+      "state": "settled",
+      "median_ms": 0.0426755,
+      "p95_ms": 0.045131,
+      "spans": 80
+    },
+    {
+      "effect": "zalgo",
+      "length": 80,
+      "state": "fresh",
+      "median_ms": 0.3290645,
+      "p95_ms": 0.346695,
+      "spans": 80
+    },
+    {
+      "effect": "zalgo",
+      "length": 80,
+      "state": "settled",
+      "median_ms": 0.105975,
+      "p95_ms": 0.112574,
+      "spans": 80
+    },
+    {
+      "effect": "cosmic",
+      "length": 80,
+      "state": "fresh",
+      "median_ms": 0.195617,
+      "p95_ms": 0.205273,
+      "spans": 80
+    },
+    {
+      "effect": "cosmic",
+      "length": 80,
+      "state": "settled",
+      "median_ms": 0.060582,
+      "p95_ms": 0.064933,
+      "spans": 80
+    },
+    {
+      "effect": "generator",
+      "length": 80,
+      "state": "fresh",
+      "median_ms": 0.049497,
+      "p95_ms": 0.052941,
+      "spans": 80
+    },
+    {
+      "effect": "generator",
+      "length": 80,
+      "state": "settled",
+      "median_ms": 0.047701,
+      "p95_ms": 0.051591,
+      "spans": 80
+    },
+    {
+      "effect": "none",
+      "length": 1024,
+      "state": "fresh",
+      "median_ms": 0.0148625,
+      "p95_ms": 0.019166,
+      "spans": 0
+    },
+    {
+      "effect": "none",
+      "length": 1024,
+      "state": "settled",
+      "median_ms": 0.014542,
+      "p95_ms": 0.014993,
+      "spans": 0
+    },
+    {
+      "effect": "flash",
+      "length": 1024,
+      "state": "fresh",
+      "median_ms": 0.0041425,
+      "p95_ms": 0.004818,
+      "spans": 1
+    },
+    {
+      "effect": "flash",
+      "length": 1024,
+      "state": "settled",
+      "median_ms": 0.0041010000000000005,
+      "p95_ms": 0.00454,
+      "spans": 1
+    },
+    {
+      "effect": "gradient_tail",
+      "length": 1024,
+      "state": "fresh",
+      "median_ms": 0.040434,
+      "p95_ms": 0.041754,
+      "spans": 17
+    },
+    {
+      "effect": "gradient_tail",
+      "length": 1024,
+      "state": "settled",
+      "median_ms": 0.0395045,
+      "p95_ms": 0.040205,
+      "spans": 17
+    },
+    {
+      "effect": "glow_settle",
+      "length": 1024,
+      "state": "fresh",
+      "median_ms": 0.0060345,
+      "p95_ms": 0.007151,
+      "spans": 1
+    },
+    {
+      "effect": "glow_settle",
+      "length": 1024,
+      "state": "settled",
+      "median_ms": 0.005925,
+      "p95_ms": 0.006273,
+      "spans": 1
+    },
+    {
+      "effect": "decrypt",
+      "length": 1024,
+      "state": "fresh",
+      "median_ms": 0.8411595000000001,
+      "p95_ms": 0.870754,
+      "spans": 171
+    },
+    {
+      "effect": "decrypt",
+      "length": 1024,
+      "state": "settled",
+      "median_ms": 0.1098395,
+      "p95_ms": 0.116143,
+      "spans": 171
+    },
+    {
+      "effect": "shimmer",
+      "length": 1024,
+      "state": "fresh",
+      "median_ms": 0.5454064999999999,
+      "p95_ms": 1.350281,
+      "spans": 1024
+    },
+    {
+      "effect": "shimmer",
+      "length": 1024,
+      "state": "settled",
+      "median_ms": 0.5487525,
+      "p95_ms": 0.595786,
+      "spans": 1024
+    },
+    {
+      "effect": "breathe",
+      "length": 1024,
+      "state": "fresh",
+      "median_ms": 0.0023204999999999996,
+      "p95_ms": 0.003573,
+      "spans": 0
+    },
+    {
+      "effect": "breathe",
+      "length": 1024,
+      "state": "settled",
+      "median_ms": 0.002324,
+      "p95_ms": 0.002444,
+      "spans": 0
+    },
+    {
+      "effect": "glitch_morph",
+      "length": 1024,
+      "state": "fresh",
+      "median_ms": 0.4415925,
+      "p95_ms": 0.49438,
+      "spans": 1024
+    },
+    {
+      "effect": "glitch_morph",
+      "length": 1024,
+      "state": "settled",
+      "median_ms": 0.4398035,
+      "p95_ms": 0.473549,
+      "spans": 1024
+    },
+    {
+      "effect": "cascade",
+      "length": 1024,
+      "state": "fresh",
+      "median_ms": 0.5034685,
+      "p95_ms": 0.530425,
+      "spans": 1024
+    },
+    {
+      "effect": "cascade",
+      "length": 1024,
+      "state": "settled",
+      "median_ms": 0.7941535,
+      "p95_ms": 0.845392,
+      "spans": 1024
+    },
+    {
+      "effect": "nier",
+      "length": 1024,
+      "state": "fresh",
+      "median_ms": 2.5102254999999998,
+      "p95_ms": 2.56368,
+      "spans": 1024
+    },
+    {
+      "effect": "nier",
+      "length": 1024,
+      "state": "settled",
+      "median_ms": 0.453264,
+      "p95_ms": 0.480759,
+      "spans": 1024
+    },
+    {
+      "effect": "zalgo",
+      "length": 1024,
+      "state": "fresh",
+      "median_ms": 2.3530525000000004,
+      "p95_ms": 4.493879,
+      "spans": 1024
+    },
+    {
+      "effect": "zalgo",
+      "length": 1024,
+      "state": "settled",
+      "median_ms": 0.6547755,
+      "p95_ms": 0.697402,
+      "spans": 1024
+    },
+    {
+      "effect": "cosmic",
+      "length": 1024,
+      "state": "fresh",
+      "median_ms": 1.179954,
+      "p95_ms": 1.244534,
+      "spans": 1024
+    },
+    {
+      "effect": "cosmic",
+      "length": 1024,
+      "state": "settled",
+      "median_ms": 0.44663549999999996,
+      "p95_ms": 0.475113,
+      "spans": 1024
+    },
+    {
+      "effect": "generator",
+      "length": 1024,
+      "state": "fresh",
+      "median_ms": 0.4234795,
+      "p95_ms": 0.457941,
+      "spans": 1024
+    },
+    {
+      "effect": "generator",
+      "length": 1024,
+      "state": "settled",
+      "median_ms": 0.431739,
+      "p95_ms": 0.486666,
+      "spans": 1024
+    },
+    {
+      "effect": "none",
+      "length": 8192,
+      "state": "fresh",
+      "median_ms": 0.0145235,
+      "p95_ms": 0.033806,
+      "spans": 0
+    },
+    {
+      "effect": "none",
+      "length": 8192,
+      "state": "settled",
+      "median_ms": 0.014262500000000001,
+      "p95_ms": 0.016557,
+      "spans": 0
+    },
+    {
+      "effect": "flash",
+      "length": 8192,
+      "state": "fresh",
+      "median_ms": 0.004311000000000001,
+      "p95_ms": 0.004599,
+      "spans": 1
+    },
+    {
+      "effect": "flash",
+      "length": 8192,
+      "state": "settled",
+      "median_ms": 0.004227,
+      "p95_ms": 0.004366,
+      "spans": 1
+    },
+    {
+      "effect": "gradient_tail",
+      "length": 8192,
+      "state": "fresh",
+      "median_ms": 0.021436,
+      "p95_ms": 0.023787,
+      "spans": 17
+    },
+    {
+      "effect": "gradient_tail",
+      "length": 8192,
+      "state": "settled",
+      "median_ms": 0.0216995,
+      "p95_ms": 0.022189,
+      "spans": 17
+    },
+    {
+      "effect": "glow_settle",
+      "length": 8192,
+      "state": "fresh",
+      "median_ms": 0.004976,
+      "p95_ms": 0.006278,
+      "spans": 1
+    },
+    {
+      "effect": "glow_settle",
+      "length": 8192,
+      "state": "settled",
+      "median_ms": 0.005,
+      "p95_ms": 0.005428,
+      "spans": 1
+    },
+    {
+      "effect": "decrypt",
+      "length": 8192,
+      "state": "fresh",
+      "median_ms": 3.769941,
+      "p95_ms": 4.708324,
+      "spans": 1366
+    },
+    {
+      "effect": "decrypt",
+      "length": 8192,
+      "state": "settled",
+      "median_ms": 0.7198549999999999,
+      "p95_ms": 0.747869,
+      "spans": 1366
+    },
+    {
+      "effect": "shimmer",
+      "length": 8192,
+      "state": "fresh",
+      "median_ms": 4.484619,
+      "p95_ms": 10.269555,
+      "spans": 8192
+    },
+    {
+      "effect": "shimmer",
+      "length": 8192,
+      "state": "settled",
+      "median_ms": 4.459504,
+      "p95_ms": 11.119428,
+      "spans": 8192
+    },
+    {
+      "effect": "breathe",
+      "length": 8192,
+      "state": "fresh",
+      "median_ms": 0.0052745,
+      "p95_ms": 0.007118,
+      "spans": 0
+    },
+    {
+      "effect": "breathe",
+      "length": 8192,
+      "state": "settled",
+      "median_ms": 0.0073335,
+      "p95_ms": 0.009354,
+      "spans": 0
+    },
+    {
+      "effect": "glitch_morph",
+      "length": 8192,
+      "state": "fresh",
+      "median_ms": 3.95554,
+      "p95_ms": 12.708628,
+      "spans": 8192
+    },
+    {
+      "effect": "glitch_morph",
+      "length": 8192,
+      "state": "settled",
+      "median_ms": 3.9352915,
+      "p95_ms": 10.849771,
+      "spans": 8192
+    },
+    {
+      "effect": "cascade",
+      "length": 8192,
+      "state": "fresh",
+      "median_ms": 4.22972,
+      "p95_ms": 9.844148,
+      "spans": 8192
+    },
+    {
+      "effect": "cascade",
+      "length": 8192,
+      "state": "settled",
+      "median_ms": 4.6763285,
+      "p95_ms": 11.605246,
+      "spans": 8192
+    },
+    {
+      "effect": "nier",
+      "length": 8192,
+      "state": "fresh",
+      "median_ms": 10.7213915,
+      "p95_ms": 22.101461,
+      "spans": 8192
+    },
+    {
+      "effect": "nier",
+      "length": 8192,
+      "state": "settled",
+      "median_ms": 3.5569475,
+      "p95_ms": 8.921104,
+      "spans": 8192
+    },
+    {
+      "effect": "zalgo",
+      "length": 8192,
+      "state": "fresh",
+      "median_ms": 19.729761,
+      "p95_ms": 36.470829,
+      "spans": 8192
+    },
+    {
+      "effect": "zalgo",
+      "length": 8192,
+      "state": "settled",
+      "median_ms": 6.130352,
+      "p95_ms": 14.379748,
+      "spans": 8192
+    },
+    {
+      "effect": "cosmic",
+      "length": 8192,
+      "state": "fresh",
+      "median_ms": 11.0144545,
+      "p95_ms": 16.148497,
+      "spans": 8192
+    },
+    {
+      "effect": "cosmic",
+      "length": 8192,
+      "state": "settled",
+      "median_ms": 4.424444,
+      "p95_ms": 12.121361,
+      "spans": 8192
+    },
+    {
+      "effect": "generator",
+      "length": 8192,
+      "state": "fresh",
+      "median_ms": 4.3700765,
+      "p95_ms": 12.835324,
+      "spans": 8192
+    },
+    {
+      "effect": "generator",
+      "length": 8192,
+      "state": "settled",
+      "median_ms": 3.5974355,
+      "p95_ms": 8.987023,
+      "spans": 8192
+    }
+  ],
+  "observations": {
+    "decrypt_render_changes_without_tick": true,
+    "glitch_morph_render_changes_without_tick": true,
+    "nier_render_changes_without_tick": true,
+    "zalgo_render_changes_without_tick": true,
+    "cosmic_render_changes_without_tick": true,
+    "nier_source_cells": 4,
+    "nier_initial_cells": 8,
+    "breathe_tick_requests_paint": false,
+    "glow_settle_settled_one_character_tokens": [
+      {
+        "tokens": 80,
+        "median_ms": 0.0709445,
+        "p95_ms": 0.088839,
+        "spans": 80
+      },
+      {
+        "tokens": 1024,
+        "median_ms": 0.9554795,
+        "p95_ms": 0.985859,
+        "spans": 1024
+      },
+      {
+        "tokens": 8192,
+        "median_ms": 7.9424275,
+        "p95_ms": 14.16769,
+        "spans": 8192
+      }
+    ],
+    "multiline_live_buffer": "second",
+    "multiline_effect_output": "first\n",
+    "cascade_late_arrival": "A",
+    "generator_late_arrival": "/",
+    "generator_false_tick_with_future_work": true,
+    "pacer_cps60_chars_after_two_seconds_at_30hz": 62,
+    "pacer_cps60_target_chars_after_two_seconds": 120
+  }
+}

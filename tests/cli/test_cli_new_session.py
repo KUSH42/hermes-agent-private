@@ -226,30 +226,43 @@ def test_new_session_resets_token_counters(tmp_path):
     assert comp._context_probed is False
 
 
-def test_new_session_with_title(capsys):
-    """new_session(title=...) creates a session and sets the title."""
+def _capture_cprint(cli, fn):
+    """Run fn() with the CLI's _cprint replaced; return the printed lines.
+
+    After importlib.reload(), the method's __globals__ dict is the one from the
+    live module, so patch the exact dict the method reads.
+    """
+    printed: list[str] = []
+    method_globals = cli.new_session.__globals__
+    original = method_globals["_cprint"]
+    method_globals["_cprint"] = lambda msg: printed.append(msg)
+    try:
+        fn()
+    finally:
+        method_globals["_cprint"] = original
+    return printed
+
+
+def test_new_session_with_title():
+    """new_session(title=...) names the session so the user can find it with /resume."""
     cli = _make_cli()
     cli._session_db = MagicMock()
     cli.agent = _FakeAgent("old_session_id", datetime.now())
     cli.conversation_history = []
 
-    cli.new_session(title="My Test Session")
+    printed = _capture_cprint(cli, lambda: cli.new_session(title="My Test Session"))
 
-    # Assert set_session_title was called with the new session ID and sanitized title
     cli._session_db.set_session_title.assert_called_once()
     call_args = cli._session_db.set_session_title.call_args
     assert call_args[0][0] == cli.session_id
     assert call_args[0][1] == "My Test Session"
-
-    captured = capsys.readouterr()
-    assert "My Test Session" in captured.out
+    assert any("New session started: My Test Session" in line for line in printed)
 
 
-def test_new_session_with_duplicate_title_surfaces_error(capsys):
-    """new_session(title=...) handles ValueError from a duplicate-title conflict.
+def test_new_session_with_duplicate_title_surfaces_error():
+    """A rejected title must be reported, and the banner must not claim it as the name.
 
-    The session is still created; the title assignment fails; the success banner
-    must not claim the rejected title as the session name.
+    Without this the user believes the session is titled and cannot /resume it by name.
     """
     cli = _make_cli()
     cli._session_db = MagicMock()
@@ -259,24 +272,24 @@ def test_new_session_with_duplicate_title_surfaces_error(capsys):
     cli.agent = _FakeAgent("old_session_id", datetime.now())
     cli.conversation_history = []
 
-    # Capture warnings printed via cli._cprint. After importlib.reload(),
-    # the method's __globals__ dict is the one from the live module — patch
-    # the exact dict the method will read.
-    warnings: list[str] = []
-    method_globals = cli.new_session.__globals__
-    original = method_globals["_cprint"]
-    method_globals["_cprint"] = lambda msg: warnings.append(msg)
-    try:
-        cli.new_session(title="Dup")
-    finally:
-        method_globals["_cprint"] = original
+    printed = _capture_cprint(cli, lambda: cli.new_session(title="Dup"))
 
     cli._session_db.set_session_title.assert_called_once()
-    joined = "\n".join(warnings)
+    joined = "\n".join(printed)
     assert "already in use" in joined
     assert "session started untitled" in joined
+    assert "New session started: Dup" not in joined
+    assert "New session started!" in joined
 
-    # The success banner must NOT claim the rejected title as the session name.
-    captured = capsys.readouterr()
-    assert "New session started: Dup" not in captured.out
-    assert "New session started!" in captured.out
+
+def test_new_command_passes_name_argument_as_title():
+    """`/new <name>` must forward the whole name, so multi-word titles are not truncated."""
+    cli = _make_cli()
+    cli.new_session = MagicMock()
+
+    cli.process_command("/new Refactor auth module")
+    cli.new_session.assert_called_once_with(title="Refactor auth module")
+
+    cli.new_session.reset_mock()
+    cli.process_command("/new")
+    cli.new_session.assert_called_once_with(title=None)

@@ -1,0 +1,15 @@
+{
+  "executable": "<HOME>/.hermes/hermes-agent/venv/bin/python",
+  "app_module": "hermes_cli/tui/app.py",
+  "python": "3.11.13",
+  "linux": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+  "textual": "8.2.8",
+  "term": "xterm-256color",
+  "size": [
+    160,
+    48
+  ],
+  "source": "synthetic provider; direct supported app entry points",
+  "typewriter": false,
+  "effects": false
+}

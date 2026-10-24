@@ -72,6 +72,11 @@ from utils import base_url_host_matches, env_var_enabled
 
 logger = logging.getLogger(__name__)
 
+_TOOL_DISPLAY_DELIVERY_FAILED = "Operation interrupted: tool display delivery failed."
+
+# Retry cap for a generic HTTP 404 (see error_classifier: unknown, retryable).
+_MAX_GENERIC_404_RETRIES = 3
+
 
 def _ra():
     """Lazy reference to ``run_agent`` so callers can patch
@@ -80,6 +85,19 @@ def _ra():
     """
     import run_agent
     return run_agent
+
+
+def _note_context_estimate(agent, messages, system_prompt) -> None:
+    """Show a rough context size in the UI between API responses.
+
+    Real usage from the next API response replaces the estimate.
+    """
+    note = getattr(agent.context_compressor, "note_estimated_tokens", None)
+    if note is None:
+        return  # plugin context engine without display support
+    note(estimate_request_tokens_rough(
+        messages, system_prompt=system_prompt or "", tools=agent.tools or None,
+    ))
 
 
 def _restore_or_build_system_prompt(agent, system_message, conversation_history):
@@ -487,6 +505,9 @@ def run_conversation(
                 if _preflight_tokens < agent.context_compressor.threshold_tokens:
                     break  # Under threshold
 
+    # The user's request is now part of the context: refresh the bottom bar.
+    _note_context_estimate(agent, messages, active_system_prompt)
+
     # Plugin hook: pre_llm_call
     # Fired once per turn before the tool-calling loop.  Plugins can
     # return a dict with a ``context`` key (or a plain string) whose
@@ -602,7 +623,7 @@ def run_conversation(
         # Check for interrupt request (e.g., user sent new message)
         if agent._interrupt_requested:
             interrupted = True
-            _turn_exit_reason = "interrupted_by_user"
+            _turn_exit_reason = "interrupted"
             if not agent.quiet_mode:
                 agent._safe_print("\n⚡ Breaking out of tool loop due to interrupt...")
             break
@@ -741,6 +762,13 @@ def run_conversation(
 
         api_messages = []
         for idx, msg in enumerate(messages):
+            # The system prompt always comes from the effective_system prepend
+            # below. Copying a stored role=system entry too would send two
+            # system messages: the stale history copy and the clean cached
+            # prompt. Anthropic conversion is last-write-wins, so the stale
+            # copy would win; local endpoints get both and lose KV-cache reuse.
+            if msg.get("role") == "system":
+                continue
             api_msg = msg.copy()
 
             # Inject ephemeral context into the current turn's user message.
@@ -1070,6 +1098,12 @@ def run_conversation(
                     if isinstance(getattr(agent, "client", None), Mock):
                         _use_streaming = False
 
+                from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+                try:
+                    agent._begin_tool_response()
+                except StreamDeliveryError as error:
+                    agent.interrupt()
+                    raise InterruptedError("tool response delivery failed") from error
                 if _use_streaming:
                     response = agent._interruptible_streaming_api_call(
                         api_kwargs, on_first_delta=_stop_spinner
@@ -1587,6 +1621,26 @@ def run_conversation(
                         agent.session_estimated_cost_usd += float(cost_result.amount_usd)
                     agent.session_cost_status = cost_result.status
                     agent.session_cost_source = cost_result.source
+
+                    # WIRE-CB-USAGE — surface per-API-call usage + cost to
+                    # the TUI.  Fires once per successfully resolved
+                    # response.usage; retries that fail without a usage
+                    # object skip this branch (see MED-4).
+                    if getattr(agent, "usage_callback", None):
+                        try:
+                            _cb_cost = (
+                                float(cost_result.amount_usd)
+                                if cost_result.amount_usd is not None
+                                else 0.0
+                            )
+                            agent.usage_callback(
+                                prompt_tokens, completion_tokens, _cb_cost
+                            )
+                        except Exception:
+                            logger.warning(
+                                "usage_callback raised; ignoring",
+                                exc_info=True,
+                            )
 
                     # Persist token counts to session DB for /insights.
                     # Do this for every platform with a session_id so non-CLI
@@ -2758,6 +2812,11 @@ def run_conversation(
                         "error": str(api_error),
                     }
 
+                # A generic 404 stays retryable (proxy restarts can be brief),
+                # but a long backoff chain on a dead endpoint wastes minutes.
+                if status_code == 404 and retry_count >= _MAX_GENERIC_404_RETRIES:
+                    retry_count = max_retries
+
                 if retry_count >= max_retries:
                     # Before falling back, try rebuilding the primary
                     # client once for transient transport errors (stale
@@ -2863,7 +2922,7 @@ def run_conversation(
                     retry_count,
                     max_retries,
                     agent._client_log_context(),
-                    api_error,
+                    _error_summary,
                 )
                 # Sleep in small increments so we can respond to interrupts quickly
                 # instead of blocking the entire wait_time in one sleep() call
@@ -3124,6 +3183,16 @@ def run_conversation(
                     if tc.function.name not in agent.valid_tool_names
                 ]
                 if invalid_tool_calls:
+                    from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+                    try:
+                        agent._close_tool_response("rejected")
+                    except StreamDeliveryError:
+                        agent.interrupt()
+                        interrupted = True
+                        _turn_exit_reason = "interrupted"
+                        if final_response is None:
+                            final_response = _TOOL_DISPLAY_DELIVERY_FAILED
+                        break
                     # Track retries for invalid tool calls
                     agent._invalid_tool_retries += 1
 
@@ -3184,6 +3253,16 @@ def run_conversation(
                         invalid_json_args.append((tc.function.name, str(e)))
                 
                 if invalid_json_args:
+                    from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+                    try:
+                        agent._close_tool_response("rejected")
+                    except StreamDeliveryError:
+                        agent.interrupt()
+                        interrupted = True
+                        _turn_exit_reason = "interrupted"
+                        if final_response is None:
+                            final_response = _TOOL_DISPLAY_DELIVERY_FAILED
+                        break
                     # Check if the invalid JSON is due to truncation rather
                     # than a model formatting mistake.  Routers sometimes
                     # rewrite finish_reason from "length" to "tool_calls",
@@ -3335,6 +3414,16 @@ def run_conversation(
                         pass
 
                 agent._execute_tool_calls(assistant_message, messages, effective_task_id, api_call_count)
+                from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+                try:
+                    agent._close_tool_response("executed")
+                except StreamDeliveryError:
+                    agent.interrupt()
+                    interrupted = True
+                    _turn_exit_reason = "interrupted"
+                    if final_response is None:
+                        final_response = _TOOL_DISPLAY_DELIVERY_FAILED
+                    break
 
                 if agent._tool_guardrail_halt_decision is not None:
                     decision = agent._tool_guardrail_halt_decision
@@ -3408,6 +3497,10 @@ def run_conversation(
                     # _flush_messages_to_session_db writes compressed messages
                     # to the new session (see preflight compression comment).
                     conversation_history = None
+
+                # Tool results are in the context: refresh the bottom bar
+                # before the next API call reports real usage.
+                _note_context_estimate(agent, messages, active_system_prompt)
                 
                 # Save session log incrementally (so progress is visible even if interrupted)
                 agent._session_messages = messages
@@ -3418,6 +3511,16 @@ def run_conversation(
             
             else:
                 # No tool calls - this is the final response
+                from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+                try:
+                    agent._close_tool_response("no_tools")
+                except StreamDeliveryError:
+                    agent.interrupt()
+                    interrupted = True
+                    _turn_exit_reason = "interrupted"
+                    if final_response is None:
+                        final_response = _TOOL_DISPLAY_DELIVERY_FAILED
+                    break
                 final_response = assistant_message.content or ""
                 
                 # Fix: unmute output when entering the no-tool-call branch

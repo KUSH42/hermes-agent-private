@@ -1,0 +1,92 @@
+$ git rev-parse HEAD
+c80e1832a0b44c4e8354ed8f8b4f3246b3194875
+exit=0
+
+$ git status --short
+ M cli.py
+ M hermes_cli/tui/app.py
+ M hermes_cli/tui/browse_minimap.py
+ M hermes_cli/tui/services/bash_service.py
+ M hermes_cli/tui/services/browse.py
+ M hermes_cli/tui/services/commands.py
+ M hermes_cli/tui/services/context_menu.py
+ M hermes_cli/tui/services/io.py
+ M hermes_cli/tui/services/sessions.py
+ M hermes_cli/tui/services/stream_ingress.py
+ M hermes_cli/tui/services/tools.py
+ M hermes_cli/tui/services/transcript.py
+ M hermes_cli/tui/tool_panel/_core.py
+ M hermes_cli/tui/transcript/copy.py
+ M hermes_cli/tui/transcript/live.py
+ M hermes_cli/tui/widgets/bash_output_block.py
+ M hermes_cli/tui/widgets/message_panel.py
+ M hermes_cli/tui/widgets/output_panel.py
+ M hermes_cli/tui/widgets/overlays.py
+ M skills/tui-development/SKILL.md
+ M specs/2026-10-17-clear-timeout-plan.md
+ M tests/tui/test_clear_session_failure.py
+ M tests/tui/test_invariants.py
+ M tests/tui/test_thinking_label_liveness.py
+?? specs/clear-timeout-verification/
+?? specs/startup-launch-verification/attribution-runs/
+?? specs/startup-launch-verification/overlap-runs/
+?? specs/startup-launch-verification/runs/
+?? specs/startup-launch-verification/verified-runs/
+exit=0
+
+$ git diff --check
+exit=0
+
+SHA-256 file fingerprints (test and terminal runtime tree):
+
+c5a8f1adf3d578418ce70de3ad16a4efb130d8b1ef9f17fe862b21d35b16c443  cli.py
+
+a8635314952d2336a9764a3179f8e941e37d60bb9d9970626f220a129d2b43e4  hermes_cli/tui/app.py
+
+51838979c554c6c4682c23c2bd6ccbe49437ea4aefbaae1d879644fb6617f9a1  hermes_cli/tui/browse_minimap.py
+
+4f2093bd129d7714724983363b6747984772fe7b5e15a8ecd4140053507d64a5  hermes_cli/tui/services/bash_service.py
+
+494116c6ba16a4bc0c22cc7db491fb9528fbc3a9c601564bd2d593b5610f48af  hermes_cli/tui/services/browse.py
+
+b40354a670210ccc10db663bcbaae85716858bcfd6d8c7e9df43e52af41d8bd5  hermes_cli/tui/services/commands.py
+
+f33b714e6e2a788f95d9f9c3c1e74ec515a2bd62dc8b98e96d5e5c7bcc2cbb37  hermes_cli/tui/services/context_menu.py
+
+419acefa46c510276d82ca2a7ea06026831ef78a5b416fca4385739192e8b805  hermes_cli/tui/services/io.py
+
+89aa7d803aa81a30ab314ab57e58629436e161073521dd69d3a9845c1be97c0b  hermes_cli/tui/services/sessions.py
+
+ccf8aa6f243bfec6542b7f7016237f07fc7363f03d56cab28c04b228ec444567  hermes_cli/tui/services/stream_ingress.py
+
+6146675cad6e428baedd443e0bc9e0a71de671945872a2518b173ffd6c6f9fc0  hermes_cli/tui/services/tools.py
+
+dace5663763fdc9fee03a9bbead73e42366e38edd67763a594ebf4ab44f6d380  hermes_cli/tui/services/transcript.py
+
+33c2fa0539f3556e08ee87cd0348fd0c87b1d0d98ce1f559dc1962103281e5ce  hermes_cli/tui/tool_panel/_core.py
+
+9462b82f8566723267f2c1cb48960fc65f669703678917b3a278a90bc2473ef4  hermes_cli/tui/transcript/copy.py
+
+11d01409b59c68ceb42b261fa85e269294bdb463b8ff39472219bce0983e7614  hermes_cli/tui/transcript/live.py
+
+a7ad75b59dadd68077da7f562043e9faae55483ab3745ae90ecc1a7a58a8e9fd  hermes_cli/tui/widgets/bash_output_block.py
+
+a3ca87b1ee17c129eda185d166983289d6a35a7464d5f1d08ed2fc20edf2147f  hermes_cli/tui/widgets/message_panel.py
+
+cd2c625b4cc19ed82dbaa20dc8e595cf418db648be8ebd7dff436f4fdecee1dd  hermes_cli/tui/widgets/output_panel.py
+
+5e972e19652ae742a2258762b166d16d3849b71436359966d243bda69a87a55a  hermes_cli/tui/widgets/overlays.py
+
+cc5838eb0324dbac91a01c363ac8eef4ff02c50c9a1e83c7dc06e01b9b5e542f  skills/tui-development/SKILL.md
+
+2434a2f4cef25174638d958649bbd7c1a68668be451d42992e2477052a84e077  specs/2026-10-17-clear-timeout-plan.md
+
+8897e40314eb4327ef5d8a3f92e6de7a626f5f1e90d4c5dd92f9cac814ec0c11  specs/clear-timeout-verification/live_check.py
+
+8add35e090388f42889d3bd84a6170f5c7fbc23cad23129d7c10eeda8d923187  specs/clear-timeout-verification/live_probe/sitecustomize.py
+
+136fb55a1ce2c5c2a517328fa7c7c894ea67108b526b068945e95601500fc87e  tests/tui/test_clear_session_failure.py
+
+4adfdbd06b1e9fd2e3b8eae908a4849d25c1e7e685706a1aac40c65a27110c23  tests/tui/test_invariants.py
+
+f443234c0da844728c4779f2c036dd86cc302edd7e20aaf5b595170b0d7f0a78  tests/tui/test_thinking_label_liveness.py

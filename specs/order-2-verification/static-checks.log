@@ -1,0 +1,7 @@
+The final production edit changes one exception comment.
+Python ast.parse/ast.dump confirms the tested and current runtime ASTs are identical.
+The targeted specificity check passes in comment-check.log.
+Owner/evidence local links: 19 pass.
+Catalog: all 951 paths match; all seven updated status rows match their owners.
+Catalog refresh also restores two earlier missing tracked notes (agent config plan and order-1 evidence). Historical unchanged status rows are not re-audited.
+Source, Markdown, lists, and terminal captures pass git diff --cached --check. Raw pytest logs retain six original trailing-whitespace lines; those evidence files are excluded from the whitespace check.

@@ -14,14 +14,19 @@ from pathlib import Path
 from hermes_constants import get_hermes_home
 from typing import Dict, List, Optional
 
-from rich.console import Console
+from rich.align import Align
+from rich.console import Console, Group
 from rich.panel import Panel
 from rich.table import Table
+from rich.text import Text
 
+from hermes_cli.tui.animation import lerp_color
+from hermes_cli.tui.env import is_truthy_env
 from prompt_toolkit import print_formatted_text as _pt_print
 from prompt_toolkit.formatted_text import ANSI as _PT_ANSI
 
 logger = logging.getLogger(__name__)
+_HERO_CACHE: dict[str, tuple[str, int]] = {}
 
 
 # =========================================================================
@@ -34,9 +39,16 @@ _DIM = "\033[2m"
 _RST = "\033[0m"
 
 
+def _normalize_ansi_c1(text: str) -> str:
+    """Normalize 8-bit C1 CSI controls to standard ESC-prefixed ANSI."""
+    if "\x9b" not in text:
+        return text
+    return text.replace("\x9b", "\x1b[")
+
+
 def cprint(text: str):
     """Print ANSI-colored text through prompt_toolkit's renderer."""
-    _pt_print(_PT_ANSI(text))
+    _pt_print(_PT_ANSI(_normalize_ansi_c1(text)))
 
 
 # =========================================================================
@@ -67,12 +79,12 @@ def _skin_branding(key: str, fallback: str) -> str:
 
 from hermes_cli import __version__ as VERSION, __release_date__ as RELEASE_DATE
 
-HERMES_AGENT_LOGO = """[bold #FFD700]██╗  ██╗███████╗██████╗ ███╗   ███╗███████╗███████╗       █████╗  ██████╗ ███████╗███╗   ██╗████████╗[/]
-[bold #FFD700]██║  ██║██╔════╝██╔══██╗████╗ ████║██╔════╝██╔════╝      ██╔══██╗██╔════╝ ██╔════╝████╗  ██║╚══██╔══╝[/]
-[#FFBF00]███████║█████╗  ██████╔╝██╔████╔██║█████╗  ███████╗█████╗███████║██║  ███╗█████╗  ██╔██╗ ██║   ██║[/]
-[#FFBF00]██╔══██║██╔══╝  ██╔══██╗██║╚██╔╝██║██╔══╝  ╚════██║╚════╝██╔══██║██║   ██║██╔══╝  ██║╚██╗██║   ██║[/]
-[#CD7F32]██║  ██║███████╗██║  ██║██║ ╚═╝ ██║███████╗███████║      ██║  ██║╚██████╔╝███████╗██║ ╚████║   ██║[/]
-[#CD7F32]╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝╚══════╝╚══════╝      ╚═╝  ╚═╝ ╚═════╝ ╚══════╝╚═╝  ╚═══╝   ╚═╝[/]"""
+HERMES_AGENT_LOGO = """[#FFD700]██╗  ██╗███████╗██████╗ ███╗   ███╗███████╗███████╗       █████╗  ██████╗ ███████╗███╗   ██╗████████╗[/]
+[#FFD700]██║  ██║██╔════╝██╔══██╗████╗ ████║██╔════╝██╔════╝      ██╔══██╗██╔════╝ ██╔════╝████╗  ██║╚══██╔══╝[/]
+[#FFBF00]███████║█████╗  ██████╔╝██╔████╔██║█████╗  ███████╗      ███████║██║  ███╗█████╗  ██╔██╗ ██║   ██║   [/]
+[#FFBF00]██╔══██║██╔══╝  ██╔══██╗██║╚██╔╝██║██╔══╝  ╚════██║      ██╔══██║██║   ██║██╔══╝  ██║╚██╗██║   ██║   [/]
+[#CD7F32]██║  ██║███████╗██║  ██║██║ ╚═╝ ██║███████╗███████║      ██║  ██║╚██████╔╝███████╗██║ ╚████║   ██║   [/]
+[#CD7F32]╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝╚══════╝╚══════╝      ╚═╝  ╚═╝ ╚═════╝ ╚══════╝╚═╝  ╚═══╝   ╚═╝   [/]"""
 
 HERMES_CADUCEUS = """[#CD7F32]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⡀⠀⣀⣀⠀⢀⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀[/]
 [#CD7F32]⠀⠀⠀⠀⠀⠀⢀⣠⣴⣾⣿⣿⣇⠸⣿⣿⠇⣸⣿⣿⣷⣦⣄⡀⠀⠀⠀⠀⠀⠀[/]
@@ -90,6 +102,340 @@ HERMES_CADUCEUS = """[#CD7F32]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⡀⠀⣀⣀�
 [#B8860B]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠳⠈⣡⠞⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀[/]
 [#B8860B]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀[/]"""
 
+COMPACT_BANNER = """[bold #FFD700]⚕ NOUS HERMES[/]
+[dim #B8860B]Messenger · Nous[/]"""
+
+# Minimal single-glyph variant for very narrow consoles (≥24 col but left budget ≤3).
+BANNER_MINI = "[bold #FFD700]⚕[/]"
+
+# Last-resort plain-text wordmark when no art fits the available left-column budget.
+BANNER_TEXT_FALLBACK = "Hermes"
+
+
+def resolve_banner_logo_assets() -> tuple[str, str]:
+    """Return startup banner logo as (Rich-markup text, plain text)."""
+    try:
+        from hermes_cli.skin_engine import get_active_skin
+        skin = get_active_skin()
+        markup_logo = (
+            skin.banner_logo
+            if hasattr(skin, "banner_logo") and skin.banner_logo
+            else HERMES_AGENT_LOGO
+        )
+    except Exception:
+        markup_logo = HERMES_AGENT_LOGO
+    try:
+        plain_logo = Text.from_markup(markup_logo).plain
+    except Exception:
+        plain_logo = markup_logo
+    return markup_logo, plain_logo
+
+
+def resolve_banner_hero_assets() -> tuple[str, str]:
+    """Return caduceus hero art as (Rich-markup text, plain text).
+
+    The hero is the animated target for startup_text_effect.
+    Falls back to skin's banner_hero if set.
+    """
+    try:
+        from hermes_cli.skin_engine import get_active_skin
+        skin = get_active_skin()
+        markup_hero = (
+            skin.banner_hero
+            if hasattr(skin, "banner_hero") and skin.banner_hero
+            else HERMES_CADUCEUS
+        )
+    except Exception:
+        logger.warning("resolve_banner_hero_assets failed; falling back to HERMES_CADUCEUS", exc_info=True)
+        markup_hero = HERMES_CADUCEUS
+    try:
+        plain_hero = Text.from_markup(markup_hero).plain
+    except Exception:
+        plain_hero = markup_hero
+    return markup_hero, plain_hero
+
+
+def _invalidate_hero_cache() -> None:
+    """Clear cached hero widths after a skin switch or reload."""
+    _HERO_CACHE.clear()
+
+
+def get_cached_hero_width() -> tuple[str, int]:
+    """Return cached plain hero text and width for the active skin."""
+    try:
+        from hermes_cli.skin_engine import get_active_skin_name
+
+        key = get_active_skin_name() or ""
+    except Exception:
+        # Banner width caching must stay usable before skin engine init settles.
+        key = ""
+    cached = _HERO_CACHE.get(key)
+    if cached is not None:
+        return cached
+    _, plain = resolve_banner_hero_assets()
+    width = max((len(line) for line in plain.splitlines()), default=30)
+    _HERO_CACHE[key] = (plain, width)
+    return _HERO_CACHE[key]
+
+
+def _hex_luminance(hex6: str) -> float:
+    h = hex6.lstrip("#")
+    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _hero_gradient_direction() -> str:
+    """Return the active skin's TTE final_gradient_direction name, or 'RADIAL'."""
+    try:
+        from hermes_cli.skin_engine import get_active_skin
+        tte = get_active_skin().get_startup_tte() or {}
+        params = tte.get("params") or {}
+        d = params.get("final_gradient_direction")
+        if isinstance(d, str) and d.strip():
+            return d.strip().upper()
+    except Exception:
+        pass
+    return "RADIAL"
+
+
+def _hero_gradient_stops() -> list[str] | None:
+    """Return active skin's TTE final_gradient_stops for hero coloring (mirror tail
+    trimmed so the hero ramp stays monotonic), or None."""
+    try:
+        from hermes_cli.skin_engine import get_active_skin
+        tte = get_active_skin().get_startup_tte() or {}
+        params = tte.get("params") or {}
+        stops = params.get("final_gradient_stops")
+        if not isinstance(stops, (list, tuple)) or len(stops) < 2:
+            return None
+        stops = [str(s) for s in stops]
+        # Trim mirror tail (e.g. ares laser-bounce ramp E8…→6B…→9A…→B8…):
+        # cut once the direction reverses *significantly* (>10% of the total
+        # luminance span), so palettes with minor non-monotonic nuance like
+        # tokyo-night a48ee8→7aa2f7 are kept intact.
+        lums = [_hex_luminance(s) for s in stops]
+        span = max(lums) - min(lums)
+        threshold = span * 0.10 if span > 0 else 0
+        decreasing = lums[1] < lums[0]
+        cut = len(stops)
+        for i in range(2, len(lums)):
+            delta = lums[i] - lums[i - 1]
+            if decreasing and delta > threshold:
+                cut = i
+                break
+            if not decreasing and -delta > threshold:
+                cut = i
+                break
+        return stops[:cut]
+    except Exception:
+        return None
+
+
+def _interp_stops(stops: list[str], t: float) -> str:
+    """Linear-interpolate hex stops at parameter t in [0, 1]."""
+    if t <= 0.0:
+        return stops[0]
+    if t >= 1.0:
+        return stops[-1]
+    n = len(stops) - 1
+    pos = t * n
+    seg = int(pos)
+    frac = pos - seg
+    return lerp_color(stops[seg], stops[seg + 1], frac)
+
+
+def _is_blank_glyph(ch: str) -> bool:
+    return ch == " " or ch == "⠀"
+
+
+def _tte_gradient_t(
+    row: int,
+    col: int,
+    row_top: int,
+    row_bot: int,
+    col_min: int,
+    col_max: int,
+    direction: str,
+) -> float:
+    """Compute gradient t matching terminaltexteffects' build_coordinate_color_mapping.
+
+    TTE uses terminal coordinates: row=1 at BOTTOM, row=N at TOP (bottom-up).
+    Our rows are array indices: row_top=0 at top, row_bot=N at bottom (top-down).
+    Row-sensitive directions must flip: use (row_bot - row) so t=0 lands at the
+    bottom of the text (as TTE does) and t=1 at the top.
+
+    VERTICAL   : same color per row, ramp bottom→top (t=0 at bottom)
+    HORIZONTAL : same color per col, ramp left→right
+    DIAGONAL   : TTE formula with row flipped
+    RADIAL     : aspect-ratio-corrected distance from center (symmetric, no flip)
+    """
+    row_range = max(row_bot - row_top, 1)
+    col_range = max(col_max - col_min, 1)
+
+    if direction == "VERTICAL":
+        # TTE: fraction=0 at bottom row, fraction=1 at top row
+        return max(0.0, min(1.0, (row_bot - row) / row_range))
+    if direction == "HORIZONTAL":
+        return max(0.0, min(1.0, (col - col_min) / col_range))
+    if direction == "DIAGONAL":
+        # TTE: adj_row increases bottom→top; flip to match
+        adj_row = row_bot - row
+        adj_col = col - col_min
+        denom = 2 * row_range + col_range
+        return max(0.0, min(1.0, (2 * adj_row + adj_col) / denom)) if denom else 0.0
+    # RADIAL: distance from center — symmetric, no row-direction flip needed
+    center_row = row_top + row_range / 2
+    center_col = col_min + col_range / 2
+    max_dist = ((col_range / 2) ** 2 + (row_range) ** 2) ** 0.5
+    dy = (row - center_row) * 2
+    dx = col - center_col
+    dist = (dx ** 2 + dy ** 2) ** 0.5
+    return min(1.0, dist / max_dist) if max_dist > 0 else 0.0
+
+
+def render_banner_hero_text(markup_hero: str) -> Text:
+    """Render banner hero markup; unstyled lines get a per-char diagonal gradient
+    using the skin's startup_tte final_gradient_stops, falling back to a 3-stop
+    top→bottom fade across banner_accent → banner_text → banner_dim.
+
+    The gradient is mapped across the *painted* shape — visible cells per row
+    and rows that contain visible cells — so the ramp lands on the actual
+    sigil instead of being stretched across surrounding empty cells.
+    """
+    try:
+        hero_text = Text.from_markup(markup_hero)
+    except Exception:
+        hero_text = Text(markup_hero)
+    accent = _skin_color("banner_accent", "#FFBF00")
+    text_c = _skin_color("banner_text", "#FFF8DC")
+    dim = _skin_color("banner_dim", "#B8860B")
+    stops = _hero_gradient_stops()
+    lines = hero_text.split("\n", allow_blank=True)
+    n = len(lines)
+
+    # Compute visible-row range and per-row visible-col span so the gradient
+    # maps across the painted shape, not the bounding box.
+    row_has_paint = [
+        any(not _is_blank_glyph(c) for c in ln.plain) for ln in lines
+    ]
+    paint_rows = [i for i, h in enumerate(row_has_paint) if h]
+    row_top = paint_rows[0] if paint_rows else 0
+    row_bot = paint_rows[-1] if paint_rows else max(n - 1, 0)
+    row_span = max(row_bot - row_top, 1)
+    row_extents: list[tuple[int, int]] = []
+    for ln in lines:
+        cols = [j for j, c in enumerate(ln.plain) if not _is_blank_glyph(c)]
+        if cols:
+            row_extents.append((cols[0], cols[-1]))
+        else:
+            row_extents.append((0, 0))
+
+    # Global col bounds across all painted rows — needed for 2D gradient formulas.
+    global_col_min = min((row_extents[i][0] for i in paint_rows), default=0)
+    global_col_max = max((row_extents[i][1] for i in paint_rows), default=0)
+    direction = _hero_gradient_direction() if stops is not None else "RADIAL"
+
+    out = Text()
+    for i, line in enumerate(lines):
+        if line.style or line.spans:
+            out.append_text(line)
+        elif stops is not None:
+            plain = line.plain
+            for j, ch in enumerate(plain):
+                if _is_blank_glyph(ch):
+                    out.append(ch)
+                    continue
+                t = _tte_gradient_t(i, j, row_top, row_bot, global_col_min, global_col_max, direction)
+                out.append(ch, style=_interp_stops(stops, t))
+        else:
+            if n <= 1:
+                color = accent
+            else:
+                t = i / (n - 1)
+                if t <= 0.5:
+                    color = lerp_color(accent, text_c, t * 2.0)
+                else:
+                    color = lerp_color(text_c, dim, (t - 0.5) * 2.0)
+            out.append_text(Text(line.plain, style=color))
+        if i < n - 1:
+            out.append("\n")
+    return out
+
+
+def _count_visual_rows(renderables: list) -> int:
+    """Count visual rows: Text counts \\n+1; other renderables count 1."""
+    n = 0
+    for r in renderables:
+        if isinstance(r, Text):
+            n += r.plain.count("\n") + 1
+        else:
+            n += 1
+    return n
+
+
+def render_banner_logo_text(markup_logo: str) -> Text:
+    """Render banner logo with a per-character diagonal gradient.
+
+    When the active skin exposes `startup_tte.params.final_gradient_stops`,
+    the logo's plain text is rendered with the same per-cell diagonal ramp
+    as the hero — overriding any per-row hex markup that would otherwise
+    paint the logo as horizontal stripes. Falls back to a row-wise
+    accent→dim lerp when no stops are configured.
+    """
+    try:
+        logo_text = Text.from_markup(markup_logo)
+    except Exception:
+        logo_text = Text(markup_logo)
+
+    stops = _hero_gradient_stops()
+    plain = logo_text.plain
+    lines = plain.split("\n") if plain else [""]
+    n = len(lines)
+    width = max((len(l) for l in lines), default=1) or 1
+
+    if stops is not None:
+        direction = _hero_gradient_direction()
+        # Compute painted bounding box for TTE-matching spatial gradient.
+        paint_cols_logo = [[j for j, ch in enumerate(ln) if ch not in (" ", "⠀")] for ln in lines]
+        paint_rows_logo = [i for i, cols in enumerate(paint_cols_logo) if cols]
+        row_top_l = paint_rows_logo[0] if paint_rows_logo else 0
+        row_bot_l = paint_rows_logo[-1] if paint_rows_logo else max(n - 1, 0)
+        all_cols_l = [c for cols in paint_cols_logo for c in cols]
+        col_min_l = min(all_cols_l) if all_cols_l else 0
+        col_max_l = max(all_cols_l) if all_cols_l else max(width - 1, 0)
+        out = Text()
+        for i, line in enumerate(lines):
+            for j, ch in enumerate(line):
+                if ch == " " or ch == "⠀":
+                    out.append(ch)
+                    continue
+                t = _tte_gradient_t(i, j, row_top_l, row_bot_l, col_min_l, col_max_l, direction)
+                out.append(ch, style=f"bold {_interp_stops(stops, t)}")
+            if i < n - 1:
+                out.append("\n")
+        return out
+
+    if logo_text.style or logo_text.spans:
+        return logo_text
+
+    accent = _skin_color("banner_accent", "#FFBF00")
+    dim = _skin_color("banner_dim", "#B8860B")
+    out = Text()
+    for idx, line in enumerate(lines):
+        t = 0.0 if n <= 1 else idx / (n - 1)
+        out.append(line, style=lerp_color(accent, dim, t))
+        if idx != n - 1:
+            out.append("\n")
+    return out
+
+
+try:
+    from hermes_cli.skin_engine import register_skin_callback as _register_skin_callback
+except Exception:
+    # Banner rendering still works without callback registration; cache stays process-local.
+    _register_skin_callback = None
+else:
+    _register_skin_callback(_invalidate_hero_cache)
 
 
 # =========================================================================
@@ -123,36 +469,65 @@ def get_available_skills() -> Dict[str, List[str]]:
 # Cache update check results for 6 hours to avoid repeated git fetches
 _UPDATE_CHECK_CACHE_SECONDS = 6 * 3600
 
-# Sentinel returned when we know an update exists but can't count commits
-# (e.g. nix-built hermes — no local git history to count against).
-UPDATE_AVAILABLE_NO_COUNT = -1
 
-_UPSTREAM_REPO_URL = "https://github.com/NousResearch/hermes-agent.git"
+def _version_tuple(version: str) -> tuple[int, ...]:
+    """Compare numeric version segments; treat nonnumeric segments as zero."""
+    return tuple(int(part) if part.isdecimal() else 0 for part in version.split("."))
 
 
-def _check_via_rev(local_rev: str) -> Optional[int]:
-    """Compare an embedded git revision to upstream main via ls-remote.
+def _fetch_pypi_latest(package: str = "hermes-agent") -> Optional[str]:
+    """Return the published package version, or None when lookup fails."""
+    import urllib.request
 
-    Returns 0 if up-to-date, ``UPDATE_AVAILABLE_NO_COUNT`` if behind,
-    or ``None`` on failure.
-    """
     try:
-        result = subprocess.run(
-            ["git", "ls-remote", _UPSTREAM_REPO_URL, "refs/heads/main"],
-            capture_output=True, text=True, timeout=10,
+        request = urllib.request.Request(
+            f"https://pypi.org/pypi/{package}/json",
+            headers={"Accept": "application/json"},
         )
+        with urllib.request.urlopen(request, timeout=5) as response:
+            version = json.loads(response.read())["info"]["version"]
+        return version if isinstance(version, str) and version else None
     except Exception:
+        logger.debug("PyPI update lookup failed", exc_info=True)
         return None
-    if result.returncode != 0 or not result.stdout:
-        return None
-    upstream_rev = result.stdout.split()[0]
-    if not upstream_rev:
-        return None
-    return 0 if upstream_rev == local_rev else UPDATE_AVAILABLE_NO_COUNT
 
 
-def _check_via_local_git(repo_dir: Path) -> Optional[int]:
-    """Count commits behind origin/main in a local checkout."""
+def check_via_pypi() -> Optional[int]:
+    """Return one for a newer PyPI version, zero otherwise, or None on failure."""
+    latest = _fetch_pypi_latest()
+    if latest is None:
+        return None
+    return int(_version_tuple(latest) > _version_tuple(VERSION))
+
+
+def check_for_updates() -> Optional[int]:
+    """Check how many commits behind origin/main the local repo is.
+
+    Does a ``git fetch`` at most once every 6 hours (cached to
+    ``~/.hermes/.update_check``).  Returns the number of commits behind,
+    or ``None`` if the check fails or isn't applicable.
+    """
+    hermes_home = get_hermes_home()
+    repo_dir = hermes_home / "hermes-agent"
+    cache_file = hermes_home / ".update_check"
+
+    # Must be a git repo — fall back to project root for dev installs
+    if not (repo_dir / ".git").exists():
+        repo_dir = Path(__file__).parent.parent.resolve()
+    if not (repo_dir / ".git").exists():
+        return check_via_pypi()
+
+    # Read cache
+    now = time.time()
+    try:
+        if cache_file.exists():
+            cached = json.loads(cache_file.read_text())
+            if now - cached.get("ts", 0) < _UPDATE_CHECK_CACHE_SECONDS:
+                return cached.get("behind")
+    except Exception:
+        pass
+
+    # Fetch latest refs (fast — only downloads ref metadata, no files)
     try:
         subprocess.run(
             ["git", "fetch", "origin", "--quiet"],
@@ -162,6 +537,7 @@ def _check_via_local_git(repo_dir: Path) -> Optional[int]:
     except Exception:
         pass  # Offline or timeout — use stale refs, that's fine
 
+    # Count commits behind
     try:
         result = subprocess.run(
             ["git", "rev-list", "--count", "HEAD..origin/main"],
@@ -169,98 +545,15 @@ def _check_via_local_git(repo_dir: Path) -> Optional[int]:
             cwd=str(repo_dir),
         )
         if result.returncode == 0:
-            return int(result.stdout.strip())
-    except Exception:
-        pass
-    return None
-
-
-def _version_tuple(v: str) -> tuple[int, ...]:
-    """Parse '0.13.0' into (0, 13, 0) for comparison. Non-numeric segments become 0."""
-    parts = []
-    for segment in v.split("."):
-        try:
-            parts.append(int(segment))
-        except ValueError:
-            parts.append(0)
-    return tuple(parts)
-
-
-def _fetch_pypi_latest(package: str = "hermes-agent") -> Optional[str]:
-    """Fetch the latest version of a package from PyPI. Returns None on failure."""
-    try:
-        import urllib.request
-        url = f"https://pypi.org/pypi/{package}/json"
-        req = urllib.request.Request(url, headers={"Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            data = json.loads(resp.read())
-            return data.get("info", {}).get("version")
-    except Exception:
-        return None
-
-
-def check_via_pypi() -> Optional[int]:
-    """Compare installed version against PyPI latest.
-
-    Returns 0 if up-to-date, 1 if behind, None on failure.
-    """
-    latest = _fetch_pypi_latest()
-    if latest is None:
-        return None
-    if latest == VERSION:
-        return 0
-    try:
-        if _version_tuple(latest) > _version_tuple(VERSION):
-            return 1
-        return 0
-    except Exception:
-        return 1 if latest != VERSION else 0
-
-
-def check_for_updates() -> Optional[int]:
-    """Check whether a Hermes update is available.
-
-    Two paths: if ``HERMES_REVISION`` is set (nix builds embed it), compare
-    it to upstream main via ``git ls-remote``. Otherwise look for a local
-    git checkout and count commits behind ``origin/main``.
-
-    Returns the number of commits behind, ``UPDATE_AVAILABLE_NO_COUNT`` (-1)
-    if behind but the count is unknown, ``0`` if up-to-date, or ``None`` if
-    the check failed or doesn't apply. Cached for 6 hours.
-    """
-    hermes_home = get_hermes_home()
-    cache_file = hermes_home / ".update_check"
-    embedded_rev = os.environ.get("HERMES_REVISION") or None
-
-    # Read cache — invalidate if the embedded rev has changed since last check
-    now = time.time()
-    try:
-        if cache_file.exists():
-            cached = json.loads(cache_file.read_text())
-            if (
-                now - cached.get("ts", 0) < _UPDATE_CHECK_CACHE_SECONDS
-                and cached.get("rev") == embedded_rev
-            ):
-                return cached.get("behind")
-    except Exception:
-        pass
-
-    if embedded_rev:
-        behind = _check_via_rev(embedded_rev)
-    else:
-        # Prefer the running code's location over the profile-scoped path.
-        # $HERMES_HOME/hermes-agent/ may be a stale copy from --clone-all;
-        # Path(__file__) always resolves to the actual installed checkout.
-        repo_dir = Path(__file__).parent.parent.resolve()
-        if not (repo_dir / ".git").exists():
-            repo_dir = hermes_home / "hermes-agent"
-        if not (repo_dir / ".git").exists():
-            behind = check_via_pypi()
+            behind = int(result.stdout.strip())
         else:
-            behind = _check_via_local_git(repo_dir)
+            behind = None
+    except Exception:
+        behind = None
 
+    # Write cache
     try:
-        cache_file.write_text(json.dumps({"ts": now, "behind": behind, "rev": embedded_rev}))
+        cache_file.write_text(json.dumps({"ts": now, "behind": behind}))
     except Exception:
         pass
 
@@ -268,16 +561,11 @@ def check_for_updates() -> Optional[int]:
 
 
 def _resolve_repo_dir() -> Optional[Path]:
-    """Return the active Hermes git checkout, or None if this isn't a git install.
-
-    Prefers the running code's location over the profile-scoped path
-    because ``$HERMES_HOME/hermes-agent/`` may be a stale copy carried
-    over by ``--clone-all``.
-    """
-    repo_dir = Path(__file__).parent.parent.resolve()
+    """Return the active Hermes git checkout, or None if this isn't a git install."""
+    hermes_home = get_hermes_home()
+    repo_dir = hermes_home / "hermes-agent"
     if not (repo_dir / ".git").exists():
-        hermes_home = get_hermes_home()
-        repo_dir = hermes_home / "hermes-agent"
+        repo_dir = Path(__file__).parent.parent.resolve()
     return repo_dir if (repo_dir / ".git").exists() else None
 
 
@@ -327,55 +615,9 @@ def get_git_banner_state(repo_dir: Optional[Path] = None) -> Optional[dict]:
     return {"upstream": upstream, "local": local, "ahead": max(ahead, 0)}
 
 
-_RELEASE_URL_BASE = "https://github.com/NousResearch/hermes-agent/releases/tag"
-_latest_release_cache: Optional[tuple] = None  # (tag, url) once resolved
-
-
-def get_latest_release_tag(repo_dir: Optional[Path] = None) -> Optional[tuple]:
-    """Return ``(tag, release_url)`` for the latest git tag, or None.
-
-    Local-only — runs ``git describe --tags --abbrev=0`` against the
-    Hermes checkout. Cached per-process. Release URL always points at the
-    canonical NousResearch/hermes-agent repo (forks don't get a link).
-    """
-    global _latest_release_cache
-    if _latest_release_cache is not None:
-        return _latest_release_cache or None
-
-    repo_dir = repo_dir or _resolve_repo_dir()
-    if repo_dir is None:
-        _latest_release_cache = ()  # falsy sentinel — skip future lookups
-        return None
-
-    try:
-        result = subprocess.run(
-            ["git", "describe", "--tags", "--abbrev=0"],
-            capture_output=True,
-            text=True,
-            timeout=3,
-            cwd=str(repo_dir),
-        )
-    except Exception:
-        _latest_release_cache = ()
-        return None
-
-    if result.returncode != 0:
-        _latest_release_cache = ()
-        return None
-
-    tag = (result.stdout or "").strip()
-    if not tag:
-        _latest_release_cache = ()
-        return None
-
-    url = f"{_RELEASE_URL_BASE}/{tag}"
-    _latest_release_cache = (tag, url)
-    return _latest_release_cache
-
-
 def format_banner_version_label() -> str:
     """Return the version label shown in the startup banner title."""
-    base = f"Hermes Agent v{VERSION} ({RELEASE_DATE})"
+    base = f"{_skin_branding('agent_name', 'Hermes Agent')} v{VERSION} ({RELEASE_DATE})"
     state = get_git_banner_state()
     if not state:
         return base
@@ -447,12 +689,155 @@ def _display_toolset_name(toolset_name: str) -> str:
     )
 
 
+_BANNER_ACK_DRIFT = 50   # re-show when behind grows by this many commits
+_BANNER_ACK_TTL_S = 7 * 86400  # re-show after 7 days
+
+
+def _should_show_update_banner(behind: int) -> bool:
+    """Return True when the update warning should be displayed.
+
+    Suppressed if the user previously acknowledged a behind count within 7 days
+    and the drift since ack is < 50 commits.
+    """
+    ack_file = get_hermes_home() / "banner_ack.json"
+    if not ack_file.exists():
+        return True
+    try:
+        data = json.loads(ack_file.read_text())
+        acked = int(data.get("acked_behind", 0))
+        ts = float(data.get("ts", 0))
+        age = time.time() - ts
+        if age > _BANNER_ACK_TTL_S:
+            return True
+        if behind - acked >= _BANNER_ACK_DRIFT:
+            return True
+        return False
+    except Exception:
+        return True
+
+
+def write_banner_ack(behind: int) -> None:
+    """Write/overwrite the banner ack file with current behind count."""
+    try:
+        ack_file = get_hermes_home() / "banner_ack.json"
+        ack_file.write_text(json.dumps({"acked_behind": behind, "ts": time.time()}))
+    except Exception:
+        logger.debug("banner_ack write failed", exc_info=True)
+
+
+# Tracks the current session's behind value for the /dismiss slash command.
+_session_update_behind: int = 0
+
+
+def _section_break(dim_color: str, width: int = 30) -> list[str]:
+    """Two-element block: blank row + horizontal rule. Use between right-column sections."""
+    return ["", f"[dim {dim_color}]{'─' * max(8, width)}[/]"]
+
+
+def _format_skill_list(skills: list, width: int = 47) -> str:
+    """Render skills joined by ', ' fitting in `width`, with '…+N more' overflow."""
+    rendered: list[str] = []
+    used = 0
+    for i, s in enumerate(skills):
+        sep_len = 2 if rendered else 0  # ', '
+        if used + sep_len + len(s) > width:
+            remaining = len(skills) - i
+            return ", ".join(rendered) + f" …+{remaining} more"
+        rendered.append(s)
+        used += sep_len + len(s)
+    return ", ".join(rendered)
+
+
+def _format_session_id(sid: str, max_len: int) -> str:
+    """Width-cap a session id, preserving the tail (the discriminator).
+
+    Returns sid if short enough; otherwise emits "…<tail>" up to max_len chars.
+    Empty input returns empty.
+    """
+    if not sid:
+        return ""
+    max_len = max(1, max_len)
+    if len(sid) <= max_len:
+        return sid
+    if max_len == 1:
+        return "…"
+    tail_len = max_len - 1  # 1 char for the leading ellipsis
+    return "…" + sid[-tail_len:]
+
+
+def _format_cwd(cwd: str, max_len: int) -> str:
+    """Compact cwd: ~ for home, drop middle segments, keep last 1-2."""
+    if not cwd:
+        return ""
+    home = os.path.expanduser("~")
+    if cwd == home:
+        return "~"
+    if cwd.startswith(home + "/"):
+        cwd = "~" + cwd[len(home):]
+    # Strip trailing separator (preserve bare "/" for root).
+    if len(cwd) > 1:
+        cwd = cwd.rstrip("/")
+    if len(cwd) <= max_len:
+        return cwd
+    parts = cwd.split("/")
+    if len(parts) <= 3:
+        return "…" + cwd[-(max(1, max_len) - 1):]
+    head = parts[0] if parts[0] else "/"
+    # Try last 2 segments
+    tail2 = "/".join(parts[-2:])
+    candidate = f"{head}/…/{tail2}" if head != "/" else f"/…/{tail2}"
+    if len(candidate) <= max_len:
+        return candidate
+    # Fall back to last segment only
+    candidate = f"{head}/…/{parts[-1]}" if head != "/" else f"/…/{parts[-1]}"
+    if len(candidate) <= max_len:
+        return candidate
+    # Nothing fits the structured form; tail-truncate raw
+    return "…" + cwd[-(max(1, max_len) - 1):]
+
+
+_MIN_RIGHT_COL_WIDTH = 32  # minimum chars needed by the right info column
+
+
+def _measure_plain_width(markup: str) -> int:
+    """Max plain-text line length after stripping Rich markup."""
+    try:
+        plain = Text.from_markup(markup).plain
+    except Exception:
+        plain = markup
+    return max((len(ln) for ln in plain.splitlines()), default=0)
+
+
+def _select_banner_hero(console_width: int) -> tuple[str, int]:
+    """Return (hero_markup, measured_width) for the widest variant that fits."""
+    try:
+        _, hero_w = get_cached_hero_width()
+        hero_markup = resolve_banner_hero_assets()[0]
+    except Exception:
+        hero_w = 30
+        hero_markup = HERMES_CADUCEUS
+    if hero_w <= console_width - _MIN_RIGHT_COL_WIDTH:
+        return hero_markup, hero_w
+    for art in [COMPACT_BANNER, BANNER_MINI]:
+        w = _measure_plain_width(art)
+        if w <= console_width - _MIN_RIGHT_COL_WIDTH:
+            return art, w
+    return BANNER_TEXT_FALLBACK, _measure_plain_width(BANNER_TEXT_FALLBACK)
+
+
 def build_welcome_banner(console: Console, model: str, cwd: str,
                          tools: List[dict] = None,
                          enabled_toolsets: List[str] = None,
                          session_id: str = None,
                          get_toolset_for_tool=None,
-                         context_length: int = None):
+                         context_length: int = None,
+                         print_logo: bool = True,
+                         print_hero: bool = True,
+                         hero_text: str = "",
+                         hero_renderable=None,
+                         bg_color: str = "",
+                         logo_placeholder: str = "",
+                         tool_readiness=None):
     """Build and print a welcome banner with caduceus on left and info on right.
 
     Args:
@@ -464,6 +849,14 @@ def build_welcome_banner(console: Console, model: str, cwd: str,
         session_id: Session identifier.
         get_toolset_for_tool: Callable to map tool name -> toolset name.
         context_length: Model's context window size in tokens.
+        print_logo: Whether to print the agent logo text art above the panel.
+        print_hero: Whether to print the caduceus hero art in the panel left column.
+                    Set False when startup_text_effect already rendered the hero.
+        hero_text: If set, used as the hero content in the left column instead
+                   of the default caduceus.
+        hero_renderable: Optional Rich renderable for the hero slot. Used by
+                         TUI startup animation so ANSI TTE frames aren't
+                         inserted as plain strings.
     """
     from model_tools import check_tool_availability, TOOLSET_REQUIREMENTS
     if get_toolset_for_tool is None:
@@ -472,7 +865,24 @@ def build_welcome_banner(console: Console, model: str, cwd: str,
     tools = tools or []
     enabled_toolsets = enabled_toolsets or []
 
-    _, unavailable_toolsets = check_tool_availability(quiet=True)
+    # Load cached slow inputs (unavailable_toolsets, mcp_status, skills_by_category).
+    # Cache hit: ~1 ms.  Cache miss (cold / stale / HERMES_NO_CACHE): live calls (~3 s).
+    from hermes_cli.tui._banner_data_cache import load_banner_data as _load_banner_data
+    _cached = _load_banner_data()
+
+    _bw_t0 = time.monotonic()
+    if _cached is not None:
+        unavailable_toolsets = _cached.get("unavailable_toolsets") or []
+        logger.info("BUILD-BANNER: check_tool_avail CACHE HIT n_unavail=%d", len(unavailable_toolsets))
+    else:
+        try:
+            _, unavailable_toolsets = check_tool_availability(quiet=True)
+        except Exception:
+            logger.exception("check_tool_availability failed in live banner path")
+            unavailable_toolsets = []
+        logger.info("BUILD-BANNER: check_tool_avail +%.0fms n_unavail=%d",
+                    (time.monotonic() - _bw_t0) * 1000, len(unavailable_toolsets))
+
     disabled_tools = set()
     # Tools whose toolset has a check_fn are lazy-initialized (e.g. honcho,
     # homeassistant) — they show as unavailable at banner time because the
@@ -488,7 +898,11 @@ def build_welcome_banner(console: Console, model: str, cwd: str,
             disabled_tools.update(tools_in_ts)
 
     layout_table = Table.grid(padding=(0, 2))
-    layout_table.add_column("left", justify="center")
+    try:
+        _hero_markup, _hero_width = _select_banner_hero(console.width)
+    except Exception:
+        _hero_markup, _hero_width = HERMES_CADUCEUS, 30
+    layout_table.add_column("left", justify="left", width=_hero_width, no_wrap=True)
     layout_table.add_column("right", justify="left")
 
     # Resolve skin colors once for the entire banner
@@ -497,31 +911,74 @@ def build_welcome_banner(console: Console, model: str, cwd: str,
     text = _skin_color("banner_text", "#FFF8DC")
     session_color = _skin_color("session_border", "#8B8682")
 
-    # Use skin's custom caduceus art if provided
-    try:
-        from hermes_cli.skin_engine import get_active_skin
-        _bskin = get_active_skin()
-        _hero = _bskin.banner_hero if hasattr(_bskin, 'banner_hero') and _bskin.banner_hero else HERMES_CADUCEUS
-    except Exception:
-        _bskin = None
-        _hero = HERMES_CADUCEUS
-    left_lines = ["", _hero, ""]
+    # Build left column TOP (hero only); meta lines appended after right_lines is final
+    left_top: list = []
+    if hero_renderable is not None:
+        left_top.extend([Text(""), hero_renderable, Text("")])
+    elif hero_text:
+        left_top.extend([Text(""), render_banner_hero_text(hero_text), Text("")])
+    elif print_hero:
+        left_top.extend([Text(""), render_banner_hero_text(_hero_markup), Text("")])
     model_short = model.split("/")[-1] if "/" in model else model
     if model_short.endswith(".gguf"):
         model_short = model_short[:-5]
     if len(model_short) > 28:
         model_short = model_short[:25] + "..."
     ctx_str = f" [dim {dim}]·[/] [dim {dim}]{_format_context_length(context_length)} context[/]" if context_length else ""
-    left_lines.append(f"[{accent}]{model_short}[/]{ctx_str} [dim {dim}]·[/] [dim {dim}]Nous Research[/]")
-
-    if os.getenv("HERMES_YOLO_MODE"):
-        left_lines.append(f"[bold red]⚠ YOLO mode[/] [dim {dim}]— all approval prompts bypassed[/]")
-    left_lines.append(f"[dim {dim}]{cwd}[/]")
+    left_meta: list = []
+    left_meta.append(Text.from_markup(f"[{accent}]{model_short}[/]{ctx_str} [dim {dim}]·[/] [dim {dim}]Nous Research[/]"))
+    if is_truthy_env("HERMES_YOLO_MODE"):
+        left_meta.append(Text.from_markup(f"[bold red]⚠ YOLO mode[/] [dim {dim}]— all approval prompts bypassed[/]"))
+    cwd_display = _format_cwd(cwd, max_len=_hero_width)
+    left_meta.append(Text.from_markup(f"[dim {dim}]{cwd_display}[/]"))
     if session_id:
-        left_lines.append(f"[dim {session_color}]Session: {session_id}[/]")
-    left_content = "\n".join(left_lines)
+        sid_budget = max(1, _hero_width - len("Session: "))
+        sid_display = _format_session_id(session_id, max_len=sid_budget)
+        left_meta.append(Text.from_markup(f"[dim {session_color}]Session: {sid_display}[/]"))
 
-    right_lines = [f"[bold {accent}]Available Tools[/]"]
+    # BL-3: hoist MCP and skills computation; build summary as the FIRST line
+    _mcp_t0 = time.monotonic()
+    if tool_readiness is not None and tool_readiness.snapshot()[0] == "pending":
+        mcp_status = [{"name": name, "transport": "", "connected": False,
+                       "connecting": True} for name in tool_readiness.enabled]
+    elif _cached is not None:
+        mcp_status = _cached.get("mcp_status") or []
+        logger.info("BUILD-BANNER: mcp_status CACHE HIT")
+    else:
+        try:
+            from tools.mcp_tool import get_mcp_status
+            mcp_status = get_mcp_status()
+        except Exception:
+            # EH-OK: MCP status is cosmetic; banner renders safely with mcp_status=[]
+            logger.debug("get_mcp_status failed", exc_info=True)
+            mcp_status = []
+        logger.info("BUILD-BANNER: mcp_status +%.0fms", (time.monotonic() - _mcp_t0) * 1000)
+    mcp_connected = sum(1 for s in mcp_status if s["connected"]) if mcp_status else 0
+
+    _sk_t0 = time.monotonic()
+    if _cached is not None:
+        skills_by_category = _cached.get("skills_by_category") or {}
+        logger.info("BUILD-BANNER: skills CACHE HIT")
+    else:
+        try:
+            skills_by_category = get_available_skills()
+        except Exception:
+            logger.exception("get_available_skills failed in live banner path")
+            skills_by_category = {}
+        logger.info("BUILD-BANNER: skills +%.0fms n=%d",
+                    (time.monotonic() - _sk_t0) * 1000,
+                    sum(len(v) for v in skills_by_category.values()))
+    total_skills = sum(len(s) for s in skills_by_category.values())
+
+    summary_parts = [f"{len(tools)} tools", f"{total_skills} skills"]
+    if mcp_connected:
+        summary_parts.append(f"{mcp_connected} MCP servers")
+    summary_parts.append("/help for commands")
+    right_lines = [
+        f"[dim {dim}]{' · '.join(summary_parts)}[/]",
+        "",
+        f"[bold {accent}]Available Tools[/]",
+    ]
     toolsets_dict: Dict[str, list] = {}
 
     for tool in tools:
@@ -554,44 +1011,42 @@ def build_welcome_banner(console: Console, model: str, cwd: str,
                 colored_names.append(f"[{text}]{name}[/]")
 
         tools_str = ", ".join(colored_names)
-        if len(", ".join(sorted(tool_names))) > 45:
+        if len(", ".join(sorted(tool_names))) > 42:
+            sorted_names = sorted(tool_names)
             short_names = []
             length = 0
-            for name in sorted(tool_names):
+            overflow_count = 0
+            for i, name in enumerate(sorted_names):
                 if length + len(name) + 2 > 42:
-                    short_names.append("...")
+                    overflow_count = len(sorted_names) - i
                     break
                 short_names.append(name)
                 length += len(name) + 2
             colored_names = []
             for name in short_names:
-                if name == "...":
-                    colored_names.append("[dim]...[/]")
-                elif name in disabled_tools:
+                if name in disabled_tools:
                     colored_names.append(f"[red]{name}[/]")
                 elif name in lazy_tools:
                     colored_names.append(f"[yellow]{name}[/]")
                 else:
                     colored_names.append(f"[{text}]{name}[/]")
+            if overflow_count > 0:
+                colored_names.append(f"[dim {dim}]…+{overflow_count} more[/]")
             tools_str = ", ".join(colored_names)
 
         right_lines.append(f"[dim {dim}]{toolset}:[/] {tools_str}")
 
     if remaining_toolsets > 0:
-        right_lines.append(f"[dim {dim}](and {remaining_toolsets} more toolsets...)[/]")
+        right_lines.append(f"[dim {dim}]…+{remaining_toolsets} more toolsets[/]")
 
-    # MCP Servers section (only if configured)
-    try:
-        from tools.mcp_tool import get_mcp_status
-        mcp_status = get_mcp_status()
-    except Exception:
-        mcp_status = []
-
+    # MCP Servers section (only if configured) — uses pre-computed mcp_status
     if mcp_status:
-        right_lines.append("")
+        right_lines.extend(_section_break(dim))
         right_lines.append(f"[bold {accent}]MCP Servers[/]")
         for srv in mcp_status:
-            if srv["connected"]:
+            if srv.get("connecting"):
+                right_lines.append(f"[dim {dim}]{srv['name']} — connecting[/]")
+            elif srv["connected"]:
                 right_lines.append(
                     f"[dim {dim}]{srv['name']}[/] [{text}]({srv['transport']})[/] "
                     f"[dim {dim}]—[/] [{text}]{srv['tools']} tool(s)[/]"
@@ -602,44 +1057,22 @@ def build_welcome_banner(console: Console, model: str, cwd: str,
                     f"[red]— failed[/]"
                 )
 
-    right_lines.append("")
+    right_lines.extend(_section_break(dim))
     right_lines.append(f"[bold {accent}]Available Skills[/]")
-    skills_by_category = get_available_skills()
-    total_skills = sum(len(s) for s in skills_by_category.values())
-
     if skills_by_category:
         for category in sorted(skills_by_category.keys()):
             skill_names = sorted(skills_by_category[category])
-            if len(skill_names) > 8:
-                display_names = skill_names[:8]
-                skills_str = ", ".join(display_names) + f" +{len(skill_names) - 8} more"
-            else:
-                skills_str = ", ".join(skill_names)
-            if len(skills_str) > 50:
-                skills_str = skills_str[:47] + "..."
+            skills_str = _format_skill_list(skill_names)
             right_lines.append(f"[dim {dim}]{category}:[/] [{text}]{skills_str}[/]")
+        _any_overflow = any(
+            "…+" in _format_skill_list(sorted(skills_by_category[cat]))
+            for cat in skills_by_category
+        )
+        if _any_overflow:
+            right_lines.append(f"[dim {dim}]  ↳ press ? for full skill index[/]")
     else:
         right_lines.append(f"[dim {dim}]No skills installed[/]")
 
-    right_lines.append("")
-    mcp_connected = sum(1 for s in mcp_status if s["connected"]) if mcp_status else 0
-    summary_parts = [f"{len(tools)} tools", f"{total_skills} skills"]
-    if mcp_connected:
-        summary_parts.append(f"{mcp_connected} MCP servers")
-    summary_parts.append("/help for commands")
-    # Indicate when the codex_app_server runtime is active so users
-    # understand why tool counts may not match what's actually reachable
-    # (codex builds its own tool list inside the spawned subprocess).
-    try:
-        from hermes_cli.codex_runtime_switch import get_current_runtime
-        from hermes_cli.config import load_config as _load_cfg
-        if get_current_runtime(_load_cfg()) == "codex_app_server":
-            right_lines.append(
-                f"[bold {accent}]Runtime:[/] [{text}]codex app-server[/] "
-                f"[dim {dim}](terminal/file ops/MCP run inside codex)[/]"
-            )
-    except Exception:
-        pass
     # Show active profile name when not 'default'
     try:
         from hermes_cli.profiles import get_active_profile_name
@@ -647,56 +1080,84 @@ def build_welcome_banner(console: Console, model: str, cwd: str,
         if _profile_name and _profile_name != "default":
             right_lines.append(f"[bold {accent}]Profile:[/] [{text}]{_profile_name}[/]")
     except Exception:
-        pass  # Never break the banner over a profiles.py bug
-
-    right_lines.append(f"[dim {dim}]{' · '.join(summary_parts)}[/]")
+        logger.debug("get_active_profile_name failed", exc_info=True)
 
     # Update check — use prefetched result if available
     try:
         behind = get_update_result(timeout=0.5)
-        if behind is not None and behind != 0:
-            from hermes_cli.config import get_managed_update_command, recommended_update_command
-            if behind > 0:
-                commits_word = "commit" if behind == 1 else "commits"
-                right_lines.append(
-                    f"[bold yellow]⚠ {behind} {commits_word} behind[/]"
-                    f"[dim yellow] — run [bold]{recommended_update_command()}[/bold] to update[/]"
-                )
-            else:
-                # UPDATE_AVAILABLE_NO_COUNT: nix-built hermes; we know an update
-                # exists but not by how much, and we don't know how the user
-                # installed it (nix run, profile, system flake, home-manager).
-                managed_cmd = get_managed_update_command()
-                line = "[bold yellow]⚠ update available[/]"
-                if managed_cmd:
-                    line += f"[dim yellow] — run [bold]{managed_cmd}[/bold][/]"
-                right_lines.append(line)
+        if behind and behind > 0 and _should_show_update_banner(behind):
+            global _session_update_behind
+            _session_update_behind = behind
+            from hermes_cli.config import recommended_update_command
+            commits_word = "commit" if behind == 1 else "commits"
+            update_cmd = recommended_update_command()
+            warn_color = _skin_color("banner_warning", "#FF8C00")
+            warn_dim = _skin_color("banner_warning_dim", "#CD6500")
+            right_lines.append(
+                f"[bold {warn_color}]⚠ {behind} {commits_word} behind[/]"
+            )
+            right_lines.append(
+                f"  [dim {dim}]run[/] [{text}]{update_cmd}[/]"
+                f"[dim {dim}] to install  •  /dismiss to hide[/]"
+            )
     except Exception:
-        pass  # Never break the banner over an update check
+        logger.debug("update check failed", exc_info=True)
+
+    # BL-2: pad left column so meta lines pin to bottom of right column
+    right_row_count = len(right_lines)
+    left_row_count = _count_visual_rows(left_top) + len(left_meta)
+    pad = max(0, right_row_count - left_row_count)
+    left_renderables = left_top + [Text("")] * pad + left_meta
+    left_content = Group(*left_renderables)
 
     right_content = "\n".join(right_lines)
     layout_table.add_row(left_content, right_content)
 
+    # BL-1: hoisted up so wordmark/logo fallback can use these
+    agent_name = _skin_branding("agent_name", "Hermes Agent")
     title_color = _skin_color("banner_title", "#FFD700")
     border_color = _skin_color("banner_border", "#CD7F32")
-    version_label = format_banner_version_label()
-    release_info = get_latest_release_tag()
-    if release_info:
-        _tag, _url = release_info
-        title_markup = f"[bold {title_color}][link={_url}]{version_label}[/link][/]"
-    else:
-        title_markup = f"[bold {title_color}]{version_label}[/]"
+    panel_style = f"on {bg_color}" if bg_color else ""
     outer_panel = Panel(
         layout_table,
-        title=title_markup,
+        title=f"[bold {title_color}]{format_banner_version_label()}[/]",
         border_style=border_color,
+        style=panel_style,
         padding=(0, 2),
+        expand=True,
     )
 
     console.print()
-    term_width = shutil.get_terminal_size().columns
-    if term_width >= 95:
-        _logo = _bskin.banner_logo if _bskin and hasattr(_bskin, 'banner_logo') and _bskin.banner_logo else HERMES_AGENT_LOGO
-        console.print(_logo)
+    term_size = shutil.get_terminal_size()
+    term_width = term_size.columns
+    term_rows = term_size.lines
+    if print_logo and term_width >= 95:
+        if term_rows >= 32:
+            if logo_placeholder:
+                from rich.text import Text as _Text
+                logo_renderable = _Text(logo_placeholder)
+                logo_renderable.no_wrap = True
+                logo_renderable.overflow = "ignore"
+                from rich.cells import cell_len as _cell_len
+                _logo_lines = logo_renderable.split("\n", allow_blank=True)
+                _content_w = max((_cell_len(ln.plain.rstrip()) for ln in _logo_lines), default=1)
+                console.print(Align(logo_renderable, align="center", width=_content_w))
+            else:
+                markup_logo, _ = resolve_banner_logo_assets()
+                logo_text = render_banner_logo_text(markup_logo)
+                logo_text.no_wrap = True
+                logo_text.overflow = "ignore"
+                # Compute content width from the widest non-trailing-space line so that
+                # all rows share the same centering anchor.  justify="center" strips
+                # trailing spaces per-line before measuring, causing rows with trailing
+                # padding (e.g. rows 2-5 of the block-letter logo) to get 1 extra left-
+                # pad space compared to rows with no trailing spaces (rows 0-1).
+                from rich.cells import cell_len as _cell_len
+                _logo_lines = logo_text.split("\n", allow_blank=True)
+                _content_w = max((_cell_len(ln.plain.rstrip()) for ln in _logo_lines), default=1)
+                console.print(Align(logo_text, align="center", width=_content_w))
+        else:
+            wordmark = f"[bold {title_color}]{agent_name.upper()}[/]"
+            console.print(Align.center(Text.from_markup(wordmark)))
         console.print()
     console.print(outer_panel)

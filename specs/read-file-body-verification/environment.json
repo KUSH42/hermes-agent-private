@@ -1,0 +1,12 @@
+{
+  "os": "Linux",
+  "kernel": "6.8.0-146-generic",
+  "terminal": "xterm-256color",
+  "tmux": "tmux 3.4",
+  "base_revision": "99d80d78f1d5c3dbf6d8f644461002111ccb4717",
+  "skin": "built-in defaults; no skin source loaded",
+  "reduced_motion": true,
+  "dispatch": "HermesApp; producer call_from_thread; real CLI completion callback",
+  "cases": 16,
+  "result": "passed"
+}

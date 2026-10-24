@@ -1,0 +1,79 @@
+{
+  "started_at": "2026-10-22T21:52:58.955617Z",
+  "revision": "9e010257c28557ccb1750fd517d4f046fb6f2f82",
+  "resources": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "source_hashes": {
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "416b5b7cac36fe9349a368f8d710cbf5bb2d44fc9eef5c491e3a1d069c26130f",
+    "specs/session-presentation-verification/integration/writer_costs.py": "f9a550f6973547fb9a000eaf291f75a488497e9b13fee006ba2aaffaa44c927a",
+    "specs/session-presentation-verification/integration/writer_costs_verify.py": "f0dfd3c238fa57a90a81a3de7e45476ec1ccdbde035051e9c39795405ec4c2ac",
+    "specs/session-presentation-verification/integration/writer_observer.py": "c5e6f06bcd9d2d63f7a51fef37a3173a4371b752da87b48ed3458156aa79f7c6"
+  },
+  "command": [
+    "specs/session-presentation-verification/geometry/range/pty_probe.py",
+    "specs/session-presentation-verification/integration/writer-cost-observed",
+    "160x48-1",
+    "--observe-writer-costs"
+  ],
+  "result": "passed",
+  "ended_at": "2026-10-22T21:53:14.207649Z",
+  "source_hashes_after": {
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "416b5b7cac36fe9349a368f8d710cbf5bb2d44fc9eef5c491e3a1d069c26130f",
+    "specs/session-presentation-verification/integration/writer_costs.py": "f9a550f6973547fb9a000eaf291f75a488497e9b13fee006ba2aaffaa44c927a",
+    "specs/session-presentation-verification/integration/writer_costs_verify.py": "f0dfd3c238fa57a90a81a3de7e45476ec1ccdbde035051e9c39795405ec4c2ac",
+    "specs/session-presentation-verification/integration/writer_observer.py": "c5e6f06bcd9d2d63f7a51fef37a3173a4371b752da87b48ed3458156aa79f7c6"
+  },
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+  "parent_exit_code": 0,
+  "child_exit_status": "not retained by the existing probe",
+  "failed_drain_snapshot": false,
+  "native_result": {
+    "passed": true,
+    "at": "2026-10-22T21:53:14.182814Z",
+    "effects": true,
+    "cases": [
+      {
+        "phase": "wheel",
+        "paints": 12,
+        "eligible": 12,
+        "focus": "OutputPanel"
+      },
+      {
+        "phase": "keyboard",
+        "paints": 21,
+        "eligible": 21,
+        "focus": "OutputPanel"
+      },
+      {
+        "phase": "stationary",
+        "paints": 13,
+        "eligible": 13,
+        "focus": "OutputPanel"
+      },
+      {
+        "phase": "moving",
+        "paints": 14,
+        "eligible": 14,
+        "focus": "OutputPanel"
+      }
+    ],
+    "pinned_resize": true,
+    "late_hint_read": true,
+    "late_body_page": true,
+    "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397"
+  },
+  "local_result_sha256": "2f43f8c3d2f4df26eec731a38618b020377522969a9b7ad3e41ba7f36bac30ea"
+}

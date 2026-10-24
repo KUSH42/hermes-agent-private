@@ -1,0 +1,111 @@
+{
+  "running": false,
+  "turn": null,
+  "entry_turns": {
+    "bdb6ea43-462b-47a9-b11e-6e5ce39a7d5e": null
+  },
+  "entries": {
+    "bdb6ea43-462b-47a9-b11e-6e5ce39a7d5e": {
+      "kind": "status",
+      "metadata": {
+        "projection_kind": "prose"
+      }
+    }
+  },
+  "tree": {
+    "type": "OutputPanel",
+    "turn": null,
+    "entries": {},
+    "children": [
+      {
+        "type": "StartupBannerWidget",
+        "turn": null,
+        "entries": {},
+        "children": []
+      },
+      {
+        "type": "OutputPanelScrollBadge",
+        "turn": null,
+        "entries": {},
+        "children": []
+      },
+      {
+        "type": "PageControl",
+        "turn": null,
+        "entries": {},
+        "children": []
+      },
+      {
+        "type": "RangeSpacer",
+        "turn": null,
+        "entries": {},
+        "children": []
+      },
+      {
+        "type": "HistoricalEntry",
+        "turn": null,
+        "entries": {
+          "bdb6ea43-462b-47a9-b11e-6e5ce39a7d5e": 1
+        },
+        "children": [
+          {
+            "type": "HistoricalSegment",
+            "turn": null,
+            "entries": {},
+            "children": []
+          }
+        ]
+      },
+      {
+        "type": "MessagePanel",
+        "turn": null,
+        "entries": {},
+        "children": [
+          {
+            "type": "TitledRule",
+            "turn": null,
+            "entries": {},
+            "children": []
+          },
+          {
+            "type": "CopyableBlock",
+            "turn": null,
+            "entries": {},
+            "children": [
+              {
+                "type": "InlineProseLog",
+                "turn": null,
+                "entries": {},
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "RangeSpacer",
+        "turn": null,
+        "entries": {},
+        "children": []
+      },
+      {
+        "type": "PageControl",
+        "turn": null,
+        "entries": {},
+        "children": []
+      },
+      {
+        "type": "LiveLineWidget",
+        "turn": null,
+        "entries": {},
+        "children": []
+      },
+      {
+        "type": "ThinkingWidget",
+        "turn": null,
+        "entries": {},
+        "children": []
+      }
+    ]
+  }
+}

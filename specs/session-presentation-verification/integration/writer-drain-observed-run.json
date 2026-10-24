@@ -1,0 +1,438 @@
+{
+  "started_at": "2026-10-23T01:25:18.364944Z",
+  "revision": "b466a4dd3ace0c92163aead6b7fd1b34f90aad73",
+  "resources": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "source_hashes": {
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "46830c3bedad0ad58853f1b563fe58954c47f8e6c2cf0d12d38d912d5216f278",
+    "specs/session-presentation-verification/integration/writer_costs.py": "615bebce5fb9eb6bf1f9a2872f53e236f9a6e5b7734a57543971f182b0160429",
+    "specs/session-presentation-verification/integration/writer_costs_verify.py": "bc02457ef21abeb56e2729ab383398de4361287938cc8f31ce3697309e5431ef",
+    "specs/session-presentation-verification/integration/writer_observer.py": "c5e6f06bcd9d2d63f7a51fef37a3173a4371b752da87b48ed3458156aa79f7c6"
+  },
+  "command": [
+    "specs/session-presentation-verification/geometry/range/pty_probe.py",
+    "specs/session-presentation-verification/integration/writer-drain-observed",
+    "160x48-1",
+    "--observe-writer-costs"
+  ],
+  "result": "passed",
+  "parent_exit_code": 0,
+  "ended_at": "2026-10-23T01:25:34.807567Z",
+  "source_hashes_after": {
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "46830c3bedad0ad58853f1b563fe58954c47f8e6c2cf0d12d38d912d5216f278",
+    "specs/session-presentation-verification/integration/writer_costs.py": "615bebce5fb9eb6bf1f9a2872f53e236f9a6e5b7734a57543971f182b0160429",
+    "specs/session-presentation-verification/integration/writer_costs_verify.py": "bc02457ef21abeb56e2729ab383398de4361287938cc8f31ce3697309e5431ef",
+    "specs/session-presentation-verification/integration/writer_observer.py": "c5e6f06bcd9d2d63f7a51fef37a3173a4371b752da87b48ed3458156aa79f7c6"
+  },
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+  "native_result": {
+    "passed": true,
+    "at": "2026-10-23T01:25:34.126709Z",
+    "effects": true,
+    "cases": [
+      {
+        "phase": "wheel",
+        "paints": 10,
+        "eligible": 10,
+        "focus": "OutputPanel"
+      },
+      {
+        "phase": "keyboard",
+        "paints": 21,
+        "eligible": 21,
+        "focus": "OutputPanel"
+      },
+      {
+        "phase": "stationary",
+        "paints": 9,
+        "eligible": 9,
+        "focus": "OutputPanel"
+      },
+      {
+        "phase": "moving",
+        "paints": 10,
+        "eligible": 10,
+        "focus": "OutputPanel"
+      }
+    ],
+    "resources": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "pinned_resize": true,
+    "late_hint_read": true,
+    "late_body_page": true,
+    "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397"
+  },
+  "writer_drains": {
+    "returned_drains": 2,
+    "drains": [
+      {
+        "returned": true,
+        "phases": {
+          "entry": {
+            "append": {
+              "completed": 6,
+              "completed_ns": 480324077,
+              "max_ns": 327254502,
+              "active_ns": 160662035,
+              "active": true
+            },
+            "transaction": {
+              "completed": 6,
+              "completed_ns": 480148434,
+              "max_ns": 327203853,
+              "active_ns": 160629877,
+              "active": true
+            },
+            "body": {
+              "completed": 6,
+              "completed_ns": 149448268,
+              "max_ns": 105695936,
+              "active_ns": 0,
+              "active": false
+            },
+            "commit": {
+              "completed": 6,
+              "completed_ns": 11496605,
+              "max_ns": 5470804,
+              "active_ns": 0,
+              "active": false
+            },
+            "lock_wait": {
+              "completed": 6,
+              "completed_ns": 293196823,
+              "max_ns": 292927843,
+              "active_ns": 160627560,
+              "active": true
+            },
+            "lock_hold": {
+              "completed": 6,
+              "completed_ns": 186910632,
+              "max_ns": 117106495,
+              "active_ns": 0,
+              "active": false
+            },
+            "checkpoint": {
+              "completed": 0,
+              "completed_ns": 0,
+              "max_ns": 0,
+              "active_ns": 0,
+              "active": false
+            },
+            "callback": {
+              "completed": 6,
+              "completed_ns": 46294,
+              "max_ns": 24446,
+              "active_ns": 0,
+              "active": false
+            }
+          },
+          "return": {
+            "append": {
+              "completed": 2059,
+              "completed_ns": 5419579784,
+              "max_ns": 327254502,
+              "active_ns": 0,
+              "active": false
+            },
+            "transaction": {
+              "completed": 2059,
+              "completed_ns": 5358256435,
+              "max_ns": 327203853,
+              "active_ns": 0,
+              "active": false
+            },
+            "body": {
+              "completed": 2059,
+              "completed_ns": 3048039114,
+              "max_ns": 105695936,
+              "active_ns": 0,
+              "active": false
+            },
+            "commit": {
+              "completed": 2059,
+              "completed_ns": 1079954963,
+              "max_ns": 10125995,
+              "active_ns": 0,
+              "active": false
+            },
+            "lock_wait": {
+              "completed": 2100,
+              "completed_ns": 845912577,
+              "max_ns": 292927843,
+              "active_ns": 0,
+              "active": false
+            },
+            "lock_hold": {
+              "completed": 2100,
+              "completed_ns": 4499002072,
+              "max_ns": 117106495,
+              "active_ns": 0,
+              "active": false
+            },
+            "checkpoint": {
+              "completed": 41,
+              "completed_ns": 70985385,
+              "max_ns": 7786788,
+              "active_ns": 0,
+              "active": false
+            },
+            "callback": {
+              "completed": 2058,
+              "completed_ns": 77660063,
+              "max_ns": 10124434,
+              "active_ns": 0,
+              "active": false
+            }
+          },
+          "interval_ns": {
+            "append": 4778593672,
+            "transaction": 4717478124,
+            "body": 2898590846,
+            "commit": 1068458358,
+            "lock_wait": 392088194,
+            "lock_hold": 4312091440,
+            "checkpoint": 70985385,
+            "callback": 77613769
+          }
+        },
+        "budget_at_entry_ms": 4999.838755000383,
+        "elapsed_ms": 4885.004412033595,
+        "remaining_at_return_ms": 114.83434296678752
+      },
+      {
+        "returned": true,
+        "phases": {
+          "entry": {
+            "append": {
+              "completed": 2064,
+              "completed_ns": 5427484952,
+              "max_ns": 327254502,
+              "active_ns": 502650,
+              "active": true
+            },
+            "transaction": {
+              "completed": 2064,
+              "completed_ns": 5366012881,
+              "max_ns": 327203853,
+              "active_ns": 383951,
+              "active": true
+            },
+            "body": {
+              "completed": 2064,
+              "completed_ns": 3053677732,
+              "max_ns": 105695936,
+              "active_ns": 85941,
+              "active": true
+            },
+            "commit": {
+              "completed": 2064,
+              "completed_ns": 1081859349,
+              "max_ns": 10125995,
+              "active_ns": 0,
+              "active": false
+            },
+            "lock_wait": {
+              "completed": 2106,
+              "completed_ns": 845916984,
+              "max_ns": 292927843,
+              "active_ns": 0,
+              "active": false
+            },
+            "lock_hold": {
+              "completed": 2105,
+              "completed_ns": 4506731690,
+              "max_ns": 117106495,
+              "active_ns": 368785,
+              "active": true
+            },
+            "checkpoint": {
+              "completed": 41,
+              "completed_ns": 70985385,
+              "max_ns": 7786788,
+              "active_ns": 0,
+              "active": false
+            },
+            "callback": {
+              "completed": 2064,
+              "completed_ns": 77692135,
+              "max_ns": 10124434,
+              "active_ns": 0,
+              "active": false
+            }
+          },
+          "return": {
+            "append": {
+              "completed": 2070,
+              "completed_ns": 5450584437,
+              "max_ns": 327254502,
+              "active_ns": 0,
+              "active": false
+            },
+            "transaction": {
+              "completed": 2070,
+              "completed_ns": 5388825915,
+              "max_ns": 327203853,
+              "active_ns": 0,
+              "active": false
+            },
+            "body": {
+              "completed": 2070,
+              "completed_ns": 3072579660,
+              "max_ns": 105695936,
+              "active_ns": 0,
+              "active": false
+            },
+            "commit": {
+              "completed": 2070,
+              "completed_ns": 1085256997,
+              "max_ns": 10125995,
+              "active_ns": 0,
+              "active": false
+            },
+            "lock_wait": {
+              "completed": 2111,
+              "completed_ns": 845921186,
+              "max_ns": 292927843,
+              "active_ns": 0,
+              "active": false
+            },
+            "lock_hold": {
+              "completed": 2111,
+              "completed_ns": 4529488019,
+              "max_ns": 117106495,
+              "active_ns": 0,
+              "active": false
+            },
+            "checkpoint": {
+              "completed": 41,
+              "completed_ns": 70985385,
+              "max_ns": 7786788,
+              "active_ns": 0,
+              "active": false
+            },
+            "callback": {
+              "completed": 2070,
+              "completed_ns": 77708224,
+              "max_ns": 10124434,
+              "active_ns": 0,
+              "active": false
+            }
+          },
+          "interval_ns": {
+            "append": 22596835,
+            "transaction": 22429083,
+            "body": 18815987,
+            "commit": 3397648,
+            "lock_wait": 4202,
+            "lock_hold": 22387544,
+            "checkpoint": 0,
+            "callback": 16089
+          }
+        },
+        "budget_at_entry_ms": 1993.7168069882318,
+        "elapsed_ms": 22.743558045476675,
+        "remaining_at_return_ms": 1970.9732489427552
+      }
+    ],
+    "final_phases": {
+      "append": {
+        "completed": 2071,
+        "completed_ns": 5451038777,
+        "max_ns": 327254502,
+        "active_ns": 0,
+        "active": false
+      },
+      "transaction": {
+        "completed": 2072,
+        "completed_ns": 5389513282,
+        "max_ns": 327203853,
+        "active_ns": 0,
+        "active": false
+      },
+      "body": {
+        "completed": 2072,
+        "completed_ns": 3072697749,
+        "max_ns": 105695936,
+        "active_ns": 0,
+        "active": false
+      },
+      "commit": {
+        "completed": 2072,
+        "completed_ns": 1085795370,
+        "max_ns": 10125995,
+        "active_ns": 0,
+        "active": false
+      },
+      "lock_wait": {
+        "completed": 2113,
+        "completed_ns": 845922246,
+        "max_ns": 292927843,
+        "active_ns": 0,
+        "active": false
+      },
+      "lock_hold": {
+        "completed": 2113,
+        "completed_ns": 4530164966,
+        "max_ns": 117106495,
+        "active_ns": 0,
+        "active": false
+      },
+      "checkpoint": {
+        "completed": 41,
+        "completed_ns": 70985385,
+        "max_ns": 7786788,
+        "active_ns": 0,
+        "active": false
+      },
+      "callback": {
+        "completed": 2071,
+        "completed_ns": 77710495,
+        "max_ns": 10124434,
+        "active_ns": 0,
+        "active": false
+      }
+    }
+  },
+  "child_exit": {
+    "exit_code": 0,
+    "terminated_by_parent": false
+  },
+  "artifacts": {
+    "result.json": {
+      "exists": true,
+      "sha256": "1635612e7e417bccbc2285d3b78d05ace1030e90a17adbc7fa46d8f1b09f9dd6"
+    },
+    "writer-drains.json": {
+      "exists": true,
+      "sha256": "e96dcf7e2d60dc288034789376e8b1823b6397e44bdd049819d5219dc89602b0"
+    },
+    "child-exit.json": {
+      "exists": true,
+      "sha256": "4b1cc20caa3cc609a530cbf610ae4fbaec7f184e868d24ab9cf561fc7d049979"
+    },
+    "writer-costs.json": {
+      "exists": false
+    },
+    "failure.json": {
+      "exists": false
+    }
+  }
+}

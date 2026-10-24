@@ -1,0 +1,41 @@
+{
+  "captured_at": "2026-10-13T19:51:14.434264Z",
+  "captures": [
+    {
+      "tool": "web_search",
+      "viewport_width": 40,
+      "body_width": 40,
+      "rows": 30,
+      "raw_retained": true,
+      "source_copy": true,
+      "file": "web_search-body-40.svg"
+    },
+    {
+      "tool": "web_search",
+      "viewport_width": 100,
+      "body_width": 100,
+      "rows": 28,
+      "raw_retained": true,
+      "source_copy": true,
+      "file": "web_search-body-100.svg"
+    },
+    {
+      "tool": "web_extract",
+      "viewport_width": 40,
+      "body_width": 40,
+      "rows": 30,
+      "raw_retained": true,
+      "source_copy": true,
+      "file": "web_extract-body-40.svg"
+    },
+    {
+      "tool": "web_extract",
+      "viewport_width": 100,
+      "body_width": 100,
+      "rows": 28,
+      "raw_retained": true,
+      "source_copy": true,
+      "file": "web_extract-body-100.svg"
+    }
+  ]
+}

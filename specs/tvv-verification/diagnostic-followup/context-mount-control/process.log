@@ -1,0 +1,170 @@
+unclosed code fence at message finalize; closing gracefully. fence_char='`' fence_depth=3
+Fatal TUI error
+Traceback (most recent call last):
+  File "<REPO>/venv/lib/python3.11/site-packages/textual/message_pump.py", line 257, in app
+    return active_app.get()
+           ^^^^^^^^^^^^^^^^
+LookupError: <ContextVar name='active_app' at 0x7db50a00cc70>
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<REPO>/venv/lib/python3.11/site-packages/textual/widget.py", line 4718, in _compose
+    widgets = [*self._pending_children, *compose(self)]
+                                         ^^^^^^^^^^^^^
+  File "<REPO>/venv/lib/python3.11/site-packages/textual/compose.py", line 54, in compose
+    child = next(iter_compose)
+            ^^^^^^^^^^^^^^^^^^
+  File "<REPO>/specs/tvv-verification/diagnostic_probe.py", line 99, in observe_compose
+    yield from compose(view)
+  File "<REPO>/hermes_cli/tui/transcript/replay.py", line 530, in compose
+    with Horizontal(classes="history-code-controls"):
+  File "<REPO>/venv/lib/python3.11/site-packages/textual/widget.py", line 1014, in __enter__
+    self.app._compose_stacks[-1].append(self)
+    ^^^^^^^^
+  File "<REPO>/venv/lib/python3.11/site-packages/textual/message_pump.py", line 264, in app
+    raise NoActiveAppError()
+textual._context.NoActiveAppError
+╭───────────────────── Traceback (most recent call last) ──────────────────────╮
+│ <REPO>/venv/lib/python3.11/site-packages/textual/me │
+│ ssage_pump.py:257 in app                                                     │
+│                                                                              │
+│   254 │   │   │   │   NoActiveAppError: if no active app could be found for  │
+│   255 │   │   │   """                                                        │
+│   256 │   │   │   try:                                                       │
+│ ❱ 257 │   │   │   │   return active_app.get()                                │
+│   258 │   │   │   except LookupError:                                        │
+│   259 │   │   │   │   from textual.app import App                            │
+│   260                                                                        │
+│                                                                              │
+│ ╭────────────────────── locals ──────────────────────╮                       │
+│ │ node = None                                        │                       │
+│ │ self = Horizontal(classes='history-code-controls') │                       │
+│ ╰────────────────────────────────────────────────────╯                       │
+╰──────────────────────────────────────────────────────────────────────────────╯
+LookupError: <ContextVar name='active_app' at 0x7db50a00cc70>
+
+During handling of the above exception, another exception occurred:
+
+╭───────────────────── Traceback (most recent call last) ──────────────────────╮
+│ <REPO>/venv/lib/python3.11/site-packages/textual/wi │
+│ dget.py:4718 in _compose                                                     │
+│                                                                              │
+│   4715 │                                                                     │
+│   4716 │   async def _compose(self) -> None:                                 │
+│   4717 │   │   try:                                                          │
+│ ❱ 4718 │   │   │   widgets = [*self._pending_children, *compose(self)]       │
+│   4719 │   │   │   self._pending_children.clear()                            │
+│   4720 │   │   except TypeError as error:                                    │
+│   4721 │   │   │   raise TypeError(                                          │
+│                                                                              │
+│ ╭────────── locals ──────────╮                                               │
+│ │ error = NoActiveAppError() │                                               │
+│ │  self = HistoricalEntry()  │                                               │
+│ ╰────────────────────────────╯                                               │
+│                                                                              │
+│ <REPO>/specs/tvv-verification/diagnostic_probe.py:9 │
+│ 9 in observe_compose                                                         │
+│                                                                              │
+│    96 │   │   │   │   │   │      revision=view.descriptor["current_revision" │
+│    97 │   │   │   │   │   │      projection=view.descriptor["metadata"].get( │
+│    98 │   │   │   │   │   │      attached=view.is_attached)                  │
+│ ❱  99 │   │   │   │   │   yield from compose(view)                           │
+│   100 │   │   │   │                                                          │
+│   101 │   │   │   │   patches.setattr(HistoricalEntry, "compose", observe_co │
+│   102 │   │   │   │   display = ctx.app._display                             │
+│                                                                              │
+│ ╭───────── locals ─────────╮                                                 │
+│ │ view = HistoricalEntry() │                                                 │
+│ ╰──────────────────────────╯                                                 │
+│                                                                              │
+│ <REPO>/hermes_cli/tui/transcript/replay.py:530 in   │
+│ compose                                                                      │
+│                                                                              │
+│   527 │   │   if kind == "code":                                             │
+│   528 │   │   │   if self.header and metadata.get("channel") == "reasoning": │
+│   529 │   │   │   │   yield Static(REASONING_CONTINUED, markup=False)        │
+│ ❱ 530 │   │   │   with Horizontal(classes="history-code-controls"):          │
+│   531 │   │   │   │   yield Static(str(title), markup=False)                 │
+│   532 │   │   │   │   yield Button(Text("[Copy]" if accessibility_mode() els │
+│   533 │   │   │   │   │   │   │    classes="history-copy", tooltip="Copy cod │
+│                                                                              │
+│ ╭────────────────── locals ───────────────────╮                              │
+│ │          kind = 'code'                      │                              │
+│ │         label = 'code · interrupted'        │                              │
+│ │      metadata = {'projection_kind': 'code'} │                              │
+│ │         phase = 'interrupted'               │                              │
+│ │ recorded_kind = None                        │                              │
+│ │          self = HistoricalEntry()           │                              │
+│ │         title = 'code'                      │                              │
+│ ╰─────────────────────────────────────────────╯                              │
+│                                                                              │
+│ <REPO>/venv/lib/python3.11/site-packages/textual/wi │
+│ dget.py:1014 in __enter__                                                    │
+│                                                                              │
+│   1011 │                                                                     │
+│   1012 │   def __enter__(self) -> Self:                                      │
+│   1013 │   │   """Use as context manager when composing."""                  │
+│ ❱ 1014 │   │   self.app._compose_stacks[-1].append(self)                     │
+│   1015 │   │   return self                                                   │
+│   1016 │                                                                     │
+│   1017 │   def __exit__(                                                     │
+│                                                                              │
+│ ╭────────────────────── locals ──────────────────────╮                       │
+│ │ self = Horizontal(classes='history-code-controls') │                       │
+│ ╰────────────────────────────────────────────────────╯                       │
+│                                                                              │
+│ <REPO>/venv/lib/python3.11/site-packages/textual/me │
+│ ssage_pump.py:264 in app                                                     │
+│                                                                              │
+│   261 │   │   │   │   node: MessagePump | None = self                        │
+│   262 │   │   │   │   while not isinstance(node, App):                       │
+│   263 │   │   │   │   │   if node is None:                                   │
+│ ❱ 264 │   │   │   │   │   │   raise NoActiveAppError()                       │
+│   265 │   │   │   │   │   node = node._parent                                │
+│   266 │   │   │   │                                                          │
+│   267 │   │   │   │   return node                                            │
+│                                                                              │
+│ ╭────────────────────── locals ──────────────────────╮                       │
+│ │ node = None                                        │                       │
+│ │ self = Horizontal(classes='history-code-controls') │                       │
+│ ╰────────────────────────────────────────────────────╯                       │
+╰──────────────────────────────────────────────────────────────────────────────╯
+NoActiveAppError
+Diagnostic flow failed
+Traceback (most recent call last):
+  File "<REPO>/venv/lib/python3.11/site-packages/textual/message_pump.py", line 257, in app
+    return active_app.get()
+           ^^^^^^^^^^^^^^^^
+LookupError: <ContextVar name='active_app' at 0x7db50a00cc70>
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<REPO>/specs/tvv-verification/diagnostic_probe.py", line 41, in probe
+    async with mounted(temporary, patches, size=(160, 48) if context_flow else (80, 24),
+  File "<HOME>/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/contextlib.py", line 217, in __aexit__
+    await anext(self.gen)
+  File "<REPO>/tests/tui/test_transcript_frame_continuity.py", line 79, in mounted
+    async with app.run_test(size=size) as pilot:
+  File "<HOME>/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/contextlib.py", line 217, in __aexit__
+    await anext(self.gen)
+  File "<REPO>/venv/lib/python3.11/site-packages/textual/app.py", line 2218, in run_test
+    raise self._exception
+  File "<REPO>/venv/lib/python3.11/site-packages/textual/widget.py", line 4718, in _compose
+    widgets = [*self._pending_children, *compose(self)]
+                                         ^^^^^^^^^^^^^
+  File "<REPO>/venv/lib/python3.11/site-packages/textual/compose.py", line 54, in compose
+    child = next(iter_compose)
+            ^^^^^^^^^^^^^^^^^^
+  File "<REPO>/specs/tvv-verification/diagnostic_probe.py", line 99, in observe_compose
+    yield from compose(view)
+  File "<REPO>/hermes_cli/tui/transcript/replay.py", line 530, in compose
+    with Horizontal(classes="history-code-controls"):
+  File "<REPO>/venv/lib/python3.11/site-packages/textual/widget.py", line 1014, in __enter__
+    self.app._compose_stacks[-1].append(self)
+    ^^^^^^^^
+  File "<REPO>/venv/lib/python3.11/site-packages/textual/message_pump.py", line 264, in app
+    raise NoActiveAppError()
+textual._context.NoActiveAppError
+{"flow": "context-missing", "runtime_changed": false, "forced": true, "timeout": true, "phase": "paging-initial-settle", "exercise": ["probe.<locals>.exercise", "scenario", "settle", "FutureIter"], "window": ["TranscriptWindowController._run", "TranscriptWindowController.reconcile", "probe.<locals>.observe", "TranscriptWindowController.restore_anchor", "Event.wait", "FutureIter"], "error": "NoActiveAppError"}

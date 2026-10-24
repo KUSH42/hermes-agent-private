@@ -1,0 +1,957 @@
+{
+  "command": {
+    "started_at": "2026-10-23T23:16:44.507672Z",
+    "resources": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "memory_events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+    "source_hashes": {
+      "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+      "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+      "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+      "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+      "specs/session-presentation-verification/geometry/range/pty_probe.py": "c98ddd65940eba434e19e724f4537dbc21b16f6a39e9270631e049c43350a8b1",
+      "specs/session-presentation-verification/integration/writer_targeted.py": "d4ad48b74baa0d0f7fd60c0d467087f84c7bb79bec2913171d5e2e9270c3fb3d",
+      "specs/session-presentation-verification/integration/writer_targeted_verify.py": "cad7947f90883e6743cb59d390b754aab77388932b55dc346ac1ee076d3c213c",
+      "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+      "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+      "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+      "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+      "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a"
+    },
+    "revision": "4002182548896b8470b71cacd484aceb0f598049",
+    "ended_at": "2026-10-23T23:16:55.208498Z",
+    "returncode": 1,
+    "source_hashes_after": {
+      "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+      "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+      "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+      "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+      "specs/session-presentation-verification/geometry/range/pty_probe.py": "c98ddd65940eba434e19e724f4537dbc21b16f6a39e9270631e049c43350a8b1",
+      "specs/session-presentation-verification/integration/writer_targeted.py": "d4ad48b74baa0d0f7fd60c0d467087f84c7bb79bec2913171d5e2e9270c3fb3d",
+      "specs/session-presentation-verification/integration/writer_targeted_verify.py": "cad7947f90883e6743cb59d390b754aab77388932b55dc346ac1ee076d3c213c",
+      "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+      "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+      "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+      "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+      "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a"
+    },
+    "memory_events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+  },
+  "profile": {
+    "total_calls": 6095405,
+    "total_main_cpu_ms": 3823.1885119999984,
+    "by_self": [
+      {
+        "file": "textual/css/styles.py",
+        "line": 1507,
+        "function": "get_rule",
+        "calls": 236388,
+        "self_ms": 162.509432,
+        "cumulative_ms": 259.806552
+      },
+      {
+        "file": "textual/_compositor.py",
+        "line": 548,
+        "function": "add_widget",
+        "calls": 17934,
+        "self_ms": 155.28069,
+        "cumulative_ms": 1384.957341
+      },
+      {
+        "file": "textual/reactive.py",
+        "line": 290,
+        "function": "__get__",
+        "calls": 104126,
+        "self_ms": 120.833977,
+        "cumulative_ms": 269.310161
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.hasattr>",
+        "calls": 321810,
+        "self_ms": 104.186707,
+        "cumulative_ms": 128.52528
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method __new__ of type object at 0xADDR>",
+        "calls": 348421,
+        "self_ms": 101.32465700000002,
+        "cumulative_ms": 101.45568
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.isinstance>",
+        "calls": 373817,
+        "self_ms": 90.74713000000001,
+        "cumulative_ms": 102.711017
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'get' of 'dict' objects>",
+        "calls": 349307,
+        "self_ms": 83.029448,
+        "cumulative_ms": 115.194139
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method '__contains__' of 'dict' objects>",
+        "calls": 383143,
+        "self_ms": 76.83862400000001,
+        "cumulative_ms": 76.83862400000001
+      },
+      {
+        "file": "textual/style.py",
+        "line": 352,
+        "function": "from_rich_style",
+        "calls": 11524,
+        "self_ms": 50.669974,
+        "cumulative_ms": 95.04483
+      },
+      {
+        "file": "rich/style.py",
+        "line": 127,
+        "function": "__init__",
+        "calls": 15338,
+        "self_ms": 43.586018,
+        "cumulative_ms": 136.053179
+      },
+      {
+        "file": "textual/geometry.py",
+        "line": 560,
+        "function": "size",
+        "calls": 84511,
+        "self_ms": 43.566153,
+        "cumulative_ms": 97.65989800000001
+      },
+      {
+        "file": "textual/dom.py",
+        "line": 1225,
+        "function": "ancestors_with_self",
+        "calls": 14397,
+        "self_ms": 38.01003,
+        "cumulative_ms": 66.30311
+      },
+      {
+        "file": "textual/css/styles.py",
+        "line": 1392,
+        "function": "gutter",
+        "calls": 25844,
+        "self_ms": 35.439917,
+        "cumulative_ms": 44.393953
+      },
+      {
+        "file": "textual/dom.py",
+        "line": 783,
+        "function": "screen",
+        "calls": 13021,
+        "self_ms": 35.085214,
+        "cumulative_ms": 56.976144000000005
+      },
+      {
+        "file": "textual/geometry.py",
+        "line": 591,
+        "function": "__add__",
+        "calls": 40493,
+        "self_ms": 34.946839,
+        "cumulative_ms": 70.076074
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'append' of 'list' objects>",
+        "calls": 171250,
+        "self_ms": 34.43037,
+        "cumulative_ms": 34.43037
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.getattr>",
+        "calls": 126082,
+        "self_ms": 33.18236,
+        "cumulative_ms": 46.330813000000006
+      },
+      {
+        "file": "textual/message_pump.py",
+        "line": 146,
+        "function": "_parent",
+        "calls": 115677,
+        "self_ms": 31.963838000000003,
+        "cumulative_ms": 31.963838000000003
+      },
+      {
+        "file": "rich/text.py",
+        "line": 964,
+        "function": "append",
+        "calls": 10491,
+        "self_ms": 30.612504,
+        "cumulative_ms": 67.23472
+      },
+      {
+        "file": "textual/content.py",
+        "line": 1751,
+        "function": "to_strip",
+        "calls": 226,
+        "self_ms": 30.404490000000003,
+        "cumulative_ms": 381.040562
+      },
+      {
+        "file": "textual/geometry.py",
+        "line": 223,
+        "function": "region",
+        "calls": 20671,
+        "self_ms": 29.572336,
+        "cumulative_ms": 45.606444
+      },
+      {
+        "file": "textual/dom.py",
+        "line": 1185,
+        "function": "background_colors",
+        "calls": 3286,
+        "self_ms": 29.075692,
+        "cumulative_ms": 143.280404
+      },
+      {
+        "file": "textual/_compositor.py",
+        "line": 1200,
+        "function": "_render_chops",
+        "calls": 89,
+        "self_ms": 25.573912,
+        "cumulative_ms": 1694.156502
+      },
+      {
+        "file": "textual/_styles_cache.py",
+        "line": 163,
+        "function": "render",
+        "calls": 3101,
+        "self_ms": 25.489361000000002,
+        "cumulative_ms": 1121.7433290000001
+      },
+      {
+        "file": "textual/css/styles.py",
+        "line": 1502,
+        "function": "<genexpr>",
+        "calls": 53514,
+        "self_ms": 25.342713000000003,
+        "cumulative_ms": 41.273069
+      },
+      {
+        "file": "textual/widget.py",
+        "line": 2613,
+        "function": "layers",
+        "calls": 7797,
+        "self_ms": 25.035887000000002,
+        "cumulative_ms": 108.752807
+      },
+      {
+        "file": "textual/css/styles.py",
+        "line": 1485,
+        "function": "has_rule",
+        "calls": 37703,
+        "self_ms": 24.947424,
+        "cumulative_ms": 39.272413
+      },
+      {
+        "file": "textual/strip.py",
+        "line": 94,
+        "function": "__init__",
+        "calls": 7736,
+        "self_ms": 24.659662,
+        "cumulative_ms": 42.696546000000005
+      },
+      {
+        "file": "textual/css/model.py",
+        "line": 248,
+        "function": "__hash__",
+        "calls": 38206,
+        "self_ms": 24.451385000000002,
+        "cumulative_ms": 36.123372
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.sum>",
+        "calls": 30536,
+        "self_ms": 24.024497000000004,
+        "cumulative_ms": 95.575145
+      }
+    ],
+    "by_cumulative": [
+      {
+        "file": "events.py",
+        "line": 82,
+        "function": "_run",
+        "calls": 2997,
+        "self_ms": 3.8708130000000005,
+        "cumulative_ms": 3955.519186
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'run' of '_contextvars.Context' objects>",
+        "calls": 2997,
+        "self_ms": 4.627584000000001,
+        "cumulative_ms": 3951.022385
+      },
+      {
+        "file": "textual/_callback.py",
+        "line": 62,
+        "function": "invoke",
+        "calls": 2213,
+        "self_ms": 3.3920120000000002,
+        "cumulative_ms": 2204.0198060000002
+      },
+      {
+        "file": "textual/_callback.py",
+        "line": 45,
+        "function": "_invoke",
+        "calls": 2213,
+        "self_ms": 4.71962,
+        "cumulative_ms": 2200.370875
+      },
+      {
+        "file": "textual/screen.py",
+        "line": 1236,
+        "function": "_on_timer_update",
+        "calls": 103,
+        "self_ms": 0.5675970000000001,
+        "cumulative_ms": 1870.2415600000002
+      },
+      {
+        "file": "textual/timer.py",
+        "line": 143,
+        "function": "_run_timer",
+        "calls": 205,
+        "self_ms": 0.280308,
+        "cumulative_ms": 1798.9509360000002
+      },
+      {
+        "file": "textual/timer.py",
+        "line": 150,
+        "function": "_run",
+        "calls": 205,
+        "self_ms": 1.5296950000000002,
+        "cumulative_ms": 1798.6706280000003
+      },
+      {
+        "file": "textual/timer.py",
+        "line": 180,
+        "function": "_tick",
+        "calls": 204,
+        "self_ms": 0.5149610000000001,
+        "cumulative_ms": 1792.385573
+      },
+      {
+        "file": "hermes_cli/tui/frame_screen.py",
+        "line": 35,
+        "function": "_compositor_refresh",
+        "calls": 139,
+        "self_ms": 1.060072,
+        "cumulative_ms": 1758.064264
+      },
+      {
+        "file": "textual/screen.py",
+        "line": 1188,
+        "function": "_compositor_refresh",
+        "calls": 139,
+        "self_ms": 0.8468330000000001,
+        "cumulative_ms": 1753.039902
+      },
+      {
+        "file": "textual/_compositor.py",
+        "line": 1096,
+        "function": "render_update",
+        "calls": 139,
+        "self_ms": 0.423029,
+        "cumulative_ms": 1700.056902
+      },
+      {
+        "file": "textual/_compositor.py",
+        "line": 1200,
+        "function": "_render_chops",
+        "calls": 89,
+        "self_ms": 25.573912,
+        "cumulative_ms": 1694.156502
+      },
+      {
+        "file": "hermes_cli/tui/frame_screen.py",
+        "line": 26,
+        "function": "_refresh_layout",
+        "calls": 78,
+        "self_ms": 0.769344,
+        "cumulative_ms": 1642.3872210000002
+      },
+      {
+        "file": "hermes_cli/tui/transcript/window.py",
+        "line": 1243,
+        "function": "reconcile",
+        "calls": 298,
+        "self_ms": 4.002415,
+        "cumulative_ms": 1615.828016
+      },
+      {
+        "file": "textual/screen.py",
+        "line": 1316,
+        "function": "_refresh_layout",
+        "calls": 78,
+        "self_ms": 13.075420000000001,
+        "cumulative_ms": 1610.5316440000001
+      },
+      {
+        "file": "textual/_compositor.py",
+        "line": 1031,
+        "function": "_get_renders",
+        "calls": 3190,
+        "self_ms": 6.1460170000000005,
+        "cumulative_ms": 1589.5352470000003
+      },
+      {
+        "file": "textual/widget.py",
+        "line": 4271,
+        "function": "render_lines",
+        "calls": 3101,
+        "self_ms": 3.2115780000000003,
+        "cumulative_ms": 1555.88128
+      },
+      {
+        "file": "textual/_styles_cache.py",
+        "line": 99,
+        "function": "render_widget",
+        "calls": 3101,
+        "self_ms": 21.266737,
+        "cumulative_ms": 1552.6697020000001
+      },
+      {
+        "file": "textual/_compositor.py",
+        "line": 525,
+        "function": "_arrange_root",
+        "calls": 96,
+        "self_ms": 0.45128500000000005,
+        "cumulative_ms": 1385.956449
+      },
+      {
+        "file": "textual/_compositor.py",
+        "line": 548,
+        "function": "add_widget",
+        "calls": 17934,
+        "self_ms": 155.28069,
+        "cumulative_ms": 1384.957341
+      },
+      {
+        "file": "hermes_cli/tui/transcript/window.py",
+        "line": 939,
+        "function": "_end_paint_slice",
+        "calls": 106,
+        "self_ms": 0.572507,
+        "cumulative_ms": 1355.8373460000003
+      },
+      {
+        "file": "textual/_styles_cache.py",
+        "line": 163,
+        "function": "render",
+        "calls": 3101,
+        "self_ms": 25.489361000000002,
+        "cumulative_ms": 1121.7433290000001
+      },
+      {
+        "file": "textual/_compositor.py",
+        "line": 1165,
+        "function": "render_partial_update",
+        "calls": 113,
+        "self_ms": 0.915038,
+        "cumulative_ms": 1107.386014
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.next>",
+        "calls": 40747,
+        "self_ms": 10.587177000000002,
+        "cumulative_ms": 1026.3035730000001
+      },
+      {
+        "file": "contextlib.py",
+        "line": 141,
+        "function": "__exit__",
+        "calls": 1771,
+        "self_ms": 1.689689,
+        "cumulative_ms": 993.7778380000001
+      },
+      {
+        "file": "hermes_cli/tui/transcript/window.py",
+        "line": 823,
+        "function": "_geometry_update",
+        "calls": 90,
+        "self_ms": 0.764184,
+        "cumulative_ms": 989.8697860000001
+      },
+      {
+        "file": "textual/_styles_cache.py",
+        "line": 267,
+        "function": "render_line",
+        "calls": 1852,
+        "self_ms": 9.256275,
+        "cumulative_ms": 983.0021330000001
+      },
+      {
+        "file": "textual/_compositor.py",
+        "line": 365,
+        "function": "reflow",
+        "calls": 46,
+        "self_ms": 6.030356,
+        "cumulative_ms": 951.249894
+      },
+      {
+        "file": "hermes_cli/tui/transcript/window.py",
+        "line": 926,
+        "function": "_paint_checkpoint",
+        "calls": 50,
+        "self_ms": 0.244653,
+        "cumulative_ms": 907.8472420000002
+      },
+      {
+        "file": "textual/widget.py",
+        "line": 4250,
+        "function": "render_line",
+        "calls": 1824,
+        "self_ms": 0.98383,
+        "cumulative_ms": 825.554518
+      }
+    ],
+    "project": [
+      {
+        "file": "hermes_cli/tui/frame_screen.py",
+        "line": 35,
+        "function": "_compositor_refresh",
+        "calls": 139,
+        "self_ms": 1.060072,
+        "cumulative_ms": 1758.064264
+      },
+      {
+        "file": "hermes_cli/tui/frame_screen.py",
+        "line": 26,
+        "function": "_refresh_layout",
+        "calls": 78,
+        "self_ms": 0.769344,
+        "cumulative_ms": 1642.3872210000002
+      },
+      {
+        "file": "hermes_cli/tui/transcript/window.py",
+        "line": 1243,
+        "function": "reconcile",
+        "calls": 298,
+        "self_ms": 4.002415,
+        "cumulative_ms": 1615.828016
+      },
+      {
+        "file": "hermes_cli/tui/transcript/window.py",
+        "line": 939,
+        "function": "_end_paint_slice",
+        "calls": 106,
+        "self_ms": 0.572507,
+        "cumulative_ms": 1355.8373460000003
+      },
+      {
+        "file": "hermes_cli/tui/transcript/window.py",
+        "line": 823,
+        "function": "_geometry_update",
+        "calls": 90,
+        "self_ms": 0.764184,
+        "cumulative_ms": 989.8697860000001
+      },
+      {
+        "file": "hermes_cli/tui/transcript/window.py",
+        "line": 926,
+        "function": "_paint_checkpoint",
+        "calls": 50,
+        "self_ms": 0.244653,
+        "cumulative_ms": 907.8472420000002
+      },
+      {
+        "file": "hermes_cli/tui/transcript/window.py",
+        "line": 915,
+        "function": "_paint_pending",
+        "calls": 25,
+        "self_ms": 0.071634,
+        "cumulative_ms": 301.127942
+      },
+      {
+        "file": "hermes_cli/tui/animation.py",
+        "line": 650,
+        "function": "frame",
+        "calls": 94,
+        "self_ms": 9.900277,
+        "cumulative_ms": 214.30767
+      },
+      {
+        "file": "hermes_cli/tui/widgets/renderers.py",
+        "line": 1182,
+        "function": "render",
+        "calls": 68,
+        "self_ms": 0.158206,
+        "cumulative_ms": 146.457741
+      },
+      {
+        "file": "hermes_cli/tui/widgets/renderers.py",
+        "line": 1199,
+        "function": "_render_normal",
+        "calls": 68,
+        "self_ms": 2.1896020000000003,
+        "cumulative_ms": 146.06550000000001
+      },
+      {
+        "file": "hermes_cli/tui/animation.py",
+        "line": 609,
+        "function": "_invoke",
+        "calls": 435,
+        "self_ms": 2.7333220000000003,
+        "cumulative_ms": 116.36317
+      },
+      {
+        "file": "hermes_cli/tui/widgets/renderers.py",
+        "line": 956,
+        "function": "_fade_rule",
+        "calls": 68,
+        "self_ms": 11.160838000000002,
+        "cumulative_ms": 87.08085700000001
+      },
+      {
+        "file": "hermes_cli/tui/transcript/window.py",
+        "line": 1114,
+        "function": "_drop",
+        "calls": 5,
+        "self_ms": 0.040601,
+        "cumulative_ms": 77.463036
+      },
+      {
+        "file": "hermes_cli/tui/animation.py",
+        "line": 502,
+        "function": "owner_visible",
+        "calls": 2129,
+        "self_ms": 9.787119,
+        "cumulative_ms": 74.955406
+      },
+      {
+        "file": "hermes_cli/tui/animation.py",
+        "line": 521,
+        "function": "visibility_changed",
+        "calls": 160,
+        "self_ms": 4.865026,
+        "cumulative_ms": 71.25279400000001
+      },
+      {
+        "file": "hermes_cli/tui/widgets/thinking.py",
+        "line": 325,
+        "function": "render_line",
+        "calls": 14,
+        "self_ms": 0.06764,
+        "cumulative_ms": 66.893116
+      },
+      {
+        "file": "hermes_cli/tui/widgets/thinking.py",
+        "line": 340,
+        "function": "_render_gradient_line",
+        "calls": 14,
+        "self_ms": 4.753970000000001,
+        "cumulative_ms": 66.625825
+      },
+      {
+        "file": "hermes_cli/tui/transcript/window.py",
+        "line": 2268,
+        "function": "_admit_view",
+        "calls": 49,
+        "self_ms": 0.8844940000000001,
+        "cumulative_ms": 61.54325300000001
+      },
+      {
+        "file": "hermes_cli/tui/transcript/window.py",
+        "line": 414,
+        "function": "_mount_ordered",
+        "calls": 32,
+        "self_ms": 0.42473,
+        "cumulative_ms": 55.415605000000006
+      },
+      {
+        "file": "hermes_cli/tui/transcript/window.py",
+        "line": 877,
+        "function": "_serve_pending_layouts",
+        "calls": 58,
+        "self_ms": 1.281145,
+        "cumulative_ms": 51.480990000000006
+      },
+      {
+        "file": "hermes_cli/tui/animation.py",
+        "line": 296,
+        "function": "lerp_color_oklab",
+        "calls": 2184,
+        "self_ms": 5.237159,
+        "cumulative_ms": 46.787368
+      },
+      {
+        "file": "hermes_cli/tui/transcript/geometry.py",
+        "line": 25,
+        "function": "from_panel",
+        "calls": 69,
+        "self_ms": 0.551817,
+        "cumulative_ms": 44.558398000000004
+      },
+      {
+        "file": "hermes_cli/tui/widgets/thinking.py",
+        "line": 1206,
+        "function": "_tick_braille",
+        "calls": 14,
+        "self_ms": 0.110532,
+        "cumulative_ms": 35.75535000000001
+      },
+      {
+        "file": "hermes_cli/tui/widgets/thinking.py",
+        "line": 284,
+        "function": "tick_anim",
+        "calls": 14,
+        "self_ms": 0.20825100000000002,
+        "cumulative_ms": 35.09483
+      },
+      {
+        "file": "hermes_cli/tui/anim_engines/_helix.py",
+        "line": 18,
+        "function": "next_frame",
+        "calls": 14,
+        "self_ms": 9.285761,
+        "cumulative_ms": 32.378827
+      },
+      {
+        "file": "hermes_cli/tui/transcript/regions.py",
+        "line": 277,
+        "function": "reconcile",
+        "calls": 17,
+        "self_ms": 0.143929,
+        "cumulative_ms": 25.923228
+      },
+      {
+        "file": "hermes_cli/tui/transcript/replay.py",
+        "line": 566,
+        "function": "compose",
+        "calls": 38,
+        "self_ms": 0.4877250000000001,
+        "cumulative_ms": 25.351219
+      },
+      {
+        "file": "hermes_cli/tui/services/spinner.py",
+        "line": 65,
+        "function": "tick_spinner",
+        "calls": 29,
+        "self_ms": 1.2239080000000002,
+        "cumulative_ms": 24.430862
+      },
+      {
+        "file": "hermes_cli/tui/transcript/replay.py",
+        "line": 310,
+        "function": "history_controls",
+        "calls": 3,
+        "self_ms": 0.08976800000000001,
+        "cumulative_ms": 22.335719
+      },
+      {
+        "file": "hermes_cli/tui/animation.py",
+        "line": 578,
+        "function": "mark_dirty",
+        "calls": 407,
+        "self_ms": 1.5934650000000001,
+        "cumulative_ms": 19.522308000000002
+      },
+      {
+        "file": "hermes_cli/tui/widgets/status_bar.py",
+        "line": 854,
+        "function": "render",
+        "calls": 46,
+        "self_ms": 2.0103120000000003,
+        "cumulative_ms": 17.556943
+      },
+      {
+        "file": "hermes_cli/tui/animation.py",
+        "line": 797,
+        "function": "frame_refresh",
+        "calls": 281,
+        "self_ms": 0.48487100000000005,
+        "cumulative_ms": 16.116626000000004
+      },
+      {
+        "file": "hermes_cli/tui/animation.py",
+        "line": 758,
+        "function": "refresh",
+        "calls": 228,
+        "self_ms": 0.8251200000000001,
+        "cumulative_ms": 15.663392000000002
+      },
+      {
+        "file": "hermes_cli/tui/animation.py",
+        "line": 263,
+        "function": "_srgb_to_oklab",
+        "calls": 4368,
+        "self_ms": 9.268457000000001,
+        "cumulative_ms": 15.603380000000001
+      },
+      {
+        "file": "hermes_cli/tui/widgets/nameplate.py",
+        "line": 468,
+        "function": "_advance",
+        "calls": 70,
+        "self_ms": 2.8118630000000002,
+        "cumulative_ms": 14.53157
+      }
+    ]
+  },
+  "writer_cpu": {
+    "clock_ticks_per_second": 100,
+    "returned_drains": 2,
+    "drains": [
+      {
+        "returned": false,
+        "elapsed_ns": 5001513023,
+        "sample_span_ns": 5001944892,
+        "sampling_excess_ns": 431869,
+        "budget_at_entry_ms": 4999.597628018819,
+        "remaining_at_return_ms": -1.915395027026534,
+        "entry": {
+          "counters": {
+            "user_ticks": 0,
+            "system_ticks": 0,
+            "start_ticks": 47280547
+          },
+          "unavailable": null,
+          "scheduler": {
+            "runtime_ns": 3364836,
+            "runqueue_wait_ns": 78451,
+            "timeslices": 548
+          },
+          "scheduler_unavailable": null,
+          "started_offset_ns": -225275,
+          "ended_offset_ns": -2038
+        },
+        "end": {
+          "counters": {
+            "user_ticks": 33,
+            "system_ticks": 5,
+            "start_ticks": 47280547
+          },
+          "unavailable": null,
+          "scheduler": {
+            "runtime_ns": 396509078,
+            "runqueue_wait_ns": 879008,
+            "timeslices": 6623
+          },
+          "scheduler_unavailable": null,
+          "started_offset_ns": 5001513657,
+          "ended_offset_ns": 5001719617
+        },
+        "cpu_ns": 380000000,
+        "unavailable": null,
+        "scheduler_delta": {
+          "runtime_ns": 393144242,
+          "runqueue_wait_ns": 800557,
+          "timeslices": 6075,
+          "unavailable": null
+        },
+        "committed_at_entry": 4,
+        "committed_at_return": 853,
+        "pending_at_entry": 2055,
+        "pending_at_return": 1206,
+        "failed": false
+      },
+      {
+        "returned": true,
+        "elapsed_ns": 1176851250,
+        "sample_span_ns": 1177269020,
+        "sampling_excess_ns": 417770,
+        "budget_at_entry_ms": 1998.8820970174856,
+        "remaining_at_return_ms": 822.0308470190503,
+        "entry": {
+          "counters": {
+            "user_ticks": 54,
+            "system_ticks": 8,
+            "start_ticks": 47280547
+          },
+          "unavailable": null,
+          "scheduler": {
+            "runtime_ns": 631430814,
+            "runqueue_wait_ns": 1306250,
+            "timeslices": 29458
+          },
+          "scheduler_unavailable": null,
+          "started_offset_ns": -330757,
+          "ended_offset_ns": -1674
+        },
+        "end": {
+          "counters": {
+            "user_ticks": 131,
+            "system_ticks": 16,
+            "start_ticks": 47280547
+          },
+          "unavailable": null,
+          "scheduler": {
+            "runtime_ns": 1481443658,
+            "runqueue_wait_ns": 2977737,
+            "timeslices": 51218
+          },
+          "scheduler_unavailable": null,
+          "started_offset_ns": 1176851936,
+          "ended_offset_ns": 1176938263
+        },
+        "cpu_ns": 850000000,
+        "unavailable": null,
+        "scheduler_delta": {
+          "runtime_ns": 850012844,
+          "runqueue_wait_ns": 1671487,
+          "timeslices": 21760,
+          "unavailable": null
+        },
+        "committed_at_entry": 1181,
+        "committed_at_return": 2065,
+        "pending_at_entry": 884,
+        "pending_at_return": 0,
+        "failed": false
+      }
+    ]
+  },
+  "failure": {
+    "failed": true,
+    "size": [
+      160,
+      48
+    ],
+    "panel": [
+      160,
+      43
+    ],
+    "resize_delivery": null
+  },
+  "child_exit": {
+    "exit_code": 0,
+    "terminated_by_parent": false
+  },
+  "raw_profile_sha256": "cb718514a17fc444b3594eccd990319b2d1b161fa00a3d1d78736b1f2e0ed5de",
+  "forwarding": [
+    "parent-exec",
+    "parent-exec-profile",
+    "child-cli",
+    "child-cli-profile",
+    "parent-cli",
+    "parent-cli-profile",
+    "parent-reject-missing-cpu",
+    "child-reject-missing-cpu"
+  ],
+  "worker_profile_absent": true,
+  "latency_acceptance": false,
+  "historical_cause_verified": false
+}

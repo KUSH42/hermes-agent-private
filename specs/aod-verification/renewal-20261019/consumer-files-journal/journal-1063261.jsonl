@@ -1,0 +1,6 @@
+{"event": "start", "nodeid": "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_no_streaming_end_if_not_streaming", "monotonic": 89616.855687614}
+{"event": "passed", "nodeid": "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_no_streaming_end_if_not_streaming", "monotonic": 89617.890662264}
+{"event": "finish", "nodeid": "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_abort_sentinel_no_streaming_end_if_not_streaming", "monotonic": 89617.891196223}
+{"event": "start", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_batching_does_not_drop_chunks", "monotonic": 89617.891340876}
+{"event": "passed", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_batching_does_not_drop_chunks", "monotonic": 89617.894785433}
+{"event": "finish", "nodeid": "tests/tui/test_aud_h_services_resource.py::TestConsumeOutputBatching::test_yield_batching_does_not_drop_chunks", "monotonic": 89617.895166816}

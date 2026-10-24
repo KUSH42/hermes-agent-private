@@ -1,0 +1,941 @@
+[
+  {
+    "case": "read-normal",
+    "mode": "normal",
+    "highlight": true,
+    "start_callback": true,
+    "completion": [
+      {
+        "callback_args": [
+          "synthetic-read-normal",
+          "read_file",
+          {
+            "path": "/synthetic/sample.py"
+          },
+          "{\"content\": \"1|def sample():\\n2|    return 1\", \"total_lines\": 2, \"file_size\": 27, \"truncated\": false, \"is_binary\": false, \"is_image\": false}"
+        ],
+        "result_lines": null,
+        "summary": {
+          "primary": "\u2713 140b",
+          "exit_code": null,
+          "chips": [
+            {
+              "text": "140b",
+              "kind": "bytes",
+              "tone": "neutral",
+              "remediation": null
+            }
+          ],
+          "stderr_tail": "",
+          "actions": [
+            {
+              "label": "open first",
+              "hotkey": "o",
+              "kind": "open_first",
+              "payload": null,
+              "payload_truncated": false
+            },
+            {
+              "label": "copy body",
+              "hotkey": "c",
+              "kind": "copy_body",
+              "payload": "{\"content\": \"1|def sample():\\n2|    return 1\", \"total_lines\": 2, \"file_size\": 27, \"truncated\": false, \"is_binary\": false, \"is_image\": false}",
+              "payload_truncated": false
+            }
+          ],
+          "artifacts": [
+            {
+              "label": "sample.py",
+              "path_or_url": "/synthetic/sample.py",
+              "kind": "file"
+            }
+          ],
+          "is_error": false,
+          "error_kind": null,
+          "artifacts_truncated": false
+        },
+        "is_error": false
+      }
+    ],
+    "static_previews": [],
+    "phase": "done",
+    "kind": {
+      "kind": "empty",
+      "confidence": 1.0,
+      "metadata": {}
+    },
+    "density": "default",
+    "classifier_input": "",
+    "selected_renderer": "EmptyStateRenderer",
+    "mounted_renderer": "FileRenderer",
+    "body_widgets": [
+      "StreamingToolBlock",
+      "ToolBodyContainer",
+      "Static",
+      "OmissionBar",
+      "Static",
+      "Static",
+      "Button",
+      "Button",
+      "Button",
+      "Static",
+      "CopyableRichLog",
+      "Static",
+      "OmissionBar",
+      "Static",
+      "Static",
+      "Button",
+      "Button",
+      "Button",
+      "Button",
+      "Button",
+      "ToolTail"
+    ],
+    "body_visible": true,
+    "body_region": "Region(x=1, y=1, width=99, height=1)",
+    "visible_body_text": [
+      ""
+    ],
+    "screen_text": [
+      " \u25be  \udb82\uddee\u25cb  read  \u2713 140b \u00b7 \u2713 done \u00b7 0.5s",
+      "",
+      "",
+      "   \uf15b sample.py",
+      "",
+      "",
+      "",
+      "",
+      "\u258eThinking\u2026",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      " F1 help \u00b7 \u2303F search \u00b7 / cmd \u00b7 \u2303J session",
+      "\u2695 Hermes     \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 live \u25b6\u25b6\u25b6",
+      "\u276f                                                                                                  \u2827",
+      "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
+      " connecting\u2026                                                                             \u25cf thinking"
+    ]
+  },
+  {
+    "case": "read-verbose",
+    "mode": "verbose",
+    "highlight": true,
+    "start_callback": true,
+    "completion": [
+      {
+        "callback_args": [
+          "synthetic-read-verbose",
+          "read_file",
+          {
+            "path": "/synthetic/sample.py"
+          },
+          "{\"content\": \"1|def sample():\\n2|    return 1\", \"total_lines\": 2, \"file_size\": 27, \"truncated\": false, \"is_binary\": false, \"is_image\": false}"
+        ],
+        "result_lines": null,
+        "summary": {
+          "primary": "\u2713 140b",
+          "exit_code": null,
+          "chips": [
+            {
+              "text": "140b",
+              "kind": "bytes",
+              "tone": "neutral",
+              "remediation": null
+            }
+          ],
+          "stderr_tail": "",
+          "actions": [
+            {
+              "label": "open first",
+              "hotkey": "o",
+              "kind": "open_first",
+              "payload": null,
+              "payload_truncated": false
+            },
+            {
+              "label": "copy body",
+              "hotkey": "c",
+              "kind": "copy_body",
+              "payload": "{\"content\": \"1|def sample():\\n2|    return 1\", \"total_lines\": 2, \"file_size\": 27, \"truncated\": false, \"is_binary\": false, \"is_image\": false}",
+              "payload_truncated": false
+            }
+          ],
+          "artifacts": [
+            {
+              "label": "sample.py",
+              "path_or_url": "/synthetic/sample.py",
+              "kind": "file"
+            }
+          ],
+          "is_error": false,
+          "error_kind": null,
+          "artifacts_truncated": false
+        },
+        "is_error": false
+      }
+    ],
+    "static_previews": [],
+    "phase": "done",
+    "kind": {
+      "kind": "empty",
+      "confidence": 1.0,
+      "metadata": {}
+    },
+    "density": "default",
+    "classifier_input": "",
+    "selected_renderer": "EmptyStateRenderer",
+    "mounted_renderer": "FileRenderer",
+    "body_widgets": [
+      "StreamingToolBlock",
+      "ToolBodyContainer",
+      "Static",
+      "OmissionBar",
+      "Static",
+      "Static",
+      "Button",
+      "Button",
+      "Button",
+      "Static",
+      "CopyableRichLog",
+      "Static",
+      "OmissionBar",
+      "Static",
+      "Static",
+      "Button",
+      "Button",
+      "Button",
+      "Button",
+      "Button",
+      "ToolTail"
+    ],
+    "body_visible": true,
+    "body_region": "Region(x=1, y=1, width=99, height=1)",
+    "visible_body_text": [
+      ""
+    ],
+    "screen_text": [
+      " \u25be  \udb82\uddee\u25cb  read  \u2713 140b \u00b7 \u2713 done \u00b7 0.5s",
+      "",
+      "",
+      "   \uf15b sample.py",
+      "",
+      "",
+      "",
+      "",
+      "\u258eThinking\u2026",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      " F1 help \u00b7 \u2303F search \u00b7 / cmd \u00b7 \u2303J session",
+      "\u2695 Hermes     \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 live \u25b6\u25b6\u25b6",
+      "\u276f                                                                                                  \u2826",
+      "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
+      " connecting\u2026                                                                             \u25cf thinking"
+    ]
+  },
+  {
+    "case": "truncated",
+    "mode": "normal",
+    "highlight": true,
+    "start_callback": true,
+    "completion": [
+      {
+        "callback_args": [
+          "synthetic-truncated",
+          "search_files",
+          {
+            "pattern": "needle",
+            "offset": 0,
+            "limit": 50
+          },
+          "{\"total_count\": 55, \"matches\": [{\"path\": \"sample.py\", \"line\": 1, \"content\": \"needle\"}], \"truncated\": true}\n\n[Hint: Results truncated. Use offset=50 to see more, or narrow with a more specific pattern or file_glob.]"
+        ],
+        "result_lines": [
+          "{\"total_count\": 55, \"matches\": [{\"path\": \"sample.py\", \"line\": 1, \"content\": \"needle\"}], \"truncated\": true}",
+          "",
+          "[Hint: Results truncated. Use offset=50 to see more, or narrow with a more specific pattern or file_glob.]"
+        ],
+        "summary": {
+          "primary": "\u2713 55 matches \u00b7 1 files",
+          "exit_code": null,
+          "chips": [
+            {
+              "text": "55 matches",
+              "kind": "count",
+              "tone": "neutral",
+              "remediation": null
+            }
+          ],
+          "stderr_tail": "",
+          "actions": [
+            {
+              "label": "open first",
+              "hotkey": "o",
+              "kind": "open_first",
+              "payload": null,
+              "payload_truncated": false
+            },
+            {
+              "label": "copy paths",
+              "hotkey": "p",
+              "kind": "copy_paths",
+              "payload": "sample.py",
+              "payload_truncated": false
+            },
+            {
+              "label": "edit cmd",
+              "hotkey": "E",
+              "kind": "edit_cmd",
+              "payload": "needle",
+              "payload_truncated": false
+            }
+          ],
+          "artifacts": [
+            {
+              "label": "sample.py",
+              "path_or_url": "sample.py",
+              "kind": "file"
+            }
+          ],
+          "is_error": false,
+          "error_kind": null,
+          "artifacts_truncated": false
+        },
+        "is_error": false
+      }
+    ],
+    "static_previews": [],
+    "phase": "done",
+    "kind": {
+      "kind": "text",
+      "confidence": 1.0,
+      "metadata": {}
+    },
+    "density": "default",
+    "classifier_input": "{\"total_count\": 55, \"matches\": [{\"path\": \"sample.py\", \"line\": 1, \"content\": \"needle\"}], \"truncated\": true}\n\n[Hint: Results truncated. Use offset=50 to see more, or narrow with a more specific pattern or file_glob.]",
+    "selected_renderer": "FallbackRenderer",
+    "mounted_renderer": "StreamingSearchRenderer",
+    "body_widgets": [
+      "StreamingToolBlock",
+      "ToolBodyContainer",
+      "Static",
+      "OmissionBar",
+      "Static",
+      "Static",
+      "Button",
+      "Button",
+      "Button",
+      "Static",
+      "CopyableRichLog",
+      "Static",
+      "OmissionBar",
+      "Static",
+      "Static",
+      "Button",
+      "Button",
+      "Button",
+      "Button",
+      "Button",
+      "ToolTail"
+    ],
+    "body_visible": true,
+    "body_region": "Region(x=1, y=1, width=99, height=5)",
+    "visible_body_text": [
+      "   pattern: needle  offset: 0  limit: 50",
+      " {\"total_count\": 55, \"matches\": [{\"path\": \"sample.py\", \"line\": 1, \"content\": \"needle\"}], \"truncated",
+      "",
+      " [Hint: Results truncated. Use offset=50 to see more, or narrow with a more specific pattern or fil",
+      ""
+    ],
+    "screen_text": [
+      " \u25be  \udb80\udf49 grep (\"needle\")  \u2713 55 matches \u00b7 1 files \u00b7 \u2713 done \u00b7 0.5s",
+      "    pattern: needle  offset: 0  limit: 50",
+      "  {\"total_count\": 55, \"matches\": [{\"path\": \"sample.py\", \"line\": 1, \"content\": \"needle\"}], \"truncated",
+      "",
+      "  [Hint: Results truncated. Use offset=50 to see more, or narrow with a more specific pattern or fil",
+      "",
+      "",
+      "   \uf15b sample.py",
+      "",
+      "",
+      "",
+      "",
+      "\u258eThinking\u2026",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      " F1 help \u00b7 \u2303F search \u00b7 / cmd \u00b7 \u2303J session",
+      "\u2695 Hermes     \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 live \u25b6\u25b6\u25b6",
+      "\u276f                                                                                                  \u2827",
+      "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
+      " connecting\u2026                                                                             \u25cf thinking"
+    ]
+  },
+  {
+    "case": "files",
+    "mode": "normal",
+    "highlight": true,
+    "start_callback": true,
+    "completion": [
+      {
+        "callback_args": [
+          "synthetic-files",
+          "search_files",
+          {
+            "pattern": "needle",
+            "output_mode": "files"
+          },
+          "{\"total_count\": 1, \"files\": [\"sample.py\"]}"
+        ],
+        "result_lines": [
+          "{\"total_count\": 1, \"files\": [\"sample.py\"]}"
+        ],
+        "summary": {
+          "primary": "\u2713 0 matches",
+          "exit_code": null,
+          "chips": [],
+          "stderr_tail": "",
+          "actions": [
+            {
+              "label": "edit cmd",
+              "hotkey": "E",
+              "kind": "edit_cmd",
+              "payload": "needle",
+              "payload_truncated": false
+            }
+          ],
+          "artifacts": [],
+          "is_error": false,
+          "error_kind": null,
+          "artifacts_truncated": false
+        },
+        "is_error": false
+      }
+    ],
+    "static_previews": [],
+    "phase": "done",
+    "kind": {
+      "kind": "json",
+      "confidence": 0.95,
+      "metadata": {}
+    },
+    "density": "default",
+    "classifier_input": "{\"total_count\": 1, \"files\": [\"sample.py\"]}",
+    "selected_renderer": "JsonRenderer",
+    "mounted_renderer": "JsonRenderer",
+    "body_widgets": [
+      "StreamingToolBlock",
+      "ToolBodyContainer",
+      "Static",
+      "OmissionBar",
+      "Static",
+      "Static",
+      "Button",
+      "Button",
+      "Button",
+      "Static",
+      "Static",
+      "OmissionBar",
+      "Static",
+      "Static",
+      "Button",
+      "Button",
+      "Button",
+      "Button",
+      "Button",
+      "BodyFrame",
+      "Static",
+      "Static",
+      "ToolTail"
+    ],
+    "body_visible": true,
+    "body_region": "Region(x=1, y=1, width=99, height=9)",
+    "visible_body_text": [
+      "   pattern: needle  output_mode: files",
+      " \u2500\u2500 json \u2500\u2500",
+      " {",
+      "   \"total_count\": 1,",
+      "   \"files\": [",
+      "     \"sample.py\"",
+      "   ]",
+      " }",
+      ""
+    ],
+    "screen_text": [
+      " \u25be  \udb80\udf49 grep (\"needle\")  \u2713 0 matches \u00b7 \u2713 done \u00b7 0.6s",
+      "    pattern: needle  output_mode: files",
+      "  \u2500\u2500 json \u2500\u2500",
+      "  {",
+      "    \"total_count\": 1,",
+      "    \"files\": [",
+      "      \"sample.py\"",
+      "    ]",
+      "  }",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "\u258eThinking\u2026",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      " F1 help \u00b7 \u2303F search \u00b7 / cmd \u00b7 \u2303J session",
+      "\u2695 Hermes     \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 live \u25b6\u25b6\u25b6",
+      "\u276f                                                                                                  \u2834",
+      "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
+      " connecting\u2026                                                                             \u25cf thinking"
+    ]
+  },
+  {
+    "case": "count",
+    "mode": "normal",
+    "highlight": true,
+    "start_callback": true,
+    "completion": [
+      {
+        "callback_args": [
+          "synthetic-count",
+          "search_files",
+          {
+            "pattern": "needle",
+            "output_mode": "count"
+          },
+          "{\"total_count\": 2, \"counts\": {\"sample.py\": 2}}"
+        ],
+        "result_lines": [
+          "{\"total_count\": 2, \"counts\": {\"sample.py\": 2}}"
+        ],
+        "summary": {
+          "primary": "\u2713 0 matches",
+          "exit_code": null,
+          "chips": [],
+          "stderr_tail": "",
+          "actions": [
+            {
+              "label": "edit cmd",
+              "hotkey": "E",
+              "kind": "edit_cmd",
+              "payload": "needle",
+              "payload_truncated": false
+            }
+          ],
+          "artifacts": [],
+          "is_error": false,
+          "error_kind": null,
+          "artifacts_truncated": false
+        },
+        "is_error": false
+      }
+    ],
+    "static_previews": [],
+    "phase": "done",
+    "kind": {
+      "kind": "json",
+      "confidence": 0.95,
+      "metadata": {}
+    },
+    "density": "default",
+    "classifier_input": "{\"total_count\": 2, \"counts\": {\"sample.py\": 2}}",
+    "selected_renderer": "JsonRenderer",
+    "mounted_renderer": "JsonRenderer",
+    "body_widgets": [
+      "StreamingToolBlock",
+      "ToolBodyContainer",
+      "Static",
+      "OmissionBar",
+      "Static",
+      "Static",
+      "Button",
+      "Button",
+      "Button",
+      "Static",
+      "Static",
+      "OmissionBar",
+      "Static",
+      "Static",
+      "Button",
+      "Button",
+      "Button",
+      "Button",
+      "Button",
+      "BodyFrame",
+      "Static",
+      "Static",
+      "ToolTail"
+    ],
+    "body_visible": true,
+    "body_region": "Region(x=1, y=1, width=99, height=9)",
+    "visible_body_text": [
+      "   pattern: needle  output_mode: count",
+      " \u2500\u2500 json \u2500\u2500",
+      " {",
+      "   \"total_count\": 2,",
+      "   \"counts\": {",
+      "     \"sample.py\": 2",
+      "   }",
+      " }",
+      ""
+    ],
+    "screen_text": [
+      " \u25be  \udb80\udf49 grep (\"needle\")  \u2713 0 matches \u00b7 \u2713 done \u00b7 0.6s",
+      "    pattern: needle  output_mode: count",
+      "  \u2500\u2500 json \u2500\u2500",
+      "  {",
+      "    \"total_count\": 2,",
+      "    \"counts\": {",
+      "      \"sample.py\": 2",
+      "    }",
+      "  }",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "\u258eThinking\u2026",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      " F1 help \u00b7 \u2303F search \u00b7 / cmd \u00b7 \u2303J session",
+      "\u2695 Hermes     \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 live \u25b6\u25b6\u25b6",
+      "\u276f                                                                                                  \u2826",
+      "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
+      " connecting\u2026                                                                             \u25cf thinking"
+    ]
+  },
+  {
+    "case": "empty",
+    "mode": "normal",
+    "highlight": true,
+    "start_callback": true,
+    "completion": [
+      {
+        "callback_args": [
+          "synthetic-empty",
+          "search_files",
+          {
+            "pattern": "absent"
+          },
+          "{\"total_count\": 0}"
+        ],
+        "result_lines": [
+          "{\"total_count\": 0}"
+        ],
+        "summary": {
+          "primary": "\u2713 0 matches",
+          "exit_code": null,
+          "chips": [],
+          "stderr_tail": "",
+          "actions": [
+            {
+              "label": "edit cmd",
+              "hotkey": "E",
+              "kind": "edit_cmd",
+              "payload": "absent",
+              "payload_truncated": false
+            }
+          ],
+          "artifacts": [],
+          "is_error": false,
+          "error_kind": null,
+          "artifacts_truncated": false
+        },
+        "is_error": false
+      }
+    ],
+    "static_previews": [],
+    "phase": "done",
+    "kind": {
+      "kind": "text",
+      "confidence": 1.0,
+      "metadata": {}
+    },
+    "density": "default",
+    "classifier_input": "{\"total_count\": 0}",
+    "selected_renderer": "FallbackRenderer",
+    "mounted_renderer": "StreamingSearchRenderer",
+    "body_widgets": [
+      "StreamingToolBlock",
+      "ToolBodyContainer",
+      "Static",
+      "OmissionBar",
+      "Static",
+      "Static",
+      "Button",
+      "Button",
+      "Button",
+      "Static",
+      "CopyableRichLog",
+      "Static",
+      "OmissionBar",
+      "Static",
+      "Static",
+      "Button",
+      "Button",
+      "Button",
+      "Button",
+      "Button",
+      "ToolTail"
+    ],
+    "body_visible": true,
+    "body_region": "Region(x=1, y=1, width=99, height=3)",
+    "visible_body_text": [
+      "   pattern: absent",
+      " {\"total_count\": 0}",
+      ""
+    ],
+    "screen_text": [
+      " \u25be  \udb80\udf49 grep (\"absent\")  \u2713 0 matches \u00b7 \u2713 done \u00b7 0.5s",
+      "    pattern: absent",
+      "  {\"total_count\": 0}",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "\u258eThinking\u2026",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      " F1 help \u00b7 \u2303F search \u00b7 / cmd \u00b7 \u2303J session",
+      "\u2695 Hermes     \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 live \u25b6\u25b6\u25b6",
+      "\u276f                                                                                                  \u2827",
+      "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
+      " connecting\u2026                                                                             \u25cf thinking"
+    ]
+  },
+  {
+    "case": "read-static-preview",
+    "mode": "verbose",
+    "highlight": true,
+    "start_callback": false,
+    "completion": [
+      {
+        "callback_args": [
+          "synthetic-read-static-preview",
+          "read_file",
+          {
+            "path": "/synthetic/sample.py"
+          },
+          "{\"content\": \"1|def sample():\\n2|    return 1\", \"total_lines\": 2, \"file_size\": 27, \"truncated\": false, \"is_binary\": false, \"is_image\": false}"
+        ],
+        "result_lines": null,
+        "summary": {
+          "primary": "\u2713 140b",
+          "exit_code": null,
+          "chips": [
+            {
+              "text": "140b",
+              "kind": "bytes",
+              "tone": "neutral",
+              "remediation": null
+            }
+          ],
+          "stderr_tail": "",
+          "actions": [
+            {
+              "label": "open first",
+              "hotkey": "o",
+              "kind": "open_first",
+              "payload": null,
+              "payload_truncated": false
+            },
+            {
+              "label": "copy body",
+              "hotkey": "c",
+              "kind": "copy_body",
+              "payload": "{\"content\": \"1|def sample():\\n2|    return 1\", \"total_lines\": 2, \"file_size\": 27, \"truncated\": false, \"is_binary\": false, \"is_image\": false}",
+              "payload_truncated": false
+            }
+          ],
+          "artifacts": [
+            {
+              "label": "sample.py",
+              "path_or_url": "/synthetic/sample.py",
+              "kind": "file"
+            }
+          ],
+          "is_error": false,
+          "error_kind": null,
+          "artifacts_truncated": false
+        },
+        "is_error": false
+      }
+    ],
+    "static_previews": [
+      {
+        "path": "/synthetic/sample.py",
+        "generated_lines": [
+          "\u001b[2m  \u250a \ud83d\udcc4 sample.py\u001b[0m",
+          "  \u250a   \u001b[38;2;192;154;96m1\u001b[0m\u001b[38;2;160;152;128m|\u001b[0m\u001b[1;38;2;232;168;56mdef\u001b[0m \u001b[1;38;2;255;191;0msample\u001b[0m():",
+          "  \u250a   \u001b[38;2;192;154;96m2\u001b[0m\u001b[38;2;160;152;128m|\u001b[0m    \u001b[1;38;2;232;168;56mreturn\u001b[0m \u001b[38;2;192;154;96m1\u001b[0m"
+        ],
+        "mount_method_exists": false
+      }
+    ],
+    "screen_text": [
+      "",
+      "\u258eThinking\u2026",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      " F1 help \u00b7 \u2303F search \u00b7 / cmd \u00b7 \u2303J session",
+      "\u2695 \u25cf thCnRX4g \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 live \u25b6\u25b6\u25b6",
+      "\u276f                                                                                                  \u2839",
+      "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
+      " connecting\u2026                                                                             \u25cf thinking"
+    ]
+  }
+]

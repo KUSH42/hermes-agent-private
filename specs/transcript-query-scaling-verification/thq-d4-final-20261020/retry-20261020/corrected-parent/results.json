@@ -1,0 +1,106 @@
+[
+  {
+    "setting": "160x48-effects-0",
+    "result": {
+      "exact_source": true,
+      "anchored_frames_passed": true,
+      "follow": "pinned",
+      "scroll": 74,
+      "maximum": 74,
+      "size": [
+        160,
+        48
+      ],
+      "paints": 264,
+      "events": 2472,
+      "anchored_resize_passed": true,
+      "pinned_resize_passed": true,
+      "initial_size": [
+        160,
+        48
+      ],
+      "effects": false
+    },
+    "resource_limits_verified": true,
+    "session_removed": true,
+    "child_error_records": 0
+  },
+  {
+    "setting": "160x48-effects-1",
+    "result": {
+      "exact_source": true,
+      "anchored_frames_passed": true,
+      "follow": "pinned",
+      "scroll": 74,
+      "maximum": 74,
+      "size": [
+        160,
+        48
+      ],
+      "paints": 305,
+      "events": 2834,
+      "anchored_resize_passed": true,
+      "pinned_resize_passed": true,
+      "initial_size": [
+        160,
+        48
+      ],
+      "effects": true
+    },
+    "resource_limits_verified": true,
+    "session_removed": true,
+    "child_error_records": 0
+  },
+  {
+    "setting": "80x24-effects-0",
+    "result": {
+      "exact_source": true,
+      "anchored_frames_passed": true,
+      "follow": "pinned",
+      "scroll": 151,
+      "maximum": 151,
+      "size": [
+        80,
+        24
+      ],
+      "paints": 314,
+      "events": 2753,
+      "anchored_resize_passed": true,
+      "pinned_resize_passed": true,
+      "initial_size": [
+        80,
+        24
+      ],
+      "effects": false
+    },
+    "resource_limits_verified": true,
+    "session_removed": true,
+    "child_error_records": 0
+  },
+  {
+    "setting": "80x24-effects-1",
+    "result": {
+      "exact_source": true,
+      "anchored_frames_passed": true,
+      "follow": "pinned",
+      "scroll": 151,
+      "maximum": 151,
+      "size": [
+        80,
+        24
+      ],
+      "paints": 341,
+      "events": 2788,
+      "anchored_resize_passed": true,
+      "pinned_resize_passed": true,
+      "initial_size": [
+        80,
+        24
+      ],
+      "effects": true
+    },
+    "resource_limits_verified": true,
+    "session_removed": true,
+    "child_error_records": 0
+  }
+]

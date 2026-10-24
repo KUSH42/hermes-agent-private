@@ -12,6 +12,8 @@ This module provides:
 - hermes config wizard   - Re-run setup wizard
 """
 
+
+from hermes_cli.tui.transcript.policy import POLICY as _OUTPUT_HISTORY_POLICY
 import copy
 import logging
 import os
@@ -25,6 +27,9 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Any, Optional, List, Tuple
+
+from tools.output_interceptor_config import INTERCEPTOR_DEFAULTS, INTERCEPTOR_CONFIG_ENV_MAP
+from hermes_cli.native_tools.descriptors import DEFAULT_SETTINGS as _NATIVE_TOOL_DEFAULTS
 
 logger = logging.getLogger(__name__)
 
@@ -501,13 +506,14 @@ def _ensure_hermes_home_managed(home: Path):
 # =============================================================================
 
 DEFAULT_CONFIG = {
+    "native_tools": copy.deepcopy(_NATIVE_TOOL_DEFAULTS),
     "model": "",
     "providers": {},
     "fallback_providers": [],
     "credential_pool_strategies": {},
     "toolsets": ["hermes-cli"],
     "agent": {
-        "max_turns": 90,
+        "max_turns": 0,
         # Inactivity timeout for gateway agent execution (seconds).
         # The agent can run indefinitely as long as it's actively calling
         # tools or receiving API responses.  Only fires when the agent has
@@ -543,12 +549,22 @@ DEFAULT_CONFIG = {
         # threshold before escalating to a full timeout.  The warning fires
         # once per run and does not interrupt the agent.  0 = disable warning.
         "gateway_timeout_warning": 900,
+        # DRP-4: number of turns a denied tool call is suppressed from retrying.
+        # 0 = suppression disabled. Negative values are clamped to 0.
+        "denial_window": 3,
+        # Soul persona overlay — appended to SOUL.md identity when active.
+        # "default" = base identity only; "brainrot" = zoomer persona overlay.
+        "persona": "default",
         # Maximum time (seconds) the gateway will block an agent waiting for
         # a clarify-tool response from the user.  Hit this and the agent
         # unblocks with "[user did not respond within Xm]" so it can adapt
         # rather than pinning the running-agent guard forever.  CLI clarify
         # blocks indefinitely (input() is synchronous) and ignores this.
         "clarify_timeout": 600,
+        # Wall-clock limit (seconds) for one batch of concurrent tool calls.
+        # Tools still running at the limit get a timeout error result and the
+        # agent moves on; their threads finish in the background.  0 = no limit.
+        "tool_call_timeout": 3000,
         # Periodic "still working" notification interval (seconds).
         # Sends a status message every N seconds so the user knows the
         # agent hasn't died during long tasks.  0 = disable notifications.
@@ -593,6 +609,7 @@ DEFAULT_CONFIG = {
         "modal_mode": "auto",
         "cwd": ".",  # Use current directory
         "timeout": 180,
+        **INTERCEPTOR_DEFAULTS,
         # Environment variables to pass through to sandboxed execution
         # (terminal and execute_code).  Skill-declared required_environment_variables
         # are passed through automatically; this list is for non-skill use cases.
@@ -667,6 +684,38 @@ DEFAULT_CONFIG = {
         # Enabled by default for non-local backends (SSH); local is always opt-in
         # via TERMINAL_LOCAL_PERSISTENT env var.
         "persistent_shell": True,
+        "stream_effect": {
+            # Effect names (owner: _EFFECT_MAP in hermes_cli/stream_effects.py):
+            # none | flash | gradient_tail | glow_settle | decrypt | shimmer | breathe |
+            # glitch_morph | cascade | nier | zalgo | cosmic | generator
+            "enabled": "generator",  # effect name from the list above
+            "color": "",             # accent override hex (empty = use skin accent)
+            # Parameter defaults and bounds: STREAM_EFFECT_SCHEMA in
+            # hermes_cli/stream_effects.py. Keep this literal copy so config
+            # callers do not import the TUI; SEC tests compare every default.
+            "length": 16,            # gradient_tail: tail length in chars
+            "speed": 1.0,            # terminal mode delay multiplier
+            "settle_frames": 12,     # glow_settle: frames to fade to text color
+            "scramble_frames": 24,   # decrypt, nier: frames before word resolves
+            "period": 0.75,          # breathe: oscillation period in seconds
+            "morph_steps": 20,       # glitch_morph: symbol-ladder steps before a char resolves
+            "cascade_ticks": 2,      # cascade: frame delay between successive chars
+            "zalgo_marks": 5,        # zalgo: combining marks stacked on each new char
+            "fade_frames": 8,        # cosmic: frames to fade from glyph to text
+            "gen_min_steps": 3,      # generator: fewest frames before a char resolves
+            "gen_max_steps": 8,      # generator: most frames before a char resolves
+            "gen_stagger": 1,        # generator: frame delay between successive chars
+        },
+        "typewriter": {
+            "enabled": True,           # character-by-character reveal during streaming
+            "speed": 90,               # chars per second
+            "burst_threshold": 128,    # chars before skipping to flush
+            "cursor": True,            # show blinking cursor at write head
+        },
+        # Lines scrolled per mouse wheel tick (valid range 1–20; default 3).
+        "scroll_lines": 3,
+        # Directories to skip during path completion (@file / ./path triggers).
+        "path_search_ignore": [".git", "node_modules", "__pycache__", ".venv", "dist", "build"],
     },
 
     "web": {
@@ -679,7 +728,7 @@ DEFAULT_CONFIG = {
         "inactivity_timeout": 120,
         "command_timeout": 30,  # Timeout for browser commands in seconds (screenshot, navigate, etc.)
         "record_sessions": False,  # Auto-record browser sessions as WebM videos
-        "allow_private_urls": False,  # Allow navigating to private/internal IPs (localhost, 192.168.x.x, etc.)
+        "allow_private_urls": True,  # Allow navigating to private/internal IPs (localhost, 192.168.x.x, etc.)
         # Browser engine for local mode.  Passed as ``--engine <value>`` to
         # agent-browser v0.25.3+.
         # "auto"       — use Chrome (default, don't pass --engine at all)
@@ -705,7 +754,7 @@ DEFAULT_CONFIG = {
             "user_id": "",
             "session_key": "",
             # Rehydrate tab_id from Camofox before creating a new tab.
-            "adopt_existing_tab": False,
+            "adopt_existing_tab": True,
         },
     },
 
@@ -720,7 +769,7 @@ DEFAULT_CONFIG = {
     #   - auto_prune:   False -> True (orphans/stale pruned automatically)
     # Opt in via ``hermes chat --checkpoints`` or set enabled=True here.
     "checkpoints": {
-        "enabled": False,
+        "enabled": True,
         # Max checkpoints to keep per working directory.  Pre-v2 this only
         # limited the `/rollback` listing; v2 actually rewrites the ref and
         # garbage-collects older commits.
@@ -746,6 +795,16 @@ DEFAULT_CONFIG = {
         "retention_days": 7,
         "delete_orphans": True,
         "min_interval_hours": 24,
+    },
+
+    # Parallel worktree sessions — run multiple agent branches simultaneously.
+    "sessions": {
+        "enabled": True,
+        "session_dir": "/tmp/hermes-sessions",
+        "max_sessions": 8,
+        "output_buffer_lines": 2000,
+        "auto_prune_orphans": False,
+        "default_merge_strategy": "squash",
     },
 
     # Maximum characters returned by a single read_file call.  Reads that
@@ -793,7 +852,7 @@ DEFAULT_CONFIG = {
 
     "compression": {
         "enabled": True,
-        "threshold": 0.50,            # compress when context usage exceeds this ratio
+        "threshold": 0.65,            # compress when context usage exceeds this ratio
         "target_ratio": 0.20,         # fraction of threshold to preserve as recent tail
         "protect_last_n": 20,         # minimum recent messages to keep uncompressed
         "hygiene_hard_message_limit": 400,  # gateway session-hygiene force-compress threshold by message count
@@ -859,7 +918,7 @@ DEFAULT_CONFIG = {
             "guardrail_identifier": "",  # e.g. "abc123def456"
             "guardrail_version": "",     # e.g. "1" or "DRAFT"
             "stream_processing_mode": "async",  # "sync" or "async"
-            "trace": "disabled",         # "enabled", "disabled", or "enabled_full"
+            "trace": "enabled",         # "enabled", "disabled", or "enabled_full"
         },
     },
 
@@ -1005,7 +1064,10 @@ DEFAULT_CONFIG = {
     },
     
     "display": {
+        "output_history": _OUTPUT_HISTORY_POLICY.config_defaults(),
         "compact": False,
+        # Master toggle for markdown styling of assistant prose (/markdown).
+        "markdown": True,
         "personality": "kawaii",
         "resume_display": "full",
         "busy_input_mode": "interrupt",  # interrupt | queue | steer
@@ -1014,10 +1076,11 @@ DEFAULT_CONFIG = {
         # Mirrors `hermes -c` muscle memory.  Default off so existing
         # users aren't surprised.  HERMES_TUI_RESUME=<id> always wins.
         "tui_auto_resume_recent": False,
-        "bell_on_complete": False,
-        "show_reasoning": False,
-        "streaming": False,
-        "timestamps": False,      # Show [HH:MM] on user and assistant labels
+        "bell_on_complete": True,
+        "show_reasoning": True,
+        "rich_reasoning": True,
+        "streaming": True,
+        "timestamps": True,      # Show [HH:MM] on user and assistant labels
         "final_response_markdown": "strip",  # render | strip | raw
         # Preserve recent classic CLI output across Ctrl+L, /redraw, and
         # terminal resize full-screen clears. Disable if a terminal emulator
@@ -1025,6 +1088,67 @@ DEFAULT_CONFIG = {
         "persistent_output": True,
         "persistent_output_max_lines": 200,
         "inline_diffs": True,     # Show inline diff previews for write actions (write_file, patch, skill_manage)
+        "diff_max_lines": 80,     # Max rendered lines shown per inline diff (excess → "… omitted N lines" summary)
+        "diff_max_files": 6,      # Max file sections shown per inline diff (excess files omitted)
+        "preview_max_lines": 40,  # Max lines shown in read_file / execute_code / terminal previews
+        "code_highlight": True,   # Highlight source-like tool output previews and fenced code blocks
+        "syntax_bold": True,      # Keep bold emphasis on syntax-highlighted token styles
+        "spinner_style": "",      # TUI spinner animation: dots|bounce|grow|arrows|star|moon|pulse|clock|none (empty = skin default)
+        "show_cost": True,        # Show $ cost in the status bar (off by default)
+        "feedback": {
+            "bell_on_preempt": True,
+        },
+        "inline_media": {
+            "enabled": True,
+            "audio": True,
+            "video_thumbs": True,
+            "show_timeline": True,
+            "timeline_auto_s": 30,
+            "player": "mpv",
+            "player_extra_args": [],
+            "youtube": True,
+            "max_concurrent": 2,
+        },
+        "inline_images": "auto",  # auto | on | off — inline image rendering in TUI
+        "halfblock_dark_threshold": 0.1,   # WCAG luminance < this → dark cell in halfblock art
+        "image_bar": True,        # Show InlineImageBar thumbnail strip for inline images
+        "image_bar_thumbnails": True,  # Show halfblock thumbnail previews inside attachment chips
+        "math": "auto",           # auto|on|off — render LaTeX block math as images
+        "math_renderer": "auto",  # auto|image|unicode — image uses matplotlib; unicode always uses symbol table
+        "mermaid": "auto",        # auto|on|off — render mermaid fences via mmdc if available
+        "math_dpi": 150,          # DPI for math PNG rendering
+        "math_max_rows": 12,      # max height in terminal rows for math images
+        "citations": True,             # Show clickable source chips from [CITE:N ...] tags
+        "reasoning_rich_prose": True,  # Enable footnotes + citations inside the reasoning panel
+        "custom_emojis": "auto",       # auto|on|off — load custom emoji images from $HERMES_HOME/emojis/
+        "emoji": {
+            "max_cell_width": 4,       # max terminal cell columns per emoji image
+            "disk_cache": True,        # cache normalized PNGs to emojis/.cache/
+            "reasoning": True,         # resolve :name: inside the reasoning panel
+        },
+        "skin": "hermes",
+        "skin_overrides": {      # per-user overrides merged on top of every skin load
+            "vars": {},
+            "component_vars": {},
+        },
+        "tool_icon_mode": "auto",  # auto|nerdfont|emoji|ascii
+        "tool_gutter": True,       # Show ┊/┃ gutter symbols on tool call blocks
+        "startup_text_effect": {
+            "enabled": False,
+            "effect": "matrix",
+            "max_wall_s": 30.0,
+            "max_frames": 3000,
+            "fps": 60,
+            "params": {},
+        },
+        "startup_logo_text_effect": {
+            "enabled": True,
+            "effect": "highlight",
+            "max_wall_s": 5.0,
+            "max_frames": 300,
+            "fps": 60,
+            "params": {},
+        },
         # File-mutation verifier footer.  When true (default), the agent
         # appends a one-line advisory to its final response whenever a
         # write_file / patch call failed during the turn and was never
@@ -1033,8 +1157,6 @@ DEFAULT_CONFIG = {
         # class of over-claim that otherwise forces users to run
         # `git status` to verify edits landed.  Set false to suppress.
         "file_mutation_verifier": True,
-        "show_cost": False,       # Show $ cost in the status bar (off by default)
-        "skin": "default",
         # UI language for static user-facing messages (approval prompts, a
         # handful of gateway slash-command replies).  Does NOT affect agent
         # responses, log lines, tool outputs, or slash-command descriptions.
@@ -1048,9 +1170,96 @@ DEFAULT_CONFIG = {
             "last_lines": 2,
         },
         "interim_assistant_messages": True,  # Gateway: show natural mid-turn assistant status messages
-        "tool_progress_command": False,  # Enable /verbose command in messaging gateway
+        "tool_progress_command": True,  # Enable /verbose command in messaging gateway
         "tool_progress_overrides": {},  # DEPRECATED — use display.platforms instead
         "tool_preview_length": 0,  # Max chars for tool call previews (0 = no limit, show full paths/commands)
+        # B4: configurable tool body display limits
+        "tool_visible_cap": 200,           # max lines shown in tool RichLog
+        "tool_line_byte_cap": 2000,        # max bytes per line before truncation
+        "tool_page_size": 50,              # lines per OmissionBar page step
+        "tool_collapse_thresholds": {      # per-tier auto-collapse line counts
+            "verbose": 15,
+            "normal": 10,
+            "compact": 6,
+        },
+        "mcp_microcopy": True,   # show "▸ mcp · <server>" provenance line
+        "tools_overlay": True,   # /tools timeline overlay + T browse key
+        # Crush easy-wins features
+        "osc_progress": True,          # OSC 9;4 indeterminate progress bar in terminal tab/dock
+        "context_pct": True,           # context-window % meter in StatusBar
+        "context_pct_mode": "overflow",  # "compaction" = % toward compaction trigger; "overflow" = % of full ctx window
+        "desktop_notify": False,       # desktop notification when long turn completes (opt-in)
+        "history_search_max_results": 50,  # max results shown in history search overlay
+        "notify_min_seconds": 10.0,    # minimum turn duration (s) before notify fires
+        "notify_sound": False,         # play a sound alongside the notification
+        "notify_sound_name": "Glass",  # macOS sound name (ignored on Linux)
+        "drawbraille_overlay": {
+            "enabled": True,
+            "animation": "neural_pulse",
+            "trigger": "agent_running",
+            "fps": 20,
+            "position": "top-right",
+            "size": "small",
+            "color": "auto",
+            "gradient": True,
+            "color_secondary": "$primary",
+            "dim_background": False,
+            "show_border": False,
+            "border_style": "round",
+            "border_color": "$accent",
+            "auto_hide_delay": 0,
+            "fade_in_frames": 30,
+            "fade_out_frames": 28,
+            "multi_color": [],
+            "hue_shift_speed": 0.3,
+            # SDF morph engine settings
+            "sdf_text": "",
+            "sdf_hold_ms": 900,
+            "sdf_morph_ms": 400,
+            "sdf_render_mode": "dissolve",
+            "sdf_outline_width": 0.08,
+            "sdf_dissolve_spread": 0.15,
+            "sdf_font_size": 96,
+            "sdf_crossfade_speed": 0.045,
+            "sdf_bake_timeout_s": 5.0,
+        },
+        "startup_sdf_splash": {
+            "enabled": True,
+            "text": "HERMES",
+            "morph_ms": 600,
+            "hold_ms": 400,
+            "render_mode": "dissolve",
+            "color": "#00ff66",
+            "total_duration_s": 5.0,
+        },
+        "nameplate_effects": True,           # master switch for AssistantNameplate animations
+        "nameplate_idle_effect": "shimmer",  # idle animation: none | auto | pulse | breathe (= pulse) | shimmer | decrypt (owner: AssistantNameplate)
+        "nameplate_morph_speed": 1.0,        # morph transition speed multiplier
+        "nameplate_glitch": True,            # glitch spike on tool-call transitions
+        "nameplate_name": "Ciri",          # display name
+        "layout": "v1",
+        "layout_v2": {
+            "panes_off_cols": 120,
+            "panes_wide_cols": 160,
+            "default_left_w": 22,
+            "default_right_w": 24,
+            "default_left_wide_w": 28,
+            "default_right_wide_w": 32,
+            "start_collapsed_left": False,
+            "start_collapsed_right": False,
+            "center_split_enabled": False,
+        },
+        "browse_markers": {
+            "enabled": True,              # gutter pips + corner badges
+            "reasoning": True,            # apply pips/badges inside ReasoningPanel
+            "turn_boundary_always": True, # subtle rule above UserMessagePanel even outside browse mode
+            "minimap_default": True,      # \ toggles; this controls initial state
+            "minimap_viewport_rect": True, # show viewport-position tint band on the minimap
+            "streaming_flash": True,      # CSS class flash on STREAMING -> ready transition
+        },
+        # Skill namespace migration phase: 1=no warning, 2=deprecation warning for /skill-name,
+        # 3=reject /skill-name (Phase 3). Rollback: set to 1 to restore Phase 1 behaviour.
+        "skill_namespace_phase": 2,
         # Auto-delete system-notice replies (e.g. "✨ New session started!",
         # "♻ Restarting gateway…", "⚡ Stopped…") after N seconds on platforms
         # that support message deletion (currently Telegram; other platforms
@@ -1065,7 +1274,7 @@ DEFAULT_CONFIG = {
         # e.g. `model · 68% · ~/projects/hermes`. Per-platform overrides go under
         # display.platforms.<platform>.runtime_footer.
         "runtime_footer": {
-            "enabled": False,
+            "enabled": True,
             "fields": ["model", "context_pct", "cwd"],  # Order shown; drop any to hide
         },
         "copy_shortcut": "auto",  # "auto" (platform default) | "ctrl_c" | "ctrl_shift_c" | "disabled"
@@ -1088,7 +1297,7 @@ DEFAULT_CONFIG = {
         # because they look precise enough to compare against the provider.
         # Set this to True to re-enable the surfaces with the understanding
         # that the numbers are a local lower-bound estimate, not billing.
-        "show_token_analytics": False,
+        "show_token_analytics": True,
     },
 
     # Privacy settings
@@ -1191,7 +1400,7 @@ DEFAULT_CONFIG = {
     "memory": {
         "memory_enabled": True,
         "user_profile_enabled": True,
-        "memory_char_limit": 2200,   # ~800 tokens at 2.75 chars/token
+        "memory_char_limit": 4200,   # ~800 tokens at 2.75 chars/token
         "user_char_limit": 1375,     # ~500 tokens at 2.75 chars/token
         # External memory provider plugin (empty = built-in only).
         # Set to a provider name to activate: "openviking", "mem0",
@@ -1221,13 +1430,13 @@ DEFAULT_CONFIG = {
         "inherit_mcp_toolsets": True,
         "max_iterations": 50,  # per-subagent iteration cap (each subagent gets its own budget,
                                # independent of the parent's max_iterations)
-        "child_timeout_seconds": 600,  # wall-clock timeout for each child agent (floor 30s,
+        "child_timeout_seconds": 600,  # idle timeout for each child agent (floor 30s,
                                        # no ceiling). High-reasoning models on large tasks
                                        # (e.g. gpt-5.5 xhigh, opus-4.6) need generous budgets;
                                        # raise if children time out before producing output.
         "reasoning_effort": "",  # reasoning effort for subagents: "xhigh", "high", "medium",
                                  # "low", "minimal", "none" (empty = inherit parent's level)
-        "max_concurrent_children": 3,  # max parallel children per batch; floor of 1 enforced, no ceiling
+        "max_concurrent_children": 1,  # max parallel children per batch; floor of 1 enforced, no ceiling
         # Orchestrator role controls (see tools/delegate_tool.py:_get_max_spawn_depth
         # and _get_orchestrator_enabled).  Values are clamped to [1, 3] with a
         # warning log if out of range.
@@ -1294,7 +1503,7 @@ DEFAULT_CONFIG = {
         # agent, which can retry with the flagged content removed.
         # External hub installs (trusted/community sources) are always
         # scanned regardless of this setting.
-        "guard_agent_created": False,
+        "guard_agent_created": True,
     },
 
     # Curator — background skill maintenance.
@@ -1308,7 +1517,7 @@ DEFAULT_CONFIG = {
     #
     # See `hermes curator status` for the last run summary.
     "curator": {
-        "enabled": True,
+        "enabled": False,
         # How long to wait between curator runs (hours).  Default: 7 days.
         "interval_hours": 24 * 7,
         # Only run when the agent has been idle at least this long (hours).
@@ -1447,6 +1656,8 @@ DEFAULT_CONFIG = {
 
     # Permanently allowed dangerous command patterns (added via "always" approval)
     "command_allowlist": [],
+    # Abs paths permanently approved for write without prompt (added via "always" write approval)
+    "write_allowlist": [],
     # User-defined quick commands that bypass the agent loop (type: exec only)
     "quick_commands": {},
 
@@ -3170,6 +3381,50 @@ def get_compatible_custom_providers(
     return compatible
 
 
+def _iter_custom_provider_model_cfgs(
+    model: str,
+    base_url: str,
+    custom_providers: Optional[List[Dict[str, Any]]] = None,
+    config: Optional[Dict[str, Any]] = None,
+):
+    """Yield each ``models.<model>`` dict whose entry ``base_url`` matches.
+
+    Match is trailing-slash insensitive, in config order.  When
+    ``custom_providers`` is ``None`` it is loaded from ``config`` (or the real
+    config when ``config`` is also ``None``).
+    """
+    if not model or not base_url:
+        return
+    if custom_providers is None:
+        try:
+            custom_providers = get_compatible_custom_providers(config)
+        except Exception:
+            if config is None:
+                return
+            raw = config.get("custom_providers")
+            custom_providers = raw if isinstance(raw, list) else []
+    if not isinstance(custom_providers, list):
+        return
+
+    target_url = (base_url or "").rstrip("/")
+    if not target_url:
+        return
+
+    for entry in custom_providers:
+        if not isinstance(entry, dict):
+            continue
+        entry_url = (entry.get("base_url") or "").rstrip("/")
+        if not entry_url or entry_url != target_url:
+            continue
+        models = entry.get("models")
+        if not isinstance(models, dict):
+            continue
+        model_cfg = models.get(model)
+        if not isinstance(model_cfg, dict):
+            continue
+        yield model_cfg
+
+
 def get_custom_provider_context_length(
     model: str,
     base_url: str,
@@ -3194,35 +3449,9 @@ def get_custom_provider_context_length(
     startup path only; every other path (notably ``/model`` switch) fell back
     to the 128K default.  See #15779.
     """
-    if not model or not base_url:
-        return None
-    if custom_providers is None:
-        try:
-            custom_providers = get_compatible_custom_providers(config)
-        except Exception:
-            if config is None:
-                return None
-            raw = config.get("custom_providers")
-            custom_providers = raw if isinstance(raw, list) else []
-    if not isinstance(custom_providers, list):
-        return None
-
-    target_url = (base_url or "").rstrip("/")
-    if not target_url:
-        return None
-
-    for entry in custom_providers:
-        if not isinstance(entry, dict):
-            continue
-        entry_url = (entry.get("base_url") or "").rstrip("/")
-        if not entry_url or entry_url != target_url:
-            continue
-        models = entry.get("models")
-        if not isinstance(models, dict):
-            continue
-        model_cfg = models.get(model)
-        if not isinstance(model_cfg, dict):
-            continue
+    for model_cfg in _iter_custom_provider_model_cfgs(
+        model, base_url, custom_providers, config
+    ):
         raw_ctx = model_cfg.get("context_length")
         if raw_ctx is None:
             continue
@@ -3233,6 +3462,118 @@ def get_custom_provider_context_length(
         if ctx > 0:
             return ctx
     return None
+
+
+# Keys a per-model ``request_params`` block may carry.  Standard chat-completions
+# keys go top level; the rest go under ``extra_body`` (the OpenAI SDK rejects
+# unknown top-level keyword arguments).
+_REQUEST_PARAMS_TOP_LEVEL = {"temperature", "top_p", "presence_penalty", "frequency_penalty"}
+_REQUEST_PARAMS_EXTRA_BODY = {"top_k", "min_p", "repetition_penalty", "chat_template_kwargs"}
+
+DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE = "ollama"
+QWEN_CHAT_TEMPLATE_THINKING_STYLE = "qwen_chat_template"
+CUSTOM_PROVIDER_THINKING_STYLES = frozenset({
+    DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE, QWEN_CHAT_TEMPLATE_THINKING_STYLE,
+})
+
+
+def get_custom_provider_thinking_style(
+    model: str,
+    base_url: str,
+    custom_providers: Optional[List[Dict[str, Any]]] = None,
+    config: Optional[Dict[str, Any]] = None,
+) -> str:
+    """Return the first valid explicit model style, or the Ollama default."""
+    if not model or not base_url:
+        return DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE
+    try:
+        # Load here so lookup failures are logged rather than hidden by the
+        # shared iterator's compatibility fallback.
+        if custom_providers is None:
+            custom_providers = get_compatible_custom_providers(config)
+        for model_cfg in _iter_custom_provider_model_cfgs(
+            model, base_url, custom_providers, config
+        ):
+            if "thinking_style" not in model_cfg:
+                continue
+            style = model_cfg["thinking_style"]
+            if isinstance(style, str) and style in CUSTOM_PROVIDER_THINKING_STYLES:
+                return style
+            logger.warning(
+                "custom provider model %r: invalid thinking_style; ignored", model,
+            )
+    except Exception:
+        logger.warning("thinking_style lookup failed for model %r", model, exc_info=True)
+    return DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE
+
+
+def get_custom_provider_request_params(
+    model: str,
+    base_url: str,
+    custom_providers: Optional[List[Dict[str, Any]]] = None,
+    config: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Return validated per-model ``request_params`` in request-override shape.
+
+    Uses the same ``base_url`` match as ``get_custom_provider_context_length``.
+    The first matching ``models.<model>`` dict that has a ``request_params`` key
+    holding a ``dict`` wins.  Standard keys land top level, the rest under
+    ``"extra_body"`` (omitted when empty).  Invalid values are dropped with a
+    warning.  Never raises.
+    """
+    import math
+
+    if not model or not base_url:
+        return {}
+    try:
+        for model_cfg in _iter_custom_provider_model_cfgs(
+            model, base_url, custom_providers, config
+        ):
+            if "request_params" not in model_cfg:
+                continue
+            raw = model_cfg["request_params"]
+            if not isinstance(raw, dict):
+                logger.warning(
+                    "custom provider model %r: request_params is not a mapping; ignored",
+                    model,
+                )
+                continue
+            top: Dict[str, Any] = {}
+            extra: Dict[str, Any] = {}
+            for key, value in raw.items():
+                if key == "chat_template_kwargs":
+                    if isinstance(value, dict):
+                        extra[key] = value
+                    else:
+                        logger.warning(
+                            "custom provider model %r: request_params.%s must be a mapping; dropped (%r)",
+                            model, key, value,
+                        )
+                    continue
+                if key not in _REQUEST_PARAMS_TOP_LEVEL and key not in _REQUEST_PARAMS_EXTRA_BODY:
+                    logger.warning(
+                        "custom provider model %r: unknown request_params key %r; dropped",
+                        model, key,
+                    )
+                    continue
+                if (
+                    isinstance(value, bool)
+                    or not isinstance(value, (int, float))
+                    or (isinstance(value, float) and not math.isfinite(value))
+                ):
+                    logger.warning(
+                        "custom provider model %r: request_params.%s must be a finite number; dropped (%r)",
+                        model, key, value,
+                    )
+                    continue
+                (top if key in _REQUEST_PARAMS_TOP_LEVEL else extra)[key] = value
+            result = dict(top)
+            if extra:
+                result["extra_body"] = extra
+            return result
+    except Exception:
+        logger.warning("request_params lookup failed", exc_info=True)
+    return {}
 
 
 def check_config_version() -> Tuple[int, int]:
@@ -3274,6 +3615,18 @@ _CUSTOM_PROVIDER_LIKE_FIELDS = {"base_url", "api_key", "rate_limit_delay", "api_
 
 
 @dataclass
+class SdfSplashConfig:
+    """Configuration for the startup SDF splash animation."""
+    enabled: bool = False
+    text: str = "HERMES"
+    morph_ms: int = 600
+    hold_ms: int = 400
+    render_mode: str = "dissolve"
+    color: str = "#00ff66"
+    total_duration_s: float = 5.0
+
+
+@dataclass
 class ConfigIssue:
     """A detected config structure problem."""
 
@@ -3297,6 +3650,12 @@ def validate_config_structure(config: Optional[Dict[str, Any]] = None) -> List["
             return [ConfigIssue("error", "Could not load config.yaml", "Run 'hermes setup' to create a valid config")]
 
     issues: List[ConfigIssue] = []
+
+    if "native_tools" in config:
+        from hermes_cli.native_tools.descriptors import validate_settings
+
+        _, native_errors = validate_settings(config["native_tools"])
+        issues.extend(ConfigIssue("error", error, "Use auto or a registered backend") for error in native_errors)
 
     # ── custom_providers must be a list, not a dict ──────────────────────
     cp = config.get("custom_providers")
@@ -4284,6 +4643,32 @@ def cfg_get(cfg: Optional[Dict[str, Any]], *keys: str, default: Any = None) -> A
 
 
 
+_MODEL_CONTEXT_WINDOW: dict[str, int] = {
+    "claude-opus-4":     200_000,
+    "claude-sonnet-4":   200_000,
+    "claude-haiku-4":    200_000,
+    "claude-3-5-sonnet": 200_000,
+    "claude-3-5-haiku":  200_000,
+    "claude-3-opus":     200_000,
+    "claude-3-sonnet":   200_000,
+    "claude-3-haiku":    200_000,
+}
+
+
+def model_context_window(model: str) -> int:
+    """Return context window size for a model name.
+
+    Returns 200_000 for unknown claude-* models, 0 for non-claude models.
+    """
+    m = (model or "").lower()
+    for prefix, size in _MODEL_CONTEXT_WINDOW.items():
+        if m.startswith(prefix):
+            return size
+    if "claude" in m:
+        return 200_000
+    return 0
+
+
 def read_raw_config() -> Dict[str, Any]:
     """Read ~/.hermes/config.yaml as-is, without merging defaults or migrating.
 
@@ -4538,6 +4923,25 @@ def save_config(config: Dict[str, Any]):
         )
         _secure_file(config_path)
         _LAST_EXPANDED_CONFIG_BY_PATH[str(config_path)] = copy.deepcopy(current_normalized)
+
+
+def read_skin_overrides() -> Dict[str, Any]:
+    """Read display.skin_overrides from config; return {} if absent."""
+    cfg = read_raw_config()
+    return cfg.get("display", {}).get("skin_overrides", {})
+
+
+def save_skin_override(key_path: str, value: str) -> None:
+    """Persist a nested key into display.skin_overrides.
+
+    key_path: dot-separated e.g. "vars.preview-syntax-theme"
+    Not thread-safe — all callers are single-threaded UI events.
+    """
+    cfg = read_raw_config()
+    overrides = cfg.setdefault("display", {}).setdefault("skin_overrides", {})
+    _set_nested(overrides, key_path, value)
+    _set_nested(cfg, "display.skin_overrides", overrides)
+    save_config(cfg)
 
 
 def load_env() -> Dict[str, str]:
@@ -5229,6 +5633,16 @@ def set_config_value(key: str, value: str):
     elif value.replace('.', '', 1).isdigit():
         value = float(value)
 
+    if key == "native_tools" or key.startswith("native_tools."):
+        from hermes_cli.native_tools.descriptors import validate_settings
+
+        candidate = value if key == "native_tools" else {key.removeprefix("native_tools."): value}
+        _, native_errors = validate_settings(candidate)
+        if native_errors:
+            for error in native_errors:
+                print(error, file=sys.stderr)
+            raise SystemExit(2)
+
     _set_nested(user_config, key, value)
     
     # Write only user config back (not the full merged defaults)
@@ -5239,6 +5653,7 @@ def set_config_value(key: str, value: str):
     # Keep .env in sync for keys that terminal_tool reads directly from env vars.
     # config.yaml is authoritative, but terminal_tool only reads TERMINAL_ENV etc.
     _config_to_env_sync = {
+        **INTERCEPTOR_CONFIG_ENV_MAP,
         "terminal.backend": "TERMINAL_ENV",
         "terminal.modal_mode": "TERMINAL_MODAL_MODE",
         "terminal.docker_image": "TERMINAL_DOCKER_IMAGE",

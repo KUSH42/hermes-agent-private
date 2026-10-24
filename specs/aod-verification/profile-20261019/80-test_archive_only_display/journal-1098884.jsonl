@@ -1,0 +1,6 @@
+{"event": "start", "nodeid": "tests/tui/test_archive_only_display.py::TestLiveRouteRemoved::test_aod_2_uncaptured_stream_events_release_without_display", "monotonic": 94174.890707608, "utc": "2026-10-19T14:06:15.025145Z"}
+{"event": "passed", "nodeid": "tests/tui/test_archive_only_display.py::TestLiveRouteRemoved::test_aod_2_uncaptured_stream_events_release_without_display", "monotonic": 94175.293393735, "utc": "2026-10-19T14:06:15.427831Z"}
+{"event": "finish", "nodeid": "tests/tui/test_archive_only_display.py::TestLiveRouteRemoved::test_aod_2_uncaptured_stream_events_release_without_display", "monotonic": 94175.293832425, "utc": "2026-10-19T14:06:15.428269Z"}
+{"event": "start", "nodeid": "tests/tui/test_archive_only_display.py::TestTurnEndResidency::test_aod_3_turn_end_schedules_history_window", "monotonic": 94175.293918129, "utc": "2026-10-19T14:06:15.428355Z"}
+{"event": "passed", "nodeid": "tests/tui/test_archive_only_display.py::TestTurnEndResidency::test_aod_3_turn_end_schedules_history_window", "monotonic": 94177.297049366, "utc": "2026-10-19T14:06:17.431487Z"}
+{"event": "finish", "nodeid": "tests/tui/test_archive_only_display.py::TestTurnEndResidency::test_aod_3_turn_end_schedules_history_window", "monotonic": 94177.298210075, "utc": "2026-10-19T14:06:17.432647Z"}

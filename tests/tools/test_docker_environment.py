@@ -512,3 +512,34 @@ def test_run_as_host_user_warns_and_skips_when_no_posix_ids(monkeypatch, caplog)
         "does not expose POSIX uid/gid" in rec.getMessage()
         for rec in caplog.records
     ), "expected a warning when POSIX ids are unavailable"
+
+
+# ── docker_extra_args wiring tests ────────────────────────────────
+
+
+def test_env_config_reads_docker_extra_args_env_var(monkeypatch):
+    """TERMINAL_DOCKER_EXTRA_ARGS must reach the terminal config; otherwise the
+    documented env var silently does nothing."""
+    from tools import terminal_tool
+
+    monkeypatch.setenv("TERMINAL_DOCKER_EXTRA_ARGS", '["--cap-add", "SETUID"]')
+    assert terminal_tool._get_env_config()["docker_extra_args"] == ["--cap-add", "SETUID"]
+
+
+def test_create_environment_passes_docker_extra_args(monkeypatch):
+    """_create_environment must forward docker_extra_args to DockerEnvironment,
+    or the config key is read but never applied to `docker run`."""
+    from tools import terminal_tool
+
+    captured = {}
+
+    class _Fake:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+    monkeypatch.setattr(terminal_tool, "_DockerEnvironment", _Fake)
+    terminal_tool._create_environment(
+        "docker", "python:3.11", "/root", 60,
+        container_config={"docker_extra_args": ["--cap-add", "SETUID"]},
+    )
+    assert captured["extra_args"] == ["--cap-add", "SETUID"]

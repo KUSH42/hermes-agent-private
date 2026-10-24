@@ -26,6 +26,13 @@ mirrors the pattern used in tests/hermes_cli/test_config_drift.py.
 import ast
 import inspect
 
+from tools.output_interceptor_config import INTERCEPTOR_CONFIG_ENV_MAP, INTERCEPTOR_ENV_MAP
+
+_SHARED_MAPS = {
+    "INTERCEPTOR_ENV_MAP": INTERCEPTOR_ENV_MAP,
+    "INTERCEPTOR_CONFIG_ENV_MAP": INTERCEPTOR_CONFIG_ENV_MAP,
+}
+
 
 def _extract_dict_values(source: str, dict_name: str) -> set[str]:
     """Return the set of *value* strings in `dict_name = { "k": "VALUE", ... }`.
@@ -44,6 +51,8 @@ def _extract_dict_values(source: str, dict_name: str) -> set[str]:
             continue
         out: set[str] = set()
         for k, v in zip(node.value.keys, node.value.values):
+            if k is None and isinstance(v, ast.Name) and v.id in _SHARED_MAPS:
+                out.update(_SHARED_MAPS[v.id].values())
             if isinstance(k, ast.Constant) and isinstance(v, ast.Constant):
                 if isinstance(v.value, str):
                     out.add(v.value)
@@ -63,7 +72,9 @@ def _extract_dict_keys(source: str, dict_name: str) -> set[str]:
         if not isinstance(node.value, ast.Dict):
             continue
         out: set[str] = set()
-        for k in node.value.keys:
+        for k, v in zip(node.value.keys, node.value.values):
+            if k is None and isinstance(v, ast.Name) and v.id in _SHARED_MAPS:
+                out.update(_SHARED_MAPS[v.id])
             if isinstance(k, ast.Constant) and isinstance(k.value, str):
                 out.add(k.value)
         return out
@@ -152,6 +163,16 @@ def test_cli_and_gateway_env_maps_agree():
         f"Keys in gateway/run.py _terminal_env_map but missing from cli.py "
         f"env_mappings: {sorted(missing_in_cli)}.  Add them to both maps."
     )
+
+
+def test_interceptor_settings_reach_every_config_entry_point():
+    """Every interceptor setting must reach foreground and background callers."""
+    for keys in (_cli_env_map_keys(), _gateway_env_map_keys(), _save_config_env_sync_keys()):
+        assert set(INTERCEPTOR_ENV_MAP) <= keys
+    from hermes_cli.config import DEFAULT_CONFIG
+    from tools.output_interceptor_config import INTERCEPTOR_DEFAULTS
+    for key, value in INTERCEPTOR_DEFAULTS.items():
+        assert DEFAULT_CONFIG["terminal"][key] == value
 
 
 def test_save_config_set_supports_critical_bridged_keys():

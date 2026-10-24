@@ -1,0 +1,12 @@
+{"event": "start", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestPressureMetric::test_pressure_independent_of_drop_flag", "monotonic": 88880.019539155}
+{"event": "passed", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestPressureMetric::test_pressure_independent_of_drop_flag", "monotonic": 88880.426283148}
+{"event": "finish", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestPressureMetric::test_pressure_independent_of_drop_flag", "monotonic": 88880.426668366}
+{"event": "start", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestPressureMetric::test_pressure_not_set_below_threshold", "monotonic": 88880.427378494}
+{"event": "passed", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestPressureMetric::test_pressure_not_set_below_threshold", "monotonic": 88880.429207142}
+{"event": "finish", "nodeid": "tests/tui/test_streaming_io_hardening.py::TestPressureMetric::test_pressure_not_set_below_threshold", "monotonic": 88880.429503664}
+{"event": "start", "nodeid": "tests/tui/test_streaming_perf.py::test_consume_output_100_chunks_drains_within_5s", "monotonic": 88880.430113259}
+{"event": "passed", "nodeid": "tests/tui/test_streaming_perf.py::test_consume_output_100_chunks_drains_within_5s", "monotonic": 88884.818544288}
+{"event": "finish", "nodeid": "tests/tui/test_streaming_perf.py::test_consume_output_100_chunks_drains_within_5s", "monotonic": 88884.819791663}
+{"event": "start", "nodeid": "tests/tui/test_streaming_perf.py::test_event_loop_probe_jitter_under_load", "monotonic": 88884.820555991}
+{"event": "passed", "nodeid": "tests/tui/test_streaming_perf.py::test_event_loop_probe_jitter_under_load", "monotonic": 88886.952830235}
+{"event": "finish", "nodeid": "tests/tui/test_streaming_perf.py::test_event_loop_probe_jitter_under_load", "monotonic": 88886.953698742}

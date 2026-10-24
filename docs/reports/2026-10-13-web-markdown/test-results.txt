@@ -1,0 +1,9 @@
+============================= 610 passed in 20.95s =============================
+============================== 5 passed in 2.36s ===============================
+============================= 564 passed in 18.24s =============================
+FAILED tests/tui/test_web_extraction.py::test_extraction_density_and_resize_preserve_raw_content
+FAILED tests/tui/test_invariants.py::TestIL8ExceptHandling::test_modules_with_except_have_logger
+FAILED tests/tui/test_invariants.py::TestILEX1::test_il_ex_1_no_silent_swallow
+FAILED tests/tui/test_invariants.py::TestIL8GateCoverage::test_il8_all_touched_modules_have_logger
+FAILED tests/tui/test_invariants.py::test_ilex_2_no_untagged_swallows - Asser...
+======================== 5 failed, 605 passed in 19.11s ========================

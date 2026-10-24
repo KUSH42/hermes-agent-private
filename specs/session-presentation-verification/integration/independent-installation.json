@@ -1,0 +1,213 @@
+{
+  "recorded_at": "2026-10-23T13:30:19.301144Z",
+  "configured": {
+    "started_at": "2026-10-23T13:24:32.737596Z",
+    "resources": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "steps": [
+      {
+        "name": "locked-install",
+        "started_at": "2026-10-23T13:24:34.283484Z",
+        "command": [
+          "uv",
+          "sync",
+          "--extra",
+          "all",
+          "--locked",
+          "--python",
+          "<base-python-3.11.13>"
+        ],
+        "exit_code": 1,
+        "elapsed_seconds": 26.073060299037024,
+        "ended_at": "2026-10-23T13:25:00.356553Z"
+      }
+    ],
+    "revision": "2ae9ff26c4803f123970c67a28f0631e41422f5d",
+    "memory_events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+    "archive_sha256": "ca4735415dfaa942eab42caac119916545ea2313e1f653741817924eb4c35c64",
+    "source_files_before": 9328,
+    "input_hashes": {
+      "pyproject.toml": "35177b4ad689f7a84cc7e90be3e364a290b09880399b9cae2b922df5c5adb190",
+      "uv.lock": "a9cb367e55caa8539510a0ab4a201991ca594774634ef293ab425a3d41bac068",
+      "scripts/install.sh": "bc50dc846a76da769934c19c5fca8a2b05102891bd3c4a3059841547b7657f8a",
+      "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95"
+    },
+    "uv_version": "uv 0.8.8",
+    "passed": false,
+    "failure_type": "CalledProcessError",
+    "source_files_after": 9328,
+    "ended_at": "2026-10-23T13:25:00.593752Z",
+    "memory_events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+  },
+  "configuration_neutral": {
+    "started_at": "2026-10-23T13:27:34.222754Z",
+    "resources": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "steps": [
+      {
+        "name": "locked-install",
+        "started_at": "2026-10-23T13:27:35.724515Z",
+        "command": [
+          "uv",
+          "--no-config",
+          "sync",
+          "--extra",
+          "all",
+          "--locked",
+          "--python",
+          "<base-python-3.11.13>"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 18.85957488702843,
+        "ended_at": "2026-10-23T13:27:54.584090Z"
+      },
+      {
+        "name": "dependency-check",
+        "started_at": "2026-10-23T13:27:54.584250Z",
+        "command": [
+          "uv",
+          "--no-config",
+          "pip",
+          "check",
+          "--python",
+          "<snapshot>/venv/bin/python"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 0.06387878704117611,
+        "ended_at": "2026-10-23T13:27:54.648134Z"
+      },
+      {
+        "name": "isolated-imports",
+        "started_at": "2026-10-23T13:27:54.649193Z",
+        "command": [
+          "<snapshot>/venv/bin/python",
+          "-I",
+          "<scratch>/import_probe.py",
+          "<snapshot>",
+          "<scratch>/imports.json"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 2.01760522602126,
+        "ended_at": "2026-10-23T13:27:56.666800Z"
+      },
+      {
+        "name": "archive-store-tests",
+        "started_at": "2026-10-23T13:27:56.667492Z",
+        "command": [
+          "bash",
+          "scripts/run_tests.sh",
+          "-n",
+          "0",
+          "-q",
+          "--tb=short",
+          "-rA",
+          "-p",
+          "no:cacheprovider",
+          "--junitxml=<scratch>/archive-store.xml",
+          "tests/tui/test_transcript_store.py"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 1.317186191037763,
+        "ended_at": "2026-10-23T13:27:57.984675Z"
+      }
+    ],
+    "revision": "2ae9ff26c4803f123970c67a28f0631e41422f5d",
+    "memory_events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+    "archive_sha256": "ca4735415dfaa942eab42caac119916545ea2313e1f653741817924eb4c35c64",
+    "source_files_before": 9328,
+    "input_hashes": {
+      "pyproject.toml": "35177b4ad689f7a84cc7e90be3e364a290b09880399b9cae2b922df5c5adb190",
+      "uv.lock": "a9cb367e55caa8539510a0ab4a201991ca594774634ef293ab425a3d41bac068",
+      "scripts/install.sh": "bc50dc846a76da769934c19c5fca8a2b05102891bd3c4a3059841547b7657f8a",
+      "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95"
+    },
+    "uv_version": "uv 0.8.8",
+    "imports": {
+      "passed": true,
+      "python": "3.11.13",
+      "isolated": true,
+      "modules": {
+        "cli": "cli.py",
+        "hermes_cli.tui.app": "hermes_cli/tui/app.py",
+        "tools.mcp_tool": "tools/mcp_tool.py"
+      },
+      "installed_distributions": 116,
+      "lock_mismatches": {},
+      "versions": {
+        "hermes-agent": "0.14.0",
+        "textual": "8.2.8",
+        "terminaltexteffects": "0.14.0",
+        "mcp": "1.26.0",
+        "pytest": "9.0.2"
+      }
+    },
+    "passed": true,
+    "source_files_after": 9328,
+    "ended_at": "2026-10-23T13:27:58.288785Z",
+    "memory_events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+  },
+  "read_only_lock_check": {
+    "started_at": "2026-10-23T13:26:27.331869Z",
+    "resources": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "lock_before": "a9cb367e55caa8539510a0ab4a201991ca594774634ef293ab425a3d41bac068",
+    "ended_at": "2026-10-23T13:26:27.364431Z",
+    "elapsed_seconds": 0.03259570401860401,
+    "exit_code": 0,
+    "lock_after": "a9cb367e55caa8539510a0ab4a201991ca594774634ef293ab425a3d41bac068",
+    "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+  },
+  "archive_store_tests": {
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "selected_user_settings": {
+    "exclude-newer": "2026-09-30T06:10:42Z",
+    "no-build": true
+  },
+  "configured_failure": "Uv rejects lock reuse under cutoff; resolution has no usable alibabacloud-endpoint-util wheel under the source-build prohibition.",
+  "logs": {
+    "configured/locked-install.log": {
+      "sha256": "b74692e09e9563f88e0eff79c13ffc64407608b077a8443d9e233af7937574c9",
+      "bytes": 1355
+    },
+    "neutral/locked-install.log": {
+      "sha256": "f64c76442643382e315d09ed56d577b41b9cae730198a8dfe47d5f6c0c433835",
+      "bytes": 4074
+    },
+    "neutral/dependency-check.log": {
+      "sha256": "d0bcaa97d9e671abcc171c085c53bb0b9848286bd572dedf3bd87a83f5d71c98",
+      "bytes": 109
+    },
+    "neutral/isolated-imports.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "neutral/archive-store-tests.log": {
+      "sha256": "c6c9ad64c3e42cd34540a3c9b9b4f96bed4ad34bcbea3c3087535b9f5b5a9364",
+      "bytes": 962
+    },
+    "neutral/archive-store.xml": {
+      "sha256": "e6f393c7a1c8095c07865fb530a77ac426ff4f3c805e3f1317ffebedcd0f7ceb",
+      "bytes": 981
+    }
+  },
+  "scope": "Fresh Linux editable installation and archive-store smoke checks; existing user-configured install remains failed; native matrix and providers do not run."
+}

@@ -1,0 +1,10 @@
+▶ running pytest with 4 workers, hermetic env, in ~/.hermes/hermes-agent
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+F                                                                        [100%]
+=================================== FAILURES ===================================
+E   assert False
+     +  where False = all(<generator object test_history_workloads_meet_local_latency_targets.<locals>.<genexpr> at 0x7c2f75e7fbc0>)
+~/.hermes/hermes-agent/tests/tui/test_transcript_resources.py:767: assert False
+=========================== short test summary info ============================
+FAILED tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-mixed-session]
+1 failed in 280.68s (0:04:40)

@@ -1,0 +1,85 @@
+▶ running pytest with 4 workers, hermetic env, in /home/xush/.hermes/hermes-agent
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  4%]
+........................................................................ [  8%]
+........................................................................ [ 12%]
+........................................................................ [ 16%]
+........................................................................ [ 21%]
+........................................................................ [ 25%]
+........................................................................ [ 29%]
+........................................................................ [ 33%]
+........................................................................ [ 38%]
+........................................................................ [ 42%]
+........................................................................ [ 46%]
+........................................................................ [ 50%]
+........................................................................ [ 55%]
+...........................................................F............ [ 59%]
+........................................................................ [ 63%]
+........................................................................ [ 67%]
+........................................................................ [ 72%]
+.......F................................................................ [ 76%]
+........................................................................ [ 80%]
+........................................................................ [ 84%]
+........................................................................ [ 88%]
+........................................................................ [ 93%]
+........................................................................ [ 97%]
+...........................................                              [100%]
+=================================== FAILURES ===================================
+______________________ test_il8_justification_specificity ______________________
+[gw2] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+tests/tui/test_invariants.py:7677: in test_il8_justification_specificity
+    assert not regressions, (
+E   AssertionError: DA-H: IL-8 justification-specificity regressions (new terse comments):
+E     hermes_cli/tui/services/stream_ingress.py: 1 terse justifications (baseline=0); add >= 6 words of explanation to new swallow comments
+E   assert not ['hermes_cli/tui/services/stream_ingress.py: 1 terse justifications (baseline=0); add >= 6 words of explanation to new swallow comments']
+_______________ test_T5_last_file_tool_block_cleared_on_turn_end _______________
+[gw3] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+tests/tui/test_tool_blocks.py:1119: in test_T5_last_file_tool_block_cleared_on_turn_end
+    app.agent_running = False
+    ^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:374: in __set__
+    self._set(obj, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:355: in _set
+    self._check_watchers(obj, name, current_value)
+venv/lib/python3.11/site-packages/textual/reactive.py:396: in _check_watchers
+    invoke_watcher(obj, public_watch_function, old_value, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:114: in invoke_watcher
+    watch_result = cast(WatchCallbackNewValueType, watch_function)(value)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/app.py:1741: in watch_agent_running
+    self._svc_io._handle_turn_abort()
+hermes_cli/tui/services/io.py:358: in _handle_turn_abort
+    ingress.submit_required(ingress.event('flush'))
+hermes_cli/tui/services/stream_ingress.py:253: in submit_required
+    return result.require()
+           ^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/stream_ingress.py:82: in require
+    raise StreamDeliveryError(self.reason or 'Stream admission stopped')
+E   hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped
+----------------------------- Captured stdout call -----------------------------
+_Ga=d,d=A;\
+------------------------------ Captured log call -------------------------------
+ERROR    hermes_cli.tui.services.transcript:transcript.py:574 Archive startup preflight failed capture=4b26779b-4968-4244-b74d-a69deee74470
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/transcript.py", line 555, in preflight
+RuntimeError: ValueError
+ERROR    hermes_cli.tui.services.stream_ingress:stream_ingress.py:475 Stream handoff interrupted generation=0 rejected_sequence=1 reason=storage
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py", line 473, in _report_failure
+RuntimeError: StreamDeliveryError
+INFO     hermes_cli.tui.kitty_graphics:kitty_graphics.py:371 kitty_graphics: TTY unavailable (errno=25); skipping further probes this process
+=============================== warnings summary ===============================
+tests/tui/test_tool_generation_pairing.py::TestOrphanGeneration::test_regression_gpr_1_index_reuse_removes_orphan_generation_panel
+  /home/xush/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/css/tokenizer.py:302: RuntimeWarning: coroutine 'ToolRenderingService._discard_generation.<locals>.remove_generation' was never awaited
+    for name, value in zip(expect.names, match.groups()[1:]):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/tui/test_invariants.py::test_il8_justification_specificity - Ass...
+FAILED tests/tui/test_tool_blocks.py::test_T5_last_file_tool_block_cleared_on_turn_end
+2 failed, 1697 passed, 1 warning in 216.25s (0:03:36)

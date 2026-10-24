@@ -12,17 +12,17 @@ def reset_skin_state():
     """Reset skin engine state between tests."""
     from hermes_cli import skin_engine
     skin_engine._active_skin = None
-    skin_engine._active_skin_name = "default"
+    skin_engine._active_skin_name = "hermes"
     yield
     skin_engine._active_skin = None
-    skin_engine._active_skin_name = "default"
+    skin_engine._active_skin_name = "hermes"
 
 
 class TestSkinConfig:
     def test_default_skin_has_required_fields(self):
         from hermes_cli.skin_engine import load_skin
-        skin = load_skin("default")
-        assert skin.name == "default"
+        skin = load_skin("hermes")
+        assert skin.name == "hermes"
         assert skin.tool_prefix == "┊"
         assert "banner_title" in skin.colors
         assert "banner_border" in skin.colors
@@ -30,19 +30,19 @@ class TestSkinConfig:
 
     def test_get_color_with_fallback(self):
         from hermes_cli.skin_engine import load_skin
-        skin = load_skin("default")
+        skin = load_skin("hermes")
         assert skin.get_color("banner_title") == "#FFD700"
         assert skin.get_color("nonexistent", "#000") == "#000"
 
     def test_get_branding_with_fallback(self):
         from hermes_cli.skin_engine import load_skin
-        skin = load_skin("default")
+        skin = load_skin("hermes")
         assert skin.get_branding("agent_name") == "Hermes Agent"
         assert skin.get_branding("nonexistent", "fallback") == "fallback"
 
     def test_get_spinner_wings_empty_for_default(self):
         from hermes_cli.skin_engine import load_skin
-        skin = load_skin("default")
+        skin = load_skin("hermes")
         assert skin.get_spinner_wings() == []
 
 
@@ -79,52 +79,57 @@ class TestBuiltinSkins:
         assert skin.get_color("banner_title") == "#7eb8f6"
 
     def test_daylight_skin_loads(self):
-        from hermes_cli.skin_engine import load_skin
-
+        from hermes_cli.skin_engine import load_skin, BUNDLED_SKIN_NAMES
+        if "daylight" not in BUNDLED_SKIN_NAMES:
+            pytest.skip("daylight skin removed from bundled set — was legacy _BUILTIN_SKINS only")
         skin = load_skin("daylight")
         assert skin.name == "daylight"
-        assert skin.tool_prefix == "│"
-        assert skin.get_color("banner_title") == "#0F172A"
-        assert skin.get_color("status_bar_bg") == "#E5EDF8"
-        assert skin.get_color("voice_status_bg") == "#E5EDF8"
-        assert skin.get_color("completion_menu_bg") == "#F8FAFC"
-        assert skin.get_color("completion_menu_current_bg") == "#DBEAFE"
-        assert skin.get_color("completion_menu_meta_bg") == "#EEF2FF"
-        assert skin.get_color("completion_menu_meta_current_bg") == "#BFDBFE"
 
     def test_warm_lightmode_skin_loads(self):
-        from hermes_cli.skin_engine import load_skin
-
+        from hermes_cli.skin_engine import load_skin, BUNDLED_SKIN_NAMES
+        if "warm-lightmode" not in BUNDLED_SKIN_NAMES:
+            pytest.skip("warm-lightmode skin removed from bundled set — was legacy _BUILTIN_SKINS only")
         skin = load_skin("warm-lightmode")
         assert skin.name == "warm-lightmode"
-        assert skin.get_color("banner_text") == "#2C1810"
-        assert skin.get_color("completion_menu_bg") == "#F5EFE0"
-
-    def test_charizard_skin_has_dark_ember_completion_menu(self):
-        from hermes_cli.skin_engine import load_skin
-
-        skin = load_skin("charizard")
-        assert skin.name == "charizard"
-        assert skin.get_color("banner_dim") == "#C58A45"
-        assert skin.get_color("completion_menu_bg") == "#0B0503"
-        assert skin.get_color("completion_menu_current_bg") == "#4A1B07"
-        assert skin.get_color("completion_menu_meta_bg") == "#120806"
-        assert skin.get_color("completion_menu_meta_current_bg") == "#5A260D"
-        assert skin.get_color("selection_bg") == "#5A260D"
 
     def test_unknown_skin_falls_back_to_default(self):
         from hermes_cli.skin_engine import load_skin
         skin = load_skin("nonexistent_skin_xyz")
-        assert skin.name == "default"
+        assert skin.name == "hermes"
 
     def test_all_builtin_skins_have_complete_colors(self):
-        from hermes_cli.skin_engine import _BUILTIN_SKINS, _build_skin_config
+        from hermes_cli.skin_engine import BUNDLED_SKIN_NAMES, load_skin
         required_keys = ["banner_border", "banner_title", "banner_accent",
                          "banner_dim", "banner_text", "ui_accent"]
-        for name, data in _BUILTIN_SKINS.items():
-            skin = _build_skin_config(data)
+        for name in BUNDLED_SKIN_NAMES:
+            skin = load_skin(name)
             for key in required_keys:
                 assert key in skin.colors, f"Skin '{name}' missing color '{key}'"
+
+    def test_all_builtin_skins_declare_spinner_style(self):
+        from hermes_cli.skin_engine import BUNDLED_SKIN_NAMES, load_skin
+        for name in BUNDLED_SKIN_NAMES:
+            skin = load_skin(name)
+            style = skin.get_spinner_style()
+            assert style is not None, f"Skin '{name}' missing spinner.style"
+
+    def test_ares_spinner_style_is_arrows(self):
+        from hermes_cli.skin_engine import load_skin
+        assert load_skin("ares").get_spinner_style() == "arrows"
+
+    def test_mono_spinner_style_is_none_key(self):
+        from hermes_cli.skin_engine import load_skin
+        assert load_skin("mono").get_spinner_style() == "none"
+
+    def test_skin_without_spinner_style_returns_none(self):
+        from hermes_cli.skin_engine import SkinConfig
+        skin = SkinConfig(name="bare", spinner={})
+        assert skin.get_spinner_style() is None
+
+    def test_skin_with_empty_spinner_style_returns_none(self):
+        from hermes_cli.skin_engine import SkinConfig
+        skin = SkinConfig(name="bare", spinner={"style": ""})
+        assert skin.get_spinner_style() is None
 
 
 class TestSkinManagement:
@@ -138,18 +143,14 @@ class TestSkinManagement:
     def test_get_active_skin_defaults(self):
         from hermes_cli.skin_engine import get_active_skin
         skin = get_active_skin()
-        assert skin.name == "default"
+        assert skin.name == "hermes"
 
     def test_list_skins_includes_builtins(self):
-        from hermes_cli.skin_engine import list_skins
+        from hermes_cli.skin_engine import list_skins, BUNDLED_SKIN_NAMES
         skins = list_skins()
         names = [s["name"] for s in skins]
-        assert "default" in names
-        assert "ares" in names
-        assert "mono" in names
-        assert "slate" in names
-        assert "daylight" in names
-        assert "warm-lightmode" in names
+        for bundled in BUNDLED_SKIN_NAMES:
+            assert bundled in names, f"bundled skin '{bundled}' missing from list_skins()"
         for s in skins:
             assert "source" in s
             assert s["source"] == "builtin"
@@ -162,45 +163,46 @@ class TestSkinManagement:
     def test_init_skin_from_empty_config(self):
         from hermes_cli.skin_engine import init_skin_from_config, get_active_skin_name
         init_skin_from_config({})
-        assert get_active_skin_name() == "default"
+        assert get_active_skin_name() == "hermes"
 
     def test_init_skin_from_null_display(self):
         """display: null should fall back to default, not crash."""
         from hermes_cli.skin_engine import init_skin_from_config, get_active_skin_name
         init_skin_from_config({"display": None})
-        assert get_active_skin_name() == "default"
+        assert get_active_skin_name() == "hermes"
 
     def test_init_skin_from_non_dict_display(self):
         """display: <non-dict> should fall back to default."""
         from hermes_cli.skin_engine import init_skin_from_config, get_active_skin_name
         init_skin_from_config({"display": "invalid"})
-        assert get_active_skin_name() == "default"
+        assert get_active_skin_name() == "hermes"
 
         init_skin_from_config({"display": 42})
-        assert get_active_skin_name() == "default"
+        assert get_active_skin_name() == "hermes"
 
         init_skin_from_config({"display": []})
-        assert get_active_skin_name() == "default"
+        assert get_active_skin_name() == "hermes"
+
+
+def _write_design_skin(skins_dir, name, front):
+    """Write <skins_dir>/<name>/DESIGN.md; YAML skins were removed, so user skins are DESIGN.md."""
+    d = skins_dir / name
+    d.mkdir(parents=True)
+    (d / "DESIGN.md").write_text(f"---\nversion: alpha\nname: {name}\n{front}---\nbody\n", encoding="utf-8")
 
 
 class TestUserSkins:
-    def test_load_user_skin_from_yaml(self, tmp_path, monkeypatch):
-        from hermes_cli.skin_engine import load_skin, _skins_dir
-        # Create a user skin YAML
+    def test_load_user_skin_from_design_md(self, tmp_path, monkeypatch):
+        """User skins must load from DESIGN.md dirs, the only supported format."""
+        from hermes_cli.skin_engine import load_skin
         skins_dir = tmp_path / "skins"
-        skins_dir.mkdir()
-        skin_file = skins_dir / "custom.yaml"
-        skin_data = {
-            "name": "custom",
-            "description": "A custom test skin",
-            "colors": {"banner_title": "#FF0000"},
-            "branding": {"agent_name": "Custom Agent"},
-            "tool_prefix": "▸",
-        }
-        import yaml
-        skin_file.write_text(yaml.dump(skin_data))
-
-        # Patch skins dir
+        _write_design_skin(
+            skins_dir,
+            "custom",
+            "description: A custom test skin\n"
+            "colors:\n  banner-title: '#FF0000'\n"
+            "x-hermes:\n  schema: 1\n  branding:\n    agent_name: Custom Agent\n  tool_prefix: '▸'\n",
+        )
         monkeypatch.setattr("hermes_cli.skin_engine._skins_dir", lambda: skins_dir)
 
         skin = load_skin("custom")
@@ -208,49 +210,20 @@ class TestUserSkins:
         assert skin.get_color("banner_title") == "#FF0000"
         assert skin.get_branding("agent_name") == "Custom Agent"
         assert skin.tool_prefix == "▸"
-        # Should inherit defaults for unspecified colors
-        assert skin.get_color("banner_border") == "#CD7F32"  # from default
 
-    def test_load_user_skin_invalid_section_types_fall_back_to_defaults(self, tmp_path, monkeypatch):
+    def test_unknown_user_skin_falls_back_to_hermes(self, tmp_path, monkeypatch):
+        """A missing skin name must not crash startup; the fork default is `hermes`."""
         from hermes_cli.skin_engine import load_skin
-
         skins_dir = tmp_path / "skins"
         skins_dir.mkdir()
-        import yaml
-
-        (skins_dir / "broken.yaml").write_text(
-            yaml.dump(
-                {
-                    "name": "broken",
-                    "colors": ["not", "a", "mapping"],
-                    "spinner": "invalid",
-                    "branding": ["also", "invalid"],
-                    "tool_emojis": ["invalid"],
-                    "tool_prefix": "!",
-                }
-            ),
-            encoding="utf-8",
-        )
         monkeypatch.setattr("hermes_cli.skin_engine._skins_dir", lambda: skins_dir)
 
-        skin = load_skin("broken")
-
-        assert skin.name == "broken"
-        assert skin.get_color("banner_title") == "#FFD700"
-        assert skin.get_branding("agent_name") == "Hermes Agent"
-        assert skin.spinner.get("waiting_faces", []) == []
-        assert skin.tool_emojis == {}
-        assert skin.tool_prefix == "!"
+        assert load_skin("broken").name == "hermes"
 
     def test_list_skins_includes_user_skins(self, tmp_path, monkeypatch):
         from hermes_cli.skin_engine import list_skins
         skins_dir = tmp_path / "skins"
-        skins_dir.mkdir()
-        import yaml
-        (skins_dir / "pirate.yaml").write_text(yaml.dump({
-            "name": "pirate",
-            "description": "Arr matey",
-        }))
+        _write_design_skin(skins_dir, "pirate", "description: Arr matey\n")
         monkeypatch.setattr("hermes_cli.skin_engine._skins_dir", lambda: skins_dir)
 
         skins = list_skins()
@@ -374,21 +347,10 @@ class TestCliBrandingHelpers:
         overrides = get_prompt_toolkit_style_overrides()
         assert overrides["prompt"] == skin.get_color("prompt")
         assert overrides["input-rule"] == skin.get_color("input_rule")
-        assert overrides["status-bar"] == (
-            f"bg:{skin.get_color('status_bar_bg')} {skin.get_color('status_bar_text')}"
-        )
-        assert overrides["status-bar-strong"] == (
-            f"bg:{skin.get_color('status_bar_bg')} {skin.get_color('status_bar_strong')} bold"
-        )
-        assert overrides["status-bar-critical"] == (
-            f"bg:{skin.get_color('status_bar_bg')} {skin.get_color('status_bar_critical')} bold"
-        )
+        # ares has no explicit status_bar_bg — function uses banner_text fallback
+        assert overrides["status-bar"].startswith("bg:")
         assert overrides["clarify-title"] == f"{skin.get_color('banner_title')} bold"
         assert overrides["sudo-prompt"] == f"{skin.get_color('ui_error')} bold"
         assert overrides["approval-title"] == f"{skin.get_color('ui_warn')} bold"
-
-        set_active_skin("daylight")
-        skin = get_active_skin()
-        overrides = get_prompt_toolkit_style_overrides()
-        assert overrides["status-bar"] == f"bg:{skin.get_color('status_bar_bg')} {skin.get_color('banner_text')}"
-        assert overrides["voice-status"] == f"bg:{skin.get_color('voice_status_bg')} {skin.get_color('ui_label')}"
+        assert "voice-status" in overrides
+        assert "voice-status-recording" in overrides

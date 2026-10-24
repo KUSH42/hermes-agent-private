@@ -1,0 +1,39 @@
+▶ running pytest with 4 workers, hermetic env, in /home/xush/.hermes/hermes-agent
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+bringing up nodes...
+bringing up nodes...
+
+......F.....................                                             [100%]
+=================================== FAILURES ===================================
+__ TestResponseCloseEmission.test_trb_1_tts_only_configuration_receives_close __
+[gw3] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+tests/agent/test_tool_response_boundaries.py:116: in test_trb_1_tts_only_configuration_receives_close
+    self.check(monkeypatch, 2, ["rejected", "executed", "no_tools"], tts=True)
+tests/agent/test_tool_response_boundaries.py:80: in check
+    assert received == [(f"resp-{i}", outcome) for i, outcome in enumerate(outcomes, 1)]
+E   AssertionError: assert [('resp-1', 'abandoned')] == [('resp-1', '..., 'no_tools')]
+E     
+E     At index 0 diff: ('resp-1', 'abandoned') != ('resp-1', 'rejected')
+E     Right contains 2 more items, first extra item: ('resp-2', 'executed')
+E     Use -v to get more diff
+----------------------------- Captured stdout call -----------------------------
+⚠️  API call failed (attempt 2/3): TypeError
+   🔌 Provider:   Model: 
+   🌐 Endpoint: https://openrouter.ai/api/v1
+   📝 Error: vars() argument must have __dict__ attribute
+   ⏱️  Elapsed: 0.00s  Context: 2 msgs, ~307 tokens
+⚠️ Non-retryable error (HTTP None) — trying fallback...
+🧾 Request debug dump written to: /tmp/pytest-of-xush/pytest-2044/popen-gw3/test_trb_1_tts_only_configurat0/hermes_test/sessions/request_dump_20261015_164804_b13e00_20261015_164804_891731.json
+❌ Non-retryable error (HTTP None): vars() argument must have __dict__ attribute
+❌ Non-retryable client error (HTTP None). Aborting.
+   🔌 Provider:   Model: 
+   🌐 Endpoint: https://openrouter.ai/api/v1
+   💡 This type of error won't be fixed by retrying.
+------------------------------ Captured log call -------------------------------
+INFO     run_agent:agent_runtime_helpers.py:1313 OpenAI client created (agent_init, shared=True) thread=MainThread:137459956422464 provider= base_url=https://openrouter.ai/api/v1 model=
+INFO     agent.conversation_loop:conversation_loop.py:339 conversation turn: session=20261015_164804_b13e00 model= provider=unknown platform=unknown history=0 msg='synthetic question'
+WARNING  agent.conversation_loop:conversation_loop.py:2248 API call failed (attempt 2/3) error_type=TypeError thread=MainThread:137459956422464 provider= base_url=https://openrouter.ai/api/v1 model= summary=vars() argument must have __dict__ attribute
+ERROR    root:conversation_loop.py:2790 Non-retryable client error: vars() argument must have __dict__ attribute
+=========================== short test summary info ============================
+FAILED tests/agent/test_tool_response_boundaries.py::TestResponseCloseEmission::test_trb_1_tts_only_configuration_receives_close
+1 failed, 27 passed in 7.91s

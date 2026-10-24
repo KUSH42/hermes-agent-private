@@ -1,0 +1,158 @@
+{
+  "parity": [
+    {
+      "fixture": "captured",
+      "width": 80,
+      "frames": 338,
+      "fallback_frames": 338
+    },
+    {
+      "fixture": "captured",
+      "width": 139,
+      "frames": 338,
+      "fallback_frames": 0
+    },
+    {
+      "fixture": "captured",
+      "width": 180,
+      "frames": 338,
+      "fallback_frames": 0
+    },
+    {
+      "fixture": "short-terminal",
+      "width": 20,
+      "frames": 5,
+      "fallback_frames": 0
+    },
+    {
+      "fixture": "wide-prefix",
+      "width": 20,
+      "frames": 5,
+      "fallback_frames": 0
+    },
+    {
+      "fixture": "combining-prefix",
+      "width": 20,
+      "frames": 5,
+      "fallback_frames": 0
+    },
+    {
+      "fixture": "unsafe-combining-boundary",
+      "width": 20,
+      "frames": 5,
+      "fallback_frames": 5
+    },
+    {
+      "fixture": "tabs",
+      "width": 20,
+      "frames": 5,
+      "fallback_frames": 5
+    },
+    {
+      "fixture": "logo-disabled",
+      "width": 20,
+      "frames": 5,
+      "fallback_frames": 0
+    },
+    {
+      "fixture": "overlap",
+      "width": 20,
+      "frames": 5,
+      "fallback_frames": 5
+    },
+    {
+      "fixture": "folded",
+      "width": 8,
+      "frames": 5,
+      "fallback_frames": 5
+    }
+  ],
+  "timing": [
+    {
+      "candidate": false,
+      "wall_s": 3.441798718064092,
+      "cpu_s": 3.4416284509999997,
+      "peak_bytes": null
+    },
+    {
+      "candidate": true,
+      "wall_s": 0.8905821120133623,
+      "cpu_s": 0.8905387769999997,
+      "peak_bytes": null
+    },
+    {
+      "candidate": true,
+      "wall_s": 0.8658677079947665,
+      "cpu_s": 0.8658377309999992,
+      "peak_bytes": null
+    },
+    {
+      "candidate": false,
+      "wall_s": 3.361664419993758,
+      "cpu_s": 3.3614656610000004,
+      "peak_bytes": null
+    },
+    {
+      "candidate": false,
+      "wall_s": 3.4629397159442306,
+      "cpu_s": 3.4627933440000014,
+      "peak_bytes": null
+    },
+    {
+      "candidate": true,
+      "wall_s": 0.837620957987383,
+      "cpu_s": 0.8375897370000018,
+      "peak_bytes": null
+    },
+    {
+      "candidate": true,
+      "wall_s": 0.8848010359797627,
+      "cpu_s": 0.8847663519999998,
+      "peak_bytes": null
+    },
+    {
+      "candidate": false,
+      "wall_s": 3.4282929179025814,
+      "cpu_s": 3.4280514110000055,
+      "peak_bytes": null
+    },
+    {
+      "candidate": false,
+      "wall_s": 3.3310093670152128,
+      "cpu_s": 3.3307178299999975,
+      "peak_bytes": null
+    },
+    {
+      "candidate": true,
+      "wall_s": 0.888936131959781,
+      "cpu_s": 0.8888971060000017,
+      "peak_bytes": null
+    }
+  ],
+  "allocation": [
+    {
+      "candidate": false,
+      "wall_s": 15.338528289925307,
+      "cpu_s": 15.337730635,
+      "peak_bytes": 122377131
+    },
+    {
+      "candidate": true,
+      "wall_s": 3.5919390919152647,
+      "cpu_s": 3.5887028659999984,
+      "peak_bytes": 35664880
+    }
+  ],
+  "selection": "unverified",
+  "medians": {
+    "False": {
+      "wall_s": 3.4282929179025814,
+      "cpu_s": 3.4280514110000055
+    },
+    "True": {
+      "wall_s": 0.8848010359797627,
+      "cpu_s": 0.8847663519999998
+    }
+  },
+  "cost_gate": true
+}

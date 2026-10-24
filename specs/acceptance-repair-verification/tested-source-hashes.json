@@ -1,0 +1,11 @@
+{
+  "hermes_cli/file_drop.py": "16159368e67bbcc6ae579037dce2532ea4a7409c556c079b79bf63a166122133",
+  "hermes_cli/tui/app.py": "41cf3327eb30d90d4cf9730e4d149c1143dc69228a20d2cfc335bdd1b04a277b",
+  "hermes_cli/tui/services/watchers.py": "f5bffe6876065461431fefaef00eb9e2df9a8fba9b2b2f1d66d3f6cf2d9526e5",
+  "tests/test_file_drop_resolver.py": "bf696b34bfaf19ace9d34c36c36af0259bf505e29609f977c6b34963e252e79b",
+  "tests/test_file_drop_policy.py": "abf139dde73c81c144da939beff1469657241be8f04290a3168dc0489a913be4",
+  "tests/tui/test_file_drop.py": "61e114b462976c69ca984e4e0c7089ac0493d387524d2e016d6030eea815a8e4",
+  "tests/hermes_cli/test_opencode_go_flat_namespace.py": "0cbf11f2fe3f996555c6b9c34b6ce800f97e05d93a71bc6c2389a5c549209f3b",
+  "tests/plugins/web/test_web_search_provider_plugins.py": "e1074c8e471f019126982051c8e1cfe36f76781f86ecab2fefa5607a1d4124a6",
+  "tests/gateway/test_plugin_platform_interface.py": "b08de968f3af914efbccaacfc5c9001c1d18d0f21b60d116123ad961af9f9e7b"
+}

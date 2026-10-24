@@ -1,0 +1,56 @@
+[
+  {
+    "run": "0.14.0-1-control",
+    "utc": "2026-10-16T12:43:49.005776Z",
+    "instrumented": false,
+    "completion": [
+      "304",
+      "6.57",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "c9702a371a9d4d387ed03230aafc2b4f34f5d46c0d9d7210eae03d1ebbda16c4"
+  },
+  {
+    "run": "0.14.0-1-first",
+    "utc": "2026-10-16T12:44:07.147997Z",
+    "instrumented": true,
+    "completion": [
+      "319",
+      "6.83",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "c9702a371a9d4d387ed03230aafc2b4f34f5d46c0d9d7210eae03d1ebbda16c4"
+  },
+  {
+    "run": "0.14.0-1-second",
+    "utc": "2026-10-16T12:44:25.297879Z",
+    "instrumented": true,
+    "completion": [
+      "311",
+      "6.55",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "c9702a371a9d4d387ed03230aafc2b4f34f5d46c0d9d7210eae03d1ebbda16c4"
+  }
+]

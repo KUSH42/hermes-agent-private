@@ -1,0 +1,24 @@
+=== preflight | stale_sessions_before=0
+OK
+
+=== 1_focus_during_thinking | lines=48
+OK
+
+=== 2_scrollback_overflow | submitted=1200 elapsed=4.0s lines=50
+OK
+
+=== 3_osc_palette | lines=40
+OK
+
+=== 4_keystorm_under_streaming | lines=48
+OK
+
+=== 5_altscreen_winch_chord | lines=44
+OK
+
+=== 6_kitty_probe | lines=48
+OK
+
+=== postflight | stale_sessions_after=0
+OK
+

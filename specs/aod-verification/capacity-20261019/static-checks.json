@@ -1,0 +1,31 @@
+[
+  {
+    "command": [
+      "git",
+      "grep",
+      "-nE",
+      "(_svc_transcript|transcript|history|service)\\.enabled\\b",
+      "--",
+      "tests/"
+    ],
+    "returncode": 1,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "command": [
+      "git",
+      "grep",
+      "-nE",
+      "evict_old_turns|_EVICTION_THRESHOLD",
+      "--",
+      "hermes_cli/",
+      "cli.py",
+      "tests/",
+      "skills/"
+    ],
+    "returncode": 0,
+    "stdout": "skills/tui-development/references/changelog.md:1802:- `evict_old_turns` calls `engine.teardown()` per child before `.remove()`; both wrapped in `_log.debug`.\nskills/tui-development/references/entrypoint-history.md:1985:- 2026-10-11: Legacy mode is also needed for sync `rebuild_browse_anchors()` (paged mode runs it on a worker) and for `OutputPanel.evict_old_turns` (paged mode defers to `history_window`). `ResponseFlowEngine` stubs that stub `_sync_prose_log` must set `_prose_log` themselves. Classifier `MagicMock` stubs need `block_math_open_with_head.return_value = None`.\ntests/tui/test_archive_only_display.py:47:            assert not hasattr(OutputPanel, 'evict_old_turns')\n",
+    "stderr": ""
+  }
+]

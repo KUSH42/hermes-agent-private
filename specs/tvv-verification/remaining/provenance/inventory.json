@@ -1,0 +1,1533 @@
+{
+  "schema_version": 1,
+  "scope": "Historical evidence inventory; no runtime execution",
+  "audit_revision": "e61886448b8d3125aa947640a94be2a77e1244d0",
+  "audit_environment": {
+    "python": "3.11.13",
+    "platform": "Linux",
+    "implementation": "CPython"
+  },
+  "cases": [
+    {
+      "case_id": "delays-160-False",
+      "flow": "delays",
+      "size": [
+        160,
+        48
+      ],
+      "effects": false,
+      "evidence": "retained/baseline-isolated/delays-160-False.jsonl.gz",
+      "sha256": "7d9afa77391b7f48c78d8b84703630648470f770a606ba120a78a73ea0f3371c",
+      "provenance": "unverified",
+      "invocation": null,
+      "environment": null,
+      "runtime_revision": null,
+      "runtime_patch": null,
+      "harness_revision": null,
+      "harness_patch": null,
+      "exit_status": null,
+      "execution": "reported pass; completion not independently certified",
+      "execution_evidence": "retained/baseline-isolated.log.gz:440-442 (decompressed lines)",
+      "trace_completion": "no explicit completion sentinel",
+      "last_phase": "forced-capacity",
+      "trace_records": 46,
+      "missing_fields_owner": "SUMMARY.md#historical-attribution"
+    },
+    {
+      "case_id": "delays-160-True",
+      "flow": "delays",
+      "size": [
+        160,
+        48
+      ],
+      "effects": true,
+      "evidence": "retained/baseline-isolated/delays-160-True.jsonl.gz",
+      "sha256": "dc89b39a7e5e3990df1e547ee001feb1792951e230c3340adff3f57abe916da1",
+      "provenance": "unverified",
+      "invocation": null,
+      "environment": null,
+      "runtime_revision": null,
+      "runtime_patch": null,
+      "harness_revision": null,
+      "harness_patch": null,
+      "exit_status": null,
+      "execution": "incomplete: timeout",
+      "execution_evidence": "retained/baseline-isolated.log.gz:440-442 (decompressed lines)",
+      "trace_completion": "incomplete",
+      "last_phase": "delays",
+      "trace_records": 87,
+      "missing_fields_owner": "SUMMARY.md#historical-attribution"
+    },
+    {
+      "case_id": "delays-80-False",
+      "flow": "delays",
+      "size": [
+        80,
+        24
+      ],
+      "effects": false,
+      "evidence": "retained/baseline-isolated/delays-80-False.jsonl.gz",
+      "sha256": "b84489c0fc74a0f58f31a7409a8fe7f3fdf252b15a33a99555f4611bd2d2b2f4",
+      "provenance": "unverified",
+      "invocation": null,
+      "environment": null,
+      "runtime_revision": null,
+      "runtime_patch": null,
+      "harness_revision": null,
+      "harness_patch": null,
+      "exit_status": null,
+      "execution": "reported pass; completion not independently certified",
+      "execution_evidence": "retained/baseline-isolated.log.gz:440-442 (decompressed lines)",
+      "trace_completion": "no explicit completion sentinel",
+      "last_phase": "forced-capacity",
+      "trace_records": 64,
+      "missing_fields_owner": "SUMMARY.md#historical-attribution"
+    },
+    {
+      "case_id": "delays-80-True",
+      "flow": "delays",
+      "size": [
+        80,
+        24
+      ],
+      "effects": true,
+      "evidence": "retained/baseline-isolated/delays-80-True.jsonl.gz",
+      "sha256": "84b205b8148e972bc5760775fa16b735e7262ffaea79ff105b12d5082625fa41",
+      "provenance": "unverified",
+      "invocation": null,
+      "environment": null,
+      "runtime_revision": null,
+      "runtime_patch": null,
+      "harness_revision": null,
+      "harness_patch": null,
+      "exit_status": null,
+      "execution": "reported pass; completion not independently certified",
+      "execution_evidence": "retained/baseline-isolated.log.gz:440-442 (decompressed lines)",
+      "trace_completion": "no explicit completion sentinel",
+      "last_phase": "forced-capacity",
+      "trace_records": 60,
+      "missing_fields_owner": "SUMMARY.md#historical-attribution"
+    },
+    {
+      "case_id": "overflow-160-False",
+      "flow": "overflow",
+      "size": [
+        160,
+        48
+      ],
+      "effects": false,
+      "evidence": "retained/baseline-isolated/overflow-160-False.jsonl.gz",
+      "sha256": "6e62333772987d9079b26558a003b08c44e5d62a0cb254ba0f51d7a53e090d30",
+      "provenance": "unverified",
+      "invocation": null,
+      "environment": null,
+      "runtime_revision": null,
+      "runtime_patch": null,
+      "harness_revision": null,
+      "harness_patch": null,
+      "exit_status": null,
+      "execution": "reported pass; completion not independently certified",
+      "execution_evidence": "retained/baseline-isolated.log.gz:440-442 (decompressed lines)",
+      "trace_completion": "no explicit completion sentinel",
+      "last_phase": "overflow",
+      "trace_records": 62,
+      "missing_fields_owner": "SUMMARY.md#historical-attribution"
+    },
+    {
+      "case_id": "overflow-160-True",
+      "flow": "overflow",
+      "size": [
+        160,
+        48
+      ],
+      "effects": true,
+      "evidence": "retained/baseline-isolated/overflow-160-True.jsonl.gz",
+      "sha256": "83d77df183e5cd09d64b3a052ad35f855802d811f4c72b271bce74451a3f7f53",
+      "provenance": "unverified",
+      "invocation": null,
+      "environment": null,
+      "runtime_revision": null,
+      "runtime_patch": null,
+      "harness_revision": null,
+      "harness_patch": null,
+      "exit_status": null,
+      "execution": "reported pass; completion not independently certified",
+      "execution_evidence": "retained/baseline-isolated.log.gz:440-442 (decompressed lines)",
+      "trace_completion": "no explicit completion sentinel",
+      "last_phase": "overflow",
+      "trace_records": 66,
+      "missing_fields_owner": "SUMMARY.md#historical-attribution"
+    },
+    {
+      "case_id": "overflow-80-False",
+      "flow": "overflow",
+      "size": [
+        80,
+        24
+      ],
+      "effects": false,
+      "evidence": "retained/baseline-isolated/overflow-80-False.jsonl.gz",
+      "sha256": "3ac4d07aef62fee9061287c9cca974797e3e48cabf7a9ce1ecf5238ef6692024",
+      "provenance": "unverified",
+      "invocation": null,
+      "environment": null,
+      "runtime_revision": null,
+      "runtime_patch": null,
+      "harness_revision": null,
+      "harness_patch": null,
+      "exit_status": null,
+      "execution": "reported pass; completion not independently certified",
+      "execution_evidence": "retained/baseline-isolated.log.gz:440-442 (decompressed lines)",
+      "trace_completion": "no explicit completion sentinel",
+      "last_phase": "overflow",
+      "trace_records": 67,
+      "missing_fields_owner": "SUMMARY.md#historical-attribution"
+    },
+    {
+      "case_id": "overflow-80-True",
+      "flow": "overflow",
+      "size": [
+        80,
+        24
+      ],
+      "effects": true,
+      "evidence": "retained/baseline-isolated/overflow-80-True.jsonl.gz",
+      "sha256": "3a45ac385c2c210f4dc1b9d0dc2017d1bbd5ad3ce3e2ff41134e0f2b6cfbd9ca",
+      "provenance": "unverified",
+      "invocation": null,
+      "environment": null,
+      "runtime_revision": null,
+      "runtime_patch": null,
+      "harness_revision": null,
+      "harness_patch": null,
+      "exit_status": null,
+      "execution": "reported pass; completion not independently certified",
+      "execution_evidence": "retained/baseline-isolated.log.gz:440-442 (decompressed lines)",
+      "trace_completion": "no explicit completion sentinel",
+      "last_phase": "overflow",
+      "trace_records": 73,
+      "missing_fields_owner": "SUMMARY.md#historical-attribution"
+    },
+    {
+      "case_id": "paging-160-False",
+      "flow": "paging",
+      "size": [
+        160,
+        48
+      ],
+      "effects": false,
+      "evidence": "retained/baseline-isolated/paging-160-False.jsonl.gz",
+      "sha256": "3b672c2b70b60f0182783bca01cd0133387eacc68c1ba8b4e552b53623adfca5",
+      "provenance": "unverified",
+      "invocation": null,
+      "environment": null,
+      "runtime_revision": null,
+      "runtime_patch": null,
+      "harness_revision": null,
+      "harness_patch": null,
+      "exit_status": null,
+      "execution": "reported pass; completion not independently certified",
+      "execution_evidence": "retained/baseline-isolated.log.gz:440-442 (decompressed lines)",
+      "trace_completion": "no explicit completion sentinel",
+      "last_phase": "resize-anchored",
+      "trace_records": 81,
+      "missing_fields_owner": "SUMMARY.md#historical-attribution"
+    },
+    {
+      "case_id": "paging-160-True",
+      "flow": "paging",
+      "size": [
+        160,
+        48
+      ],
+      "effects": true,
+      "evidence": "retained/baseline-isolated/paging-160-True.jsonl.gz",
+      "sha256": "be4937b21ba08a32270a9e616ab5b5e64b91a6e904e36a82cf52c9874f3625e6",
+      "provenance": "unverified",
+      "invocation": null,
+      "environment": null,
+      "runtime_revision": null,
+      "runtime_patch": null,
+      "harness_revision": null,
+      "harness_patch": null,
+      "exit_status": null,
+      "execution": "reported pass; completion not independently certified",
+      "execution_evidence": "retained/baseline-isolated.log.gz:440-442 (decompressed lines)",
+      "trace_completion": "no explicit completion sentinel",
+      "last_phase": "resize-anchored",
+      "trace_records": 58,
+      "missing_fields_owner": "SUMMARY.md#historical-attribution"
+    },
+    {
+      "case_id": "paging-80-False",
+      "flow": "paging",
+      "size": [
+        80,
+        24
+      ],
+      "effects": false,
+      "evidence": "retained/baseline-isolated/paging-80-False.jsonl.gz",
+      "sha256": "00349d3eaaef8fb9ecab8a8b96f5ada49a0e50ecbd32cc579367c8f951df2005",
+      "provenance": "unverified",
+      "invocation": null,
+      "environment": null,
+      "runtime_revision": null,
+      "runtime_patch": null,
+      "harness_revision": null,
+      "harness_patch": null,
+      "exit_status": null,
+      "execution": "reported pass; completion not independently certified",
+      "execution_evidence": "retained/baseline-isolated.log.gz:440-442 (decompressed lines)",
+      "trace_completion": "no explicit completion sentinel",
+      "last_phase": "resize-anchored",
+      "trace_records": 65,
+      "missing_fields_owner": "SUMMARY.md#historical-attribution"
+    },
+    {
+      "case_id": "paging-80-True",
+      "flow": "paging",
+      "size": [
+        80,
+        24
+      ],
+      "effects": true,
+      "evidence": "retained/baseline-isolated/paging-80-True.jsonl.gz",
+      "sha256": "2edf552c215978330e564aa93a175b1d6b5805373c33bcdc2ac3469a42d7a48f",
+      "provenance": "unverified",
+      "invocation": null,
+      "environment": null,
+      "runtime_revision": null,
+      "runtime_patch": null,
+      "harness_revision": null,
+      "harness_patch": null,
+      "exit_status": null,
+      "execution": "incomplete: timeout",
+      "execution_evidence": "retained/baseline-isolated.log.gz:440-442 (decompressed lines)",
+      "trace_completion": "incomplete",
+      "last_phase": "paging",
+      "trace_records": 89,
+      "missing_fields_owner": "SUMMARY.md#historical-attribution"
+    },
+    {
+      "case_id": "turns-160-False",
+      "flow": "turns",
+      "size": [
+        160,
+        48
+      ],
+      "effects": false,
+      "evidence": "retained/baseline-isolated/turns-160-False.jsonl.gz",
+      "sha256": "bacfcee433f26e326ec10e195b8f2eaafc93ba1ccd3e7c4950eea180324e0c19",
+      "provenance": "unverified",
+      "invocation": null,
+      "environment": null,
+      "runtime_revision": null,
+      "runtime_patch": null,
+      "harness_revision": null,
+      "harness_patch": null,
+      "exit_status": null,
+      "execution": "reported pass; completion not independently certified",
+      "execution_evidence": "retained/baseline-isolated.log.gz:440-442 (decompressed lines)",
+      "trace_completion": "no explicit completion sentinel",
+      "last_phase": "turns",
+      "trace_records": 45,
+      "missing_fields_owner": "SUMMARY.md#historical-attribution"
+    },
+    {
+      "case_id": "turns-160-True",
+      "flow": "turns",
+      "size": [
+        160,
+        48
+      ],
+      "effects": true,
+      "evidence": "retained/baseline-isolated/turns-160-True.jsonl.gz",
+      "sha256": "94399585d1a2c71da5c366dc5cdada2988bb3ff6f10842361a95ba2ed799475a",
+      "provenance": "unverified",
+      "invocation": null,
+      "environment": null,
+      "runtime_revision": null,
+      "runtime_patch": null,
+      "harness_revision": null,
+      "harness_patch": null,
+      "exit_status": null,
+      "execution": "reported pass; completion not independently certified",
+      "execution_evidence": "retained/baseline-isolated.log.gz:440-442 (decompressed lines)",
+      "trace_completion": "no explicit completion sentinel",
+      "last_phase": "turns",
+      "trace_records": 46,
+      "missing_fields_owner": "SUMMARY.md#historical-attribution"
+    },
+    {
+      "case_id": "turns-80-False",
+      "flow": "turns",
+      "size": [
+        80,
+        24
+      ],
+      "effects": false,
+      "evidence": "retained/baseline-isolated/turns-80-False.jsonl.gz",
+      "sha256": "f48975bbe289f10d98792924f5c84944b8a6dd707b43c92d5229a016e23858be",
+      "provenance": "unverified",
+      "invocation": null,
+      "environment": null,
+      "runtime_revision": null,
+      "runtime_patch": null,
+      "harness_revision": null,
+      "harness_patch": null,
+      "exit_status": null,
+      "execution": "reported pass; completion not independently certified",
+      "execution_evidence": "retained/baseline-isolated.log.gz:440-442 (decompressed lines)",
+      "trace_completion": "no explicit completion sentinel",
+      "last_phase": "turns",
+      "trace_records": 45,
+      "missing_fields_owner": "SUMMARY.md#historical-attribution"
+    },
+    {
+      "case_id": "turns-80-True",
+      "flow": "turns",
+      "size": [
+        80,
+        24
+      ],
+      "effects": true,
+      "evidence": "retained/baseline-isolated/turns-80-True.jsonl.gz",
+      "sha256": "8d6792f79f38ec12879b9f394b53f2b72df94d6a84fef9c3547b173ed49d2e5e",
+      "provenance": "unverified",
+      "invocation": null,
+      "environment": null,
+      "runtime_revision": null,
+      "runtime_patch": null,
+      "harness_revision": null,
+      "harness_patch": null,
+      "exit_status": null,
+      "execution": "reported pass; completion not independently certified",
+      "execution_evidence": "retained/baseline-isolated.log.gz:440-442 (decompressed lines)",
+      "trace_completion": "no explicit completion sentinel",
+      "last_phase": "turns",
+      "trace_records": 52,
+      "missing_fields_owner": "SUMMARY.md#historical-attribution"
+    }
+  ],
+  "artifacts": [
+    {
+      "original": "specs/tvv-verification/baseline/anchored-assistant.jsonl.gz",
+      "artifact": "retained/baseline/anchored-assistant.jsonl.gz",
+      "sha256": "add537530a47de4185af4d926d0c066f13954790c3473e03430812836378355c",
+      "bytes": 9505,
+      "records": 85,
+      "first_utc": "2026-10-18T12:35:41.809369Z",
+      "last_utc": "2026-10-18T12:35:43.376018Z",
+      "observed_interval_seconds": 1.5666499819999444,
+      "phases": [
+        "startup"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/anchored-reasoning.jsonl.gz",
+      "artifact": "retained/baseline/anchored-reasoning.jsonl.gz",
+      "sha256": "89cc948cd3200622aca40a68e45b2ba09e86ef4669615ed9489c7036a8587d41",
+      "bytes": 9975,
+      "records": 89,
+      "first_utc": "2026-10-18T12:35:41.880040Z",
+      "last_utc": "2026-10-18T12:35:43.353903Z",
+      "observed_interval_seconds": 1.4738634640002601,
+      "phases": [
+        "startup"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/code-assistant-100-False.jsonl.gz",
+      "artifact": "retained/baseline/code-assistant-100-False.jsonl.gz",
+      "sha256": "9df147bdd3146e71cd5c8067e108510f58b1f4d73ef964163491a156a01aea5c",
+      "bytes": 4746,
+      "records": 47,
+      "first_utc": "2026-10-18T12:35:37.033294Z",
+      "last_utc": "2026-10-18T12:35:38.311260Z",
+      "observed_interval_seconds": 1.2779679569998734,
+      "phases": [
+        "startup",
+        "revision-growth"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/code-assistant-100-True.jsonl.gz",
+      "artifact": "retained/baseline/code-assistant-100-True.jsonl.gz",
+      "sha256": "f1353fb67c13f3de6811c0e5c19304db0dc707692c2f482a78cbfb4d8dc1bb04",
+      "bytes": 5624,
+      "records": 57,
+      "first_utc": "2026-10-18T12:35:37.011867Z",
+      "last_utc": "2026-10-18T12:35:38.287966Z",
+      "observed_interval_seconds": 1.276099553000222,
+      "phases": [
+        "startup",
+        "revision-growth"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/code-assistant-80-False.jsonl.gz",
+      "artifact": "retained/baseline/code-assistant-80-False.jsonl.gz",
+      "sha256": "ecbeeb43f0c1de6b64c3c6809d87dbbf593c546704324f8a8f1835b462ccf329",
+      "bytes": 4182,
+      "records": 48,
+      "first_utc": "2026-10-18T12:35:37.036190Z",
+      "last_utc": "2026-10-18T12:35:38.308664Z",
+      "observed_interval_seconds": 1.2724749909998536,
+      "phases": [
+        "startup",
+        "revision-growth"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/code-assistant-80-True.jsonl.gz",
+      "artifact": "retained/baseline/code-assistant-80-True.jsonl.gz",
+      "sha256": "52a1af3a0f9c92f01b5bb467a6f3a3ff597b03ac6756522b3e081d6b5f48a59e",
+      "bytes": 4972,
+      "records": 58,
+      "first_utc": "2026-10-18T12:35:37.040881Z",
+      "last_utc": "2026-10-18T12:35:38.374383Z",
+      "observed_interval_seconds": 1.3335026479999215,
+      "phases": [
+        "startup",
+        "revision-growth"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/code-reasoning-100-False.jsonl.gz",
+      "artifact": "retained/baseline/code-reasoning-100-False.jsonl.gz",
+      "sha256": "04cbf319f5b472bad1ea012bc5bb9a9e0089183dcfb7912d49a399b30d2e555b",
+      "bytes": 4132,
+      "records": 36,
+      "first_utc": "2026-10-18T12:35:39.428037Z",
+      "last_utc": "2026-10-18T12:35:40.574375Z",
+      "observed_interval_seconds": 1.1463400540001203,
+      "phases": [
+        "startup",
+        "revision-growth"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/code-reasoning-100-True.jsonl.gz",
+      "artifact": "retained/baseline/code-reasoning-100-True.jsonl.gz",
+      "sha256": "0fc462057db3bc44bd69395334d4ab184707ff7501bfdc3132d153071a51bb15",
+      "bytes": 6156,
+      "records": 50,
+      "first_utc": "2026-10-18T12:35:39.409112Z",
+      "last_utc": "2026-10-18T12:35:40.680054Z",
+      "observed_interval_seconds": 1.270941858000242,
+      "phases": [
+        "startup",
+        "revision-growth"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/code-reasoning-80-False.jsonl.gz",
+      "artifact": "retained/baseline/code-reasoning-80-False.jsonl.gz",
+      "sha256": "c32cd3538a14f7bbd7721fa987952c47a155159b3355d9a6046c0ed873afe97a",
+      "bytes": 3831,
+      "records": 40,
+      "first_utc": "2026-10-18T12:35:39.432452Z",
+      "last_utc": "2026-10-18T12:35:40.680828Z",
+      "observed_interval_seconds": 1.2483765029996903,
+      "phases": [
+        "startup",
+        "revision-growth"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/code-reasoning-80-True.jsonl.gz",
+      "artifact": "retained/baseline/code-reasoning-80-True.jsonl.gz",
+      "sha256": "2d682e04df35f763deba47cb65a2087106799f0efc58e818f532cb23e831a9ba",
+      "bytes": 4836,
+      "records": 52,
+      "first_utc": "2026-10-18T12:35:39.465727Z",
+      "last_utc": "2026-10-18T12:35:40.693864Z",
+      "observed_interval_seconds": 1.228136822000124,
+      "phases": [
+        "startup",
+        "revision-growth"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/delays-160-False.jsonl.gz",
+      "artifact": "retained/baseline/delays-160-False.jsonl.gz",
+      "sha256": "fa0815fd25b8d3b1542a1cb0fe58195c9840cba10e22aa835178d4fb2905e87d",
+      "bytes": 10923,
+      "records": 36,
+      "first_utc": "2026-10-18T12:35:49.850628Z",
+      "last_utc": "2026-10-18T12:35:51.595562Z",
+      "observed_interval_seconds": 1.744933802000105,
+      "phases": [
+        "delays",
+        "forced-readiness"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/delays-160-True.jsonl.gz",
+      "artifact": "retained/baseline/delays-160-True.jsonl.gz",
+      "sha256": "f97bcd45698afa48dfa2e94215a692d11fd27262d5b96f43e4ef7045e4ead259",
+      "bytes": 11015,
+      "records": 47,
+      "first_utc": "2026-10-18T12:35:52.743204Z",
+      "last_utc": "2026-10-18T12:35:54.481844Z",
+      "observed_interval_seconds": 1.7386407100002543,
+      "phases": [
+        "delays",
+        "forced-readiness"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/delays-80-False.jsonl.gz",
+      "artifact": "retained/baseline/delays-80-False.jsonl.gz",
+      "sha256": "6664ca062a4540679651cdff98e6b57ada4a98d92b5704f2746d20e97a48bb7d",
+      "bytes": 7674,
+      "records": 48,
+      "first_utc": "2026-10-18T12:35:44.455754Z",
+      "last_utc": "2026-10-18T12:35:46.134339Z",
+      "observed_interval_seconds": 1.6785851680001542,
+      "phases": [
+        "delays",
+        "forced-readiness"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/delays-80-True.jsonl.gz",
+      "artifact": "retained/baseline/delays-80-True.jsonl.gz",
+      "sha256": "323547f750f25752afd053c729f44e5c1c08ef53efb4bde216ec5f95e6d7de6e",
+      "bytes": 6529,
+      "records": 47,
+      "first_utc": "2026-10-18T12:35:47.329394Z",
+      "last_utc": "2026-10-18T12:35:48.609270Z",
+      "observed_interval_seconds": 1.2798760929999844,
+      "phases": [
+        "delays",
+        "forced-readiness"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/overflow-80-False.jsonl.gz",
+      "artifact": "retained/baseline/overflow-80-False.jsonl.gz",
+      "sha256": "7673cdba53d2ccf36eefe3def096a847bc316e24c549d80ff550ed79b64d466f",
+      "bytes": 6092,
+      "records": 37,
+      "first_utc": "2026-10-18T12:35:43.521566Z",
+      "last_utc": "2026-10-18T12:35:44.797199Z",
+      "observed_interval_seconds": 1.2756338310000501,
+      "phases": [
+        "overflow"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/paging-160-False.jsonl.gz",
+      "artifact": "retained/baseline/paging-160-False.jsonl.gz",
+      "sha256": "34c81212592b451b4ca750055e0f008b4e1834a9f7ea1fdfcf3e7cb8ed902490",
+      "bytes": 16497,
+      "records": 59,
+      "first_utc": "2026-10-18T12:35:49.169172Z",
+      "last_utc": "2026-10-18T12:35:51.205789Z",
+      "observed_interval_seconds": 2.0366177040000366,
+      "phases": [
+        "paging"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/paging-160-True.jsonl.gz",
+      "artifact": "retained/baseline/paging-160-True.jsonl.gz",
+      "sha256": "00c123c7b53c23366b289d51167c6948c36a3137e410baffa78eba0341195b9f",
+      "bytes": 13950,
+      "records": 62,
+      "first_utc": "2026-10-18T12:35:52.365379Z",
+      "last_utc": "2026-10-18T12:35:54.183314Z",
+      "observed_interval_seconds": 1.8179359970004043,
+      "phases": [
+        "paging"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/paging-80-False.jsonl.gz",
+      "artifact": "retained/baseline/paging-80-False.jsonl.gz",
+      "sha256": "4a2bdece278a0d21c047c3cdfba74e6da1ddf28574d593c80047d5375a689778",
+      "bytes": 9883,
+      "records": 61,
+      "first_utc": "2026-10-18T12:35:43.820722Z",
+      "last_utc": "2026-10-18T12:35:45.399552Z",
+      "observed_interval_seconds": 1.5788301949996821,
+      "phases": [
+        "paging"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/paging-80-True.jsonl.gz",
+      "artifact": "retained/baseline/paging-80-True.jsonl.gz",
+      "sha256": "7e8df0d86edef7aae5297df5cc92e18205616aa93757c3749d043d7ca6db1176",
+      "bytes": 10165,
+      "records": 66,
+      "first_utc": "2026-10-18T12:35:46.517772Z",
+      "last_utc": "2026-10-18T12:35:47.959786Z",
+      "observed_interval_seconds": 1.4420145369999773,
+      "phases": [
+        "paging"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/roundtrip-assistant.jsonl.gz",
+      "artifact": "retained/baseline/roundtrip-assistant.jsonl.gz",
+      "sha256": "75e4ec71717b4046f856da8458482b8d4bfe50e98796b5b47f92f3fdbae4a845",
+      "bytes": 4687,
+      "records": 31,
+      "first_utc": "2026-10-18T12:35:41.887738Z",
+      "last_utc": "2026-10-18T12:35:42.668232Z",
+      "observed_interval_seconds": 0.7804941749996033,
+      "phases": [
+        "startup"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/roundtrip-reasoning.jsonl.gz",
+      "artifact": "retained/baseline/roundtrip-reasoning.jsonl.gz",
+      "sha256": "5940ff1e54b578d242815adefa7e74765240a65819361a438116431da31274f2",
+      "bytes": 4585,
+      "records": 31,
+      "first_utc": "2026-10-18T12:35:41.797964Z",
+      "last_utc": "2026-10-18T12:35:42.438958Z",
+      "observed_interval_seconds": 0.6409945169998537,
+      "phases": [
+        "startup"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/turns-160-False.jsonl.gz",
+      "artifact": "retained/baseline/turns-160-False.jsonl.gz",
+      "sha256": "1eb83b006b7fb5e8b9508f8414efc9406088ba2785e17dc20c752813432584e0",
+      "bytes": 7029,
+      "records": 42,
+      "first_utc": "2026-10-18T12:35:49.695048Z",
+      "last_utc": "2026-10-18T12:35:51.101965Z",
+      "observed_interval_seconds": 1.4069168710002486,
+      "phases": [
+        "turns"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/turns-160-True.jsonl.gz",
+      "artifact": "retained/baseline/turns-160-True.jsonl.gz",
+      "sha256": "c9472690be7f15147426761300067bd46de20881905b18029fedad60b1b5ede5",
+      "bytes": 8692,
+      "records": 50,
+      "first_utc": "2026-10-18T12:35:52.298110Z",
+      "last_utc": "2026-10-18T12:35:53.868293Z",
+      "observed_interval_seconds": 1.570183231000101,
+      "phases": [
+        "turns"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/turns-80-False.jsonl.gz",
+      "artifact": "retained/baseline/turns-80-False.jsonl.gz",
+      "sha256": "51a608e7e6eb2633ec87e021ef2650a7ff92886bae7420701d2f6c5038c157f8",
+      "bytes": 5050,
+      "records": 46,
+      "first_utc": "2026-10-18T12:35:44.476149Z",
+      "last_utc": "2026-10-18T12:35:45.932813Z",
+      "observed_interval_seconds": 1.456663502000083,
+      "phases": [
+        "turns"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline/turns-80-True.jsonl.gz",
+      "artifact": "retained/baseline/turns-80-True.jsonl.gz",
+      "sha256": "ee6ad85b78a2f7067b2d562e3d4897176e3c2edbb95deaa4343caea54fccf7af",
+      "bytes": 5722,
+      "records": 51,
+      "first_utc": "2026-10-18T12:35:47.038630Z",
+      "last_utc": "2026-10-18T12:35:48.507300Z",
+      "observed_interval_seconds": 1.4686702640001386,
+      "phases": [
+        "turns"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/anchored-assistant.jsonl.gz",
+      "artifact": "retained/baseline-corrected/anchored-assistant.jsonl.gz",
+      "sha256": "a24d80a3b1c9cd5e11ac4fcacb54345635d7d05e21bc151e0563980c13276b02",
+      "bytes": 9754,
+      "records": 88,
+      "first_utc": "2026-10-18T12:36:36.120547Z",
+      "last_utc": "2026-10-18T12:36:37.472861Z",
+      "observed_interval_seconds": 1.3523147270002482,
+      "phases": [
+        "startup"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/anchored-reasoning.jsonl.gz",
+      "artifact": "retained/baseline-corrected/anchored-reasoning.jsonl.gz",
+      "sha256": "32fd00a0a216f4eee0bc7821ad5c2b0cdb90dba8f7f827b54d1e4dcc0b06f062",
+      "bytes": 8082,
+      "records": 71,
+      "first_utc": "2026-10-18T12:36:38.590357Z",
+      "last_utc": "2026-10-18T12:36:39.886789Z",
+      "observed_interval_seconds": 1.2964323749997675,
+      "phases": [
+        "startup"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/delays-160-False.jsonl.gz",
+      "artifact": "retained/baseline-corrected/delays-160-False.jsonl.gz",
+      "sha256": "c52d114b7ecbba0fc6a4e3730e8a316c9ad80a3c554c835dee3c35e7af8f8864",
+      "bytes": 12645,
+      "records": 42,
+      "first_utc": "2026-10-18T12:37:11.603694Z",
+      "last_utc": "2026-10-18T12:37:13.541862Z",
+      "observed_interval_seconds": 1.9381676039997728,
+      "phases": [
+        "delays",
+        "forced-readiness"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/delays-160-True.jsonl.gz",
+      "artifact": "retained/baseline-corrected/delays-160-True.jsonl.gz",
+      "sha256": "4006d096af60bc5597596320773d7b9be2b072d7992e54d0f197ffad39aef3ef",
+      "bytes": 10767,
+      "records": 47,
+      "first_utc": "2026-10-18T12:37:14.686696Z",
+      "last_utc": "2026-10-18T12:37:16.376522Z",
+      "observed_interval_seconds": 1.689827824999611,
+      "phases": [
+        "delays",
+        "forced-readiness"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/delays-80-False.jsonl.gz",
+      "artifact": "retained/baseline-corrected/delays-80-False.jsonl.gz",
+      "sha256": "90d2a84bca720ba796fcf3555fb9850b3f339b52a2b900ed773fee5861d05b86",
+      "bytes": 7888,
+      "records": 48,
+      "first_utc": "2026-10-18T12:37:05.764649Z",
+      "last_utc": "2026-10-18T12:37:07.505972Z",
+      "observed_interval_seconds": 1.7413234569999076,
+      "phases": [
+        "delays",
+        "forced-readiness"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/delays-80-True.jsonl.gz",
+      "artifact": "retained/baseline-corrected/delays-80-True.jsonl.gz",
+      "sha256": "d80d9b35b1aa7dd21f77f25e595878bde5a675bfa82a1386157aaf03da3d70c8",
+      "bytes": 6697,
+      "records": 60,
+      "first_utc": "2026-10-18T12:37:08.684266Z",
+      "last_utc": "2026-10-18T12:37:10.423404Z",
+      "observed_interval_seconds": 1.7391382760001761,
+      "phases": [
+        "delays",
+        "forced-readiness"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/overflow-160-False.jsonl.gz",
+      "artifact": "retained/baseline-corrected/overflow-160-False.jsonl.gz",
+      "sha256": "0aee0d48de366f823b01e4df31820be4ab1c33ce1a868075f534bbb7636ef3b4",
+      "bytes": 17823,
+      "records": 63,
+      "first_utc": "2026-10-18T12:36:52.556356Z",
+      "last_utc": "2026-10-18T12:36:54.962506Z",
+      "observed_interval_seconds": 2.4061502510003265,
+      "phases": [
+        "overflow"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/overflow-160-True.jsonl.gz",
+      "artifact": "retained/baseline-corrected/overflow-160-True.jsonl.gz",
+      "sha256": "adb90501b75f218eae4a3c86bd3947424c196c3da95f2fc477134725da81993f",
+      "bytes": 17943,
+      "records": 75,
+      "first_utc": "2026-10-18T12:36:56.092775Z",
+      "last_utc": "2026-10-18T12:36:58.421750Z",
+      "observed_interval_seconds": 2.328976731000239,
+      "phases": [
+        "overflow"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/overflow-80-False.jsonl.gz",
+      "artifact": "retained/baseline-corrected/overflow-80-False.jsonl.gz",
+      "sha256": "0f78ea8bcbf00f2bccc9f1d14a3fd8179c3d131520ead9945d05872752bbe56a",
+      "bytes": 9345,
+      "records": 55,
+      "first_utc": "2026-10-18T12:36:46.027367Z",
+      "last_utc": "2026-10-18T12:36:47.916825Z",
+      "observed_interval_seconds": 1.889458483999988,
+      "phases": [
+        "overflow"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/overflow-80-True.jsonl.gz",
+      "artifact": "retained/baseline-corrected/overflow-80-True.jsonl.gz",
+      "sha256": "2431fd9bc371e32c218b66c02db32c5d237bd945388952d6e8bff172c3418745",
+      "bytes": 11370,
+      "records": 86,
+      "first_utc": "2026-10-18T12:36:49.074096Z",
+      "last_utc": "2026-10-18T12:36:51.466394Z",
+      "observed_interval_seconds": 2.3922978239997974,
+      "phases": [
+        "overflow"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/paging-160-False.jsonl.gz",
+      "artifact": "retained/baseline-corrected/paging-160-False.jsonl.gz",
+      "sha256": "01af085462e73d19b9e0f9d3b193b0368e6da9d2a9b66af57745e0a17b25eb1b",
+      "bytes": 17450,
+      "records": 62,
+      "first_utc": "2026-10-18T12:36:41.913722Z",
+      "last_utc": "2026-10-18T12:36:43.854980Z",
+      "observed_interval_seconds": 1.9412592510002469,
+      "phases": [
+        "paging"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/paging-160-True.jsonl.gz",
+      "artifact": "retained/baseline-corrected/paging-160-True.jsonl.gz",
+      "sha256": "b936a827cc80b2131fe132e16a24fb70493f79a804b630d31a2b19cc98dd1429",
+      "bytes": 13869,
+      "records": 66,
+      "first_utc": "2026-10-18T12:36:45.025882Z",
+      "last_utc": "2026-10-18T12:37:04.456268Z",
+      "observed_interval_seconds": 19.430384031999893,
+      "phases": [
+        "paging"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/paging-80-False.jsonl.gz",
+      "artifact": "retained/baseline-corrected/paging-80-False.jsonl.gz",
+      "sha256": "1743fb1c20c60ff0974f846c195c37c6fb012ac956f111ac385d4054b8f32ac5",
+      "bytes": 13099,
+      "records": 83,
+      "first_utc": "2026-10-18T12:36:36.129656Z",
+      "last_utc": "2026-10-18T12:36:38.091758Z",
+      "observed_interval_seconds": 1.9621031020001283,
+      "phases": [
+        "paging"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/paging-80-True.jsonl.gz",
+      "artifact": "retained/baseline-corrected/paging-80-True.jsonl.gz",
+      "sha256": "ac96659555029f0b7dacd5a69209f7ca3e6e69de7b545bb4fbcae221b6667477",
+      "bytes": 9925,
+      "records": 74,
+      "first_utc": "2026-10-18T12:36:39.203553Z",
+      "last_utc": "2026-10-18T12:36:40.672520Z",
+      "observed_interval_seconds": 1.4689682279999943,
+      "phases": [
+        "paging"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/roundtrip-assistant.jsonl.gz",
+      "artifact": "retained/baseline-corrected/roundtrip-assistant.jsonl.gz",
+      "sha256": "481a9f366f713d96bb23c7090938fd99302d3ca24a62aab280e9429b5fb89ba2",
+      "bytes": 4327,
+      "records": 28,
+      "first_utc": "2026-10-18T12:36:36.152875Z",
+      "last_utc": "2026-10-18T12:36:36.972616Z",
+      "observed_interval_seconds": 0.8197408329997415,
+      "phases": [
+        "startup"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/roundtrip-reasoning.jsonl.gz",
+      "artifact": "retained/baseline-corrected/roundtrip-reasoning.jsonl.gz",
+      "sha256": "30c2a51ff75daca6e792874e1a982bd9b487752959c8e6d76590127fe9d8e30c",
+      "bytes": 4304,
+      "records": 28,
+      "first_utc": "2026-10-18T12:36:38.085622Z",
+      "last_utc": "2026-10-18T12:36:38.771475Z",
+      "observed_interval_seconds": 0.6858542270001635,
+      "phases": [
+        "startup"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/turns-160-False.jsonl.gz",
+      "artifact": "retained/baseline-corrected/turns-160-False.jsonl.gz",
+      "sha256": "0588fb0fe245857e60251d27d78642f8a0080a55f86e378eaaca589cfea32879",
+      "bytes": 6737,
+      "records": 40,
+      "first_utc": "2026-10-18T12:36:40.934606Z",
+      "last_utc": "2026-10-18T12:36:42.304619Z",
+      "observed_interval_seconds": 1.3700137360001463,
+      "phases": [
+        "turns"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/turns-160-True.jsonl.gz",
+      "artifact": "retained/baseline-corrected/turns-160-True.jsonl.gz",
+      "sha256": "2960769adca63a82517da40fc1dafb39d7e0ad27255c688bbea28a0317ba7b48",
+      "bytes": 7793,
+      "records": 44,
+      "first_utc": "2026-10-18T12:36:43.353330Z",
+      "last_utc": "2026-10-18T12:36:44.872946Z",
+      "observed_interval_seconds": 1.5196166589998938,
+      "phases": [
+        "turns"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/turns-80-False.jsonl.gz",
+      "artifact": "retained/baseline-corrected/turns-80-False.jsonl.gz",
+      "sha256": "83e1c5a01b7f86d8d0256a361596eeb5b2763275cc16f5db71129d7751e1c862",
+      "bytes": 4690,
+      "records": 43,
+      "first_utc": "2026-10-18T12:36:36.050867Z",
+      "last_utc": "2026-10-18T12:36:37.386893Z",
+      "observed_interval_seconds": 1.3360268409996934,
+      "phases": [
+        "turns"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-corrected/turns-80-True.jsonl.gz",
+      "artifact": "retained/baseline-corrected/turns-80-True.jsonl.gz",
+      "sha256": "798ac24bc327f62e28e066a56f192bba0c5ce1637e814ca39f1d4d06978be2f3",
+      "bytes": 5132,
+      "records": 43,
+      "first_utc": "2026-10-18T12:36:38.457843Z",
+      "last_utc": "2026-10-18T12:36:39.907860Z",
+      "observed_interval_seconds": 1.450017022999873,
+      "phases": [
+        "turns"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-delays-full/delays-80-False.jsonl.gz",
+      "artifact": "retained/baseline-delays-full/delays-80-False.jsonl.gz",
+      "sha256": "03cc662e992709daa40761141cc9ee4152b3c4d86a3f266fa240e3b673184dd0",
+      "bytes": 9125,
+      "records": 56,
+      "first_utc": "2026-10-18T12:38:55.495757Z",
+      "last_utc": "2026-10-18T12:38:57.387443Z",
+      "observed_interval_seconds": 1.8916860829999678,
+      "phases": [
+        "delays",
+        "forced-readiness",
+        "forced-storage",
+        "forced-capacity"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-delays-full/delays-80-True.jsonl.gz",
+      "artifact": "retained/baseline-delays-full/delays-80-True.jsonl.gz",
+      "sha256": "cfc84a167f12794695b83385f6cbd73ace8a4be4496f24cc9af8d2f13f67a024",
+      "bytes": 37521,
+      "records": 266,
+      "first_utc": "2026-10-18T12:38:58.440119Z",
+      "last_utc": "2026-10-18T12:40:53.882805Z",
+      "observed_interval_seconds": 115.44268590899992,
+      "phases": [
+        "delays"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-isolated/delays-160-False.jsonl.gz",
+      "artifact": "retained/baseline-isolated/delays-160-False.jsonl.gz",
+      "sha256": "7d9afa77391b7f48c78d8b84703630648470f770a606ba120a78a73ea0f3371c",
+      "bytes": 14737,
+      "records": 46,
+      "first_utc": "2026-10-18T12:40:14.817673Z",
+      "last_utc": "2026-10-18T12:40:16.970043Z",
+      "observed_interval_seconds": 2.1523698290002358,
+      "phases": [
+        "delays",
+        "forced-readiness",
+        "forced-storage",
+        "forced-capacity"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-isolated/delays-160-True.jsonl.gz",
+      "artifact": "retained/baseline-isolated/delays-160-True.jsonl.gz",
+      "sha256": "dc89b39a7e5e3990df1e547ee001feb1792951e230c3340adff3f57abe916da1",
+      "bytes": 18090,
+      "records": 87,
+      "first_utc": "2026-10-18T12:40:20.953169Z",
+      "last_utc": "2026-10-18T12:40:49.824076Z",
+      "observed_interval_seconds": 28.87090751300002,
+      "phases": [
+        "delays"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-isolated/delays-80-False.jsonl.gz",
+      "artifact": "retained/baseline-isolated/delays-80-False.jsonl.gz",
+      "sha256": "b84489c0fc74a0f58f31a7409a8fe7f3fdf252b15a33a99555f4611bd2d2b2f4",
+      "bytes": 10733,
+      "records": 64,
+      "first_utc": "2026-10-18T12:40:14.187309Z",
+      "last_utc": "2026-10-18T12:40:16.216276Z",
+      "observed_interval_seconds": 2.028967174999707,
+      "phases": [
+        "delays",
+        "forced-readiness",
+        "forced-storage",
+        "forced-capacity"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-isolated/delays-80-True.jsonl.gz",
+      "artifact": "retained/baseline-isolated/delays-80-True.jsonl.gz",
+      "sha256": "84b205b8148e972bc5760775fa16b735e7262ffaea79ff105b12d5082625fa41",
+      "bytes": 8691,
+      "records": 60,
+      "first_utc": "2026-10-18T12:40:18.086278Z",
+      "last_utc": "2026-10-18T12:40:19.865857Z",
+      "observed_interval_seconds": 1.7795789470001182,
+      "phases": [
+        "delays",
+        "forced-readiness",
+        "forced-storage",
+        "forced-capacity"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-isolated/overflow-160-False.jsonl.gz",
+      "artifact": "retained/baseline-isolated/overflow-160-False.jsonl.gz",
+      "sha256": "6e62333772987d9079b26558a003b08c44e5d62a0cb254ba0f51d7a53e090d30",
+      "bytes": 18872,
+      "records": 62,
+      "first_utc": "2026-10-18T12:40:13.757541Z",
+      "last_utc": "2026-10-18T12:40:16.006412Z",
+      "observed_interval_seconds": 2.2488722890002464,
+      "phases": [
+        "overflow"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-isolated/overflow-160-True.jsonl.gz",
+      "artifact": "retained/baseline-isolated/overflow-160-True.jsonl.gz",
+      "sha256": "83d77df183e5cd09d64b3a052ad35f855802d811f4c72b271bce74451a3f7f53",
+      "bytes": 17054,
+      "records": 66,
+      "first_utc": "2026-10-18T12:40:19.689773Z",
+      "last_utc": "2026-10-18T12:40:21.820236Z",
+      "observed_interval_seconds": 2.1304630750000797,
+      "phases": [
+        "overflow"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-isolated/overflow-80-False.jsonl.gz",
+      "artifact": "retained/baseline-isolated/overflow-80-False.jsonl.gz",
+      "sha256": "3ac4d07aef62fee9061287c9cca974797e3e48cabf7a9ce1ecf5238ef6692024",
+      "bytes": 10524,
+      "records": 67,
+      "first_utc": "2026-10-18T12:40:13.910021Z",
+      "last_utc": "2026-10-18T12:40:15.967371Z",
+      "observed_interval_seconds": 2.057350051999947,
+      "phases": [
+        "overflow"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-isolated/overflow-80-True.jsonl.gz",
+      "artifact": "retained/baseline-isolated/overflow-80-True.jsonl.gz",
+      "sha256": "3a45ac385c2c210f4dc1b9d0dc2017d1bbd5ad3ce3e2ff41134e0f2b6cfbd9ca",
+      "bytes": 10002,
+      "records": 73,
+      "first_utc": "2026-10-18T12:40:17.113641Z",
+      "last_utc": "2026-10-18T12:40:18.993345Z",
+      "observed_interval_seconds": 1.8797046889999365,
+      "phases": [
+        "overflow"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-isolated/paging-160-False.jsonl.gz",
+      "artifact": "retained/baseline-isolated/paging-160-False.jsonl.gz",
+      "sha256": "3b672c2b70b60f0182783bca01cd0133387eacc68c1ba8b4e552b53623adfca5",
+      "bytes": 21109,
+      "records": 81,
+      "first_utc": "2026-10-18T12:40:11.392093Z",
+      "last_utc": "2026-10-18T12:40:13.728667Z",
+      "observed_interval_seconds": 2.336574859999928,
+      "phases": [
+        "paging",
+        "paging-backward",
+        "paging-live",
+        "resize-pinned",
+        "resize-anchored"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-isolated/paging-160-True.jsonl.gz",
+      "artifact": "retained/baseline-isolated/paging-160-True.jsonl.gz",
+      "sha256": "be4937b21ba08a32270a9e616ab5b5e64b91a6e904e36a82cf52c9874f3625e6",
+      "bytes": 13656,
+      "records": 58,
+      "first_utc": "2026-10-18T12:40:47.425965Z",
+      "last_utc": "2026-10-18T12:40:49.033312Z",
+      "observed_interval_seconds": 1.6073481779999383,
+      "phases": [
+        "paging",
+        "paging-backward",
+        "paging-live",
+        "resize-pinned",
+        "resize-anchored"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-isolated/paging-80-False.jsonl.gz",
+      "artifact": "retained/baseline-isolated/paging-80-False.jsonl.gz",
+      "sha256": "00349d3eaaef8fb9ecab8a8b96f5ada49a0e50ecbd32cc579367c8f951df2005",
+      "bytes": 10342,
+      "records": 65,
+      "first_utc": "2026-10-18T12:40:11.444353Z",
+      "last_utc": "2026-10-18T12:40:13.092200Z",
+      "observed_interval_seconds": 1.647847553000247,
+      "phases": [
+        "paging",
+        "paging-backward",
+        "paging-live",
+        "resize-pinned",
+        "resize-anchored"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-isolated/paging-80-True.jsonl.gz",
+      "artifact": "retained/baseline-isolated/paging-80-True.jsonl.gz",
+      "sha256": "2edf552c215978330e564aa93a175b1d6b5805373c33bcdc2ac3469a42d7a48f",
+      "bytes": 12490,
+      "records": 89,
+      "first_utc": "2026-10-18T12:40:17.311734Z",
+      "last_utc": "2026-10-18T12:40:45.756005Z",
+      "observed_interval_seconds": 28.444272034999813,
+      "phases": [
+        "paging"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-isolated/turns-160-False.jsonl.gz",
+      "artifact": "retained/baseline-isolated/turns-160-False.jsonl.gz",
+      "sha256": "bacfcee433f26e326ec10e195b8f2eaafc93ba1ccd3e7c4950eea180324e0c19",
+      "bytes": 7332,
+      "records": 45,
+      "first_utc": "2026-10-18T12:40:11.380344Z",
+      "last_utc": "2026-10-18T12:40:12.714856Z",
+      "observed_interval_seconds": 1.3345119660002638,
+      "phases": [
+        "turns"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-isolated/turns-160-True.jsonl.gz",
+      "artifact": "retained/baseline-isolated/turns-160-True.jsonl.gz",
+      "sha256": "94399585d1a2c71da5c366dc5cdada2988bb3ff6f10842361a95ba2ed799475a",
+      "bytes": 8251,
+      "records": 46,
+      "first_utc": "2026-10-18T12:40:20.149243Z",
+      "last_utc": "2026-10-18T12:40:21.682139Z",
+      "observed_interval_seconds": 1.5328955689997201,
+      "phases": [
+        "turns"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-isolated/turns-80-False.jsonl.gz",
+      "artifact": "retained/baseline-isolated/turns-80-False.jsonl.gz",
+      "sha256": "f48975bbe289f10d98792924f5c84944b8a6dd707b43c92d5229a016e23858be",
+      "bytes": 4852,
+      "records": 45,
+      "first_utc": "2026-10-18T12:40:11.443482Z",
+      "last_utc": "2026-10-18T12:40:12.781719Z",
+      "observed_interval_seconds": 1.3382366140003796,
+      "phases": [
+        "turns"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-isolated/turns-80-True.jsonl.gz",
+      "artifact": "retained/baseline-isolated/turns-80-True.jsonl.gz",
+      "sha256": "8d6792f79f38ec12879b9f394b53f2b72df94d6a84fef9c3547b173ed49d2e5e",
+      "bytes": 5764,
+      "records": 52,
+      "first_utc": "2026-10-18T12:40:17.133102Z",
+      "last_utc": "2026-10-18T12:40:18.604458Z",
+      "observed_interval_seconds": 1.471356171000025,
+      "phases": [
+        "turns"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-paging/paging-80-False.jsonl.gz",
+      "artifact": "retained/baseline-paging/paging-80-False.jsonl.gz",
+      "sha256": "436422261907c9cecb3322559897f355c0903ff42780e2aac7d2df1ea123236f",
+      "bytes": 10471,
+      "records": 67,
+      "first_utc": "2026-10-18T12:37:32.952911Z",
+      "last_utc": "2026-10-18T12:37:34.636509Z",
+      "observed_interval_seconds": 1.6835984850004024,
+      "phases": [
+        "paging"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-paging/paging-80-True.jsonl.gz",
+      "artifact": "retained/baseline-paging/paging-80-True.jsonl.gz",
+      "sha256": "37ee75cc71c5f23fda415a8c8270ee578be281206eb1889da63ced07f4de5689",
+      "bytes": 11426,
+      "records": 91,
+      "first_utc": "2026-10-18T12:37:35.779548Z",
+      "last_utc": "2026-10-18T12:38:01.180455Z",
+      "observed_interval_seconds": 25.400908213000093,
+      "phases": [
+        "paging"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-paging-full/paging-80-False.jsonl.gz",
+      "artifact": "retained/baseline-paging-full/paging-80-False.jsonl.gz",
+      "sha256": "2353e5021f57a4d63b7750cf3e1070581ee0c0b9af986c5b84c4c7b68468575f",
+      "bytes": 11063,
+      "records": 65,
+      "first_utc": "2026-10-18T12:38:32.345961Z",
+      "last_utc": "2026-10-18T12:38:33.961917Z",
+      "observed_interval_seconds": 1.6159566349997476,
+      "phases": [
+        "paging"
+      ],
+      "frame_sequence_contiguous": true
+    },
+    {
+      "original": "specs/tvv-verification/baseline-paging-full/paging-80-True.jsonl.gz",
+      "artifact": "retained/baseline-paging-full/paging-80-True.jsonl.gz",
+      "sha256": "45e0ab4ef95ef1bc02cd1a8c45afbe735bdbf9baa8621ec87dc19e71b4928110",
+      "bytes": 36985,
+      "records": 259,
+      "first_utc": "2026-10-18T12:38:35.067110Z",
+      "last_utc": "2026-10-18T12:40:30.444644Z",
+      "observed_interval_seconds": 115.37753473700013,
+      "phases": [
+        "paging"
+      ],
+      "frame_sequence_contiguous": true
+    }
+  ],
+  "retained_records": [
+    {
+      "original": "specs/tvv-verification/invocations.json",
+      "artifact": "retained/invocations.json",
+      "sha256": "479a94973e79ee7ffb531c7ea346fee652ab8bdec450f3521851ed3da2839954"
+    },
+    {
+      "original": "specs/tvv-verification/implementation-state.json",
+      "artifact": "retained/implementation-state.json",
+      "sha256": "28d0f3475212e55f7cd1797d40f5a485dd8f5ddd6ddb48f841f98ece9713ffdb"
+    },
+    {
+      "original": "specs/tvv-verification/approval-followup/SUMMARY.md",
+      "artifact": "retained/approval-followup/SUMMARY.txt",
+      "sha256": "70ae3901b4d6cf26b663ca3dfbc8b08c02b4de009f682ecbf96158b591b670e8"
+    },
+    {
+      "original_alias": "<temporary>/tvv-baseline-isolated.log",
+      "artifact": "retained/baseline-isolated.log.gz",
+      "original_sha256": "9eaf2df3929b84fd9fb7d1574303a1db1492effe3055c598ebc79077204f66df",
+      "sha256": "d4abc7b9680f2fc62ebc6ff6f958906ca58eabd23e79ddb87466dc1b6193f56b",
+      "redactions": {
+        "<repo>": "repository checkout",
+        "<home>": "home directory",
+        "<temporary>": "temporary directory"
+      },
+      "published_uncompressed_sha256": "50eae2a3ed53c3353ea2bd4048008b43caffb67cb5777fff3322ed30a385b507"
+    }
+  ],
+  "implementation_state_hash_checks": [
+    {
+      "path": "hermes_cli/tui/transcript/anchor.py",
+      "recorded_sha256": "f11a1fba85e9447133e12d6aa01a067addff92419bc897bb3fe412133e9e9d8c",
+      "current_sha256": "f11a1fba85e9447133e12d6aa01a067addff92419bc897bb3fe412133e9e9d8c",
+      "current_matches": true,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": "00374e2bf713f4f689a7554b4e7d9bd8fb4b305924670c6880fca48eea0640e0",
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "f11a1fba85e9447133e12d6aa01a067addff92419bc897bb3fe412133e9e9d8c"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": "hermes_cli/tui/transcript/window.py",
+      "recorded_sha256": "e775140ac05f4fff99644da05b37debb72e303fc41b6b49acd5891088ebf9287",
+      "current_sha256": "42867a0eb2ad1db4acbd6fa05783db5de9874f7211cee0e09b2968bfbba54abb",
+      "current_matches": false,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": "52a85f090abb2b351499c45f255df19f74776de59bc3fde81796e491cc47e6da",
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "42867a0eb2ad1db4acbd6fa05783db5de9874f7211cee0e09b2968bfbba54abb"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": "hermes_cli/tui/transcript/replay.py",
+      "recorded_sha256": "de5a6d68d5cf988663b16257cc57ceb1ae8b4246d0ac8934cd99675a8f7e09b1",
+      "current_sha256": "de5a6d68d5cf988663b16257cc57ceb1ae8b4246d0ac8934cd99675a8f7e09b1",
+      "current_matches": true,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": "c684e4550275d7299e289709cf67b203cc3cb9f67ce8fae7e7219bfb25eaf0cc",
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "de5a6d68d5cf988663b16257cc57ceb1ae8b4246d0ac8934cd99675a8f7e09b1"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": "hermes_cli/tui/services/transcript.py",
+      "recorded_sha256": "fa7ecd68eb3890bd786dd6a7ded69367d6e1950fee865989888b7ad0cc565f7b",
+      "current_sha256": "fa7ecd68eb3890bd786dd6a7ded69367d6e1950fee865989888b7ad0cc565f7b",
+      "current_matches": true,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": "aababc5fe9e4556dc703321977610454b339ff5e66bb10cfc330e77a9d4c17a5",
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "273cbc2b24c65c832556a5d40e69bca4e7e77f8ec42f351b4e7ae828ee3506ab"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": "tests/tui/test_transcript_anchor.py",
+      "recorded_sha256": "1240e36918573fabe03b876e39c73ad991edcf17eeda9d676b36a4c9e64def0f",
+      "current_sha256": "1240e36918573fabe03b876e39c73ad991edcf17eeda9d676b36a4c9e64def0f",
+      "current_matches": true,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": "e10ddec897cd61e1f4b9dcbb653b6ea6d410b875e10f39c72da24423d9e70528",
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "1240e36918573fabe03b876e39c73ad991edcf17eeda9d676b36a4c9e64def0f"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": "tests/tui/test_transcript_frame_continuity.py",
+      "recorded_sha256": "879ca056f1eadd4fad8048abd01f74e5852ff28df534e526e781fb85a5404b1f",
+      "current_sha256": "99801ff65201c8a7563e1f5c35bd8ea54a623aa329de6315c47847d0c5d7c52a",
+      "current_matches": false,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": null,
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "99801ff65201c8a7563e1f5c35bd8ea54a623aa329de6315c47847d0c5d7c52a"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": "specs/2026-10-18-transcript-visibility-viewport-spec.md",
+      "recorded_sha256": "350fd316bfbfbf18aca957407dec81d848b197b88ac0f8a96bb16745a21fef20",
+      "current_sha256": "9d14d5cf2b5bf1cbede7e08c072ba6d6c933408f60c7bb421d195296c3043b8c",
+      "current_matches": false,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": "331bd9d4464c8fac6a195b982c791153c945938b6ca4884ade5f3a16b76cde60",
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "f2e8c80120ebd706368e826cb349b3bfd00235b6b262a4d845c980d818d3e310"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": "skills/tui-development/SKILL.md",
+      "recorded_sha256": "02104c93a6ef3d33c018b7c1c30a11597687a23da88c0fa48581192d41ed3e71",
+      "current_sha256": "c1b8a7e74cc7f9ce1a1861628402522538e9cb3d9275c605e2204c0e2e2c9bc1",
+      "current_matches": false,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": "0d62bb8945fce5c209896af9955076fc10a874ade22460ada17aa7c5b8e20aee",
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "c1b8a7e74cc7f9ce1a1861628402522538e9cb3d9275c605e2204c0e2e2c9bc1"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": ".handoff/HANDOVER.md",
+      "recorded_sha256": "540a755aed3174e115813b82e4ecdece459449d93121eb8470fd413d6ed7d017",
+      "current_sha256": "76439d1f2900c8653698862e20eaade46099bcb240e4736b1ea85684039e0565",
+      "current_matches": false,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": "d8c565f17d3f2436c323b73e951a4aec2c353d02486fc1ff03ae6af47e3ef0de",
+        "b87d5f20f8faef813f1ac797de659929bc005fce": "76439d1f2900c8653698862e20eaade46099bcb240e4736b1ea85684039e0565"
+      },
+      "run_association": "unknown"
+    },
+    {
+      "path": "specs/tvv-verification/terminal_probe.py",
+      "recorded_sha256": "437aa29197d92235f357a566421a23fb344f5dcebdd9f9381a574bd4c59d7faa",
+      "current_sha256": "1637d042243536eeb4d18a4a5746a8e892fe09fa21a4464d97501da23dacb477",
+      "current_matches": false,
+      "commit_sha256": {
+        "14aa221487335fa163130c6e1d092907329c3535": null,
+        "b87d5f20f8faef813f1ac797de659929bc005fce": null
+      },
+      "run_association": "unknown"
+    }
+  ]
+}

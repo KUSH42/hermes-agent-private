@@ -1,0 +1,1110 @@
+{
+  "generated_at": "2026-10-20T20:33:01.686001Z",
+  "source_revision": "7f5064a72770125e00a8735e9b1fb1f61e61c826",
+  "environment": {
+    "python": "3.11.13 (main, Aug  8 2025, 17:07:28) [Clang 20.1.4 ]",
+    "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+    "sqlite": "3.49.1",
+    "textual": "8.2.8",
+    "terminal": "xterm-256color"
+  },
+  "geometry_profile_probe": {
+    "terminal_size": [
+      80,
+      24
+    ],
+    "profile": {
+      "width": 80,
+      "accessibility": false,
+      "skin": "hermes",
+      "format_version": 1
+    },
+    "profile_key": "aebc1be7b26c45bc3a4290212c1caf8af5bfe73e341feb6655410f137821bec7",
+    "measurements": [
+      {
+        "rows": 1,
+        "logical_rows": 1
+      }
+    ],
+    "limits": {
+      "cpu.max": "100000 100000",
+      "memory.max": "2147483648",
+      "memory.swap.max": "0"
+    }
+  },
+  "result": {
+    "criterion": "TG-AC1",
+    "acceptance": "passed",
+    "geometry_cases_passed": 22,
+    "owner_tests_passed": 288,
+    "owner_baseline_failures": 2,
+    "new_failures": 0,
+    "skipped": 0,
+    "hashes_match": true
+  },
+  "records": {
+    "baseline": {
+      "started_at": "2026-10-20T20:02:18.542255Z",
+      "ended_at": "2026-10-20T20:11:42.620445Z",
+      "complete": true,
+      "counts": {
+        "tests": 267,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      "runs": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/baseline/0.xml",
+            "tests/tui/test_transcript_store.py"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 6,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/baseline/1.xml",
+            "tests/tui/test_transcript_window.py"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 65,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/baseline/2.xml",
+            "tests/tui/test_transcript_anchor.py"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 15,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/baseline/3.xml",
+            "tests/tui/test_transcript_panel_integration.py"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 81,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/baseline/4.xml",
+            "tests/tui/test_transcript_frame_continuity.py"
+          ],
+          "returncode": 1,
+          "counts": {
+            "tests": 59,
+            "failures": 2,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": [
+            {
+              "classname": "tests.tui.test_transcript_frame_continuity",
+              "name": "test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]"
+            },
+            {
+              "classname": "tests.tui.test_transcript_frame_continuity",
+              "name": "test_reasoning_region_commit_preserves_children_controls_and_live_tool"
+            }
+          ]
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/baseline/5.xml",
+            "tests/tui/test_session_rendering.py"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 41,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        }
+      ],
+      "source_hashes": {
+        "agent/transcript_index.py": "f7140011342421934516918008c7ce6413b008e1e637c94105e3cdaaefe80f40",
+        "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+        "hermes_cli/tui/transcript/policy.py": "83b524ffcc7eb9ed0e0d9b84925980e759b3b45068ea43b9ece227d05af23eca",
+        "hermes_cli/tui/transcript/store.py": "1a7f036feb421b4a3d6bbf2b096397831c68bc51a8959851a0240551d2895550",
+        "hermes_cli/tui/transcript/window.py": "9f61d1e6af90461c890d9f697c756ac62e18c5dcde06df21350db7510cdb8ccd",
+        "hermes_cli/tui/transcript/resources.py": "3942c434657b9675b3c8ca66806746044ee9109dcd337046ca551b2cb5ac1d36",
+        "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+        "hermes_cli/tui/transcript/regions.py": "eee41dbb2286df496d79f291dc62feeb336a83c9de8d46d030720320a5f78ffd"
+      },
+      "source_hashes_after": {
+        "agent/transcript_index.py": "f7140011342421934516918008c7ce6413b008e1e637c94105e3cdaaefe80f40",
+        "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+        "hermes_cli/tui/transcript/policy.py": "83b524ffcc7eb9ed0e0d9b84925980e759b3b45068ea43b9ece227d05af23eca",
+        "hermes_cli/tui/transcript/store.py": "1a7f036feb421b4a3d6bbf2b096397831c68bc51a8959851a0240551d2895550",
+        "hermes_cli/tui/transcript/window.py": "9f61d1e6af90461c890d9f697c756ac62e18c5dcde06df21350db7510cdb8ccd",
+        "hermes_cli/tui/transcript/resources.py": "3942c434657b9675b3c8ca66806746044ee9109dcd337046ca551b2cb5ac1d36",
+        "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+        "hermes_cli/tui/transcript/regions.py": "eee41dbb2286df496d79f291dc62feeb336a83c9de8d46d030720320a5f78ffd",
+        "tests/tui/test_transcript_geometry.py": "49f03c81fc24ffc79672746c4df7fa746a9fa06616fa1207f1feb7278158513a"
+      },
+      "limits": {
+        "cpu.max": "100000 100000",
+        "memory.max": "2147483648",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "baseline-extra": {
+      "started_at": "2026-10-20T20:11:51.369866Z",
+      "ended_at": "2026-10-20T20:12:00.406958Z",
+      "complete": true,
+      "counts": {
+        "tests": 4,
+        "failures": 2,
+        "errors": 1,
+        "skipped": 0
+      },
+      "runs": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/baseline-extra/0.xml",
+            "tests/tui/test_transcript_resources.py::test_config_policy_import_keeps_cli_startup_free_of_tui_cycles"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/baseline-extra/1.xml",
+            "tests/tui/test_transcript_frame_continuity.py::test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]"
+          ],
+          "returncode": 1,
+          "counts": {
+            "tests": 1,
+            "failures": 1,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": [
+            {
+              "classname": "tests.tui.test_transcript_frame_continuity",
+              "name": "test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]"
+            }
+          ]
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/baseline-extra/2.xml",
+            "tests/tui/test_transcript_frame_continuity.py::test_reasoning_region_commit_preserves_children_controls_and_live_tool"
+          ],
+          "returncode": 1,
+          "counts": {
+            "tests": 1,
+            "failures": 1,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": [
+            {
+              "classname": "tests.tui.test_transcript_frame_continuity",
+              "name": "test_reasoning_region_commit_preserves_children_controls_and_live_tool"
+            }
+          ]
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/baseline-extra/3.xml",
+            "tests/tui/test_transcript_geometry.py::TestGeometryHints::test_hint_query_and_recording_step"
+          ],
+          "returncode": 4,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 1,
+            "skipped": 0
+          },
+          "failures": [
+            {
+              "classname": "",
+              "name": "tests.tui.test_transcript_geometry"
+            }
+          ]
+        }
+      ],
+      "source_hashes": {
+        "agent/transcript_index.py": "f7140011342421934516918008c7ce6413b008e1e637c94105e3cdaaefe80f40",
+        "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+        "hermes_cli/tui/transcript/policy.py": "83b524ffcc7eb9ed0e0d9b84925980e759b3b45068ea43b9ece227d05af23eca",
+        "hermes_cli/tui/transcript/store.py": "1a7f036feb421b4a3d6bbf2b096397831c68bc51a8959851a0240551d2895550",
+        "hermes_cli/tui/transcript/window.py": "9f61d1e6af90461c890d9f697c756ac62e18c5dcde06df21350db7510cdb8ccd",
+        "hermes_cli/tui/transcript/resources.py": "3942c434657b9675b3c8ca66806746044ee9109dcd337046ca551b2cb5ac1d36",
+        "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+        "hermes_cli/tui/transcript/regions.py": "eee41dbb2286df496d79f291dc62feeb336a83c9de8d46d030720320a5f78ffd",
+        "tests/tui/test_transcript_geometry.py": "49f03c81fc24ffc79672746c4df7fa746a9fa06616fa1207f1feb7278158513a",
+        "specs/session-presentation-verification/geometry/run.py": "906bd30b4442e1a479259b6dbb9aab394b0faa58dc1cf40fc2744f8379ad05a3",
+        "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95"
+      },
+      "source_hashes_after": {
+        "agent/transcript_index.py": "f7140011342421934516918008c7ce6413b008e1e637c94105e3cdaaefe80f40",
+        "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+        "hermes_cli/tui/transcript/policy.py": "83b524ffcc7eb9ed0e0d9b84925980e759b3b45068ea43b9ece227d05af23eca",
+        "hermes_cli/tui/transcript/store.py": "1a7f036feb421b4a3d6bbf2b096397831c68bc51a8959851a0240551d2895550",
+        "hermes_cli/tui/transcript/window.py": "9f61d1e6af90461c890d9f697c756ac62e18c5dcde06df21350db7510cdb8ccd",
+        "hermes_cli/tui/transcript/resources.py": "3942c434657b9675b3c8ca66806746044ee9109dcd337046ca551b2cb5ac1d36",
+        "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+        "hermes_cli/tui/transcript/regions.py": "eee41dbb2286df496d79f291dc62feeb336a83c9de8d46d030720320a5f78ffd",
+        "tests/tui/test_transcript_geometry.py": "49f03c81fc24ffc79672746c4df7fa746a9fa06616fa1207f1feb7278158513a",
+        "specs/session-presentation-verification/geometry/run.py": "906bd30b4442e1a479259b6dbb9aab394b0faa58dc1cf40fc2744f8379ad05a3",
+        "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95"
+      },
+      "limits": {
+        "cpu.max": "100000 100000",
+        "memory.max": "2147483648",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "close-corrected": {
+      "started_at": "2026-10-20T20:20:56.694189Z",
+      "ended_at": "2026-10-20T20:21:00.689515Z",
+      "complete": true,
+      "counts": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "runs": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/close-corrected/0.xml",
+            "tests/tui/test_transcript_window.py::test_long_session_keeps_only_the_loaded_window"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/close-corrected/1.xml",
+            "tests/tui/test_transcript_geometry.py::TestGeometryHints::test_measurement_queues_only_changed_hints[release]"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        }
+      ]
+    },
+    "corrected": {
+      "started_at": "2026-10-20T20:14:19.603093Z",
+      "ended_at": "2026-10-20T20:14:24.172731Z",
+      "complete": true,
+      "counts": {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "runs": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/corrected/0.xml",
+            "tests/tui/test_transcript_geometry.py::TestGeometryHints::test_inherited_geometry_uses_selected_revision"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/corrected/1.xml",
+            "tests/tui/test_transcript_geometry.py::TestGeometryHints::test_disposable_geometry_never_mutates_source[older-database]"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/corrected/2.xml",
+            "tests/tui/test_transcript_geometry.py::TestGeometryHints::test_geometry_caps_hold_after_each_batch[database]"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/corrected/3.xml",
+            "tests/tui/test_transcript_geometry.py::TestGeometryHints::test_geometry_caps_hold_after_each_batch[entry]"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/corrected/4.xml",
+            "tests/tui/test_transcript_geometry.py::TestGeometryHints::test_measurement_queues_only_changed_hints[skips]"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        }
+      ]
+    },
+    "final": {
+      "started_at": "2026-10-20T20:16:43.363731Z",
+      "ended_at": null,
+      "complete": false,
+      "counts": {
+        "tests": 108,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "runs": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/final/0.xml",
+            "tests/tui/test_transcript_geometry.py"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 22,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/final/1.xml",
+            "tests/tui/test_transcript_store.py"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 6,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/final/2.xml",
+            "tests/tui/test_transcript_window.py"
+          ],
+          "returncode": 1,
+          "counts": {
+            "tests": 65,
+            "failures": 1,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": [
+            {
+              "classname": "tests.tui.test_transcript_window",
+              "name": "test_long_session_keeps_only_the_loaded_window"
+            }
+          ]
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/final/3.xml",
+            "tests/tui/test_transcript_anchor.py"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 15,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        }
+      ]
+    },
+    "final-focused": {
+      "started_at": "2026-10-20T20:16:11.185458Z",
+      "ended_at": "2026-10-20T20:16:14.226167Z",
+      "complete": true,
+      "counts": {
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "runs": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/final-focused/0.xml",
+            "tests/tui/test_transcript_geometry.py::TestGeometryHints::test_measurement_queues_only_changed_hints[skips]"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/final-focused/1.xml",
+            "tests/tui/test_transcript_geometry.py::TestGeometryHints::test_measurement_queues_only_changed_hints[bounds]"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/final-focused/2.xml",
+            "tests/tui/test_transcript_resources.py::test_config_policy_import_keeps_cli_startup_free_of_tui_cycles"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        }
+      ]
+    },
+    "final-renewed": {
+      "started_at": "2026-10-20T20:21:39.111443Z",
+      "ended_at": "2026-10-20T20:31:10.791350Z",
+      "complete": true,
+      "counts": {
+        "tests": 290,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      "runs": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/final-renewed/0.xml",
+            "tests/tui/test_transcript_geometry.py"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 22,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/final-renewed/1.xml",
+            "tests/tui/test_transcript_store.py"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 6,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/final-renewed/2.xml",
+            "tests/tui/test_transcript_window.py"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 65,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/final-renewed/3.xml",
+            "tests/tui/test_transcript_anchor.py"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 15,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/final-renewed/4.xml",
+            "tests/tui/test_transcript_panel_integration.py"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 81,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/final-renewed/5.xml",
+            "tests/tui/test_transcript_frame_continuity.py"
+          ],
+          "returncode": 1,
+          "counts": {
+            "tests": 59,
+            "failures": 2,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": [
+            {
+              "classname": "tests.tui.test_transcript_frame_continuity",
+              "name": "test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]"
+            },
+            {
+              "classname": "tests.tui.test_transcript_frame_continuity",
+              "name": "test_reasoning_region_commit_preserves_children_controls_and_live_tool"
+            }
+          ]
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/final-renewed/6.xml",
+            "tests/tui/test_session_rendering.py"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 41,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/final-renewed/7.xml",
+            "tests/tui/test_transcript_resources.py::test_config_policy_import_keeps_cli_startup_free_of_tui_cycles"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        }
+      ],
+      "source_hashes": {
+        "agent/transcript_index.py": "0d90fb1f4d24918bc79c137eff0432b41fe2a272ff2e3fef33523bc517bab3dc",
+        "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+        "hermes_cli/tui/transcript/geometry.py": "5c0106d68cd83dc2bc195c7edab38abaf796ed55e857afe7cb4af666f338a59d",
+        "hermes_cli/tui/transcript/policy.py": "2fdcdef32878a206207f4a1e679478f53b9291ba241dcd60f6ca1a6099f438fd",
+        "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+        "hermes_cli/tui/transcript/window.py": "2a0f87de637b83b13c9f22923bc5656fb18dc24ce03cdaa9a27e1dcde126a490",
+        "hermes_cli/tui/transcript/resources.py": "3942c434657b9675b3c8ca66806746044ee9109dcd337046ca551b2cb5ac1d36",
+        "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+        "hermes_cli/tui/transcript/regions.py": "eee41dbb2286df496d79f291dc62feeb336a83c9de8d46d030720320a5f78ffd",
+        "tests/tui/test_transcript_geometry.py": "ba029c192a392bec0fc49a6a7807db6be79f77c3f4b21b6590f33baef6d00cb2",
+        "specs/session-presentation-verification/geometry/run.py": "906bd30b4442e1a479259b6dbb9aab394b0faa58dc1cf40fc2744f8379ad05a3",
+        "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95"
+      },
+      "source_hashes_after": {
+        "agent/transcript_index.py": "0d90fb1f4d24918bc79c137eff0432b41fe2a272ff2e3fef33523bc517bab3dc",
+        "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+        "hermes_cli/tui/transcript/geometry.py": "5c0106d68cd83dc2bc195c7edab38abaf796ed55e857afe7cb4af666f338a59d",
+        "hermes_cli/tui/transcript/policy.py": "2fdcdef32878a206207f4a1e679478f53b9291ba241dcd60f6ca1a6099f438fd",
+        "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+        "hermes_cli/tui/transcript/window.py": "2a0f87de637b83b13c9f22923bc5656fb18dc24ce03cdaa9a27e1dcde126a490",
+        "hermes_cli/tui/transcript/resources.py": "3942c434657b9675b3c8ca66806746044ee9109dcd337046ca551b2cb5ac1d36",
+        "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+        "hermes_cli/tui/transcript/regions.py": "eee41dbb2286df496d79f291dc62feeb336a83c9de8d46d030720320a5f78ffd",
+        "tests/tui/test_transcript_geometry.py": "ba029c192a392bec0fc49a6a7807db6be79f77c3f4b21b6590f33baef6d00cb2",
+        "specs/session-presentation-verification/geometry/run.py": "906bd30b4442e1a479259b6dbb9aab394b0faa58dc1cf40fc2744f8379ad05a3",
+        "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95"
+      },
+      "limits": {
+        "cpu.max": "100000 100000",
+        "memory.max": "2147483648",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "focused": {
+      "started_at": "2026-10-20T20:13:27.672605Z",
+      "ended_at": "2026-10-20T20:13:30.948930Z",
+      "complete": true,
+      "counts": {
+        "tests": 23,
+        "failures": 4,
+        "errors": 0,
+        "skipped": 0
+      },
+      "runs": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/focused/0.xml",
+            "tests/tui/test_transcript_geometry.py::TestGeometryHints::test_hint_query_and_recording_step"
+          ],
+          "returncode": 0,
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": []
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/focused/1.xml",
+            "tests/tui/test_transcript_geometry.py"
+          ],
+          "returncode": 1,
+          "counts": {
+            "tests": 22,
+            "failures": 4,
+            "errors": 0,
+            "skipped": 0
+          },
+          "failures": [
+            {
+              "classname": "tests.tui.test_transcript_geometry.TestGeometryHints",
+              "name": "test_inherited_geometry_uses_selected_revision"
+            },
+            {
+              "classname": "tests.tui.test_transcript_geometry.TestGeometryHints",
+              "name": "test_disposable_geometry_never_mutates_source[older-database]"
+            },
+            {
+              "classname": "tests.tui.test_transcript_geometry.TestGeometryHints",
+              "name": "test_geometry_caps_hold_after_each_batch[database]"
+            },
+            {
+              "classname": "tests.tui.test_transcript_geometry.TestGeometryHints",
+              "name": "test_geometry_caps_hold_after_each_batch[entry]"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "exclusions": [
+    "SPR-T4",
+    "startup",
+    "series integration",
+    "earlier paint gates",
+    "geometry PTY matrix",
+    "real providers",
+    "clean checkout",
+    "historical fallback causes",
+    "SPR-T3 spacer state",
+    "recovery procedures"
+  ],
+  "local_inputs": [
+    "specs/session-presentation-verification/geometry/baseline/command.json",
+    "specs/session-presentation-verification/geometry/baseline/0.xml",
+    "specs/session-presentation-verification/geometry/baseline/1.xml",
+    "specs/session-presentation-verification/geometry/baseline/2.xml",
+    "specs/session-presentation-verification/geometry/baseline/3.xml",
+    "specs/session-presentation-verification/geometry/baseline/4.xml",
+    "specs/session-presentation-verification/geometry/baseline/5.xml",
+    "specs/session-presentation-verification/geometry/baseline-extra/command.json",
+    "specs/session-presentation-verification/geometry/baseline-extra/0.xml",
+    "specs/session-presentation-verification/geometry/baseline-extra/1.xml",
+    "specs/session-presentation-verification/geometry/baseline-extra/2.xml",
+    "specs/session-presentation-verification/geometry/baseline-extra/3.xml",
+    "specs/session-presentation-verification/geometry/close-corrected/command.json",
+    "specs/session-presentation-verification/geometry/close-corrected/0.xml",
+    "specs/session-presentation-verification/geometry/close-corrected/1.xml",
+    "specs/session-presentation-verification/geometry/corrected/command.json",
+    "specs/session-presentation-verification/geometry/corrected/0.xml",
+    "specs/session-presentation-verification/geometry/corrected/1.xml",
+    "specs/session-presentation-verification/geometry/corrected/2.xml",
+    "specs/session-presentation-verification/geometry/corrected/3.xml",
+    "specs/session-presentation-verification/geometry/corrected/4.xml",
+    "specs/session-presentation-verification/geometry/final/command.json",
+    "specs/session-presentation-verification/geometry/final/0.xml",
+    "specs/session-presentation-verification/geometry/final/1.xml",
+    "specs/session-presentation-verification/geometry/final/2.xml",
+    "specs/session-presentation-verification/geometry/final/3.xml",
+    "specs/session-presentation-verification/geometry/final-focused/command.json",
+    "specs/session-presentation-verification/geometry/final-focused/0.xml",
+    "specs/session-presentation-verification/geometry/final-focused/1.xml",
+    "specs/session-presentation-verification/geometry/final-focused/2.xml",
+    "specs/session-presentation-verification/geometry/final-renewed/command.json",
+    "specs/session-presentation-verification/geometry/final-renewed/0.xml",
+    "specs/session-presentation-verification/geometry/final-renewed/1.xml",
+    "specs/session-presentation-verification/geometry/final-renewed/2.xml",
+    "specs/session-presentation-verification/geometry/final-renewed/3.xml",
+    "specs/session-presentation-verification/geometry/final-renewed/4.xml",
+    "specs/session-presentation-verification/geometry/final-renewed/5.xml",
+    "specs/session-presentation-verification/geometry/final-renewed/6.xml",
+    "specs/session-presentation-verification/geometry/final-renewed/7.xml",
+    "specs/session-presentation-verification/geometry/focused/command.json",
+    "specs/session-presentation-verification/geometry/focused/0.xml",
+    "specs/session-presentation-verification/geometry/focused/1.xml",
+    "specs/session-presentation-verification/geometry/profile.json"
+  ]
+}

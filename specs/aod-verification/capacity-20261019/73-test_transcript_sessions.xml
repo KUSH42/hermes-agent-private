@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="11" time="1.206" timestamp="2026-10-19T13:50:05.927629+00:00" hostname="host"><testcase classname="tests.tui.test_transcript_sessions" name="test_compression_lineage_preserves_cutoff_revisions_without_copying_blobs" time="0.454" /><testcase classname="tests.tui.test_transcript_sessions" name="test_failed_compression_transaction_cannot_end_parent_or_leave_child" time="0.028" /><testcase classname="tests.tui.test_transcript_sessions" name="test_transition_barrier_commits_queued_parent_output_without_waiting_for_turn" time="0.097" /><testcase classname="tests.tui.test_transcript_sessions" name="test_branch_archive_has_independent_content_ownership" time="0.039" /><testcase classname="tests.tui.test_transcript_sessions" name="test_missing_and_cyclic_ancestors_cannot_masquerade_as_empty_history" time="0.032" /><testcase classname="tests.tui.test_transcript_sessions" name="test_failed_resume_preserves_current_reading_state" time="0.065"><failure message="SystemExit: 1">hermes_cli/main.py:180: in _apply_profile_override
+    hermes_home = resolve_profile_env(profile_name)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/profiles.py:1420: in resolve_profile_env
+    raise FileNotFoundError(
+E   FileNotFoundError: Profile 'aod_watchdog' does not exist. Create it with: hermes profile create aod_watchdog
+
+During handling of the above exception, another exception occurred:
+tests/tui/test_transcript_sessions.py:131: in test_failed_resume_preserves_current_reading_state
+    import hermes_cli.main as cli_main
+hermes_cli/main.py:205: in &lt;module&gt;
+    _apply_profile_override()
+hermes_cli/main.py:183: in _apply_profile_override
+    sys.exit(1)
+E   SystemExit: 1</failure></testcase><testcase classname="tests.tui.test_transcript_sessions" name="test_old_session_callbacks_cannot_contaminate_new_session" time="0.033" /><testcase classname="tests.tui.test_transcript_sessions" name="test_interrupted_manifest_keeps_committed_prefix_visible" time="0.032" /><testcase classname="tests.tui.test_transcript_sessions" name="test_compression_extent_preserves_cutoff_row_geometry" time="0.031" /><testcase classname="tests.tui.test_transcript_sessions" name="test_session_transition_waits_for_healthy_receipt_to_preserve_accepted_output" time="0.083" /><testcase classname="tests.tui.test_transcript_sessions" name="test_session_transition_rejects_failed_writer_to_preserve_parent_recovery" time="0.066" /></testsuite></testsuites>

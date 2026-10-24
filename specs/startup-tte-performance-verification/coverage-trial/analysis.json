@@ -1,0 +1,471 @@
+{
+  "runs": [
+    {
+      "run": "0.14.0-1-control",
+      "utc": "2026-10-16T12:43:49.005776Z",
+      "instrumented": false,
+      "completion": [
+        "304",
+        "6.57",
+        "60",
+        "max_wall_s"
+      ],
+      "captures": 175,
+      "white_redraw_captures": [],
+      "cache_files_after": 1,
+      "hero_cache_hit_log": false,
+      "cache_write_complete_before_stop": true,
+      "command": "hermes chat --provider custom --model synthetic-model",
+      "probe_sha256": "c9702a371a9d4d387ed03230aafc2b4f34f5d46c0d9d7210eae03d1ebbda16c4",
+      "metadata": {
+        "utc": "2026-10-16T12:43:58.793541Z",
+        "python": "3.11.13",
+        "os": "Linux 6.8.0-146-generic",
+        "cpu": "x86_64",
+        "textual": "8.2.8",
+        "tte": "0.14.0",
+        "tte_module_version": "absent",
+        "tte_module": "isolated-tte/terminaltexteffects/__init__.py",
+        "instrumented": false,
+        "term": "xterm-256color",
+        "dimensions": [
+          140,
+          45
+        ]
+      },
+      "timing": {
+        "callbacks": 0,
+        "successful_submissions": 0,
+        "empty_callbacks_while_producing": 0,
+        "first_to_last_submission_s": null,
+        "pre_start_at": null,
+        "producer_start_at": null,
+        "budget_consumed_before_producer_s": null,
+        "cache": [],
+        "cache_writes": [],
+        "prelaunch_adoption": [],
+        "generation": {
+          "hermes-tte-producer": {
+            "non_sleep_iterator_s": 0,
+            "intentional_sleep_s": 0
+          },
+          "hermes-logo-tte": {
+            "non_sleep_iterator_s": 0,
+            "intentional_sleep_s": 0
+          }
+        },
+        "raw_frame_count": 0,
+        "composed_frame_count": 0,
+        "post_fade_count": 0,
+        "missing_stages": [],
+        "stages": {}
+      }
+    },
+    {
+      "run": "0.14.0-1-first",
+      "utc": "2026-10-16T12:44:07.147997Z",
+      "instrumented": true,
+      "completion": [
+        "319",
+        "6.83",
+        "60",
+        "max_wall_s"
+      ],
+      "captures": 175,
+      "white_redraw_captures": [],
+      "cache_files_after": 1,
+      "hero_cache_hit_log": false,
+      "cache_write_complete_before_stop": true,
+      "command": "hermes chat --provider custom --model synthetic-model",
+      "probe_sha256": "c9702a371a9d4d387ed03230aafc2b4f34f5d46c0d9d7210eae03d1ebbda16c4",
+      "metadata": {
+        "utc": "2026-10-16T12:44:17.309937Z",
+        "python": "3.11.13",
+        "os": "Linux 6.8.0-146-generic",
+        "cpu": "x86_64",
+        "textual": "8.2.8",
+        "tte": "0.14.0",
+        "tte_module_version": "absent",
+        "tte_module": "isolated-tte/terminaltexteffects/__init__.py",
+        "instrumented": true,
+        "term": "xterm-256color",
+        "dimensions": [
+          140,
+          45
+        ]
+      },
+      "timing": {
+        "callbacks": 320,
+        "successful_submissions": 319,
+        "empty_callbacks_while_producing": 0,
+        "first_to_last_submission_s": 6.83322898496408,
+        "pre_start_at": 2.534362351987511,
+        "producer_start_at": 2.8901222069980577,
+        "budget_consumed_before_producer_s": 0.35575985501054674,
+        "cache": [
+          {
+            "stage": "cache.result",
+            "start": 2.534730950021185,
+            "thread": "asyncio_0",
+            "hit": false,
+            "frames": 0,
+            "owner": "hero"
+          }
+        ],
+        "cache_writes": [
+          {
+            "stage": "cache.write.complete",
+            "start": 6.0661946079926565,
+            "thread": "hermes-logo-tte-cache",
+            "frames": 129,
+            "exists": true
+          }
+        ],
+        "prelaunch_adoption": [],
+        "generation": {
+          "hermes-banner-prelaunch": {
+            "vhstape": {
+              "raw_frames": 4,
+              "first_at": 2.9711996680125594,
+              "last_at": 3.0361177619779482
+            },
+            "highlight": {
+              "raw_frames": 5,
+              "first_at": 3.1665606379974633,
+              "last_at": 3.239857446984388
+            }
+          },
+          "hermes-logo-tte": {
+            "highlight": {
+              "raw_frames": 129,
+              "first_at": 3.014057741034776,
+              "last_at": 5.934026369010098
+            },
+            "non_sleep_iterator_s": 0.03572517656721175,
+            "intentional_sleep_s": 2.8822956967633218
+          },
+          "hermes-tte-producer": {
+            "vhstape": {
+              "raw_frames": 295,
+              "first_at": 3.0384070959407836,
+              "last_at": 9.54624622699339
+            },
+            "non_sleep_iterator_s": 0.13867958018090576,
+            "intentional_sleep_s": 2.1258861053502187
+          }
+        },
+        "raw_frame_count": 433,
+        "composed_frame_count": 319,
+        "post_fade_count": 25,
+        "missing_stages": [
+          "preparation.entry"
+        ],
+        "stages": {
+          "cache.lookup": {
+            "count": 1,
+            "total": 0.00010457297321408987,
+            "median": 0.00010457297321408987,
+            "p95": 0.00010457297321408987,
+            "max": 0.00010457297321408987,
+            "exclusive_total": 0.00010457297321408987
+          },
+          "cache.write": {
+            "count": 1,
+            "total": 0.13197541201952845,
+            "median": 0.13197541201952845,
+            "p95": 0.13197541201952845,
+            "max": 0.13197541201952845,
+            "exclusive_total": 0.13197541201952845
+          },
+          "composition.buffer_append._logo_raw_frames": {
+            "count": 129,
+            "total": 7.991946768015623e-05,
+            "median": 5.380716174840927e-07,
+            "p95": 9.91043634712696e-07,
+            "max": 1.7338898032903671e-06,
+            "exclusive_total": 7.991946768015623e-05
+          },
+          "composition.buffer_append.anim_frames": {
+            "count": 319,
+            "total": 0.00021110184025019407,
+            "median": 6.279442459344864e-07,
+            "p95": 9.710201993584633e-07,
+            "max": 1.652049832046032e-06,
+            "exclusive_total": 0.00021110184025019407
+          },
+          "composition.cached_strips._lines": {
+            "count": 319,
+            "total": 0.8011276127072051,
+            "median": 0.0006114409770816565,
+            "p95": 0.003375277970917523,
+            "max": 0.24044642399530858,
+            "exclusive_total": 0.8011276127072051
+          },
+          "composition.cached_strips._strips": {
+            "count": 319,
+            "total": 1.7268270276254043,
+            "median": 0.003383086994290352,
+            "p95": 0.008345479029230773,
+            "max": 0.21502291993238032,
+            "exclusive_total": 1.7268270276254043
+          },
+          "composition.post_fade_construct": {
+            "count": 25,
+            "total": 0.07832166692242026,
+            "median": 0.002669645007699728,
+            "p95": 0.006074334029108286,
+            "max": 0.0075910380110144615,
+            "exclusive_total": 0.07832166692242026
+          },
+          "composition.post_fade_frame": {
+            "count": 25,
+            "total": 0.2954689400503412,
+            "median": 0.012262662989087403,
+            "p95": 0.014774192008189857,
+            "max": 0.01585627405438572,
+            "exclusive_total": 0.0012519840383902192
+          },
+          "composition.rich_to_content": {
+            "count": 319,
+            "total": 0.6418078058632091,
+            "median": 0.0012527951039373875,
+            "p95": 0.004377587931230664,
+            "max": 0.11893861996941268,
+            "exclusive_total": 0.6418078058632091
+          },
+          "composition.splice": {
+            "count": 319,
+            "total": 1.2292144836392254,
+            "median": 0.003497397992759943,
+            "p95": 0.006124204024672508,
+            "max": 0.0800279350951314,
+            "exclusive_total": 1.2292144836392254
+          },
+          "composition.strip_background": {
+            "count": 319,
+            "total": 0.0403784733498469,
+            "median": 0.00012227101251482964,
+            "p95": 0.00019570090807974339,
+            "max": 0.0028025819920003414,
+            "exclusive_total": 0.0403784733498469
+          },
+          "generation.effect_construct": {
+            "count": 4,
+            "total": 0.00011960312258452177,
+            "median": 2.9452028684318066e-05,
+            "p95": 3.2452051527798176e-05,
+            "max": 3.2452051527798176e-05,
+            "exclusive_total": 0.00011960312258452177
+          },
+          "generation.highlight.advance": {
+            "count": 133,
+            "total": 2.9911539803724736,
+            "median": 0.016733623924665153,
+            "p95": 0.08828193100634962,
+            "max": 0.16092196898534894,
+            "exclusive_total": 0.03608011838514358
+          },
+          "generation.highlight.effect_setup": {
+            "count": 2,
+            "total": 0.0973631099332124,
+            "median": 0.0486815549666062,
+            "p95": 0.08640631393063813,
+            "max": 0.08640631393063813,
+            "exclusive_total": 0.09730525489430875
+          },
+          "generation.highlight.first": {
+            "count": 2,
+            "total": 0.00025608798023313284,
+            "median": 0.00012804399011656642,
+            "p95": 0.00013494899030774832,
+            "max": 0.00013494899030774832,
+            "exclusive_total": 0.00025608798023313284
+          },
+          "generation.highlight.iterator_init": {
+            "count": 2,
+            "total": 0.1562661628704518,
+            "median": 0.0781330814352259,
+            "p95": 0.11909041390754282,
+            "max": 0.11909041390754282,
+            "exclusive_total": 0.1562661628704518
+          },
+          "generation.intentional_sleep": {
+            "count": 409,
+            "total": 5.145178017439321,
+            "median": 0.007726137060672045,
+            "p95": 0.020113013102672994,
+            "max": 0.1607537140371278,
+            "exclusive_total": 5.145178017439321
+          },
+          "generation.vhstape.advance": {
+            "count": 297,
+            "total": 2.3288637973601,
+            "median": 0.007467000046744943,
+            "p95": 0.008991030044853687,
+            "max": 0.14407474198378623,
+            "exclusive_total": 0.1387596419081092
+          },
+          "generation.vhstape.effect_setup": {
+            "count": 2,
+            "total": 0.08274017705116421,
+            "median": 0.041370088525582105,
+            "p95": 0.0814684130018577,
+            "max": 0.0814684130018577,
+            "exclusive_total": 0.08267842896748334
+          },
+          "generation.vhstape.first": {
+            "count": 2,
+            "total": 0.000776008004322648,
+            "median": 0.000388004002161324,
+            "p95": 0.0005836620694026351,
+            "max": 0.0005836620694026351,
+            "exclusive_total": 0.000776008004322648
+          },
+          "generation.vhstape.iterator_init": {
+            "count": 2,
+            "total": 0.1623971409862861,
+            "median": 0.08119857049314305,
+            "p95": 0.09619245596695691,
+            "max": 0.09619245596695691,
+            "exclusive_total": 0.1623971409862861
+          },
+          "playback.callback": {
+            "count": 320,
+            "total": 0.0423745367443189,
+            "median": 0.0001262099831365049,
+            "p95": 0.00019647099543362856,
+            "max": 0.0005822000093758106,
+            "exclusive_total": 0.007236446952447295
+          },
+          "playback.callback_interval": {
+            "count": 319,
+            "total": 6.85071390599478,
+            "median": 0.016732570016756654,
+            "p95": 0.02782411500811577,
+            "max": 0.248404195997864,
+            "exclusive_total": 0
+          },
+          "playback.frame_interval": {
+            "count": 318,
+            "total": 6.83322898496408,
+            "median": 0.01672935002716258,
+            "p95": 0.027846102020703256,
+            "max": 0.24846533802337945,
+            "exclusive_total": 0
+          },
+          "playback.set_frame": {
+            "count": 319,
+            "total": 0.03513808979187161,
+            "median": 0.00010588299483060837,
+            "p95": 0.00016518402844667435,
+            "max": 0.0002697710879147053,
+            "exclusive_total": 0.03513808979187161
+          },
+          "playback.timer_install": {
+            "count": 1,
+            "total": 7.767195347696543e-05,
+            "median": 7.767195347696543e-05,
+            "p95": 7.767195347696543e-05,
+            "max": 7.767195347696543e-05,
+            "exclusive_total": 7.767195347696543e-05
+          },
+          "preparation.artifacts": {
+            "count": 2,
+            "total": 0.8164640398463234,
+            "median": 0.4082320199231617,
+            "p95": 0.7787268619285896,
+            "max": 0.7787268619285896,
+            "exclusive_total": 0.8164640398463234
+          },
+          "preparation.prelaunch_generation": {
+            "count": 1,
+            "total": 0.3663941090926528,
+            "median": 0.3663941090926528,
+            "p95": 0.3663941090926528,
+            "max": 0.3663941090926528,
+            "exclusive_total": 0.0004193643108010292
+          },
+          "preparation.prelaunch_join": {
+            "count": 1,
+            "total": 0.3000691670458764,
+            "median": 0.3000691670458764,
+            "p95": 0.3000691670458764,
+            "max": 0.3000691670458764,
+            "exclusive_total": 0.3000691670458764
+          },
+          "preparation.prelaunch_start": {
+            "count": 1,
+            "total": 0.00046067009679973125,
+            "median": 0.00046067009679973125,
+            "p95": 0.00046067009679973125,
+            "max": 0.00046067009679973125,
+            "exclusive_total": 0.00046067009679973125
+          },
+          "preparation.prelaunch_worker": {
+            "count": 1,
+            "total": 1.729631221969612,
+            "median": 1.729631221969612,
+            "p95": 1.729631221969612,
+            "max": 1.729631221969612,
+            "exclusive_total": 0.0022383888717740774
+          },
+          "preparation.wait.OUTPUT_PANEL_WIDTH_READY": {
+            "count": 2,
+            "total": 0.5822744061006233,
+            "median": 0.29113720305031165,
+            "p95": 0.5822718620765954,
+            "max": 0.5822718620765954,
+            "exclusive_total": 0.5822744061006233
+          },
+          "preparation.wait.STARTUP_BANNER_READY": {
+            "count": 1,
+            "total": 2.554035745561123e-06,
+            "median": 2.554035745561123e-06,
+            "p95": 2.554035745561123e-06,
+            "max": 2.554035745561123e-06,
+            "exclusive_total": 2.554035745561123e-06
+          },
+          "preparation.wait._logo_done": {
+            "count": 1,
+            "total": 2.2510066628456116e-06,
+            "median": 2.2510066628456116e-06,
+            "p95": 2.2510066628456116e-06,
+            "max": 2.2510066628456116e-06,
+            "exclusive_total": 2.2510066628456116e-06
+          },
+          "preparation.wait.prefetch_ready": {
+            "count": 1,
+            "total": 0.2769128259969875,
+            "median": 0.2769128259969875,
+            "p95": 0.2769128259969875,
+            "max": 0.2769128259969875,
+            "exclusive_total": 0.2769128259969875
+          },
+          "producer.hero": {
+            "count": 1,
+            "total": 6.95187667501159,
+            "median": 6.95187667501159,
+            "p95": 6.95187667501159,
+            "max": 6.95187667501159,
+            "exclusive_total": 0.020495484466664493
+          },
+          "producer.logo": {
+            "count": 1,
+            "total": 3.043936891015619,
+            "median": 3.043936891015619,
+            "p95": 3.043936891015619,
+            "max": 3.043936891015619,
+            "exclusive_total": 0.002254035323858261
+          }
+        }
+      }
+    }
+  ],
+  "pairs": [],
+  "run_count": 2,
+  "missing_stages": {
+    "0.14.0-1-first": [
+      "preparation.entry"
+    ]
+  }
+}

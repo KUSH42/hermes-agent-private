@@ -681,6 +681,15 @@ def cmd_disable(name: str) -> None:
     )
 
 
+def _skin():
+    """Return the active skin, or None if unavailable."""
+    try:
+        from hermes_cli.skin_engine import get_active_skin
+        return get_active_skin()
+    except Exception:
+        return None
+
+
 def _plugin_exists(name: str) -> bool:
     """Return True if a plugin with *name* is installed (user) or bundled."""
     # Installed: directory name or manifest name match in user plugins dir
@@ -805,12 +814,16 @@ def cmd_list() -> None:
     enabled = _get_enabled_set()
     disabled = _get_disabled_set()
 
-    table = Table(title="Plugins", show_lines=False)
-    table.add_column("Name", style="bold")
+    skin = _skin()
+    col_accent = skin.get_ui_ext("table_col_accent", "bold cyan") if skin else "bold cyan"
+    col_dim = skin.get_ui_ext("table_col_dim", "dim") if skin else "dim"
+
+    table = Table(title="Installed Plugins", show_lines=False)
+    table.add_column("Name", style=col_accent)
     table.add_column("Status")
-    table.add_column("Version", style="dim")
+    table.add_column("Version", style=col_dim)
     table.add_column("Description")
-    table.add_column("Source", style="dim")
+    table.add_column("Source", style=col_dim)
 
     for name, version, description, source, _dir in entries:
         if name in disabled:

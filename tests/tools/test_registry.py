@@ -5,7 +5,7 @@ import threading
 from pathlib import Path
 from unittest.mock import patch
 
-from tools.registry import ToolRegistry, _module_registers_tools, discover_builtin_tools
+from tools.registry import ToolRegistry, discover_builtin_tools
 
 
 def _dummy_handler(args, **kwargs):
@@ -289,19 +289,43 @@ class TestCheckFnExceptionHandling:
 
 
 class TestBuiltinDiscovery:
-    def test_discovers_all_real_self_registering_builtin_tool_modules(self):
-        tools_dir = Path(__file__).resolve().parents[2] / "tools"
-        expected = [
-            f"tools.{path.stem}"
-            for path in sorted(tools_dir.glob("*.py"))
-            if path.name not in {"__init__.py", "registry.py", "mcp_tool.py"}
-            and _module_registers_tools(path)
-        ]
+    def test_matches_previous_manual_builtin_tool_set(self):
+        expected = {
+            "tools.browser_cdp_tool",
+            "tools.browser_dialog_tool",
+            "tools.browser_tool",
+            "tools.clarify_tool",
+            "tools.code_execution_tool",
+            "tools.computer_use_tool",
+            "tools.cronjob_tools",
+            "tools.delegate_tool",
+            "tools.discord_tool",
+            "tools.feishu_doc_tool",
+            "tools.feishu_drive_tool",
+            "tools.file_tools",
+            "tools.homeassistant_tool",
+            "tools.image_generation_tool",
+            "tools.kanban_tools",
+            "tools.memory_tool",
+            "tools.mixture_of_agents_tool",
+            "tools.process_registry",
+            "tools.send_message_tool",
+            "tools.session_search_tool",
+            "tools.skill_manager_tool",
+            "tools.skills_tool",
+            "tools.terminal_tool",
+            "tools.todo_tool",
+            "tools.tts_tool",
+            "tools.video_generation_tool",
+            "tools.vision_tools",
+            "tools.web_tools",
+            "tools.yuanbao_tools",
+        }
 
         with patch("tools.registry.importlib.import_module"):
-            imported = discover_builtin_tools(tools_dir)
+            imported = discover_builtin_tools(Path(__file__).resolve().parents[2] / "tools")
 
-        assert imported == expected
+        assert set(imported) == expected
 
     def test_imports_only_self_registering_modules(self, tmp_path):
         tools_dir = tmp_path / "tools"
@@ -340,46 +364,62 @@ class TestBuiltinDiscovery:
         mock_import.assert_called_once_with("tools.alpha")
 
 
-class TestEmojiMetadata:
-    """Verify per-tool emoji registration and lookup."""
+class TestAsciiIconMetadata:
+    """Verify per-tool ASCII icon registration and lookup."""
 
-    def test_emoji_stored_on_entry(self):
-        reg = ToolRegistry()
-        reg.register(
-            name="t", toolset="s", schema=_make_schema(),
-            handler=_dummy_handler, emoji="🔥",
-        )
-        assert reg._tools["t"].emoji == "🔥"
-
-    def test_get_emoji_returns_registered(self):
-        reg = ToolRegistry()
-        reg.register(
-            name="t", toolset="s", schema=_make_schema(),
-            handler=_dummy_handler, emoji="🎯",
-        )
-        assert reg.get_emoji("t") == "🎯"
-
-    def test_get_emoji_returns_default_when_unset(self):
+    def test_ascii_icon_stored_on_entry(self):
         reg = ToolRegistry()
         reg.register(
             name="t", toolset="s", schema=_make_schema(),
             handler=_dummy_handler,
         )
-        assert reg.get_emoji("t") == "⚡"
-        assert reg.get_emoji("t", default="🔧") == "🔧"
+        assert reg._tools["t"].ascii_icon == "*"  # generic fallback
 
-    def test_get_emoji_returns_default_for_unknown_tool(self):
+    def test_get_ascii_icon_returns_known_tool(self):
         reg = ToolRegistry()
-        assert reg.get_emoji("nonexistent") == "⚡"
-        assert reg.get_emoji("nonexistent", default="❓") == "❓"
+        reg.register(
+            name="terminal", toolset="s", schema=_make_schema("terminal"),
+            handler=_dummy_handler,
+        )
+        assert reg.get_ascii_icon("terminal") == ">"
 
-    def test_emoji_empty_string_treated_as_unset(self):
+    def test_get_ascii_icon_returns_default_for_unknown_tool(self):
+        reg = ToolRegistry()
+        assert reg.get_ascii_icon("nonexistent") == "*"
+        assert reg.get_ascii_icon("nonexistent", default="#") == "#"
+
+    def test_emoji_param_ignored(self):
+        """Legacy emoji= param is accepted but not stored."""
         reg = ToolRegistry()
         reg.register(
             name="t", toolset="s", schema=_make_schema(),
-            handler=_dummy_handler, emoji="",
+            handler=_dummy_handler, emoji="🔥",
         )
-        assert reg.get_emoji("t") == "⚡"
+        assert not hasattr(reg._tools["t"], "emoji")
+
+
+class TestIconMetadata:
+    """Verify nerd font icon registration and lookup."""
+
+    def test_register_stores_explicit_icon(self):
+        reg = ToolRegistry()
+        reg.register(
+            name="t", toolset="s", schema=_make_schema(),
+            handler=_dummy_handler, icon="X",
+        )
+        assert reg._tools["t"].icon == "X"
+
+    def test_get_icon_uses_default_mapping_for_known_tool(self):
+        reg = ToolRegistry()
+        reg.register(
+            name="terminal", toolset="s", schema=_make_schema("terminal"),
+            handler=_dummy_handler,
+        )
+        assert reg.get_icon("terminal") == "󰆍"
+
+    def test_get_icon_returns_default_for_unknown_tool(self):
+        reg = ToolRegistry()
+        assert reg.get_icon("nonexistent", default="fallback") == "fallback"
 
 
 class TestEntryLookup:

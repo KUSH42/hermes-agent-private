@@ -32,14 +32,11 @@ from agent.auxiliary_client import (
 
 
 @pytest.fixture(autouse=True)
-def _clean_env(monkeypatch):
-    """Strip provider env vars so each test starts clean."""
-    for key in (
-        "OPENROUTER_API_KEY", "OPENAI_BASE_URL", "OPENAI_API_KEY",
-        "OPENAI_MODEL", "LLM_MODEL", "NOUS_INFERENCE_BASE_URL",
-        "ANTHROPIC_API_KEY", "ANTHROPIC_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN",
-    ):
-        monkeypatch.delenv(key, raising=False)
+def _isolate_provider_health(monkeypatch):
+    """Keep provider failures in one test from disabling fallback in another test."""
+    import agent.auxiliary_client as auxiliary
+    monkeypatch.setattr(auxiliary, "_aux_unhealthy_until", {})
+    monkeypatch.setattr(auxiliary, "_aux_unhealthy_logged_at", {})
 
 
 @pytest.fixture

@@ -1,0 +1,34 @@
+{
+  "quit_snapshot": [],
+  "idle_counts": [
+    [
+      [
+        "hook",
+        "on_error_set",
+        "nameplate_error_set"
+      ],
+      1
+    ],
+    [
+      [
+        "hook",
+        "on_error_clear",
+        "nameplate_error_clear"
+      ],
+      1
+    ],
+    [
+      [
+        "channel",
+        "shimmer"
+      ],
+      1
+    ]
+  ],
+  "demo_counts": {
+    "driver": 1,
+    "debounce": 0,
+    "required_bytes": 0,
+    "pane_bytes": 0
+  }
+}

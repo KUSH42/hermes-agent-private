@@ -1,0 +1,13 @@
+[
+  {"test": "tests.tui.test_message_panel_order_layout.TestTurnMountOrder::test_new_message_after_ump_when_echo_lands_first", "outcome": "passed"},
+  {"test": "tests.tui.test_message_panel_order_layout.TestReasoningPlacement::test_reasoning_panel_super_chain_on_unmount", "outcome": "passed"},
+  {"test": "tests.tui.test_message_panel_order_layout.TestReasoningPlacement::test_open_thinking_reuses_empty_prior_block", "outcome": "passed"},
+  {"test": "tests.tui.test_message_panel_order_layout.TestTurnMountOrder::test_ump_precedes_message_panel_on_single_turn", "outcome": "passed"},
+  {"test": "tests.tui.test_message_panel_order_layout.TestTurnMountOrder::test_multi_turn_alternates_ump_and_mp", "outcome": "passed"},
+  {"test": "tests.tui.test_message_panel_order_layout.TestToolBlockGrouping::test_type_gap_spacer_between_differing_content_types", "outcome": "passed"},
+  {"test": "tests.tui.test_message_panel_order_layout.TestReasoningPlacement::test_open_thinking_creates_new_block_after_content", "outcome": "passed"},
+  {"test": "tests.tui.test_message_panel_order_layout.TestReasoningPlacement::test_reasoning_block_mounts_before_response_block_when_no_prose", "outcome": "passed"},
+  {"test": "tests.tui.test_message_panel_order_layout.TestLayoutReflow::test_resize_preserves_child_order", "outcome": "passed"},
+  {"test": "tests.tui.test_message_panel_order_layout.TestLayoutReflow::test_new_message_inserts_before_live_anchor_when_no_ump", "outcome": "passed"},
+  {"test": "tests.tui.test_message_panel_order_layout.TestToolBlockGrouping::test_no_spacer_between_same_content_type", "outcome": "passed"}
+]

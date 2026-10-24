@@ -1,0 +1,101 @@
+▶ running pytest with 4 workers, hermetic env, in /home/xush/.hermes/hermes-agent
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+============================= test session starts ==============================
+platform linux -- Python 3.11.13, pytest-9.0.2, pluggy-1.6.0
+rootdir: /home/xush/.hermes/hermes-agent
+configfile: pyproject.toml
+plugins: split-0.11.0, timeout-2.4.0, rerunfailures-16.1, anyio-4.13.0, platformdirs-4.12.3, xdist-3.8.0, asyncio-1.3.0
+timeout: 30.0s
+timeout method: signal
+timeout func_only: False
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+created: 4/4 workers
+4 workers [619 items]
+
+........................................................................ [ 11%]
+............................F........................................... [ 23%]
+..............................F......................................... [ 34%]
+..............ssssssssssssssss.......................................... [ 46%]
+........................................................................ [ 58%]
+........................................................................ [ 69%]
+........................................................................ [ 81%]
+........................................................................ [ 93%]
+...........................................                              [100%]
+=================================== FAILURES ===================================
+__ test_existing_code_rows_survive_each_revision_paint[False-size1-reasoning] __
+[gw1] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-xush/pytest-475/popen-gw1/test_existing_code_rows_surviv3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x749b61259f90>
+channel = 'reasoning', size = (80, 24), effects = False
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("channel", ["assistant", "reasoning"])
+    @pytest.mark.parametrize("size", [(100, 40), (80, 24)])
+    @pytest.mark.parametrize("effects", [False, True])
+    async def test_existing_code_rows_survive_each_revision_paint(tmp_path, monkeypatch, channel, size, effects):
+        """An existing code row must stay visible exactly once across growing revisions."""
+        name = f"code-{channel}-{size[0]}-{effects}"
+        async with mounted(tmp_path, monkeypatch, size=size, effects=effects, name=name) as ctx:
+            if channel == "reasoning":
+                await produce(ctx, ctx.app.open_reasoning)
+            await write(ctx, channel, "```python\nprint(101)\n")
+            await ctx.pilot.pause(.2)
+            start = len(ctx.recorder.frames)
+            ctx.recorder.phase = "revision-growth"
+            for number in range(102, 108):
+                await write(ctx, channel, f"print({number})\n")
+            await write(ctx, channel, "```\n")
+            await produce(ctx, ctx.app.close_reasoning if channel == "reasoning" else ctx.app.flush_output)
+            await ctx.pilot.pause(.2)
+>           assert all(len(rows) == 1 for _, rows in marker_frames(ctx, "print(101)", start)), marker_frames(ctx, "print(101)", start)
+E           AssertionError: [(9, []), (10, [8]), (11, [8]), (12, [8]), (13, [8]), (14, [8]), ...]
+E           assert False
+E            +  where False = all(<generator object test_existing_code_rows_survive_each_revision_paint.<locals>.<genexpr> at 0x749b04891a80>)
+
+tests/tui/test_transcript_frame_continuity.py:315: AssertionError
+----------------------------- Captured stdout call -----------------------------
+_Ga=d,d=A;\
+------------------------------ Captured log call -------------------------------
+INFO     hermes_cli.tui.kitty_graphics:kitty_graphics.py:371 kitty_graphics: TTY unavailable (errno=25); skipping further probes this process
+__________ test_regression_reader_position_survives_new_stream_output __________
+[gw1] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+
+ctx = namespace(app=HermesApp(title='HermesApp', classes={'reduced-motion', '-dark-mode', 'density-compact', '--phase-stream...b=<hermes_state.SessionDB object at 0x749b06f50650>, shell=MessagePanel(), turn='75a34d0a-05c8-4be3-be45-a16aa099bca8')
+
+    @pytest.mark.asyncio
+    async def test_regression_reader_position_survives_new_stream_output(ctx):
+        """New output must not remove the paragraph that a scrolled-up reader reads.
+    
+        The window held the newest index page only. A long answer pushed the rows
+        under the reader out of that page and the text slid away under a fixed
+        scroll position.
+        """
+        await paragraphs(ctx, 40)
+        window, panel = ctx.window, ctx.app._output_panel
+        panel._scroll_by_user(panel.scroll_y - 20, animate=False)
+        await ctx.pilot.pause(.1)
+        await settle(ctx)
+        assert panel.scroll_state.value == 'anchored'
+        top = panel.content_region.y
+        body = next(widget for view in window.views.values() for widget in view.query(HistoricalSegment)
+                    if widget.region.y >= top)
+        text, row = body._history_segment['text'], body.region.y
+        await paragraphs(ctx, window._page_limit() * 3, start=40)
+        assert panel.scroll_state.value == 'anchored'
+        visible = {widget._history_segment['text']: widget.region.y for view in window.views.values()
+                   for widget in view.query(HistoricalSegment) if widget.region.y >= top}
+>       assert visible.get(text) == row
+E       AssertionError: assert None == 0
+E        +  where None = <built-in method get of dict object at 0x749b07c54900>('Synthetic paragraph 21')
+E        +    where <built-in method get of dict object at 0x749b07c54900> = {'Synthetic paragraph 22': 0, 'Synthetic paragraph 23': 2, 'Synthetic paragraph 24': 4, 'Synthetic paragraph 25': 6, ...}.get
+
+tests/tui/test_transcript_panel_integration.py:1272: AssertionError
+------------------------------ Captured log setup ------------------------------
+INFO     hermes_cli.tui.kitty_graphics:kitty_graphics.py:371 kitty_graphics: TTY unavailable (errno=25); skipping further probes this process
+--------------------------- Captured stdout teardown ---------------------------
+_Ga=d,d=A;\
+=========================== short test summary info ============================
+FAILED tests/tui/test_transcript_frame_continuity.py::test_existing_code_rows_survive_each_revision_paint[False-size1-reasoning]
+FAILED tests/tui/test_transcript_panel_integration.py::test_regression_reader_position_survives_new_stream_output
+============ 2 failed, 601 passed, 16 skipped in 193.47s (0:03:13) =============

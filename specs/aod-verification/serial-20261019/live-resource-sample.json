@@ -1,0 +1,7 @@
+{
+  "file": "tests/cli/test_stream_partial_flush_integrity.py",
+  "memory_current_bytes": 496676864,
+  "memory_swap_current_bytes": 0,
+  "cpu_usage_nanoseconds": 70154009000,
+  "note": "Live sample during file 5; not a whole-run peak. Timestamp not retained."
+}

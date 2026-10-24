@@ -1,0 +1,1781 @@
+{
+  "trials": [
+    {
+      "file": "baseline-1-control-completion-first.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.0483838809886947,
+        "paint": 2.6524535960052162
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "baseline-1-control-completion-second.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.0320108429295942,
+        "paint": 2.513313176925294
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "baseline-1-control-ready-first.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.038956156000495,
+        "paint": 2.6855663909809664,
+        "input_sent": 2.6878664270043373,
+        "input_ready": 2.801674056914635,
+        "input_cleared": 2.871585691929795
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-2 (_background_install)",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2",
+        "hermes-tte-producer"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "baseline-1-control-ready-second.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.04937488399446,
+        "paint": 2.6506868440192193,
+        "input_sent": 2.6631642640568316,
+        "input_ready": 2.705877633066848,
+        "input_cleared": 2.8252971640322357
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-2 (_background_install)",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2",
+        "hermes-tte-producer"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "baseline-1-hooked-completion-first.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.1032071659574285,
+        "paint": 2.6072156670270488
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2"
+      ],
+      "cache_lookups": [
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_1",
+          "owner": "hero",
+          "hit": false,
+          "offset": 2.047925108927302,
+          "received": 2.047939536976628
+        },
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_1",
+          "owner": "logo",
+          "hit": false,
+          "offset": 2.0482434319565073,
+          "received": 2.048257227987051
+        }
+      ],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {
+        "hermes_cli.main.import": 0.06545380398165435,
+        "cli.import": 0.42290290503297,
+        "cli.construct": 0.08553761395160109,
+        "hermes_cli.tui.widgets.startup_banner.import": 0.0001894589513540268,
+        "hermes_cli.tui.app.import": 0.06336396699771285,
+        "app.construct": 0.030361160053871572,
+        "app.compose": 0.12255533400457352,
+        "app.mount": 0.00346630800049752,
+        "hermes_cli.tui._tte_cache.import": 0.00043918995652347803,
+        "banner.frame": 0.30621194757986814,
+        "cache.write": 0.0654637929983437,
+        "banner": 8.019420173950493,
+        "app.run": 10.746441625989974,
+        "cli.run": 10.85399213701021,
+        "dispatcher": 11.762973492965102
+      },
+      "stage_entries": {
+        "hermes_cli.main.import.enter": 0.022097875946201384,
+        "dispatcher.enter": 0.08757292898371816,
+        "cli.import.enter": 0.4839610089547932,
+        "cli.construct.enter": 0.9093554969877005,
+        "cli.run.enter": 0.9965377040207386,
+        "hermes_cli.tui.app.import.enter": 1.0056969330180436,
+        "hermes_cli.tui.widgets.startup_banner.import.enter": 1.0621444470016286,
+        "app.construct.enter": 1.0693046959349886,
+        "app.run.enter": 1.1008889189688489,
+        "app.compose.enter": 1.1304527659667656,
+        "app.mount.enter": 1.6158453569514677,
+        "banner.enter": 1.8391118199797347,
+        "hermes_cli.tui._tte_cache.import.enter": 2.0473272789968178,
+        "cache.write.enter": 5.396426571998745
+      }
+    },
+    {
+      "file": "baseline-1-hooked-completion-second.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.0400980189442635,
+        "paint": 2.5088807849679142
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2"
+      ],
+      "cache_lookups": [
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "hero",
+          "hit": false,
+          "offset": 2.0168301300145686,
+          "received": 2.0168389140162617
+        },
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "logo",
+          "hit": true,
+          "offset": 2.0244552480289713,
+          "received": 2.0244759620400146
+        }
+      ],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {
+        "hermes_cli.main.import": 0.06461905397009104,
+        "cli.import": 0.395421379012987,
+        "cli.construct": 0.07953550794627517,
+        "hermes_cli.tui.widgets.startup_banner.import": 0.000196542008779943,
+        "hermes_cli.tui.app.import": 0.06370961596257985,
+        "app.construct": 0.028481169953010976,
+        "app.compose": 0.16387196199502796,
+        "app.mount": 0.002954155090264976,
+        "hermes_cli.tui._tte_cache.import": 0.0007254070369526744,
+        "banner.frame": 0.19529179751407355,
+        "banner": 8.221565851941705,
+        "app.run": 10.98491989390459,
+        "cli.run": 11.090525561012328,
+        "dispatcher": 11.93481463007629
+      },
+      "stage_entries": {
+        "hermes_cli.main.import.enter": 0.02594862098339945,
+        "dispatcher.enter": 0.09058968897443265,
+        "cli.import.enter": 0.45636175002437085,
+        "cli.construct.enter": 0.8540392270078883,
+        "cli.run.enter": 0.9348628909792751,
+        "hermes_cli.tui.app.import.enter": 0.944473032024689,
+        "hermes_cli.tui.widgets.startup_banner.import.enter": 1.0010339650325477,
+        "app.construct.enter": 1.008398414007388,
+        "app.run.enter": 1.0380210400326177,
+        "app.compose.enter": 1.074418492964469,
+        "app.mount.enter": 1.6067542899399996,
+        "banner.enter": 1.8446508659981191,
+        "hermes_cli.tui._tte_cache.import.enter": 2.016024061013013
+      }
+    },
+    {
+      "file": "baseline-1-hooked-ready-first.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.0332923469832167,
+        "paint": 2.740435922984034,
+        "input_sent": 2.7475799940293655,
+        "input_ready": 2.8885873180115595,
+        "input_cleared": 2.928884719964117
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-2 (_background_install)",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2",
+        "hermes-tte-producer"
+      ],
+      "cache_lookups": [
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "hero",
+          "hit": false,
+          "offset": 2.019885157002136,
+          "received": 2.0198943730210885
+        },
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "logo",
+          "hit": false,
+          "offset": 2.020330752013251,
+          "received": 2.0203393179690465
+        }
+      ],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {
+        "hermes_cli.main.import": 0.06508106994442642,
+        "cli.import": 0.3923130059847608,
+        "cli.construct": 0.07541206700261682,
+        "hermes_cli.tui.widgets.startup_banner.import": 0.00019205198623239994,
+        "hermes_cli.tui.app.import": 0.06292526889592409,
+        "app.construct": 0.03134457801934332,
+        "app.compose": 0.15113128791563213,
+        "app.mount": 0.0034640278900042176,
+        "hermes_cli.tui._tte_cache.import": 0.0007751759840175509,
+        "banner.frame": 0.0007122599054127932,
+        "banner": 1.0326354709686711,
+        "app.run": 2.3363167529460043,
+        "cli.run": 2.444507523905486,
+        "dispatcher": 3.2825123850489035
+      },
+      "stage_entries": {
+        "hermes_cli.main.import.enter": 0.022232888033613563,
+        "dispatcher.enter": 0.08733676397241652,
+        "cli.import.enter": 0.4541080370545387,
+        "cli.construct.enter": 0.8486427980242297,
+        "cli.run.enter": 0.9253252410562709,
+        "hermes_cli.tui.app.import.enter": 0.9344264210667461,
+        "hermes_cli.tui.widgets.startup_banner.import.enter": 0.9904820619849488,
+        "app.construct.enter": 0.9975572590483353,
+        "app.run.enter": 1.030117043061182,
+        "app.compose.enter": 1.0589129250729457,
+        "app.mount.enter": 1.6116121470695361,
+        "banner.enter": 1.8559808930149302,
+        "hermes_cli.tui._tte_cache.import.enter": 2.018998385989107
+      }
+    },
+    {
+      "file": "baseline-1-hooked-ready-second.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.0335624529980123,
+        "paint": 2.5514176270226017,
+        "input_sent": 2.5579832720104605,
+        "input_ready": 2.6136409420287237,
+        "input_cleared": 2.7402730650501326
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-2 (_background_install)",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "hermes-tte-producer"
+      ],
+      "cache_lookups": [
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "hero",
+          "hit": false,
+          "offset": 2.0207514440407977,
+          "received": 2.02077271300368
+        },
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "logo",
+          "hit": true,
+          "offset": 2.0321618540911004,
+          "received": 2.0321981670567766
+        }
+      ],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {
+        "hermes_cli.main.import": 0.0648973030038178,
+        "cli.import": 0.3940655010519549,
+        "cli.construct": 0.07526819000486284,
+        "hermes_cli.tui.widgets.startup_banner.import": 0.0002073089126497507,
+        "hermes_cli.tui.app.import": 0.06359307502862066,
+        "app.construct": 0.0286681359866634,
+        "app.compose": 0.15462440601550043,
+        "app.mount": 0.002918778918683529,
+        "hermes_cli.tui._tte_cache.import": 0.0012701119994744658,
+        "banner.frame": 0.005671803839504719,
+        "banner": 0.9040942069841549,
+        "app.run": 1.9914683219976723,
+        "cli.run": 2.0981370999943465,
+        "dispatcher": 2.936885794973932
+      },
+      "stage_entries": {
+        "hermes_cli.main.import.enter": 0.025187503080815077,
+        "dispatcher.enter": 0.09010745701380074,
+        "cli.import.enter": 0.45601470302790403,
+        "cli.construct.enter": 0.8523031320655718,
+        "cli.run.enter": 0.9288322990760207,
+        "hermes_cli.tui.app.import.enter": 0.9380452560726553,
+        "hermes_cli.tui.widgets.startup_banner.import.enter": 0.9946365650976077,
+        "app.construct.enter": 1.0018474051030353,
+        "app.run.enter": 1.0316329100169241,
+        "app.compose.enter": 1.060750066069886,
+        "app.mount.enter": 1.5954946210840717,
+        "banner.enter": 1.7917876060819253,
+        "hermes_cli.tui._tte_cache.import.enter": 2.0189987120684236
+      }
+    },
+    {
+      "file": "baseline-2-control-completion-first.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.039996754960157,
+        "paint": 2.6476951399818063
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "baseline-2-control-completion-second.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.045721122995019,
+        "paint": 2.781160491053015
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "baseline-2-control-ready-first.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.0563519870629534,
+        "paint": 2.660707966075279,
+        "input_sent": 2.662931581027806,
+        "input_ready": 2.71143171004951,
+        "input_cleared": 2.824020056053996
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-2 (_background_install)",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2",
+        "hermes-tte-producer"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "baseline-2-control-ready-second.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.029603020986542,
+        "paint": 2.7436908470699564,
+        "input_sent": 2.7579155820421875,
+        "input_ready": 2.784105170983821,
+        "input_cleared": 2.906530000967905
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-2 (_background_install)",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2",
+        "hermes-tte-producer"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "baseline-2-hooked-completion-first.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.079212964978069,
+        "paint": 2.654054602026008
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer"
+      ],
+      "cache_lookups": [
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_1",
+          "owner": "hero",
+          "hit": false,
+          "offset": 2.120686866925098,
+          "received": 2.1207460049772635
+        },
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_1",
+          "owner": "logo",
+          "hit": false,
+          "offset": 2.1213882149895653,
+          "received": 2.121447460958734
+        }
+      ],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {
+        "hermes_cli.main.import": 0.06682029098737985,
+        "cli.import": 0.4168245189357549,
+        "cli.construct": 0.07553765503689647,
+        "hermes_cli.tui.widgets.startup_banner.import": 0.00019828195217996836,
+        "hermes_cli.tui.app.import": 0.07744082494173199,
+        "app.construct": 0.02849451103247702,
+        "app.compose": 0.15366583899594843,
+        "app.mount": 0.002793128020130098,
+        "hermes_cli.tui._tte_cache.import": 0.0010437449673190713,
+        "banner.frame": 0.18251069425605237,
+        "cache.write": 0.06841688405256718,
+        "banner": 8.093710879096761,
+        "app.run": 10.865132801001891,
+        "cli.run": 10.985086633008905,
+        "dispatcher": 11.855502540944144
+      },
+      "stage_entries": {
+        "hermes_cli.main.import.enter": 0.023331944947130978,
+        "dispatcher.enter": 0.090182772022672,
+        "cli.import.enter": 0.4646461160155013,
+        "cli.construct.enter": 0.8837627109605819,
+        "cli.run.enter": 0.9605796160176396,
+        "hermes_cli.tui.app.import.enter": 0.9698439750354737,
+        "hermes_cli.tui.widgets.startup_banner.import.enter": 1.0402303109876812,
+        "app.construct.enter": 1.0474922949215397,
+        "app.run.enter": 1.0771039739483967,
+        "app.compose.enter": 1.102563897962682,
+        "app.mount.enter": 1.6980685079470277,
+        "banner.enter": 1.9114711339352652,
+        "hermes_cli.tui._tte_cache.import.enter": 2.119425746030174,
+        "cache.write.enter": 5.373513581929728
+      }
+    },
+    {
+      "file": "baseline-2-hooked-completion-second.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.0601346659241244,
+        "paint": 2.549479477922432
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2"
+      ],
+      "cache_lookups": [
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "hero",
+          "hit": false,
+          "offset": 2.031622529029846,
+          "received": 2.0316319359699264
+        },
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "logo",
+          "hit": true,
+          "offset": 2.0430813999846578,
+          "received": 2.0431555919349194
+        }
+      ],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {
+        "hermes_cli.main.import": 0.06747786304913461,
+        "cli.import": 0.3934347430476919,
+        "cli.construct": 0.07917823002208024,
+        "hermes_cli.tui.widgets.startup_banner.import": 0.0002075439551845193,
+        "hermes_cli.tui.app.import": 0.06773162807803601,
+        "app.construct": 0.028829935006797314,
+        "app.compose": 0.1540563440648839,
+        "app.mount": 0.004129125038161874,
+        "hermes_cli.tui._tte_cache.import": 0.0007530869916081429,
+        "banner.frame": 0.21635255741421133,
+        "banner": 8.112776365014724,
+        "app.run": 10.828061592997983,
+        "cli.run": 10.93972093204502,
+        "dispatcher": 11.792487145983614
+      },
+      "stage_entries": {
+        "hermes_cli.main.import.enter": 0.025504563935101032,
+        "dispatcher.enter": 0.09300798794720322,
+        "cli.import.enter": 0.4696386499563232,
+        "cli.construct.enter": 0.8653082579839975,
+        "cli.run.enter": 0.9457463299622759,
+        "hermes_cli.tui.app.import.enter": 0.9558597499271855,
+        "hermes_cli.tui.widgets.startup_banner.import.enter": 1.0163810279918835,
+        "app.construct.enter": 1.0238192699616775,
+        "app.run.enter": 1.0538733169669285,
+        "app.compose.enter": 1.0884475809289142,
+        "app.mount.enter": 1.617981091956608,
+        "banner.enter": 1.813306579948403,
+        "hermes_cli.tui._tte_cache.import.enter": 2.0307278590044007
+      }
+    },
+    {
+      "file": "baseline-2-hooked-ready-first.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.0310216009384021,
+        "paint": 2.7420184470247477,
+        "input_sent": 2.7442314649233595,
+        "input_ready": 2.7766002570278943,
+        "input_cleared": 2.905626871972345
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-2 (_background_install)",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2",
+        "hermes-tte-producer"
+      ],
+      "cache_lookups": [
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "hero",
+          "hit": false,
+          "offset": 2.0254904039902613,
+          "received": 2.0255787189817056
+        },
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "logo",
+          "hit": false,
+          "offset": 2.0259229199727997,
+          "received": 2.0259823149535805
+        }
+      ],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/38996a44d12333.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {
+        "hermes_cli.main.import": 0.0650732530048117,
+        "cli.import": 0.38839777593966573,
+        "cli.construct": 0.0770907390397042,
+        "hermes_cli.tui.widgets.startup_banner.import": 0.00020200794097036123,
+        "hermes_cli.tui.app.import": 0.06365034508053213,
+        "app.construct": 0.02798437501769513,
+        "app.compose": 0.16052675002720207,
+        "app.mount": 0.002580883912742138,
+        "hermes_cli.tui._tte_cache.import": 0.0009524259949102998,
+        "banner.frame": 0.0005807270063087344,
+        "banner": 1.0063292349223047,
+        "cache.write": 0.004697407013736665,
+        "app.run": 2.164043130003847,
+        "cli.run": 2.2708361209370196,
+        "dispatcher": 3.1037176970858127
+      },
+      "stage_entries": {
+        "hermes_cli.main.import.enter": 0.027362606953829527,
+        "dispatcher.enter": 0.09246246493421495,
+        "cli.import.enter": 0.45626090199220926,
+        "cli.construct.enter": 0.8469146179268137,
+        "cli.run.enter": 0.925317074987106,
+        "hermes_cli.tui.app.import.enter": 0.9352328189415857,
+        "hermes_cli.tui.widgets.startup_banner.import.enter": 0.9918467759853229,
+        "app.construct.enter": 0.9990889449836686,
+        "app.run.enter": 1.0282123369397596,
+        "app.compose.enter": 1.0523463389836252,
+        "app.mount.enter": 1.6137973190052435,
+        "banner.enter": 1.8531902360264212,
+        "hermes_cli.tui._tte_cache.import.enter": 2.0244070990011096,
+        "cache.write.enter": 3.185066008940339
+      }
+    },
+    {
+      "file": "baseline-2-hooked-ready-second.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.0349275449989364,
+        "paint": 2.805027322960086,
+        "input_sent": 2.807157807983458,
+        "input_ready": 2.8552932280581445,
+        "input_cleared": 2.96989707602188
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-2 (_background_install)",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "hermes-tte-producer"
+      ],
+      "cache_lookups": [
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "hero",
+          "hit": false,
+          "offset": 1.9878983800299466,
+          "received": 1.9879077379591763
+        },
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "logo",
+          "hit": true,
+          "offset": 1.9951832969672978,
+          "received": 1.9952068160055205
+        }
+      ],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {
+        "hermes_cli.main.import": 0.0677482660394162,
+        "cli.import": 0.3922205469571054,
+        "cli.construct": 0.07604057504795492,
+        "hermes_cli.tui.widgets.startup_banner.import": 0.0002044420689344406,
+        "hermes_cli.tui.app.import": 0.06270323100034148,
+        "app.construct": 0.028437356930226088,
+        "app.compose": 0.12622197798918933,
+        "app.mount": 0.0027885970193892717,
+        "hermes_cli.tui._tte_cache.import": 0.0014359339838847518,
+        "banner.frame": 0.00036957801785320044,
+        "banner": 1.0521635940531269,
+        "app.run": 2.1596649610437453,
+        "cli.run": 2.265206734999083,
+        "dispatcher": 3.1020333900814876
+      },
+      "stage_entries": {
+        "hermes_cli.main.import.enter": 0.025883084977976978,
+        "dispatcher.enter": 0.09365226095542312,
+        "cli.import.enter": 0.4585709540406242,
+        "cli.construct.enter": 0.8531522919656709,
+        "cli.run.enter": 0.9304619720205665,
+        "hermes_cli.tui.app.import.enter": 0.9400317090330645,
+        "hermes_cli.tui.widgets.startup_banner.import.enter": 0.9957170919515193,
+        "app.construct.enter": 1.002940024016425,
+        "app.run.enter": 1.032557133003138,
+        "app.compose.enter": 1.0583765590563416,
+        "app.mount.enter": 1.5738469429779798,
+        "banner.enter": 1.8209476709598675,
+        "hermes_cli.tui._tte_cache.import.enter": 1.9863020300399512
+      }
+    },
+    {
+      "file": "baseline-3-control-completion-first.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.058698573964648,
+        "paint": 2.7274123859824613
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "baseline-3-control-completion-second.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.1031975949881598,
+        "paint": 2.623918932978995
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "baseline-3-control-ready-first.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.0485039970371872,
+        "paint": 2.6567054101033136,
+        "input_sent": 2.6589460850227624,
+        "input_ready": 2.7596655760426074,
+        "input_cleared": 2.814510643016547
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-2 (_background_install)",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2",
+        "hermes-tte-producer"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/38996a44d12333.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "baseline-3-control-ready-second.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.0381163159618154,
+        "paint": 2.667837682995014,
+        "input_sent": 2.671956522972323,
+        "input_ready": 2.7515079349977896,
+        "input_cleared": 2.8913531539728865
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-2 (_background_install)",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2",
+        "hermes-tte-producer"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "baseline-3-hooked-completion-first.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.0676044180290774,
+        "paint": 2.600585001986474
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2"
+      ],
+      "cache_lookups": [
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "hero",
+          "hit": false,
+          "offset": 2.079194296966307,
+          "received": 2.0792502199765295
+        },
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "logo",
+          "hit": false,
+          "offset": 2.0795231190277264,
+          "received": 2.079585131024942
+        }
+      ],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {
+        "hermes_cli.main.import": 0.06670177599880844,
+        "cli.import": 0.40895964205265045,
+        "cli.construct": 0.07695986900944263,
+        "hermes_cli.tui.widgets.startup_banner.import": 0.00019673595670610666,
+        "hermes_cli.tui.app.import": 0.06891114404425025,
+        "app.construct": 0.028643753030337393,
+        "app.compose": 0.17353065207134932,
+        "app.mount": 0.0028277699602767825,
+        "hermes_cli.tui._tte_cache.import": 0.0005525809247046709,
+        "banner.frame": 0.4755308444146067,
+        "cache.write": 0.06736180000007153,
+        "banner": 8.25856475403998,
+        "app.run": 11.099007974029519,
+        "cli.run": 11.211280730902217,
+        "dispatcher": 12.076043951092288
+      },
+      "stage_entries": {
+        "hermes_cli.main.import.enter": 0.025601868983358145,
+        "dispatcher.enter": 0.09232590394094586,
+        "cli.import.enter": 0.46760590793564916,
+        "cli.construct.enter": 0.8787846650229767,
+        "cli.run.enter": 0.957063170033507,
+        "hermes_cli.tui.app.import.enter": 0.9668685779906809,
+        "hermes_cli.tui.widgets.startup_banner.import.enter": 1.0287131590303034,
+        "app.construct.enter": 1.035990945994854,
+        "app.run.enter": 1.06577109801583,
+        "app.compose.enter": 1.0897242879727855,
+        "app.mount.enter": 1.649838482029736,
+        "banner.enter": 1.8949082819744945,
+        "hermes_cli.tui._tte_cache.import.enter": 2.078320535016246,
+        "cache.write.enter": 5.34838729898911
+      }
+    },
+    {
+      "file": "baseline-3-hooked-completion-second.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.080482042976655,
+        "paint": 2.612403759965673
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2"
+      ],
+      "cache_lookups": [
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "hero",
+          "hit": false,
+          "offset": 2.0835277859587222,
+          "received": 2.0835453659528866
+        },
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "logo",
+          "hit": true,
+          "offset": 2.095581872970797,
+          "received": 2.0956285019638017
+        }
+      ],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {
+        "hermes_cli.main.import": 0.06598506099544466,
+        "cli.import": 0.393662090995349,
+        "cli.construct": 0.07768023596145213,
+        "hermes_cli.tui.widgets.startup_banner.import": 0.0002062940038740635,
+        "hermes_cli.tui.app.import": 0.06553050805814564,
+        "app.construct": 0.035099892993457615,
+        "app.compose": 0.14169891097117215,
+        "app.mount": 0.004879093961790204,
+        "hermes_cli.tui._tte_cache.import": 0.0014426799025386572,
+        "banner.frame": 0.1876531622838229,
+        "banner": 8.306512241018936,
+        "app.run": 11.069796161027625,
+        "cli.run": 11.185059780953452,
+        "dispatcher": 12.04678973800037
+      },
+      "stage_entries": {
+        "hermes_cli.main.import.enter": 0.02399670099839568,
+        "dispatcher.enter": 0.09000390896108001,
+        "cli.import.enter": 0.47664980799891055,
+        "cli.construct.enter": 0.8727498829830438,
+        "cli.run.enter": 0.9517110279994085,
+        "hermes_cli.tui.app.import.enter": 0.9610551089281216,
+        "hermes_cli.tui.widgets.startup_banner.import.enter": 1.0195309829432517,
+        "app.construct.enter": 1.0268386909738183,
+        "app.run.enter": 1.0634622889338061,
+        "app.compose.enter": 1.1188505289610475,
+        "app.mount.enter": 1.6512492520269006,
+        "banner.enter": 1.9037430529715493,
+        "hermes_cli.tui._tte_cache.import.enter": 2.081689783022739
+      }
+    },
+    {
+      "file": "baseline-3-hooked-ready-first.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.0596240560989827,
+        "paint": 2.5393265810562298,
+        "input_sent": 2.541446777060628,
+        "input_ready": 2.5706606440944597,
+        "input_cleared": 2.6931381800677627
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-2 (_background_install)",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "hermes-tte-producer"
+      ],
+      "cache_lookups": [
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "hero",
+          "hit": false,
+          "offset": 2.0135522430064157,
+          "received": 2.013561569037847
+        },
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_0",
+          "owner": "logo",
+          "hit": false,
+          "offset": 2.0140100710559636,
+          "received": 2.0140184280462563
+        }
+      ],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {
+        "hermes_cli.main.import": 0.06569009507074952,
+        "cli.import": 0.401540860068053,
+        "cli.construct": 0.07601030298974365,
+        "hermes_cli.tui.widgets.startup_banner.import": 0.00021883996669203043,
+        "hermes_cli.tui.app.import": 0.06619988707825541,
+        "app.construct": 0.02933891594875604,
+        "app.compose": 0.1487184250727296,
+        "app.mount": 0.0053001000778749585,
+        "hermes_cli.tui._tte_cache.import": 0.000668909982778132,
+        "banner.frame": 0.0017082920530810952,
+        "banner": 0.7878380359616131,
+        "app.run": 1.946505208965391,
+        "cli.run": 2.0577776440186426,
+        "dispatcher": 2.914412586018443
+      },
+      "stage_entries": {
+        "hermes_cli.main.import.enter": 0.023989398032426834,
+        "dispatcher.enter": 0.08970222703646868,
+        "cli.import.enter": 0.4652275110129267,
+        "cli.construct.enter": 0.8690196500392631,
+        "cli.run.enter": 0.9463085540337488,
+        "hermes_cli.tui.app.import.enter": 0.9563401750056073,
+        "hermes_cli.tui.widgets.startup_banner.import.enter": 1.0153434970416129,
+        "app.construct.enter": 1.0227519640466198,
+        "app.run.enter": 1.0533065270865336,
+        "app.compose.enter": 1.0840476209996268,
+        "app.mount.enter": 1.5995071500074118,
+        "banner.enter": 1.8501240781042725,
+        "hermes_cli.tui._tte_cache.import.enter": 2.0127806540112942
+      }
+    },
+    {
+      "file": "baseline-3-hooked-ready-second.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.068437271984294,
+        "paint": 2.6372536059934646,
+        "input_sent": 2.639386778930202,
+        "input_ready": 2.6782727579120547,
+        "input_cleared": 2.7164054869208485
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-2 (_background_install)",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2",
+        "hermes-tte-producer"
+      ],
+      "cache_lookups": [
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_1",
+          "owner": "hero",
+          "hit": false,
+          "offset": 2.0869350199354813,
+          "received": 2.086947673931718
+        },
+        {
+          "stage": "cache.lookup",
+          "thread": "asyncio_1",
+          "owner": "logo",
+          "hit": true,
+          "offset": 2.094520117971115,
+          "received": 2.0945559699321166
+        }
+      ],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {
+        "hermes_cli.main.import": 0.06590603291988373,
+        "cli.import": 0.402112515992485,
+        "cli.construct": 0.08859544096048921,
+        "hermes_cli.tui.widgets.startup_banner.import": 0.0001968389842659235,
+        "hermes_cli.tui.app.import": 0.06711916998028755,
+        "app.construct": 0.0290609709918499,
+        "app.compose": 0.167289953911677,
+        "app.mount": 0.003911985084414482,
+        "hermes_cli.tui._tte_cache.import": 0.002124355989508331,
+        "banner.frame": 0.00035999203100800514,
+        "banner": 0.8207558940630406,
+        "app.run": 2.058261945960112,
+        "cli.run": 2.1693515910301358,
+        "dispatcher": 3.0334614199819043
+      },
+      "stage_entries": {
+        "hermes_cli.main.import.enter": 0.028176733991131186,
+        "dispatcher.enter": 0.09410495299380273,
+        "cli.import.enter": 0.4639496880117804,
+        "cli.construct.enter": 0.8683104809606448,
+        "cli.run.enter": 0.9581856639124453,
+        "hermes_cli.tui.app.import.enter": 0.9680612449301407,
+        "hermes_cli.tui.widgets.startup_banner.import.enter": 1.027865823940374,
+        "app.construct.enter": 1.0353891589911655,
+        "app.run.enter": 1.0655921689467505,
+        "app.compose.enter": 1.0922313299961388,
+        "app.mount.enter": 1.6627619959181175,
+        "banner.enter": 1.8603723439155146,
+        "hermes_cli.tui._tte_cache.import.enter": 2.0846755559323356
+      }
+    },
+    {
+      "file": "profile-1-control.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.039296273025684,
+        "paint": 2.6691304390551522
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "profile-1-sampled.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.1091650360031053,
+        "paint": 3.025534459971823
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "profile-2-control.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.0344062179792672,
+        "paint": 3.0200702130096033
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "profile-2-sampled.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.1206705330405384,
+        "paint": 3.048040227033198
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "profile-3-control.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.0552479439647868,
+        "paint": 2.53156489005778
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    },
+    {
+      "file": "profile-3-sampled.json.gz",
+      "failures": [],
+      "milestones": {
+        "takeover": 1.1039138990454376,
+        "paint": 2.943221761030145
+      },
+      "runtime_threads": [
+        "MainThread",
+        "Thread-3 (spinner_loop)",
+        "Thread-4 (process_loop)",
+        "stream-admission",
+        "textual-output",
+        "textual-input",
+        "asyncio_0",
+        "hermes-theme-watcher",
+        "asyncio_1",
+        "history-writer",
+        "asyncio_2"
+      ],
+      "cache_lookups": [],
+      "cache_files": [
+        "hermes/banner_data/1aa538b9b0a2.json",
+        "hermes/tte/logo-dfe9c34930030f.json.gz",
+        "hermes/banner_geo/42a153fceb79.json"
+      ],
+      "stage_wall_s": {},
+      "stage_entries": {}
+    }
+  ],
+  "medians": [
+    {
+      "group": [
+        "baseline",
+        "control",
+        "completion",
+        "first"
+      ],
+      "n": 3,
+      "seconds": {
+        "takeover": 1.0483838809886947,
+        "paint": 2.6524535960052162
+      }
+    },
+    {
+      "group": [
+        "baseline",
+        "control",
+        "completion",
+        "second"
+      ],
+      "n": 3,
+      "seconds": {
+        "takeover": 1.045721122995019,
+        "paint": 2.623918932978995
+      }
+    },
+    {
+      "group": [
+        "baseline",
+        "control",
+        "ready",
+        "first"
+      ],
+      "n": 3,
+      "seconds": {
+        "takeover": 1.0485039970371872,
+        "paint": 2.660707966075279,
+        "input_sent": 2.662931581027806,
+        "input_ready": 2.7596655760426074,
+        "input_cleared": 2.824020056053996
+      }
+    },
+    {
+      "group": [
+        "baseline",
+        "control",
+        "ready",
+        "second"
+      ],
+      "n": 3,
+      "seconds": {
+        "takeover": 1.0381163159618154,
+        "paint": 2.667837682995014,
+        "input_sent": 2.671956522972323,
+        "input_ready": 2.7515079349977896,
+        "input_cleared": 2.8913531539728865
+      }
+    },
+    {
+      "group": [
+        "baseline",
+        "hooked",
+        "completion",
+        "first"
+      ],
+      "n": 3,
+      "seconds": {
+        "takeover": 1.079212964978069,
+        "paint": 2.6072156670270488
+      }
+    },
+    {
+      "group": [
+        "baseline",
+        "hooked",
+        "completion",
+        "second"
+      ],
+      "n": 3,
+      "seconds": {
+        "takeover": 1.0601346659241244,
+        "paint": 2.549479477922432
+      }
+    },
+    {
+      "group": [
+        "baseline",
+        "hooked",
+        "ready",
+        "first"
+      ],
+      "n": 3,
+      "seconds": {
+        "takeover": 1.0332923469832167,
+        "paint": 2.740435922984034,
+        "input_sent": 2.7442314649233595,
+        "input_ready": 2.7766002570278943,
+        "input_cleared": 2.905626871972345
+      }
+    },
+    {
+      "group": [
+        "baseline",
+        "hooked",
+        "ready",
+        "second"
+      ],
+      "n": 3,
+      "seconds": {
+        "takeover": 1.0349275449989364,
+        "paint": 2.6372536059934646,
+        "input_sent": 2.639386778930202,
+        "input_ready": 2.6782727579120547,
+        "input_cleared": 2.7402730650501326
+      }
+    },
+    {
+      "group": [
+        "profile",
+        "control",
+        "completion",
+        "first"
+      ],
+      "n": 3,
+      "seconds": {
+        "takeover": 1.039296273025684,
+        "paint": 2.6691304390551522
+      }
+    },
+    {
+      "group": [
+        "profile",
+        "sampled",
+        "completion",
+        "first"
+      ],
+      "n": 3,
+      "seconds": {
+        "takeover": 1.1091650360031053,
+        "paint": 3.025534459971823
+      }
+    }
+  ],
+  "profiles": [
+    {
+      "file": "profile-1-sampled-samples.json",
+      "exporter": "py-spy@0.4.1",
+      "covered_threads": [
+        {
+          "thread": "Thread 1002013 \"MainThread\"",
+          "sample_count": 1215,
+          "inclusive_sample_weight_s": {
+            "gc_event": 0.3200000000000001,
+            "_tick": 2.4499999999999917,
+            "_wrap_and_format": 0.01
+          }
+        },
+        {
+          "thread": "Thread 1002032 \"hermes-banner-prelaunch\"",
+          "sample_count": 235,
+          "inclusive_sample_weight_s": {
+            "_work": 2.199999999999997,
+            "iter_frames": 0.37000000000000016,
+            "enforce_framerate": 0.15,
+            "gc_event": 0.03
+          }
+        },
+        {
+          "thread": "Thread 1002033 \"hermes-banner-data-refresh\"",
+          "sample_count": 486,
+          "inclusive_sample_weight_s": {
+            "iter_frames": 3.039999999999979,
+            "_produce_logo": 3.0699999999999785,
+            "enforce_framerate": 2.9699999999999807
+          }
+        },
+        {
+          "thread": "Thread 1002039 \"tool-availability_5\"",
+          "sample_count": 160,
+          "inclusive_sample_weight_s": {
+            "gc_event": 0.02
+          }
+        },
+        {
+          "thread": "Thread 1002046 \"tool-availability_10\"",
+          "sample_count": 816,
+          "inclusive_sample_weight_s": {
+            "iter_frames": 2.3699999999999934,
+            "gc_event": 0.22000000000000006,
+            "_splice_startup_banner_frame": 1.5200000000000011,
+            "enforce_framerate": 2.099999999999999,
+            "_wrap_and_format": 0.34000000000000014,
+            "_process_raw_frame": 0.16
+          }
+        }
+      ]
+    },
+    {
+      "file": "profile-2-sampled-samples.json",
+      "exporter": "py-spy@0.4.1",
+      "covered_threads": [
+        {
+          "thread": "Thread 1002261 \"MainThread\"",
+          "sample_count": 1178,
+          "inclusive_sample_weight_s": {
+            "gc_event": 0.3200000000000001,
+            "_tick": 2.1699999999999977
+          }
+        },
+        {
+          "thread": "Thread 1002283 \"hermes-banner-prelaunch\"",
+          "sample_count": 223,
+          "inclusive_sample_weight_s": {
+            "_work": 1.7500000000000013,
+            "iter_frames": 0.37000000000000016,
+            "enforce_framerate": 0.17
+          }
+        },
+        {
+          "thread": "Thread 1002284 \"hermes-banner-data-refresh\"",
+          "sample_count": 424,
+          "inclusive_sample_weight_s": {
+            "iter_frames": 2.7899999999999845,
+            "_produce_logo": 2.7899999999999845,
+            "enforce_framerate": 2.6999999999999864
+          }
+        },
+        {
+          "thread": "Thread 1002296 \"tool-availability_9\"",
+          "sample_count": 818,
+          "inclusive_sample_weight_s": {
+            "iter_frames": 2.429999999999992,
+            "_splice_startup_banner_frame": 1.310000000000001,
+            "enforce_framerate": 2.289999999999995,
+            "_wrap_and_format": 0.5000000000000002,
+            "gc_event": 0.3000000000000001,
+            "_process_raw_frame": 0.26000000000000006
+          }
+        }
+      ]
+    },
+    {
+      "file": "profile-3-sampled-samples.json",
+      "exporter": "py-spy@0.4.1",
+      "covered_threads": [
+        {
+          "thread": "Thread 1003054 \"MainThread\"",
+          "sample_count": 1141,
+          "inclusive_sample_weight_s": {
+            "gc_event": 0.17,
+            "_tick": 2.3099999999999947
+          }
+        },
+        {
+          "thread": "Thread 1003066 \"Thread-1 (_run)\"",
+          "sample_count": 839,
+          "inclusive_sample_weight_s": {
+            "iter_frames": 2.239999999999996,
+            "enforce_framerate": 2.0500000000000003,
+            "_splice_startup_banner_frame": 1.2400000000000009,
+            "gc_event": 0.45000000000000023,
+            "_wrap_and_format": 0.46000000000000024,
+            "_process_raw_frame": 0.18000000000000002
+          }
+        },
+        {
+          "thread": "Thread 1003077 \"hermes-banner-prelaunch\"",
+          "sample_count": 205,
+          "inclusive_sample_weight_s": {
+            "_work": 1.8100000000000014,
+            "gc_event": 0.01,
+            "iter_frames": 0.4100000000000002,
+            "enforce_framerate": 0.23000000000000007
+          }
+        },
+        {
+          "thread": "Thread 1003078 \"hermes-banner-data-refresh\"",
+          "sample_count": 452,
+          "inclusive_sample_weight_s": {
+            "gc_event": 0.01,
+            "iter_frames": 3.1599999999999766,
+            "_produce_logo": 3.1599999999999766,
+            "enforce_framerate": 2.9899999999999802
+          }
+        },
+        {
+          "thread": "Thread 1003087 \"tool-availability_6\"",
+          "sample_count": 133,
+          "inclusive_sample_weight_s": {
+            "gc_event": 0.03
+          }
+        }
+      ]
+    }
+  ],
+  "failure_count": 0
+}

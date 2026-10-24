@@ -1,0 +1,1370 @@
+{
+  "recorded_at": "2026-10-21T10:48:21.164300Z",
+  "owner": {
+    "location": "range-capacity-renewal-20261021",
+    "command": {
+      "started_at": "2026-10-21T10:20:44.812551Z",
+      "limits": {
+        "cpu.max": "100000 100000",
+        "memory.max": "2147483648",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes": {
+        "agent/transcript_index.py": "0d90fb1f4d24918bc79c137eff0432b41fe2a272ff2e3fef33523bc517bab3dc",
+        "hermes_cli/tui/transcript/geometry.py": "d647f5a9d29d95ce354cc28656e95144c64a583e8a97cc5fe40535f8f0fa85e6",
+        "hermes_cli/tui/transcript/policy.py": "2fdcdef32878a206207f4a1e679478f53b9291ba241dcd60f6ca1a6099f438fd",
+        "hermes_cli/tui/transcript/regions.py": "cce05397182789782afac69dc42f0a1592b12110a4b00412c10981c1b44d7a0f",
+        "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+        "hermes_cli/tui/transcript/resources.py": "3942c434657b9675b3c8ca66806746044ee9109dcd337046ca551b2cb5ac1d36",
+        "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+        "hermes_cli/tui/transcript/window.py": "1d864e8932e1798c352444716ca39e73e7eb9235888fedf89e32e41649785967",
+        "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+        "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95",
+        "specs/session-presentation-verification/geometry/run.py": "2354bb8aad54c40e4a71417b2ecd7a861ec8e957309f13b4f3ca17e35917ec73",
+        "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+        "tests/tui/test_transcript_anchor.py": "1240e36918573fabe03b876e39c73ad991edcf17eeda9d676b36a4c9e64def0f",
+        "tests/tui/test_transcript_frame_continuity.py": "1abb459e4f000131a5e719773b32a4147088bdc5802a9bed20ea94d52ff3b27a",
+        "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+        "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f",
+        "tests/tui/test_transcript_query_scaling.py": "f3f271af2bb77f0211d1a4d7a5a9cb4d5c287b655b28fa4dfb74d68a3cf67fa8",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "environment": {
+        "python": "3.11.13 (main, Aug  8 2025, 17:07:28) [Clang 20.1.4 ]",
+        "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+        "sqlite": "3.49.1",
+        "textual": "8.2.8",
+        "terminal": null
+      },
+      "revision": "999c9875c606a3b3dcdbf15be87e72e43e822cb3",
+      "dirty": " M hermes_cli/tui/transcript/geometry.py\n M hermes_cli/tui/transcript/regions.py\n M hermes_cli/tui/transcript/window.py\n M skills/tui-development/SKILL.md\n M skills/tui-development/references/output-history.md\n M specs/2026-10-20-session-presentation-index.md\n M specs/session-presentation-verification/geometry/run.py\n M tests/tui/test_session_rendering.py\n M tests/tui/test_transcript_geometry.py\n M tests/tui/test_transcript_query_scaling.py\n M tests/tui/test_transcript_resources.py\n",
+      "runs": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/range-capacity-renewal-20261021/0.xml",
+            "tests/tui/test_transcript_geometry.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/range-capacity-renewal-20261021/1.xml",
+            "tests/tui/test_transcript_store.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/range-capacity-renewal-20261021/2.xml",
+            "tests/tui/test_transcript_window.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/range-capacity-renewal-20261021/3.xml",
+            "tests/tui/test_transcript_anchor.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/range-capacity-renewal-20261021/4.xml",
+            "tests/tui/test_transcript_panel_integration.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/range-capacity-renewal-20261021/5.xml",
+            "tests/tui/test_transcript_frame_continuity.py"
+          ],
+          "returncode": 1
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/range-capacity-renewal-20261021/6.xml",
+            "tests/tui/test_session_rendering.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/range-capacity-renewal-20261021/7.xml",
+            "tests/tui/test_transcript_query_scaling.py"
+          ],
+          "returncode": 0
+        },
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "-q",
+            "--tb=short",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/range-capacity-renewal-20261021/8.xml",
+            "tests/tui/test_transcript_resources.py::test_config_policy_import_keeps_cli_startup_free_of_tui_cycles"
+          ],
+          "returncode": 0
+        }
+      ],
+      "ended_at": "2026-10-21T10:33:09.673250Z",
+      "source_hashes_after": {
+        "agent/transcript_index.py": "0d90fb1f4d24918bc79c137eff0432b41fe2a272ff2e3fef33523bc517bab3dc",
+        "hermes_cli/tui/transcript/geometry.py": "d647f5a9d29d95ce354cc28656e95144c64a583e8a97cc5fe40535f8f0fa85e6",
+        "hermes_cli/tui/transcript/policy.py": "2fdcdef32878a206207f4a1e679478f53b9291ba241dcd60f6ca1a6099f438fd",
+        "hermes_cli/tui/transcript/regions.py": "cce05397182789782afac69dc42f0a1592b12110a4b00412c10981c1b44d7a0f",
+        "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+        "hermes_cli/tui/transcript/resources.py": "3942c434657b9675b3c8ca66806746044ee9109dcd337046ca551b2cb5ac1d36",
+        "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+        "hermes_cli/tui/transcript/window.py": "1d864e8932e1798c352444716ca39e73e7eb9235888fedf89e32e41649785967",
+        "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+        "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95",
+        "specs/session-presentation-verification/geometry/run.py": "2354bb8aad54c40e4a71417b2ecd7a861ec8e957309f13b4f3ca17e35917ec73",
+        "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+        "tests/tui/test_transcript_anchor.py": "1240e36918573fabe03b876e39c73ad991edcf17eeda9d676b36a4c9e64def0f",
+        "tests/tui/test_transcript_frame_continuity.py": "1abb459e4f000131a5e719773b32a4147088bdc5802a9bed20ea94d52ff3b27a",
+        "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+        "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f",
+        "tests/tui/test_transcript_query_scaling.py": "f3f271af2bb77f0211d1a4d7a5a9cb4d5c287b655b28fa4dfb74d68a3cf67fa8",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "counts": {
+      "passed": 344,
+      "failed": 2,
+      "errors": 0,
+      "skipped": 0
+    },
+    "files": [
+      {
+        "target": "tests/tui/test_transcript_geometry.py",
+        "returncode": 0,
+        "counts": {
+          "passed": 47,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "failures": [],
+        "xml_sha256": "8769a69eb474357ea8ff62060ed1ef79be829b2809b5c7fb7d85b4eb84e43113"
+      },
+      {
+        "target": "tests/tui/test_transcript_store.py",
+        "returncode": 0,
+        "counts": {
+          "passed": 6,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "failures": [],
+        "xml_sha256": "b3f917ad309f642ca531de0bad58f0ba9cf342e26e645abf4ba0b130cde7d78a"
+      },
+      {
+        "target": "tests/tui/test_transcript_window.py",
+        "returncode": 0,
+        "counts": {
+          "passed": 65,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "failures": [],
+        "xml_sha256": "79a7a281449a3bf072d0875e95805b4a863f33ef0f902b6388a14f2cecbeb567"
+      },
+      {
+        "target": "tests/tui/test_transcript_anchor.py",
+        "returncode": 0,
+        "counts": {
+          "passed": 15,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "failures": [],
+        "xml_sha256": "3cebe3d7ae8d175a39569af50d5fd74b54b2878f1f4d5b095a79b036a30fade7"
+      },
+      {
+        "target": "tests/tui/test_transcript_panel_integration.py",
+        "returncode": 0,
+        "counts": {
+          "passed": 81,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "failures": [],
+        "xml_sha256": "86054966efbfa2d9071318539b7af98843a811345edb06674fcdee0446e24bab"
+      },
+      {
+        "target": "tests/tui/test_transcript_frame_continuity.py",
+        "returncode": 1,
+        "counts": {
+          "passed": 57,
+          "failed": 2,
+          "errors": 0,
+          "skipped": 0
+        },
+        "failures": [
+          {
+            "name": "test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]",
+            "result": "failed",
+            "message": "assert []"
+          },
+          {
+            "name": "test_reasoning_region_commit_preserves_children_controls_and_live_tool",
+            "result": "failed",
+            "message": "assert set()"
+          }
+        ],
+        "xml_sha256": "f8b48bc9b2c64ef37e68a61b7f378d59117571117de9583111f17a00e73e66d1"
+      },
+      {
+        "target": "tests/tui/test_session_rendering.py",
+        "returncode": 0,
+        "counts": {
+          "passed": 41,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "failures": [],
+        "xml_sha256": "f2060714542957be82b13c0fbcc23dd1063d0c642f8f20f1ba723d45705d8bc0"
+      },
+      {
+        "target": "tests/tui/test_transcript_query_scaling.py",
+        "returncode": 0,
+        "counts": {
+          "passed": 31,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "failures": [],
+        "xml_sha256": "9931a9508541c816d6482eaf6055931011c1e3206eabda06c1bc95cc1dfce6cd"
+      },
+      {
+        "target": "tests/tui/test_transcript_resources.py::test_config_policy_import_keeps_cli_startup_free_of_tui_cycles",
+        "returncode": 0,
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "failures": [],
+        "xml_sha256": "ae03d6185c3d2c8e35fa7acd7cd8cdc851c35e918084baf19af4e6c3cbad2007"
+      }
+    ],
+    "hashes_match_before_after": true,
+    "hashes_match_candidate": true
+  },
+  "baseline_snapshot": {
+    "created_at": "2026-10-21T10:26:48.839065Z",
+    "revision": "999c9875c606a3b3dcdbf15be87e72e43e822cb3",
+    "baseline": "Committed runtime; TG-2 changes absent; notice compensation retained",
+    "sources": {
+      "hermes_cli/tui/transcript/geometry.py": "5c0106d68cd83dc2bc195c7edab38abaf796ed55e857afe7cb4af666f338a59d",
+      "hermes_cli/tui/transcript/regions.py": "eee41dbb2286df496d79f291dc62feeb336a83c9de8d46d030720320a5f78ffd",
+      "hermes_cli/tui/transcript/window.py": "0337823678c8af63c968ed6efda21a7f8eab27add097ee566b8fb952e03b189e"
+    },
+    "candidate_sources": {
+      "hermes_cli/tui/transcript/geometry.py": "d647f5a9d29d95ce354cc28656e95144c64a583e8a97cc5fe40535f8f0fa85e6",
+      "hermes_cli/tui/transcript/regions.py": "cce05397182789782afac69dc42f0a1592b12110a4b00412c10981c1b44d7a0f",
+      "hermes_cli/tui/transcript/window.py": "1d864e8932e1798c352444716ca39e73e7eb9235888fedf89e32e41649785967"
+    },
+    "driver_change": "REPO = ROOT; all runner behavior and limits stay unchanged"
+  },
+  "baseline_status": "complete: corrected scroll case and three gap cases pass",
+  "candidate_timing_status": "six individual cases pass p95; paired gap comparison fails",
+  "native_status": "not renewed: stopped under WR-009 after failed final gap gate",
+  "baseline_scroll": {
+    "initial": {
+      "revision": "999c9875c606a3b3dcdbf15be87e72e43e822cb3",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "started_at": "2026-10-21T10:33:40.169210Z",
+      "runs": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "--tb=short",
+            "-q",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/range/renewal-baseline-scroll/0.xml",
+            "-k",
+            "not test_history_workloads_meet_local_latency_targets",
+            "specs/session-presentation-verification/geometry/scroll-baseline/test_scroll_baseline.py"
+          ],
+          "returncode": 1
+        }
+      ],
+      "test_environment": {
+        "HERMES_TEST_WORKERS": "1",
+        "TVV_TRACE_DIR": "<repo>/specs/session-presentation-verification/geometry/range/renewal-baseline-scroll/frames"
+      },
+      "source_hashes_before": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "0337823678c8af63c968ed6efda21a7f8eab27add097ee566b8fb952e03b189e",
+        "specs/session-presentation-verification/geometry/scroll-baseline/test_scroll_baseline.py": "30daeb427ca5bc2f88fd1f57e628a960dc3499bd171d121329d8b435a01c788c",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "ended_at": "2026-10-21T10:33:52.518128Z",
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "cpu_stat": "usage_usec 11561299\nuser_usec 11244142\nsystem_usec 317157\ncore_sched.force_idle_usec 0\nnr_periods 124\nnr_throttled 2\nthrottled_usec 3812812\nnr_bursts 0\nburst_usec 0\n",
+      "hashes": {
+        "specs/session-presentation-verification/geometry/scroll-baseline/test_scroll_baseline.py": "30daeb427ca5bc2f88fd1f57e628a960dc3499bd171d121329d8b435a01c788c"
+      },
+      "source_hashes_after": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "0337823678c8af63c968ed6efda21a7f8eab27add097ee566b8fb952e03b189e",
+        "specs/session-presentation-verification/geometry/scroll-baseline/test_scroll_baseline.py": "30daeb427ca5bc2f88fd1f57e628a960dc3499bd171d121329d8b435a01c788c",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "counts": {
+        "passed": 0,
+        "failed": 4,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "corrected": {
+      "revision": "999c9875c606a3b3dcdbf15be87e72e43e822cb3",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "started_at": "2026-10-21T10:34:38.133243Z",
+      "runs": [
+        {
+          "command": [
+            "scripts/run_tests.sh",
+            "-n",
+            "0",
+            "--tb=short",
+            "-q",
+            "-rA",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=<repo>/specs/session-presentation-verification/geometry/range/renewal-baseline-scroll-corrected/0.xml",
+            "-k",
+            "not test_history_workloads_meet_local_latency_targets",
+            "specs/session-presentation-verification/geometry/scroll-baseline/test_scroll_baseline.py"
+          ],
+          "returncode": 0
+        }
+      ],
+      "test_environment": {
+        "HERMES_TEST_WORKERS": "1",
+        "TVV_TRACE_DIR": "<repo>/specs/session-presentation-verification/geometry/range/renewal-baseline-scroll-corrected/frames"
+      },
+      "source_hashes_before": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "0337823678c8af63c968ed6efda21a7f8eab27add097ee566b8fb952e03b189e",
+        "specs/session-presentation-verification/geometry/scroll-baseline/test_scroll_baseline.py": "30daeb427ca5bc2f88fd1f57e628a960dc3499bd171d121329d8b435a01c788c",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "ended_at": "2026-10-21T10:34:50.108792Z",
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "cpu_stat": "usage_usec 11139763\nuser_usec 10859254\nsystem_usec 280508\ncore_sched.force_idle_usec 0\nnr_periods 120\nnr_throttled 2\nthrottled_usec 3128951\nnr_bursts 0\nburst_usec 0\n",
+      "hashes": {
+        "specs/session-presentation-verification/geometry/scroll-baseline/test_scroll_baseline.py": "30daeb427ca5bc2f88fd1f57e628a960dc3499bd171d121329d8b435a01c788c"
+      },
+      "source_hashes_after": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "0337823678c8af63c968ed6efda21a7f8eab27add097ee566b8fb952e03b189e",
+        "specs/session-presentation-verification/geometry/scroll-baseline/test_scroll_baseline.py": "30daeb427ca5bc2f88fd1f57e628a960dc3499bd171d121329d8b435a01c788c",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "observations": {
+      "window-80x24.json": {
+        "host": "window",
+        "terminal_size": [
+          80,
+          24
+        ],
+        "passes": [
+          {
+            "number": 0,
+            "page_unchanged": true,
+            "before": {
+              "scroll": 564.0,
+              "maximum": 580,
+              "virtual_height": 604,
+              "top": 520,
+              "bottom": 0,
+              "scroll_state": "anchored"
+            },
+            "after": {
+              "scroll": 564.0,
+              "maximum": 580,
+              "virtual_height": 604,
+              "top": 520,
+              "bottom": 0,
+              "scroll_state": "anchored"
+            },
+            "anchor_before": {
+              "entry_id": "281",
+              "source_id": "source-281",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            },
+            "anchor_after": {
+              "entry_id": "281",
+              "source_id": "source-281",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            }
+          },
+          {
+            "number": 1,
+            "page_unchanged": true,
+            "before": {
+              "scroll": 564.0,
+              "maximum": 580,
+              "virtual_height": 604,
+              "top": 520,
+              "bottom": 0,
+              "scroll_state": "anchored"
+            },
+            "after": {
+              "scroll": 564.0,
+              "maximum": 580,
+              "virtual_height": 604,
+              "top": 520,
+              "bottom": 0,
+              "scroll_state": "anchored"
+            },
+            "anchor_before": {
+              "entry_id": "281",
+              "source_id": "source-281",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            },
+            "anchor_after": {
+              "entry_id": "281",
+              "source_id": "source-281",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            }
+          },
+          {
+            "number": 2,
+            "page_unchanged": true,
+            "before": {
+              "scroll": 564.0,
+              "maximum": 580,
+              "virtual_height": 604,
+              "top": 520,
+              "bottom": 0,
+              "scroll_state": "anchored"
+            },
+            "after": {
+              "scroll": 564.0,
+              "maximum": 580,
+              "virtual_height": 604,
+              "top": 520,
+              "bottom": 0,
+              "scroll_state": "anchored"
+            },
+            "anchor_before": {
+              "entry_id": "281",
+              "source_id": "source-281",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            },
+            "anchor_after": {
+              "entry_id": "281",
+              "source_id": "source-281",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            }
+          }
+        ],
+        "observation_events": 18
+      },
+      "hermes-160x48.json": {
+        "host": "hermes",
+        "terminal_size": [
+          160,
+          48
+        ],
+        "passes": [
+          {
+            "number": 0,
+            "page_unchanged": false,
+            "before": {
+              "scroll": 532.0,
+              "maximum": 564,
+              "virtual_height": 607,
+              "top": 442,
+              "bottom": 14,
+              "scroll_state": "anchored"
+            },
+            "after": {
+              "scroll": 531.0,
+              "maximum": 563,
+              "virtual_height": 606,
+              "top": 442,
+              "bottom": 14,
+              "scroll_state": "anchored"
+            },
+            "anchor_before": {
+              "entry_id": "265",
+              "source_id": "source-265",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            },
+            "anchor_after": {
+              "entry_id": "265",
+              "source_id": "source-265",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            }
+          },
+          {
+            "number": 1,
+            "page_unchanged": true,
+            "before": {
+              "scroll": 531.0,
+              "maximum": 563,
+              "virtual_height": 606,
+              "top": 442,
+              "bottom": 14,
+              "scroll_state": "anchored"
+            },
+            "after": {
+              "scroll": 532.0,
+              "maximum": 564,
+              "virtual_height": 607,
+              "top": 444,
+              "bottom": 12,
+              "scroll_state": "anchored"
+            },
+            "anchor_before": {
+              "entry_id": "265",
+              "source_id": "source-265",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            },
+            "anchor_after": {
+              "entry_id": "265",
+              "source_id": "source-265",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            }
+          },
+          {
+            "number": 2,
+            "page_unchanged": false,
+            "before": {
+              "scroll": 532.0,
+              "maximum": 564,
+              "virtual_height": 607,
+              "top": 444,
+              "bottom": 12,
+              "scroll_state": "anchored"
+            },
+            "after": {
+              "scroll": 491.0,
+              "maximum": 493,
+              "virtual_height": 536,
+              "top": 444,
+              "bottom": 12,
+              "scroll_state": "anchored"
+            },
+            "anchor_before": {
+              "entry_id": "265",
+              "source_id": "source-265",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            },
+            "anchor_after": {
+              "entry_id": "265",
+              "source_id": "source-265",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            }
+          }
+        ],
+        "observation_events": 128
+      },
+      "hermes-80x24.json": {
+        "host": "hermes",
+        "terminal_size": [
+          80,
+          24
+        ],
+        "passes": [
+          {
+            "number": 0,
+            "page_unchanged": true,
+            "before": {
+              "scroll": 572.0,
+              "maximum": 588,
+              "virtual_height": 607,
+              "top": 530,
+              "bottom": 6,
+              "scroll_state": "anchored"
+            },
+            "after": {
+              "scroll": 572.0,
+              "maximum": 588,
+              "virtual_height": 607,
+              "top": 530,
+              "bottom": 6,
+              "scroll_state": "anchored"
+            },
+            "anchor_before": {
+              "entry_id": "285",
+              "source_id": "source-285",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            },
+            "anchor_after": {
+              "entry_id": "285",
+              "source_id": "source-285",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            }
+          },
+          {
+            "number": 1,
+            "page_unchanged": true,
+            "before": {
+              "scroll": 572.0,
+              "maximum": 588,
+              "virtual_height": 607,
+              "top": 530,
+              "bottom": 6,
+              "scroll_state": "anchored"
+            },
+            "after": {
+              "scroll": 572.0,
+              "maximum": 588,
+              "virtual_height": 607,
+              "top": 530,
+              "bottom": 6,
+              "scroll_state": "anchored"
+            },
+            "anchor_before": {
+              "entry_id": "285",
+              "source_id": "source-285",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            },
+            "anchor_after": {
+              "entry_id": "285",
+              "source_id": "source-285",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            }
+          },
+          {
+            "number": 2,
+            "page_unchanged": true,
+            "before": {
+              "scroll": 572.0,
+              "maximum": 588,
+              "virtual_height": 607,
+              "top": 530,
+              "bottom": 6,
+              "scroll_state": "anchored"
+            },
+            "after": {
+              "scroll": 572.0,
+              "maximum": 588,
+              "virtual_height": 607,
+              "top": 530,
+              "bottom": 6,
+              "scroll_state": "anchored"
+            },
+            "anchor_before": {
+              "entry_id": "285",
+              "source_id": "source-285",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            },
+            "anchor_after": {
+              "entry_id": "285",
+              "source_id": "source-285",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            }
+          }
+        ],
+        "observation_events": 21
+      },
+      "window-160x48.json": {
+        "host": "window",
+        "terminal_size": [
+          160,
+          48
+        ],
+        "passes": [
+          {
+            "number": 0,
+            "page_unchanged": true,
+            "before": {
+              "scroll": 524.0,
+              "maximum": 556,
+              "virtual_height": 604,
+              "top": 440,
+              "bottom": 0,
+              "scroll_state": "anchored"
+            },
+            "after": {
+              "scroll": 524.0,
+              "maximum": 556,
+              "virtual_height": 604,
+              "top": 440,
+              "bottom": 0,
+              "scroll_state": "anchored"
+            },
+            "anchor_before": {
+              "entry_id": "261",
+              "source_id": "source-261",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            },
+            "anchor_after": {
+              "entry_id": "261",
+              "source_id": "source-261",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            }
+          },
+          {
+            "number": 1,
+            "page_unchanged": true,
+            "before": {
+              "scroll": 524.0,
+              "maximum": 556,
+              "virtual_height": 604,
+              "top": 440,
+              "bottom": 0,
+              "scroll_state": "anchored"
+            },
+            "after": {
+              "scroll": 524.0,
+              "maximum": 556,
+              "virtual_height": 604,
+              "top": 440,
+              "bottom": 0,
+              "scroll_state": "anchored"
+            },
+            "anchor_before": {
+              "entry_id": "261",
+              "source_id": "source-261",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            },
+            "anchor_after": {
+              "entry_id": "261",
+              "source_id": "source-261",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            }
+          },
+          {
+            "number": 2,
+            "page_unchanged": true,
+            "before": {
+              "scroll": 524.0,
+              "maximum": 556,
+              "virtual_height": 604,
+              "top": 440,
+              "bottom": 0,
+              "scroll_state": "anchored"
+            },
+            "after": {
+              "scroll": 524.0,
+              "maximum": 556,
+              "virtual_height": 604,
+              "top": 440,
+              "bottom": 0,
+              "scroll_state": "anchored"
+            },
+            "anchor_before": {
+              "entry_id": "261",
+              "source_id": "source-261",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            },
+            "anchor_after": {
+              "entry_id": "261",
+              "source_id": "source-261",
+              "source_byte_offset": 0,
+              "segment_key": 0,
+              "visual_subrow": 0,
+              "viewport_row": 0,
+              "source_session_id": null
+            }
+          }
+        ],
+        "observation_events": 18
+      }
+    },
+    "corrected_environment": {
+      "SPR_SCROLL_OUT": "<repo>/specs/session-presentation-verification/geometry/range/renewal-baseline-scroll-corrected/observations"
+    }
+  },
+  "gap_comparison": {
+    "passed": false,
+    "baseline_max_ms": 39.62841199245304,
+    "candidate_max_ms": 39.8439799901098,
+    "excess_ms": 0.2155679976567626,
+    "cause": "unverified",
+    "evidence": "renewal-gap-batch.json"
+  },
+  "timing_metrics": [
+    {
+      "stage": "baseline",
+      "number": 1,
+      "p95_ms": [
+        253.4488829842303,
+        208.66657700389624
+      ],
+      "frame_gap_max_ms": [
+        33.402903005480766,
+        36.119704018346965
+      ],
+      "frame_gap_p99_ms": [
+        23.285956995096058,
+        23.31015100935474
+      ],
+      "frame_period_ms": 33.333333333333336,
+      "targets": [
+        {
+          "entry_id": "turn-100-user",
+          "source_id": "turn-100-user-source",
+          "source_offset": 0,
+          "revision": 1,
+          "segment": 0
+        },
+        {
+          "entry_id": "turn-9900-user",
+          "source_id": "turn-9900-user-source",
+          "source_offset": 0,
+          "revision": 1,
+          "segment": 0
+        }
+      ],
+      "measurement": "timing",
+      "error": null,
+      "sample_counts": [
+        100,
+        100
+      ]
+    },
+    {
+      "stage": "baseline",
+      "number": 2,
+      "p95_ms": [
+        232.33620199607685,
+        241.39089399250224
+      ],
+      "frame_gap_max_ms": [
+        39.46986797382124,
+        36.63018098450266
+      ],
+      "frame_gap_p99_ms": [
+        23.382601008052006,
+        25.813810992985964
+      ],
+      "frame_period_ms": 33.333333333333336,
+      "targets": [
+        {
+          "entry_id": "turn-100-user",
+          "source_id": "turn-100-user-source",
+          "source_offset": 0,
+          "revision": 1,
+          "segment": 0
+        },
+        {
+          "entry_id": "turn-9900-user",
+          "source_id": "turn-9900-user-source",
+          "source_offset": 0,
+          "revision": 1,
+          "segment": 0
+        }
+      ],
+      "measurement": "timing",
+      "error": null,
+      "sample_counts": [
+        100,
+        100
+      ]
+    },
+    {
+      "stage": "baseline",
+      "number": 3,
+      "p95_ms": [
+        227.82133700093254,
+        237.23535699537024
+      ],
+      "frame_gap_max_ms": [
+        38.847607997013256,
+        39.62841199245304
+      ],
+      "frame_gap_p99_ms": [
+        22.853784990729764,
+        23.04500198806636
+      ],
+      "frame_period_ms": 33.333333333333336,
+      "targets": [
+        {
+          "entry_id": "turn-100-user",
+          "source_id": "turn-100-user-source",
+          "source_offset": 0,
+          "revision": 1,
+          "segment": 0
+        },
+        {
+          "entry_id": "turn-9900-user",
+          "source_id": "turn-9900-user-source",
+          "source_offset": 0,
+          "revision": 1,
+          "segment": 0
+        }
+      ],
+      "measurement": "timing",
+      "error": null,
+      "sample_counts": [
+        100,
+        100
+      ]
+    },
+    {
+      "stage": "candidate",
+      "number": 1,
+      "p95_ms": [
+        247.42170798708685,
+        228.67843200219795
+      ],
+      "frame_gap_max_ms": [
+        34.22108999802731,
+        34.85735898721032
+      ],
+      "frame_gap_p99_ms": [
+        24.66592800919898,
+        22.37913297722116
+      ],
+      "frame_period_ms": 33.333333333333336,
+      "targets": [
+        {
+          "entry_id": "turn-100-user",
+          "source_id": "turn-100-user-source",
+          "source_offset": 0,
+          "revision": 1,
+          "segment": 0
+        },
+        {
+          "entry_id": "turn-9900-user",
+          "source_id": "turn-9900-user-source",
+          "source_offset": 0,
+          "revision": 1,
+          "segment": 0
+        }
+      ],
+      "measurement": "timing",
+      "error": null,
+      "sample_counts": [
+        100,
+        100
+      ]
+    },
+    {
+      "stage": "candidate",
+      "number": 2,
+      "p95_ms": [
+        263.0587769963313,
+        255.77853599679656
+      ],
+      "frame_gap_max_ms": [
+        39.248815999599174,
+        36.2742849974893
+      ],
+      "frame_gap_p99_ms": [
+        25.32644697930664,
+        23.490952007705346
+      ],
+      "frame_period_ms": 33.333333333333336,
+      "targets": [
+        {
+          "entry_id": "turn-100-user",
+          "source_id": "turn-100-user-source",
+          "source_offset": 0,
+          "revision": 1,
+          "segment": 0
+        },
+        {
+          "entry_id": "turn-9900-user",
+          "source_id": "turn-9900-user-source",
+          "source_offset": 0,
+          "revision": 1,
+          "segment": 0
+        }
+      ],
+      "measurement": "timing",
+      "error": null,
+      "sample_counts": [
+        100,
+        100
+      ]
+    },
+    {
+      "stage": "candidate",
+      "number": 3,
+      "p95_ms": [
+        253.26229698839597,
+        251.19540299056098
+      ],
+      "frame_gap_max_ms": [
+        38.52684100274928,
+        39.8439799901098
+      ],
+      "frame_gap_p99_ms": [
+        24.6349299850408,
+        26.519545004703104
+      ],
+      "frame_period_ms": 33.333333333333336,
+      "targets": [
+        {
+          "entry_id": "turn-100-user",
+          "source_id": "turn-100-user-source",
+          "source_offset": 0,
+          "revision": 1,
+          "segment": 0
+        },
+        {
+          "entry_id": "turn-9900-user",
+          "source_id": "turn-9900-user-source",
+          "source_offset": 0,
+          "revision": 1,
+          "segment": 0
+        }
+      ],
+      "measurement": "timing",
+      "error": null,
+      "sample_counts": [
+        100,
+        100
+      ]
+    }
+  ],
+  "paired_verification": {
+    "core_hashes_match_manifest": true,
+    "benchmark_and_fixture_hashes_equal": true,
+    "driver_difference": "REPO = ROOT only",
+    "baseline_driver_sha256": "381b7b61d916a3f30a598b611986c358b012fc728da8228393a70a62537f35e3",
+    "candidate_driver_sha256": "37f7fdd68053ec4f641af49304f67308520ff22f29b92c8511d0a3812c8bfba7"
+  },
+  "runtime_edited": false,
+  "tests_edited": false,
+  "runtime_commit": false,
+  "exclusions": [
+    "PTY renewal",
+    "startup",
+    "series integration",
+    "earlier paint gates",
+    "providers",
+    "clean checkout",
+    "recovery",
+    "SPR-T3 spacer-state check",
+    "100x32 resize"
+  ],
+  "hygiene": {
+    "skill": "Updated the canonical skill with the output setting, import check, and separate aggregate result.",
+    "memory": "Skipped: source, specifications, evidence, and skill history own the facts; no stale matching entry found."
+  },
+  "resume": {
+    "resume-100.json": {
+      "result": {
+        "body": 38,
+        "descriptors": 4,
+        "hints": 4,
+        "roots": 13,
+        "exact_unmounted": 58,
+        "layout_matches": 38,
+        "slots": 100,
+        "total": 398,
+        "source": "2ad7f5a66f53050a048965c1f270b304fe44e9ae4dfb12c81a2fddeffe51f326",
+        "phases": {
+          "resume": {
+            "body": 38,
+            "descriptors": 4,
+            "hints": 4,
+            "roots": 13,
+            "exact_unmounted": 58,
+            "layout_matches": 38,
+            "slots": 100,
+            "total": 398,
+            "source": "2ad7f5a66f53050a048965c1f270b304fe44e9ae4dfb12c81a2fddeffe51f326",
+            "sql_statements": 527
+          },
+          "browse": {
+            "body": 30,
+            "sql_statements": 224
+          }
+        }
+      },
+      "sha256": "d43704536855af8a5bb77b4b23f38499db040134bbfdeefbc8509912da4370cf"
+    },
+    "resume-10000.json": {
+      "result": {
+        "body": 48,
+        "descriptors": 313,
+        "hints": 313,
+        "roots": 1250,
+        "exact_unmounted": 103,
+        "layout_matches": 48,
+        "slots": 10000,
+        "total": 29938,
+        "source": "cbfb5582ac363548f056794077ea911c1bc4123190f1abf05cdc655f5239a982",
+        "phases": {
+          "resume": {
+            "body": 48,
+            "descriptors": 313,
+            "hints": 313,
+            "roots": 1250,
+            "exact_unmounted": 103,
+            "layout_matches": 48,
+            "slots": 10000,
+            "total": 29938,
+            "source": "cbfb5582ac363548f056794077ea911c1bc4123190f1abf05cdc655f5239a982",
+            "sql_statements": 17390
+          },
+          "browse": {
+            "body": 30,
+            "sql_statements": 224
+          }
+        }
+      },
+      "sha256": "58e76733c7ec9701a6346786ddba29d1cf204731bf92ef81ebd987751a5ead20"
+    },
+    "resume-no-hints.json": {
+      "result": {
+        "body": 48,
+        "descriptors": 4,
+        "hints": 4,
+        "roots": 13,
+        "exact_unmounted": 0,
+        "layout_matches": 48,
+        "slots": 100,
+        "total": 300,
+        "source": "2ad7f5a66f53050a048965c1f270b304fe44e9ae4dfb12c81a2fddeffe51f326",
+        "phases": {
+          "resume": {
+            "body": 48,
+            "descriptors": 4,
+            "hints": 4,
+            "roots": 13,
+            "exact_unmounted": 0,
+            "layout_matches": 48,
+            "slots": 100,
+            "total": 300,
+            "source": "2ad7f5a66f53050a048965c1f270b304fe44e9ae4dfb12c81a2fddeffe51f326",
+            "sql_statements": 1026
+          },
+          "browse": {
+            "body": 49,
+            "sql_statements": 754
+          }
+        }
+      },
+      "sha256": "6f41495b431bc81a9da92a0d34974160b2c6173bfc95e884435c7c5667ead28e"
+    }
+  },
+  "closing_checks": {
+    "local_markdown_files": 7,
+    "local_file_links": 120,
+    "shared_skill_links": "passed",
+    "whitespace": "passed",
+    "ruff_version": "0.15.4",
+    "ruff": "passed",
+    "extra_runtime_runs": "none after failed aggregate gap gate",
+    "staged_local_file_links": 119
+  },
+  "trace_archive": {
+    "file": "renewal-traces.json.gz",
+    "sha256": "9f5a16d0094b334dfa1420e731f667e336d2e46c9965f89be18beba42e6f6650",
+    "encoding": "gzip of transcript/policy.py::canonical_json UTF-8",
+    "scroll_cases": 4,
+    "timing_cases": 6
+  },
+  "file_audit": {
+    "direct_files_read": 93,
+    "files_written": 303,
+    "snapshot_links_created": 325,
+    "method": "Unique task-directed reads, including source hashes; task files, local evidence and baseline source copies written. Excludes search output, SKILL.md reads, and runtime-generated caches or temporary files outside these evidence directories.",
+    "scope_reason": "Owner inspection, runner checks, baseline isolation and saved evidence validation exceed twice the final cited files."
+  }
+}

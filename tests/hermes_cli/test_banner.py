@@ -1,7 +1,9 @@
 """Tests for banner toolset name normalization and skin color usage."""
 
+from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from rich.console import Console
 
 import hermes_cli.banner as banner
@@ -70,66 +72,176 @@ def test_build_welcome_banner_uses_normalized_toolset_names():
     assert "web_tools:" not in output
 
 
-def test_build_welcome_banner_title_is_hyperlinked_to_release():
-    """Panel title (version label) is wrapped in an OSC-8 hyperlink to the GitHub release."""
-    import io
-    from unittest.mock import patch as _patch
-    import hermes_cli.banner as _banner
-    import model_tools as _mt
-    import tools.mcp_tool as _mcp
-
-    _banner._latest_release_cache = None
-    tag_url = ("v2026.4.23", "https://github.com/NousResearch/hermes-agent/releases/tag/v2026.4.23")
-
-    buf = io.StringIO()
+def _render_banner_text() -> str:
     with (
-        _patch.object(_mt, "check_tool_availability", return_value=(["web"], [])),
-        _patch.object(_banner, "get_available_skills", return_value={}),
-        _patch.object(_banner, "get_update_result", return_value=None),
-        _patch.object(_mcp, "get_mcp_status", return_value=[]),
-        _patch.object(_banner, "get_latest_release_tag", return_value=tag_url),
+        patch.object(model_tools, "check_tool_availability", return_value=(["web"], [])),
+        patch.object(banner, "get_available_skills", return_value={}),
+        patch.object(banner, "get_update_result", return_value=None),
+        patch.object(tools.mcp_tool, "get_mcp_status", return_value=[]),
     ):
-        console = Console(file=buf, force_terminal=True, color_system="truecolor", width=160)
-        _banner.build_welcome_banner(
-            console=console, model="x", cwd="/tmp",
-            session_id="abc123",
-            tools=[{"function": {"name": "read_file"}}],
-            get_toolset_for_tool=lambda n: "file",
+        console = Console(record=True, force_terminal=False, color_system=None, width=160)
+        banner.build_welcome_banner(
+            console=console,
+            model="anthropic/test-model",
+            cwd="/tmp/project",
+            tools=[{"function": {"name": "web_search"}}],
+            get_toolset_for_tool=lambda name: "web",
+        )
+    return console.export_text()
+
+
+def test_banner_warns_when_yolo_mode_is_active(monkeypatch):
+    """YOLO bypasses every approval prompt; the startup banner must say so (upstream b6e07417c5)."""
+    monkeypatch.setenv("HERMES_YOLO_MODE", "1")
+    assert "YOLO mode" in _render_banner_text()
+
+
+def test_banner_is_silent_when_yolo_mode_is_off(monkeypatch):
+    """The default case must add no YOLO line, and a value of 0 must not count as on."""
+    monkeypatch.delenv("HERMES_YOLO_MODE", raising=False)
+    assert "YOLO" not in _render_banner_text()
+    monkeypatch.setenv("HERMES_YOLO_MODE", "0")
+    assert "YOLO" not in _render_banner_text()
+
+
+def test_resolve_banner_logo_assets_strips_rich_markup(monkeypatch):
+    # Pin the active skin to "hermes" so this test is robust against
+    # leaked state from earlier tests that may have set _active_skin_name.
+    from hermes_cli import skin_engine
+    monkeypatch.setattr(skin_engine, "_active_skin", None, raising=False)
+    monkeypatch.setattr(skin_engine, "_active_skin_name", "hermes", raising=False)
+    markup_logo, plain_logo = banner.resolve_banner_logo_assets()
+    assert "[bold" in markup_logo
+    assert "[/" not in plain_logo
+    assert "Hermes" not in plain_logo or isinstance(plain_logo, str)
+    assert "██" in plain_logo
+
+
+def test_render_banner_logo_text_applies_accent_to_dim_gradient_for_plain_ascii():
+    with (
+        patch.object(banner, "_skin_color", side_effect=lambda key, default: {
+            "banner_accent": "#00cc33",
+            "banner_dim": "#003b00",
+        }.get(key, default)),
+        patch.object(banner, "_hero_gradient_stops", return_value=None),
+    ):
+        logo = banner.render_banner_logo_text("AAA\nBBB")
+
+    console = Console(force_terminal=True, color_system="truecolor", width=20)
+    top = logo.get_style_at_offset(console, 0)
+    bottom = logo.get_style_at_offset(console, 4)
+    assert top.color is not None
+    assert bottom.color is not None
+    assert top.color.triplet.hex == "#00cc33"
+    assert bottom.color.triplet.hex == "#003b00"
+
+
+def test_build_welcome_banner_can_suppress_logo_print():
+    with (
+        patch.object(
+            model_tools,
+            "check_tool_availability",
+            return_value=([], []),
+        ),
+        patch.object(banner, "get_available_skills", return_value={}),
+        patch.object(banner, "get_update_result", return_value=None),
+        patch.object(tools.mcp_tool, "get_mcp_status", return_value=[]),
+    ):
+        console = Console(
+            record=True, force_terminal=False, color_system=None, width=160
+        )
+        banner.build_welcome_banner(
+            console=console,
+            model="anthropic/test-model",
+            cwd="/tmp/project",
+            tools=[],
+            print_logo=False,
         )
 
-    raw = buf.getvalue()
-    # The existing version label must still be present in the title
-    assert "Hermes Agent v" in raw, "Version label missing from title"
-    # OSC-8 hyperlink escape sequence present with the release URL
-    assert "\x1b]8;" in raw, "OSC-8 hyperlink not emitted"
-    assert "releases/tag/v2026.4.23" in raw, "Release URL missing from banner output"
+    output = console.export_text()
+    assert "Available Tools" in output
+    assert "███████" not in output
 
 
-def test_build_welcome_banner_title_falls_back_when_no_tag():
-    """Without a resolvable tag, the panel title renders as plain text (no hyperlink escape)."""
-    import io
-    from unittest.mock import patch as _patch
-    import hermes_cli.banner as _banner
-    import model_tools as _mt
-    import tools.mcp_tool as _mcp
-
-    _banner._latest_release_cache = None
-    buf = io.StringIO()
+def test_build_welcome_banner_centers_logo_above_panel():
     with (
-        _patch.object(_mt, "check_tool_availability", return_value=(["web"], [])),
-        _patch.object(_banner, "get_available_skills", return_value={}),
-        _patch.object(_banner, "get_update_result", return_value=None),
-        _patch.object(_mcp, "get_mcp_status", return_value=[]),
-        _patch.object(_banner, "get_latest_release_tag", return_value=None),
+        patch.object(
+            model_tools,
+            "check_tool_availability",
+            return_value=([], []),
+        ),
+        patch.object(banner, "get_available_skills", return_value={}),
+        patch.object(banner, "get_update_result", return_value=None),
+        patch.object(tools.mcp_tool, "get_mcp_status", return_value=[]),
+        patch("shutil.get_terminal_size", return_value=__import__("os").terminal_size((100, 40))),
+        patch.object(banner, "resolve_banner_logo_assets", return_value=("LOGO", "LOGO")),
     ):
-        console = Console(file=buf, force_terminal=True, color_system="truecolor", width=160)
-        _banner.build_welcome_banner(
-            console=console, model="x", cwd="/tmp",
-            session_id="abc123",
-            tools=[{"function": {"name": "read_file"}}],
-            get_toolset_for_tool=lambda n: "file",
+        console = Console(record=True, force_terminal=False, color_system=None, width=100)
+        banner.build_welcome_banner(
+            console=console,
+            model="anthropic/test-model",
+            cwd="/tmp/project",
+            tools=[],
+            print_logo=True,
         )
 
-    raw = buf.getvalue()
-    assert "Hermes Agent v" in raw, "Version label missing from title"
-    assert "\x1b]8;" not in raw, "OSC-8 hyperlink should not be emitted without a tag"
+    first_logo_line = next(line for line in console.export_text().splitlines() if "LOGO" in line)
+    assert first_logo_line.startswith(" " * 48)
+
+
+def test_build_welcome_banner_accepts_ansi_hero_renderable():
+    with (
+        patch.object(
+            model_tools,
+            "check_tool_availability",
+            return_value=([], []),
+        ),
+        patch.object(banner, "get_available_skills", return_value={}),
+        patch.object(banner, "get_update_result", return_value=None),
+        patch.object(tools.mcp_tool, "get_mcp_status", return_value=[]),
+    ):
+        console = Console(
+            record=True, force_terminal=True, color_system="truecolor", width=160
+        )
+        hero = banner.Text.from_ansi("\x1b[38;2;255;255;255mX\x1b[0m\n\x1b[38;2;0;255;0mY\x1b[0m")
+        banner.build_welcome_banner(
+            console=console,
+            model="anthropic/test-model",
+            cwd="/tmp/project",
+            tools=[],
+            print_logo=False,
+            print_hero=False,
+            hero_renderable=hero,
+        )
+
+    output = console.export_text()
+    assert "Available Tools" in output
+    assert "X" in output
+    assert "Y" in output
+
+
+def test_build_welcome_banner_uses_fixed_hero_column_width():
+    with (
+        patch.object(
+            model_tools,
+            "check_tool_availability",
+            return_value=([], []),
+        ),
+        patch.object(banner, "get_available_skills", return_value={}),
+        patch.object(banner, "get_update_result", return_value=None),
+        patch.object(tools.mcp_tool, "get_mcp_status", return_value=[]),
+        patch.object(banner, "resolve_banner_hero_assets", return_value=("", "abc\n12345")),
+    ):
+        console = Console(
+            record=True, force_terminal=False, color_system=None, width=80
+        )
+        banner.build_welcome_banner(
+            console=console,
+            model="anthropic/test-model",
+            cwd="/tmp/project",
+            tools=[],
+            print_logo=False,
+        )
+
+    tables = [r for r in console.export_text().splitlines() if "│" in r]
+    assert any("Available Tools" in line for line in tables)

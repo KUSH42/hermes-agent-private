@@ -1,0 +1,77 @@
+[
+ {
+  "n": 1771,
+  "s": 40.68,
+  "kind": "hidden-only"
+ },
+ {
+  "n": 398,
+  "s": 10.36,
+  "kind": "visible:Button,HistoricalSegment,Static"
+ },
+ {
+  "n": 368,
+  "s": 12.27,
+  "kind": "empty-layout-widgets after-explicit<5ms"
+ },
+ {
+  "n": 269,
+  "s": 4.48,
+  "kind": "visible:HistoricalEntry,PageControl,RangeSpacer"
+ },
+ {
+  "n": 203,
+  "s": 5.83,
+  "kind": "visible:HistoricalSegment,RangeSpacer,Static"
+ },
+ {
+  "n": 179,
+  "s": 8.57,
+  "kind": "visible:HistoricalEntry,RangeSpacer"
+ },
+ {
+  "n": 175,
+  "s": 2.53,
+  "kind": "visible:Button,HistoricalSegment,RangeSpacer,Static"
+ },
+ {
+  "n": 59,
+  "s": 1.59,
+  "kind": "visible:WindowPanel"
+ },
+ {
+  "n": 32,
+  "s": 0.54,
+  "kind": "visible:Button,HistoricalSegment,PageControl,RangeSpacer"
+ },
+ {
+  "n": 8,
+  "s": 0.36,
+  "kind": "visible:HistoricalEntry"
+ },
+ {
+  "n": 2,
+  "s": 0.03,
+  "kind": "visible:RangeSpacer"
+ },
+ {
+  "n": 2,
+  "s": 0.03,
+  "kind": "visible:HistoricalSegment,PageControl,RangeSpacer,Static"
+ },
+ {
+  "n": 1,
+  "s": 0.0,
+  "kind": "visible:Static"
+ },
+ {
+  "n": 1,
+  "s": 0.04,
+  "kind": "visible:HistoricalEntry,HistoricalSegment,RangeSpacer,ScrollBar"
+ },
+ {
+  "n": 1,
+  "s": 0.01,
+  "kind": "visible:HistoricalSegment,PageControl,RangeSpacer"
+ }
+]

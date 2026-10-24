@@ -44,6 +44,8 @@ from pathlib import Path
 from datetime import datetime
 from typing import Dict, Optional, Any, List, Union
 
+from tools.output_interceptor_config import INTERCEPTOR_ENV_MAP
+
 # account_usage imports the OpenAI SDK chain (~230 ms). Only needed by
 # /usage; we still import it at module top in the gateway because test
 # patches (tests/gateway/test_usage_command.py) target
@@ -613,6 +615,7 @@ if _config_path.exists():
         _terminal_cfg = _cfg.get("terminal", {})
         if _terminal_cfg and isinstance(_terminal_cfg, dict):
             _terminal_env_map = {
+                **INTERCEPTOR_ENV_MAP,
                 "backend": "TERMINAL_ENV",
                 "cwd": "TERMINAL_CWD",
                 "timeout": "TERMINAL_TIMEOUT",
@@ -15459,7 +15462,9 @@ class GatewayRunner:
 
         # Apply tool preview length config (0 = no limit)
         try:
-            from agent.display import set_tool_preview_max_len
+            from agent.display import set_tool_icon_mode, set_tool_preview_max_len
+            _tim = resolve_display_setting(user_config, platform_key, "tool_icon_mode", "auto")
+            set_tool_icon_mode(_tim)
             _tpl = resolve_display_setting(user_config, platform_key, "tool_preview_length", 0)
             set_tool_preview_max_len(int(_tpl) if _tpl else 0)
         except Exception:

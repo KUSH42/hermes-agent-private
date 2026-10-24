@@ -1,0 +1,1304 @@
+{
+  "task": "SPR-T4-MIX3",
+  "recorded_at": "2026-10-21T19:06:47.511199Z",
+  "order": "BCCBBCCBBCCBBCCB",
+  "baseline_snapshot": ".handoff/spr-post-publication-20261021/baseline (11379ac4493 runtime modules, TG-2 absent)",
+  "candidate": "working tree at 1e11258475d plus inherited TG-2 runtime edits",
+  "target": "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]",
+  "raw_record_sha256": "abc0ec9777e416a6a136cebda230c00f9aa3c548e5dc4c349449dcb8aed9ef29",
+  "runtime_edited": false,
+  "tests_edited": false,
+  "tg_ac4_gap_rule": {
+    "baseline_median_ms": 32.89800600032322,
+    "candidate_median_ms": 33.616973989410326,
+    "median_difference_ms": 0.7189679890871048,
+    "median_limit_ms": 3.0,
+    "largest_run_max_ms": 38.850129989441484,
+    "ceiling_ms": 43.09423398808576,
+    "all_p95_pass": true,
+    "passed": true
+  },
+  "analysis": {
+    "returncodes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "order": "BCCBBCCBBCCBBCCB",
+    "run_max_ms": {
+      "baseline": [
+        33.93350099213421,
+        32.55333798006177,
+        32.67978795338422,
+        34.055188996717334,
+        33.11622404726222,
+        37.898424023296684,
+        32.47779799858108,
+        31.70533897355199
+      ],
+      "candidate": [
+        32.929854991380125,
+        38.850129989441484,
+        31.297136039938778,
+        33.25126296840608,
+        34.70806800760329,
+        38.29882200807333,
+        33.98268501041457,
+        31.97960800025612
+      ]
+    },
+    "slot_series": [
+      [
+        1,
+        "B",
+        33.934
+      ],
+      [
+        2,
+        "C",
+        32.93
+      ],
+      [
+        3,
+        "C",
+        38.85
+      ],
+      [
+        4,
+        "B",
+        32.553
+      ],
+      [
+        5,
+        "B",
+        32.68
+      ],
+      [
+        6,
+        "C",
+        31.297
+      ],
+      [
+        7,
+        "C",
+        33.251
+      ],
+      [
+        8,
+        "B",
+        34.055
+      ],
+      [
+        9,
+        "B",
+        33.116
+      ],
+      [
+        10,
+        "C",
+        34.708
+      ],
+      [
+        11,
+        "C",
+        38.299
+      ],
+      [
+        12,
+        "B",
+        37.898
+      ],
+      [
+        13,
+        "B",
+        32.478
+      ],
+      [
+        14,
+        "C",
+        33.983
+      ],
+      [
+        15,
+        "C",
+        31.98
+      ],
+      [
+        16,
+        "B",
+        31.705
+      ]
+    ],
+    "run_max": {
+      "baseline_median": 32.89800600032322,
+      "candidate_median": 33.616973989410326,
+      "baseline_mean": 33.55245012062369,
+      "candidate_mean": 34.41219587693922,
+      "baseline_sd": 1.9199028842479975,
+      "candidate_sd": 2.783608220003217,
+      "baseline_max": 37.898424023296684,
+      "candidate_max": 38.850129989441484,
+      "mean_perm": [
+        0.8597457563155331,
+        0.23885003885003886
+      ],
+      "median_perm": [
+        0.7189679890871048,
+        0.2442890442890443
+      ]
+    },
+    "p99": {
+      "baseline_median": 20.86015499662608,
+      "candidate_median": 20.88891903986223,
+      "baseline_mean": 20.846789368079044,
+      "candidate_mean": 20.921192695823265,
+      "baseline_sd": 0.6650379740028226,
+      "candidate_sd": 0.8372411656642668,
+      "baseline_max": 22.300412005279213,
+      "candidate_max": 23.065244022291154
+    },
+    "cycle_max": {
+      "u_candidate_gt": 161,
+      "pairs": 256,
+      "baseline_mean": 31.063336682564113,
+      "candidate_mean": 32.78221893924638
+    }
+  },
+  "runs": [
+    {
+      "slot": 1,
+      "phase": "baseline",
+      "number": 1,
+      "returncode": 0,
+      "started_at": "2026-10-21T18:51:00.248097Z",
+      "ended_at": "2026-10-21T18:51:56.911675Z",
+      "cpu_usage_s": 54.406759,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "7eef1dcf5b02d4ac5b64d8573c85c9cd31afc052febeea3ebf492d92e9318f14",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        237.457851995714,
+        219.57758301869035
+      ],
+      "frame_gap_max_ms": [
+        33.93350099213421,
+        30.374188965652138
+      ],
+      "frame_gap_p99_ms": [
+        20.572306006215513,
+        20.810479996725917
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 2,
+      "phase": "candidate",
+      "number": 1,
+      "returncode": 0,
+      "started_at": "2026-10-21T18:51:56.968283Z",
+      "ended_at": "2026-10-21T18:52:57.395828Z",
+      "cpu_usage_s": 60.010782,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        216.48235199972987,
+        248.83531703380868
+      ],
+      "frame_gap_max_ms": [
+        31.431902025360614,
+        32.929854991380125
+      ],
+      "frame_gap_p99_ms": [
+        19.477249996270984,
+        21.303820016328245
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 3,
+      "phase": "candidate",
+      "number": 2,
+      "returncode": 0,
+      "started_at": "2026-10-21T18:52:57.463861Z",
+      "ended_at": "2026-10-21T18:53:56.335585Z",
+      "cpu_usage_s": 58.452066,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        226.51423898059875,
+        240.00662000617012
+      ],
+      "frame_gap_max_ms": [
+        38.850129989441484,
+        29.18049698928371
+      ],
+      "frame_gap_p99_ms": [
+        20.02640097634867,
+        20.559096010401845
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 4,
+      "phase": "baseline",
+      "number": 2,
+      "returncode": 0,
+      "started_at": "2026-10-21T18:53:56.403877Z",
+      "ended_at": "2026-10-21T18:54:54.029820Z",
+      "cpu_usage_s": 55.455071,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "7eef1dcf5b02d4ac5b64d8573c85c9cd31afc052febeea3ebf492d92e9318f14",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        206.38542098458856,
+        224.88076996523887
+      ],
+      "frame_gap_max_ms": [
+        30.18294199137017,
+        32.55333798006177
+      ],
+      "frame_gap_p99_ms": [
+        19.788130011875182,
+        21.371426002588123
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 5,
+      "phase": "baseline",
+      "number": 3,
+      "returncode": 0,
+      "started_at": "2026-10-21T18:54:54.097705Z",
+      "ended_at": "2026-10-21T18:55:51.439500Z",
+      "cpu_usage_s": 55.131039,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "7eef1dcf5b02d4ac5b64d8573c85c9cd31afc052febeea3ebf492d92e9318f14",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        242.92536097345874,
+        240.90342200361192
+      ],
+      "frame_gap_max_ms": [
+        25.896817969623953,
+        32.67978795338422
+      ],
+      "frame_gap_p99_ms": [
+        20.073614025022835,
+        22.300412005279213
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 6,
+      "phase": "candidate",
+      "number": 3,
+      "returncode": 0,
+      "started_at": "2026-10-21T18:55:51.507360Z",
+      "ended_at": "2026-10-21T18:56:51.401526Z",
+      "cpu_usage_s": 59.486314,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        214.88703304203227,
+        244.70976903103292
+      ],
+      "frame_gap_max_ms": [
+        31.297136039938778,
+        27.710113034117967
+      ],
+      "frame_gap_p99_ms": [
+        20.165793015621603,
+        21.601356973405927
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 7,
+      "phase": "candidate",
+      "number": 4,
+      "returncode": 0,
+      "started_at": "2026-10-21T18:56:51.446584Z",
+      "ended_at": "2026-10-21T18:57:53.303071Z",
+      "cpu_usage_s": 61.396717,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        239.6154569578357,
+        258.83886800147593
+      ],
+      "frame_gap_max_ms": [
+        31.03428496979177,
+        33.25126296840608
+      ],
+      "frame_gap_p99_ms": [
+        21.1721719824709,
+        23.065244022291154
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 8,
+      "phase": "baseline",
+      "number": 4,
+      "returncode": 0,
+      "started_at": "2026-10-21T18:57:53.359329Z",
+      "ended_at": "2026-10-21T18:58:50.239738Z",
+      "cpu_usage_s": 54.514249,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "7eef1dcf5b02d4ac5b64d8573c85c9cd31afc052febeea3ebf492d92e9318f14",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        225.09065101621673,
+        250.1031249994412
+      ],
+      "frame_gap_max_ms": [
+        32.46563399443403,
+        34.055188996717334
+      ],
+      "frame_gap_p99_ms": [
+        20.03236097516492,
+        20.90982999652624
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 9,
+      "phase": "baseline",
+      "number": 5,
+      "returncode": 0,
+      "started_at": "2026-10-21T18:58:50.295143Z",
+      "ended_at": "2026-10-21T18:59:47.871025Z",
+      "cpu_usage_s": 55.32171,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "7eef1dcf5b02d4ac5b64d8573c85c9cd31afc052febeea3ebf492d92e9318f14",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        229.08985003596172,
+        226.44855902763084
+      ],
+      "frame_gap_max_ms": [
+        33.11622404726222,
+        26.837616984266788
+      ],
+      "frame_gap_p99_ms": [
+        21.09417098108679,
+        20.53340501151979
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 10,
+      "phase": "candidate",
+      "number": 5,
+      "returncode": 0,
+      "started_at": "2026-10-21T18:59:47.940979Z",
+      "ended_at": "2026-10-21T19:00:49.422237Z",
+      "cpu_usage_s": 61.047457,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        234.23543700482696,
+        235.32919300487265
+      ],
+      "frame_gap_max_ms": [
+        34.70806800760329,
+        32.6105069834739
+      ],
+      "frame_gap_p99_ms": [
+        20.305434009060264,
+        20.937901048455387
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 11,
+      "phase": "candidate",
+      "number": 6,
+      "returncode": 0,
+      "started_at": "2026-10-21T19:00:49.471860Z",
+      "ended_at": "2026-10-21T19:01:49.453204Z",
+      "cpu_usage_s": 59.566941,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        242.17381404014304,
+        236.58350796904415
+      ],
+      "frame_gap_max_ms": [
+        36.526692972984165,
+        38.29882200807333
+      ],
+      "frame_gap_p99_ms": [
+        20.433444005902857,
+        20.966001029592007
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 12,
+      "phase": "baseline",
+      "number": 6,
+      "returncode": 0,
+      "started_at": "2026-10-21T19:01:49.528419Z",
+      "ended_at": "2026-10-21T19:02:47.745559Z",
+      "cpu_usage_s": 55.94958,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "7eef1dcf5b02d4ac5b64d8573c85c9cd31afc052febeea3ebf492d92e9318f14",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        240.79018604243174,
+        237.70158097613603
+      ],
+      "frame_gap_max_ms": [
+        37.898424023296684,
+        26.256351033225656
+      ],
+      "frame_gap_p99_ms": [
+        21.030329982750118,
+        21.044940978754312
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 13,
+      "phase": "baseline",
+      "number": 7,
+      "returncode": 0,
+      "started_at": "2026-10-21T19:02:47.816403Z",
+      "ended_at": "2026-10-21T19:03:43.875349Z",
+      "cpu_usage_s": 53.879241,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "7eef1dcf5b02d4ac5b64d8573c85c9cd31afc052febeea3ebf492d92e9318f14",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        191.71318702865392,
+        229.75083597702906
+      ],
+      "frame_gap_max_ms": [
+        27.200511016417295,
+        32.47779799858108
+      ],
+      "frame_gap_p99_ms": [
+        20.269910979550332,
+        21.186618017964065
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 14,
+      "phase": "candidate",
+      "number": 7,
+      "returncode": 0,
+      "started_at": "2026-10-21T19:03:43.960628Z",
+      "ended_at": "2026-10-21T19:04:46.959324Z",
+      "cpu_usage_s": 62.586542,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        249.6517919935286,
+        247.71228100871667
+      ],
+      "frame_gap_max_ms": [
+        33.98268501041457,
+        31.116650032345206
+      ],
+      "frame_gap_p99_ms": [
+        20.839937031269073,
+        21.824536030180752
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 15,
+      "phase": "candidate",
+      "number": 8,
+      "returncode": 0,
+      "started_at": "2026-10-21T19:04:47.025473Z",
+      "ended_at": "2026-10-21T19:05:48.508603Z",
+      "cpu_usage_s": 61.112031,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        263.73157202033326,
+        233.75442798715085
+      ],
+      "frame_gap_max_ms": [
+        31.97960800025612,
+        29.607289005070925
+      ],
+      "frame_gap_p99_ms": [
+        20.720150030683726,
+        21.34054695488885
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 16,
+      "phase": "baseline",
+      "number": 8,
+      "returncode": 0,
+      "started_at": "2026-10-21T19:05:48.567056Z",
+      "ended_at": "2026-10-21T19:06:47.488401Z",
+      "cpu_usage_s": 56.680732,
+      "nr_throttled": 0,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "source_hashes_match": true,
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "7eef1dcf5b02d4ac5b64d8573c85c9cd31afc052febeea3ebf492d92e9318f14",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "p95_ms": [
+        228.673554956913,
+        242.35236196545884
+      ],
+      "frame_gap_max_ms": [
+        31.70533897355199,
+        29.37972400104627
+      ],
+      "frame_gap_p99_ms": [
+        20.652007951866835,
+        21.878686966374516
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ]
+    }
+  ],
+  "owner": {
+    "location": "../range-mix3-owner-20261021",
+    "limits": {
+      "cpu.max": "100000 100000",
+      "memory.max": "2147483648",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+    "hashes_match_before_after": true,
+    "source_hashes": {
+      "agent/transcript_index.py": "0d90fb1f4d24918bc79c137eff0432b41fe2a272ff2e3fef33523bc517bab3dc",
+      "hermes_cli/tui/transcript/geometry.py": "d647f5a9d29d95ce354cc28656e95144c64a583e8a97cc5fe40535f8f0fa85e6",
+      "hermes_cli/tui/transcript/policy.py": "2fdcdef32878a206207f4a1e679478f53b9291ba241dcd60f6ca1a6099f438fd",
+      "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+      "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+      "hermes_cli/tui/transcript/resources.py": "3942c434657b9675b3c8ca66806746044ee9109dcd337046ca551b2cb5ac1d36",
+      "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+      "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+      "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+      "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95",
+      "specs/session-presentation-verification/geometry/run.py": "2354bb8aad54c40e4a71417b2ecd7a861ec8e957309f13b4f3ca17e35917ec73",
+      "tests/tui/test_session_rendering.py": "cfa42dcabe26cbc5b2127dc7e2315895f359708c7d90f66da83e8107af35914b",
+      "tests/tui/test_transcript_anchor.py": "1240e36918573fabe03b876e39c73ad991edcf17eeda9d676b36a4c9e64def0f",
+      "tests/tui/test_transcript_frame_continuity.py": "1abb459e4f000131a5e719773b32a4147088bdc5802a9bed20ea94d52ff3b27a",
+      "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+      "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f",
+      "tests/tui/test_transcript_query_scaling.py": "f3f271af2bb77f0211d1a4d7a5a9cb4d5c287b655b28fa4dfb74d68a3cf67fa8",
+      "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+      "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+      "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+    },
+    "files": [
+      {
+        "target": "tests/tui/test_transcript_geometry.py",
+        "returncode": 0,
+        "tests": 47,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed": [],
+        "xml_sha256": "bf177569057c940457b655dda2db1fad12085780e5e46531e344e34a0548a600"
+      },
+      {
+        "target": "tests/tui/test_transcript_store.py",
+        "returncode": 0,
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed": [],
+        "xml_sha256": "63bc4fb461a7933812e7508c459079be9cb2cc8e351adb012f01e4724b6dc96e"
+      },
+      {
+        "target": "tests/tui/test_transcript_window.py",
+        "returncode": 1,
+        "tests": 65,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "failed": [
+          "test_tpc_checkpoint_cannot_restore_invalid_reader_intent[follow-before]"
+        ],
+        "xml_sha256": "b2bb8ead749c1d86cfd02cb2d1dd2b2b10154423cd8b07eed480ec321ad1ca6e"
+      },
+      {
+        "target": "tests/tui/test_transcript_anchor.py",
+        "returncode": 0,
+        "tests": 15,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed": [],
+        "xml_sha256": "3a0131a5fdc07e584d4805017121151e60ee5ce39d1a518d057634b45aaf4017"
+      },
+      {
+        "target": "tests/tui/test_transcript_panel_integration.py",
+        "returncode": 0,
+        "tests": 81,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed": [],
+        "xml_sha256": "03648010206708ed744ef72e17ebf203576f8ae7c800df1fd34eecaed270bae4"
+      },
+      {
+        "target": "tests/tui/test_transcript_frame_continuity.py",
+        "returncode": 1,
+        "tests": 59,
+        "failures": 3,
+        "errors": 0,
+        "skipped": 0,
+        "failed": [
+          "test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]",
+          "test_reasoning_region_commit_preserves_children_controls_and_live_tool",
+          "test_tpc_requested_target_cannot_paint_before_anchor_restore[reading-size0]"
+        ],
+        "xml_sha256": "7e66151a993c6b25b87955b5953aade778e633dd2b912bd9af62007647da6395"
+      },
+      {
+        "target": "tests/tui/test_session_rendering.py",
+        "returncode": 0,
+        "tests": 41,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed": [],
+        "xml_sha256": "5ec5bbfba345f9b71e76a56a656c36974870d22eb78468e1c1d81d5aa4b33a40"
+      },
+      {
+        "target": "tests/tui/test_transcript_query_scaling.py",
+        "returncode": 0,
+        "tests": 31,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed": [],
+        "xml_sha256": "2ee60269ae2f977d3ca90f896139fe158ba27ea51cdac9fc6e46940fae6d26af"
+      },
+      {
+        "target": "tests/tui/test_transcript_resources.py::test_config_policy_import_keeps_cli_startup_free_of_tui_cycles",
+        "returncode": 0,
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed": [],
+        "xml_sha256": "81228e2f10f5de5c062e07f6fb9c998c34fce989db564c2a6cb8a3644cfbb3a1"
+      }
+    ],
+    "flake_reruns": [
+      {
+        "attempt": 1,
+        "hashes_match": true,
+        "results": [
+          {
+            "target": "tests/tui/test_transcript_window.py::test_tpc_checkpoint_cannot_restore_invalid_reader_intent[follow-before]",
+            "returncode": 0,
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "failed": [],
+            "xml_sha256": "e9e7cc25d14b1e8f6ae69eba923a0f2ce1c6de1e3853a1341d14f47f78a3863a"
+          },
+          {
+            "target": "tests/tui/test_transcript_frame_continuity.py::test_tpc_requested_target_cannot_paint_before_anchor_restore[reading-size0]",
+            "returncode": 0,
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "failed": [],
+            "xml_sha256": "c37feaa0f14ebaffda5b2133e0410abaa8db51787edc74e4ce3410b455b4a372"
+          }
+        ]
+      },
+      {
+        "attempt": 2,
+        "hashes_match": true,
+        "results": [
+          {
+            "target": "tests/tui/test_transcript_window.py::test_tpc_checkpoint_cannot_restore_invalid_reader_intent[follow-before]",
+            "returncode": 0,
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "failed": [],
+            "xml_sha256": "41d747a24fe3b4a070e987fe89a042dd382809670075464b9eba93af1950a030"
+          },
+          {
+            "target": "tests/tui/test_transcript_frame_continuity.py::test_tpc_requested_target_cannot_paint_before_anchor_restore[reading-size0]",
+            "returncode": 0,
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "failed": [],
+            "xml_sha256": "61c015bec4297da30c9cab2caddcd9c2ef38c178f0e1bd932d08b5bd265cade4"
+          }
+        ]
+      }
+    ]
+  },
+  "native": {
+    "manifest": {
+      "started_at": "2026-10-21T19:21:00.105016Z",
+      "ended_at": "2026-10-21T19:21:49.430140Z",
+      "returncode": 1,
+      "hashes_match": true
+    },
+    "source_hashes": {
+      "agent/transcript_index.py": "0d90fb1f4d24918bc79c137eff0432b41fe2a272ff2e3fef33523bc517bab3dc",
+      "hermes_cli/tui/transcript/geometry.py": "d647f5a9d29d95ce354cc28656e95144c64a583e8a97cc5fe40535f8f0fa85e6",
+      "hermes_cli/tui/transcript/policy.py": "2fdcdef32878a206207f4a1e679478f53b9291ba241dcd60f6ca1a6099f438fd",
+      "hermes_cli/tui/transcript/regions.py": "a2f5c3f6a556c2bee05b44eac6c15ced45aca0872aed1d4877694a98e2c0b480",
+      "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+      "hermes_cli/tui/transcript/resources.py": "3942c434657b9675b3c8ca66806746044ee9109dcd337046ca551b2cb5ac1d36",
+      "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+      "hermes_cli/tui/transcript/window.py": "c0f563a2893399cde2ee517a0ece8ce6b7ed9f688db35cbabce3ee2f79e50dd3",
+      "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+      "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95",
+      "specs/session-presentation-verification/geometry/range/pty_probe.py": "d3dccb62ae8e7eb7e3da0b6351d636972ac3613a68e443ac6c6f187130bad55c",
+      "specs/session-presentation-verification/geometry/run.py": "2354bb8aad54c40e4a71417b2ecd7a861ec8e957309f13b4f3ca17e35917ec73",
+      "tests/tui/test_transcript_frame_continuity.py": "1abb459e4f000131a5e719773b32a4147088bdc5802a9bed20ea94d52ff3b27a",
+      "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+      "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f",
+      "tests/tui/test_transcript_rollout.py": "45efc748cbbea7bc2ec8a5eeaa4d7b32020c7fdb4425e84e39e7d80f2ed514c7"
+    },
+    "cases": [
+      {
+        "location": "native-mix3",
+        "case": "80x24-0",
+        "passed": true,
+        "effects": false,
+        "phases": [
+          {
+            "phase": "wheel",
+            "paints": 9,
+            "eligible": 9,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "keyboard",
+            "paints": 20,
+            "eligible": 20,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "stationary",
+            "paints": 4,
+            "eligible": 4,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "moving",
+            "paints": 7,
+            "eligible": 7,
+            "focus": "OutputPanel"
+          }
+        ],
+        "pinned_resize": true,
+        "late_hint_read": true,
+        "late_body_page": true,
+        "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397",
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        }
+      },
+      {
+        "location": "native-mix3",
+        "case": "80x24-1",
+        "passed": true,
+        "effects": true,
+        "phases": [
+          {
+            "phase": "wheel",
+            "paints": 13,
+            "eligible": 13,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "keyboard",
+            "paints": 21,
+            "eligible": 21,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "stationary",
+            "paints": 12,
+            "eligible": 12,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "moving",
+            "paints": 17,
+            "eligible": 17,
+            "focus": "OutputPanel"
+          }
+        ],
+        "pinned_resize": true,
+        "late_hint_read": true,
+        "late_body_page": true,
+        "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397",
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        }
+      },
+      {
+        "location": "native-mix3",
+        "case": "160x48-0",
+        "passed": true,
+        "effects": false,
+        "phases": [
+          {
+            "phase": "wheel",
+            "paints": 9,
+            "eligible": 9,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "keyboard",
+            "paints": 20,
+            "eligible": 20,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "stationary",
+            "paints": 6,
+            "eligible": 6,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "moving",
+            "paints": 7,
+            "eligible": 7,
+            "focus": "OutputPanel"
+          }
+        ],
+        "pinned_resize": true,
+        "late_hint_read": true,
+        "late_body_page": true,
+        "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397",
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        }
+      },
+      {
+        "location": "native-mix3",
+        "case": "160x48-1",
+        "passed": false,
+        "failure": {
+          "failed": true,
+          "size": [
+            160,
+            48
+          ],
+          "panel": [
+            160,
+            43
+          ],
+          "resize_delivery": null
+        },
+        "cause_line": "assert await asyncio.to_thread(window.service.writer.drain, time.monotonic() + 5)"
+      },
+      {
+        "location": "native-mix3-rerun-1",
+        "case": "160x48-1",
+        "passed": true,
+        "effects": true,
+        "phases": [
+          {
+            "phase": "wheel",
+            "paints": 13,
+            "eligible": 13,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "keyboard",
+            "paints": 21,
+            "eligible": 21,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "stationary",
+            "paints": 11,
+            "eligible": 11,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "moving",
+            "paints": 13,
+            "eligible": 13,
+            "focus": "OutputPanel"
+          }
+        ],
+        "pinned_resize": true,
+        "late_hint_read": true,
+        "late_body_page": true,
+        "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397",
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        }
+      },
+      {
+        "location": "native-mix3-rerun-2",
+        "case": "160x48-1",
+        "passed": true,
+        "effects": true,
+        "phases": [
+          {
+            "phase": "wheel",
+            "paints": 11,
+            "eligible": 11,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "keyboard",
+            "paints": 21,
+            "eligible": 21,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "stationary",
+            "paints": 9,
+            "eligible": 9,
+            "focus": "OutputPanel"
+          },
+          {
+            "phase": "moving",
+            "paints": 10,
+            "eligible": 10,
+            "focus": "OutputPanel"
+          }
+        ],
+        "pinned_resize": true,
+        "late_hint_read": true,
+        "late_body_page": true,
+        "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397",
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        }
+      }
+    ],
+    "frames_archive": "native-mix3-frames.jsonl.gz",
+    "frames_archive_records": 7950,
+    "launcher_error": "First launch used 1 CPU / 2 GiB; the probe limit guard rejected it before any case ran."
+  }
+}

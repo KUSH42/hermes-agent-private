@@ -1,0 +1,146 @@
+{
+  "base": "a901e855095",
+  "python": "3.11.13",
+  "textual": "8.2.8",
+  "limits": {
+    "cpu.max": "100000 100000",
+    "memory.max": 4294967296,
+    "memory.swap.max": 0,
+    "nice": 19,
+    "io": "idle"
+  },
+  "runs": {
+    "baseline-test_character_pacer.xml": {
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "baseline-test_demo_stream_effects.xml": {
+      "tests": 24,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "baseline-test_se_stream_effects_wire.xml": {
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "baseline-test_stream_effect_config.xml": {
+      "tests": 29,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "baseline-test_stream_effect_rendering_contract.xml": {
+      "tests": 147,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "baseline-test_stream_effects.xml": {
+      "tests": 66,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "baseline-test_stream_presentation.xml": {
+      "tests": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "baseline-test_timer_pacer_lifecycle.xml": {
+      "tests": 27,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "final-test_character_pacer.xml": {
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "final-test_demo_stream_effects.xml": {
+      "tests": 24,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "final-test_se_stream_effects_wire.xml": {
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "final-test_stream_effect_config.xml": {
+      "tests": 29,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "final-test_stream_effect_rendering_contract.xml": {
+      "tests": 147,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "final-test_stream_effects.xml": {
+      "tests": 66,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "final-test_stream_presentation.xml": {
+      "tests": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "final-test_timer_pacer_lifecycle.xml": {
+      "tests": 27,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "focused.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "red-corrected.xml": {
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "red.xml": {
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "sha256": {
+    "scripts/demo_stream_effects.py": "3de1a847c922aa640087ff2b788758aa6e4b783f8d821215093cee4889cb2d20",
+    "tests/tui/test_demo_stream_effects.py": "3839b8e30de0117f17c7989edc24ac791b1de1f0176ca60babfdf7dc76c75b22"
+  },
+  "terminal": {
+    "exit": 0,
+    "settings_restored": true,
+    "input_restored": true,
+    "actions": [
+      "g",
+      "a",
+      "g",
+      "r",
+      "g",
+      "q"
+    ],
+    "last_observed_virtual_time_s": 100.48
+  }
+}

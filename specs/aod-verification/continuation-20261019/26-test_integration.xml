@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="6" time="5.185" timestamp="2026-10-19T13:20:14.693129+00:00" hostname="local-test-host"><testcase classname="tests.tui.test_integration" name="test_full_app_composes_all_widgets" time="0.951" /><testcase classname="tests.tui.test_integration" name="test_agent_turn_lifecycle" time="1.723"><failure message="hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped">tests/tui/test_integration.py:66: in test_agent_turn_lifecycle
+    app.agent_running = False
+    ^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:374: in __set__
+    self._set(obj, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:355: in _set
+    self._check_watchers(obj, name, current_value)
+venv/lib/python3.11/site-packages/textual/reactive.py:396: in _check_watchers
+    invoke_watcher(obj, public_watch_function, old_value, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:114: in invoke_watcher
+    watch_result = cast(WatchCallbackNewValueType, watch_function)(value)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/app.py:1749: in watch_agent_running
+    self._svc_io._handle_turn_abort()
+hermes_cli/tui/services/io.py:326: in _handle_turn_abort
+    ingress.submit_required(ingress.event('flush'))
+hermes_cli/tui/services/stream_ingress.py:246: in submit_required
+    return result.require()
+           ^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/stream_ingress.py:82: in require
+    raise StreamDeliveryError(self.reason or 'Stream admission stopped')
+E   hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped</failure></testcase><testcase classname="tests.tui.test_integration" name="test_streaming_pipeline_stress" time="0.529"><failure message="hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped">tests/tui/test_integration.py:85: in test_streaming_pipeline_stress
+    app.flush_output()
+hermes_cli/tui/services/io.py:268: in flush_output
+    ingress.submit_required(ingress.event('flush'))
+hermes_cli/tui/services/stream_ingress.py:246: in submit_required
+    return result.require()
+           ^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/stream_ingress.py:82: in require
+    raise StreamDeliveryError(self.reason or 'Stream admission stopped')
+E   hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped</failure></testcase><testcase classname="tests.tui.test_integration" name="test_error_boundary_cprint_no_app" time="0.037" /><testcase classname="tests.tui.test_integration" name="test_concurrent_overlay_transitions" time="1.066" /><testcase classname="tests.tui.test_integration" name="test_skin_switch_mid_session" time="0.609" /></testsuite></testsuites>

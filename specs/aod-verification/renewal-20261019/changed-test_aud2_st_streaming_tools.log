@@ -1,0 +1,14 @@
+▶ running pytest with 4 workers, hermetic env, in ~/.hermes/hermes-agent
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+................................F...                                     [100%]
+=================================== FAILURES ===================================
+_________________ TestLSTPolish.test_l_st_3_batched_post_rate __________________
+tests/tui/test_aud2_st_streaming_tools.py:1025: in test_l_st_3_batched_post_rate
+    block.append_line(f"line {i}")
+hermes_cli/tui/tool_blocks/_streaming.py:388: in append_line
+    if self._tool_name in WEB_TOOL_NAMES:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: 'StreamingToolBlock' object has no attribute '_tool_name'
+=========================== short test summary info ============================
+FAILED tests/tui/test_aud2_st_streaming_tools.py::TestLSTPolish::test_l_st_3_batched_post_rate
+1 failed, 35 passed in 0.66s

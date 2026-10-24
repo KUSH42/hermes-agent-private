@@ -1,0 +1,20 @@
+[
+  {
+    "path": "terminal/80x24-effects-0/terminal.bytes.gz",
+    "raw_bytes": 1077592,
+    "raw_sha256": "622d42cad0092144b0db646fe57e9e71adee85945c3e75ac4375405b288d581e",
+    "gzip_sha256": "ec4d5a0e2f0dd1a7bf2a6e8c0e0624ddfc08bfa083e72cbfbc97cf565b0165cb"
+  },
+  {
+    "path": "terminal/80x24-effects-0/terminal.jsonl.gz",
+    "raw_bytes": 2795192,
+    "raw_sha256": "279b31854793a392b704c872167d8476362261e4f389144efe38f5cb60f0f19e",
+    "gzip_sha256": "e041bfa4e1c6aa04a527dfcb7f899be948ff7cea1166e41a18e065bc451ef668"
+  },
+  {
+    "path": "terminal/80x24-effects-0/terminal.events.jsonl.gz",
+    "raw_bytes": 1773135,
+    "raw_sha256": "38f2aed3fb4b1da2a40af82f1f9f2b40f56cebd83a8fb2864805b0f2810e314d",
+    "gzip_sha256": "5917fd88077f9d07b0e63e7487a43fe542155ed9601f6fc7d60dee27efe259b8"
+  }
+]

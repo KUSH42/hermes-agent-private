@@ -37,8 +37,10 @@ import concurrent.futures
 import contextvars
 import copy
 import hashlib
+import itertools
 import json
 import logging
+from contextlib import nullcontext
 logger = logging.getLogger(__name__)
 import os
 import random
@@ -82,6 +84,7 @@ from agent.process_bootstrap import (
     _get_proxy_for_base_url,
 )
 from agent.iteration_budget import IterationBudget
+from agent.tool_call_identity import ToolCallIdentity, declares_keyword_only, normalize_call_id
 
 
 from hermes_cli.env_loader import load_hermes_dotenv
@@ -214,6 +217,46 @@ _MAX_TOOL_WORKERS = 8
 # exhaust the system thread limit (RuntimeError: can't start new thread).
 _openrouter_prewarm_done = threading.Event()
 
+
+# Preserved from feat/textual-migration: tool-error → TUI ErrorCategory mapping.
+# TODO(sync-2026-05-20): consider relocating to agent/tool_dispatch_helpers.py
+#                         alongside other tool-error helpers.
+# Ordered most-specific → most-general; first match wins.
+_TOOL_ERROR_KIND_PATTERNS: tuple = (
+    ("ENOENT",  re.compile(r"\b(no such file|enoent|file not found)\b", re.I)),
+    ("EACCES",  re.compile(r"\b(permission denied|eacces|not permitted)\b", re.I)),
+    ("ENOTDIR", re.compile(r"\b(not a directory|enotdir)\b", re.I)),
+    ("EINVAL",  re.compile(r"\b(invalid argument|einval|invalid input)\b", re.I)),
+    ("TIMEOUT", re.compile(r"\b(timed?\s*out|timeout|deadline exceeded)\b", re.I)),
+)
+
+
+def _classify_error_kind(result_text):
+    """Heuristic classifier mapping a tool error string → ErrorCategory.
+
+    Concept v3.7 § "Error recovery contract" defines the small taxonomy
+    consumed by tool block headers (`SubAgentPanel.error_glyph`, etc.).
+    Tools with structured error_kind in their result schema do not depend
+    on this heuristic.
+
+    TODO(sync-2026-05-20): post-merge, agent/conversation_loop and
+    agent/tool_executor no longer call this. Re-wire TUI error_kind
+    propagation when textual-migration callbacks are reintegrated.
+    """
+    from hermes_cli.tui.services.error_taxonomy import ErrorCategory
+    from agent.tool_dispatch_helpers import _is_multimodal_tool_result, _multimodal_text_summary
+    if not result_text:
+        return None
+    if not isinstance(result_text, str):
+        try:
+            result_text = _multimodal_text_summary(result_text)
+        except Exception:  # il-ex-1-exempt: best-effort coercion; non-str returns None
+            return None
+    for kind, pattern in _TOOL_ERROR_KIND_PATTERNS:
+        if pattern.search(result_text):
+            return ErrorCategory[kind]
+    return None
+
 # =========================================================================
 # Large tool result handler — save oversized output to temp file
 # =========================================================================
@@ -331,6 +374,12 @@ class AIAgent:
     for AI models that support function calling.
     """
 
+    _tool_response_id = None
+    _tool_response_open = False
+    _tool_response_barrier = False
+    _tool_response_counter = None
+    _tool_response_lock = None
+
     _TOOL_CALL_ARGUMENTS_CORRUPTION_MARKER = (
         "[hermes-agent: tool call arguments were corrupted in this session and "
         "have been dropped to keep the conversation alive. See issue #15236.]"
@@ -385,7 +434,10 @@ class AIAgent:
         stream_delta_callback: callable = None,
         interim_assistant_callback: callable = None,
         tool_gen_callback: callable = None,
+        tool_gen_args_delta_callback: callable = None,
         status_callback: callable = None,
+        tool_batch_callback: callable = None,
+        usage_callback: callable = None,
         max_tokens: int = None,
         reasoning_config: Dict[str, Any] = None,
         service_tier: str = None,
@@ -412,6 +464,8 @@ class AIAgent:
         checkpoint_max_total_size_mb: int = 500,
         checkpoint_max_file_size_mb: int = 10,
         pass_session_id: bool = False,
+        tool_blocked_callback: callable = None,
+        tool_response_callback: callable = None,
     ):
         """Forwarder — see ``agent.agent_init.init_agent``."""
         from agent.agent_init import init_agent
@@ -454,6 +508,9 @@ class AIAgent:
             stream_delta_callback=stream_delta_callback,
             interim_assistant_callback=interim_assistant_callback,
             tool_gen_callback=tool_gen_callback,
+            tool_gen_args_delta_callback=tool_gen_args_delta_callback,
+            tool_batch_callback=tool_batch_callback,
+            usage_callback=usage_callback,
             status_callback=status_callback,
             max_tokens=max_tokens,
             reasoning_config=reasoning_config,
@@ -481,6 +538,8 @@ class AIAgent:
             checkpoint_max_total_size_mb=checkpoint_max_total_size_mb,
             checkpoint_max_file_size_mb=checkpoint_max_file_size_mb,
             pass_session_id=pass_session_id,
+            tool_blocked_callback=tool_blocked_callback,
+            tool_response_callback=tool_response_callback,
         )
 
     def _get_session_db_for_recall(self):
@@ -1581,6 +1640,52 @@ class AIAgent:
         except Exception as e:
             if self.verbose_logging:
                 logging.warning(f"Failed to save session log: {e}")
+
+    # ── DRP-2: denial suppression helpers ──────────────────────────────────
+
+    @staticmethod
+    def _denial_fingerprint(args: dict) -> str:
+        """16-char SHA-1 prefix of JSON-sorted args. Session-local; not security-critical."""
+        import hashlib
+        import json as _json
+        return hashlib.sha1(_json.dumps(args, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+    def record_denial(self, name: str, args: dict) -> None:
+        """Record that tool ``name`` with ``args`` was denied. Call from denial path."""
+        if self._denial_window == 0:
+            return
+        fp = self._denial_fingerprint(args)
+        key = (name, fp)
+        self._recent_denials.append((name, fp, self._current_turn))
+        self._suppression_counts[key] = 0  # reset consecutive suppression count on new denial
+
+    def is_recently_denied(self, name: str, args: dict) -> bool:
+        """Return True if (name, args) was denied within the last _denial_window turns."""
+        if self._denial_window == 0:
+            return False
+        fp = self._denial_fingerprint(args)
+        key = (name, fp)
+        if key in self._suppressed_forever:
+            return False  # passed through — let the real error give the model new signal
+        for dn, df, turn in self._recent_denials:
+            if dn == name and df == fp:
+                if self._current_turn - turn <= self._denial_window:
+                    return True
+        return False
+
+    def _handle_suppression(self, name: str, args: dict) -> None:
+        """Increment consecutive suppression count; add to _suppressed_forever after 2."""
+        fp = self._denial_fingerprint(args)
+        key = (name, fp)
+        count = self._suppression_counts.get(key, 0) + 1
+        self._suppression_counts[key] = count
+        if count >= 2:
+            self._suppressed_forever.add(key)
+            # Remove from recent_denials so is_recently_denied returns False next call.
+            new_denials = [(dn, df, t) for dn, df, t in self._recent_denials if (dn, df) != key]
+            from collections import deque as _deque
+            self._recent_denials = _deque(new_denials, maxlen=self._denial_window * 8 + 1)
+            logger.info("DRP: (name=%r, fp=%s) promoted to suppressed_forever after 2 consecutive suppressions", name, fp)
 
     def interrupt(self, message: str = None) -> None:
         """
@@ -2982,6 +3087,27 @@ class AIAgent:
         except Exception:
             logger.debug("interim_assistant_callback error", exc_info=True)
 
+    def _bind_stream_delivery(self):
+        """Bind reader ownership before a provider request can deliver callbacks."""
+        for callback in (getattr(self, 'stream_delta_callback', None), getattr(self, 'reasoning_callback', None),
+                         getattr(self, 'tool_gen_callback', None), getattr(self, 'tool_gen_args_delta_callback', None)):
+            owner = getattr(callback, '__self__', None)
+            bind = getattr(owner, '_bind_tui_stream_reader', None)
+            if bind is not None:
+                bind()
+                return
+
+    def _stream_callback_failed(self, error):
+        """Report callback failure without exposing source text or arguments."""
+        from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+        from hermes_cli.tui.services.transcript import _redacted_traceback
+        logging.getLogger("run_agent").error(
+            "Stream callback failed", exc_info=_redacted_traceback())
+        if isinstance(error, StreamDeliveryError):
+            if error.reason != 'stale':
+                self.interrupt()
+            raise error
+
     def _fire_stream_delta(self, text: str) -> None:
         """Fire all registered stream delta callbacks (display + TTS)."""
         # If a tool iteration set the break flag, prepend a single paragraph
@@ -3030,8 +3156,8 @@ class AIAgent:
             try:
                 cb(text)
                 delivered = True
-            except Exception:
-                pass
+            except Exception as error:
+                self._stream_callback_failed(error)
         if delivered:
             self._record_streamed_assistant_text(text)
 
@@ -3041,23 +3167,112 @@ class AIAgent:
         if cb is not None:
             try:
                 cb(text)
-            except Exception:
-                pass
+            except Exception as error:
+                self._stream_callback_failed(error)
 
-    def _fire_tool_gen_started(self, tool_name: str) -> None:
+    def _close_tool_response_locked(self, outcome: str) -> None:
+        """Close an open response. The caller holds the response lock."""
+        from agent.tool_call_identity import RESPONSE_OUTCOMES
+        if outcome not in RESPONSE_OUTCOMES:
+            raise ValueError(f"Unknown tool response outcome: {outcome}")
+        if not self._tool_response_open:
+            return
+        self._tool_response_open = False
+        callback = getattr(self, "tool_response_callback", None)
+        if callback is not None:
+            try:
+                callback(self._tool_response_id, outcome)
+            except Exception as error:
+                self._stream_callback_failed(error)
+
+    def _close_tool_response(self, outcome: str) -> None:
+        with self._tool_response_lock if self._tool_response_lock is not None else nullcontext():
+            self._close_tool_response_locked(outcome)
+
+    def _begin_tool_response(self, *, from_worker: bool = False, expected_id: str | None = None) -> str:
+        with self._tool_response_lock if self._tool_response_lock is not None else nullcontext():
+            if from_worker and (
+                self._tool_response_barrier
+                or self._interrupt_requested
+                or self._tool_response_id != expected_id
+                or not self._tool_response_open
+            ):
+                raise InterruptedError("tool response retired")
+            self._close_tool_response_locked("abandoned")
+            self._tool_response_barrier = False
+            if self._tool_response_counter is None:
+                self._tool_response_counter = itertools.count(1)
+            self._tool_response_id = f"resp-{next(self._tool_response_counter)}"
+            self._tool_response_open = True
+            return self._tool_response_id
+
+    def _end_tool_turn(self) -> None:
+        with self._tool_response_lock if self._tool_response_lock is not None else nullcontext():
+            self._tool_response_barrier = True
+            self._close_tool_response_locked("abandoned")
+
+    def _bar_tool_workers(self) -> None:
+        with self._tool_response_lock if self._tool_response_lock is not None else nullcontext():
+            self._tool_response_barrier = True
+
+    def _tool_response_admits(self, response_id) -> bool:
+        """Check delivery admission. The caller holds the response lock."""
+        admitted = (
+            response_id == self._tool_response_id
+            and self._tool_response_open
+            and not self._tool_response_barrier
+            and not self._interrupt_requested
+        )
+        if not admitted:
+            logger.debug("Dropping tool generation delivery from a retired or barred response")
+        return admitted
+
+    def _fire_tool_gen_started(self, idx: int, tool_name: str, call_id=None, response_id=None) -> None:
         """Notify display layer that the model is generating tool call arguments.
 
-        Fires once per tool name when the streaming response begins producing
-        tool_call / tool_use tokens.  Gives the TUI a chance to show a spinner
-        or status line so the user isn't staring at a frozen screen while a
-        large tool payload (e.g. a 45 KB write_file) is being generated.
+        Fires once per tool-call slot when the streaming response begins
+        producing tool_call / tool_use tokens.  idx is the per-turn slot index
+        (1:1 with _fire_tool_gen_args_delta ordering) so the TUI can route
+        deltas to the correct pending tool block.
         """
         cb = self.tool_gen_callback
         if cb is not None:
             try:
-                cb(tool_name)
-            except Exception:
-                pass
+                if response_id is None or not declares_keyword_only(cb, "identity"):
+                    cb(idx, tool_name)
+                else:
+                    with self._tool_response_lock if self._tool_response_lock is not None else nullcontext():
+                        if self._tool_response_admits(response_id):
+                            cb(idx, tool_name, identity=ToolCallIdentity(
+                                response_id, normalize_call_id(call_id)))
+            except Exception as error:
+                self._stream_callback_failed(error)
+
+    def _fire_tool_gen_args_delta(
+        self, idx: int, tool_name: str, delta: str, accumulated: str, response_id=None
+    ) -> None:
+        """Notify display layer of a partial tool-call argument chunk.
+
+        Fires once per streaming delta while tool-call arguments are being
+        generated.  idx pairs with _fire_tool_gen_started's slot index.
+        Required delivery failure interrupts the active response.
+        """
+        cb = getattr(self, "tool_gen_args_delta_callback", None)
+        if cb is not None:
+            try:
+                generation_callback = self.tool_gen_callback
+                if (
+                    response_id is None
+                    or generation_callback is None
+                    or not declares_keyword_only(generation_callback, "identity")
+                ):
+                    cb(idx, tool_name, delta, accumulated)
+                else:
+                    with self._tool_response_lock if self._tool_response_lock is not None else nullcontext():
+                        if self._tool_response_admits(response_id):
+                            cb(idx, tool_name, delta, accumulated)
+            except Exception as error:
+                self._stream_callback_failed(error)
 
     def _has_stream_consumers(self) -> bool:
         """Return True if any streaming consumer is registered."""
@@ -3838,6 +4053,14 @@ class AIAgent:
         from agent.agent_runtime_helpers import invoke_tool
         return invoke_tool(self, function_name, function_args, effective_task_id, tool_call_id, messages, pre_tool_block_checked)
 
+    def retry_tool(self, function_name: str, function_args: dict, tool_call_id: str,
+                   attempt: str, task_id: str, approval_callback=None,
+                   sudo_password_callback=None) -> str:
+        """Forwarder — see ``agent.agent_runtime_helpers.retry_tool``."""
+        from agent.agent_runtime_helpers import retry_tool
+        return retry_tool(self, function_name, function_args, tool_call_id, attempt,
+                          task_id, approval_callback, sudo_password_callback)
+
     @staticmethod
     def _wrap_verbose(label: str, text: str, indent: str = "     ") -> str:
         """Word-wrap verbose tool output to fit the terminal width.
@@ -3889,7 +4112,18 @@ class AIAgent:
     ) -> Dict[str, Any]:
         """Forwarder — see ``agent.conversation_loop.run_conversation``."""
         from agent.conversation_loop import run_conversation
-        return run_conversation(self, user_message, system_message, conversation_history, task_id, stream_callback, persist_user_message)
+        from agent.turn_beacon import turn_beacon
+        try:
+            with turn_beacon():
+                return run_conversation(self, user_message, system_message, conversation_history, task_id, stream_callback, persist_user_message)
+        finally:
+            from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+            try:
+                self._end_tool_turn()
+            except StreamDeliveryError:
+                # The turn is over; CLI reset retires display state before the next turn.
+                logger.warning("Turn-exit tool response delivery failed", exc_info=True)
+                self.clear_interrupt()
 
     def chat(self, message: str, stream_callback: Optional[callable] = None) -> str:
         """

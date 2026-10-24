@@ -1,0 +1,24 @@
+Revision: a718f747facb8c7b0067363ed5bb082327c305c8 with the three pre-existing dirty paths.
+No production changes during assessment.
+
+FAILED tests/tui/test_render_search_overhaul.py::TestVirtualListNav::test_enter_opens_editor
+FAILED tests/tui/test_render_search_overhaul.py::TestVirtualListNav::test_footer_shows_cursor_of_total
+FAILED tests/tui/test_render_search_overhaul.py::TestVirtualListNav::test_footer_accessibility_ascii
+FAILED tests/tui/test_render_search_overhaul.py::TestStickyGroupHeader::test_sticky_header_shows_current_group
+FAILED tests/tui/test_render_search_overhaul.py::TestStickyGroupHeader::test_sticky_header_hidden_when_header_visible
+FAILED tests/tui/test_render_search_overhaul.py::TestStickyGroupHeader::test_sticky_header_updates_on_scroll
+FAILED tests/tui/test_render_search_overhaul.py::TestStickyGroupHeader::test_single_group_sticky_hidden
+FAILED tests/tui/test_tool_result_parse.py::test_web_result_open_url_shown_when_url_present
+FAILED tests/tui/test_tool_error_recovery_contract.py::TestHeaderNoStderrwarnRemediation::test_header_no_remediation_segment
+FAILED tests/tui/test_tool_error_recovery_contract.py::TestHintRowDefersToFooter::test_recovery_hint_suppressed_when_footer_visible_with_chip
+FAILED tests/tui/test_reduced_motion_gate.py::TestL8ResolverAndAPI::test_resolve_precedence_config_wins
+FAILED tests/tui/test_reduced_motion_gate.py::TestL8ResolverAndAPI::test_resolve_precedence_env_used_when_no_config
+FAILED tests/tui/test_reduced_motion_gate.py::TestL8ResolverAndAPI::test_set_reduced_motion_posts_message
+FAILED tests/tui/test_theme_manager.py::TestLoadSkinFull::test_css_vars_matches_load_skin
+FAILED tests/tui/test_theme_manager.py::TestThemeManagerLoad::test_load_dict_component_vars
+FAILED tests/tui/test_theme_manager.py::TestThemeManagerLoad::test_load_dict_does_not_mutate_caller
+FAILED tests/tui/test_theme_manager.py::TestThemeManagerLoad::test_fallback_chain_first_wins
+FAILED tests/tui/test_theme_manager.py::TestThemeManagerLoad::test_fallback_chain_second_wins
+FAILED tests/tui/test_theme_manager.py::TestThemeManagerHotReload::test_reload_when_mtime_increases
+FAILED tests/tui/test_theme_manager.py::TestThemeManagerHotReload::test_background_watcher_reloads_off_thread
+20 failed, 745 passed, 4 warnings in 310.64s (0:05:10)

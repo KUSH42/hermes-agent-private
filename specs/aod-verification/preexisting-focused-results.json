@@ -1,0 +1,7 @@
+[
+  {"test": "tests/tui/test_streaming_integration::test_user_echo_does_not_pollute_response_log", "outcome": "passed"},
+  {"test": "tests/tui/test_streaming_integration::test_backpressure_does_not_crash", "outcome": "passed"},
+  {"test": "tests/tui/test_streaming_integration::test_partial_line_stays_in_live_buffer", "outcome": "passed"},
+  {"test": "tests/tui/test_streaming_integration::test_write_output_uses_call_soon_threadsafe", "outcome": "passed"},
+  {"test": "tests/tui/test_frame_scheduler::test_thinking_state_tick_writes_label_when_effect_cannot_run", "outcome": "passed"}
+]

@@ -1,0 +1,476 @@
+{
+  "started_utc": "2026-10-18T15:45:02.226506Z",
+  "finished_utc": "2026-10-18T15:45:17.159138Z",
+  "elapsed_seconds": 14.932630762999906,
+  "exit_status": 0,
+  "outer_timeout": false,
+  "manifest": "manifest.json",
+  "manifest_sha256": "6faac4e341e0a1f324ecf9122a9aab43c8018eec44d1de4db31300a4a2738e37",
+  "log": "pytest.log.gz",
+  "log_sha256": "5874ce084eaca078aef00f12f380dadd0f964b8e3f9a64806c8c081a439c6dbb",
+  "source_check": "passed",
+  "historical_provenance": "unverified",
+  "verified_source_files": 3387,
+  "source_hashes_after": "source-hashes-after.json",
+  "source_hashes_after_sha256": "f69aa8d739cc4526b34ddbdfbf8efe30e1e557ea26bd66ec858c5f8cedf491bf",
+  "environment_manifest_unchanged": true,
+  "test_summary": {
+    "passed": 16,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "cases": [
+    {
+      "name": "test_investigation_flows_retain_painted_frame_traces[False-size1-paging]",
+      "elapsed_seconds": 3.752,
+      "outcome": "passed",
+      "completion": "pytest call and teardown complete"
+    },
+    {
+      "name": "test_investigation_flows_retain_painted_frame_traces[False-size0-turns]",
+      "elapsed_seconds": 3.377,
+      "outcome": "passed",
+      "completion": "pytest call and teardown complete"
+    },
+    {
+      "name": "test_investigation_flows_retain_painted_frame_traces[False-size1-turns]",
+      "elapsed_seconds": 3.524,
+      "outcome": "passed",
+      "completion": "pytest call and teardown complete"
+    },
+    {
+      "name": "test_investigation_flows_retain_painted_frame_traces[False-size0-paging]",
+      "elapsed_seconds": 3.778,
+      "outcome": "passed",
+      "completion": "pytest call and teardown complete"
+    },
+    {
+      "name": "test_investigation_flows_retain_painted_frame_traces[False-size0-overflow]",
+      "elapsed_seconds": 2.969,
+      "outcome": "passed",
+      "completion": "pytest call and teardown complete"
+    },
+    {
+      "name": "test_investigation_flows_retain_painted_frame_traces[False-size1-overflow]",
+      "elapsed_seconds": 3.071,
+      "outcome": "passed",
+      "completion": "pytest call and teardown complete"
+    },
+    {
+      "name": "test_investigation_flows_retain_painted_frame_traces[False-size1-delays]",
+      "elapsed_seconds": 3.071,
+      "outcome": "passed",
+      "completion": "pytest call and teardown complete"
+    },
+    {
+      "name": "test_investigation_flows_retain_painted_frame_traces[False-size0-delays]",
+      "elapsed_seconds": 3.069,
+      "outcome": "passed",
+      "completion": "pytest call and teardown complete"
+    },
+    {
+      "name": "test_investigation_flows_retain_painted_frame_traces[True-size0-turns]",
+      "elapsed_seconds": 2.68,
+      "outcome": "passed",
+      "completion": "pytest call and teardown complete"
+    },
+    {
+      "name": "test_investigation_flows_retain_painted_frame_traces[True-size0-overflow]",
+      "elapsed_seconds": 3.063,
+      "outcome": "passed",
+      "completion": "pytest call and teardown complete"
+    },
+    {
+      "name": "test_investigation_flows_retain_painted_frame_traces[True-size0-paging]",
+      "elapsed_seconds": 2.832,
+      "outcome": "passed",
+      "completion": "pytest call and teardown complete"
+    },
+    {
+      "name": "test_investigation_flows_retain_painted_frame_traces[True-size0-delays]",
+      "elapsed_seconds": 3.318,
+      "outcome": "passed",
+      "completion": "pytest call and teardown complete"
+    },
+    {
+      "name": "test_investigation_flows_retain_painted_frame_traces[True-size1-turns]",
+      "elapsed_seconds": 2.726,
+      "outcome": "passed",
+      "completion": "pytest call and teardown complete"
+    },
+    {
+      "name": "test_investigation_flows_retain_painted_frame_traces[True-size1-paging]",
+      "elapsed_seconds": 3.3,
+      "outcome": "passed",
+      "completion": "pytest call and teardown complete"
+    },
+    {
+      "name": "test_investigation_flows_retain_painted_frame_traces[True-size1-overflow]",
+      "elapsed_seconds": 3.426,
+      "outcome": "passed",
+      "completion": "pytest call and teardown complete"
+    },
+    {
+      "name": "test_investigation_flows_retain_painted_frame_traces[True-size1-delays]",
+      "elapsed_seconds": 3.364,
+      "outcome": "passed",
+      "completion": "pytest call and teardown complete"
+    }
+  ],
+  "traces": [
+    {
+      "case_id": "delays-160-False",
+      "trace": "traces/delays-160-False.jsonl.gz",
+      "sha256": "a157692a93e607b635001d39e737e5d4f7c046b92c22f4f1284ae169646ad2d8",
+      "raw_sha256": "7c4bc275b8bba3c0c3468b18aac9a127a2fc34c3dc9559179e0630035a87ba4d",
+      "frames": 45,
+      "phases": [
+        "delays-initial-stream",
+        "delays-initial-settle",
+        "forced-readiness",
+        "forced-storage",
+        "forced-capacity",
+        "delays-final-settle"
+      ],
+      "first_utc": "2026-10-18T15:45:08.024759Z",
+      "last_utc": "2026-10-18T15:45:09.917111Z",
+      "observed_interval_seconds": 1.8923532770004385,
+      "sources": "traces/delays-160-False.sources.json.gz",
+      "sources_sha256": "f90106ce8051eb43e490d2f36c2b223bd44dd2069b38d3500820b8ea52eb0910",
+      "provenance": "verified new experiment",
+      "execution": "passed; pytest completion recorded in junit.xml.gz",
+      "trace_completion": "recorder closes before database teardown; no in-trace completion sentinel"
+    },
+    {
+      "case_id": "delays-160-True",
+      "trace": "traces/delays-160-True.jsonl.gz",
+      "sha256": "d8b7e884d543818b14f603d7f02b4cd803f089f8d128592fa39a70c5ccd8cf5e",
+      "raw_sha256": "5b835e9c7c49d4092bfe2bb7a1ca662a84bb48323da71895875d9c4d982beb9a",
+      "frames": 67,
+      "phases": [
+        "delays-initial-stream",
+        "delays-initial-settle",
+        "forced-readiness",
+        "forced-storage",
+        "forced-capacity",
+        "delays-final-settle"
+      ],
+      "first_utc": "2026-10-18T15:45:14.406230Z",
+      "last_utc": "2026-10-18T15:45:16.626979Z",
+      "observed_interval_seconds": 2.220749452000746,
+      "sources": "traces/delays-160-True.sources.json.gz",
+      "sources_sha256": "fc6bff7765e68b37a5311b6d5d7f0f9a54f37debc91080c2138152aab5915b69",
+      "provenance": "verified new experiment",
+      "execution": "passed; pytest completion recorded in junit.xml.gz",
+      "trace_completion": "recorder closes before database teardown; no in-trace completion sentinel"
+    },
+    {
+      "case_id": "delays-80-False",
+      "trace": "traces/delays-80-False.jsonl.gz",
+      "sha256": "c026d0caa554607d72bd1c64d841ffbe254191e98d61c8d45c4b0baff803e403",
+      "raw_sha256": "95e123516afaf631a875606b1d23c8c1e24b4a252c3d45bfd2d97778a25f6d00",
+      "frames": 50,
+      "phases": [
+        "delays-initial-stream",
+        "delays-initial-settle",
+        "forced-readiness",
+        "forced-storage",
+        "forced-capacity",
+        "delays-final-settle"
+      ],
+      "first_utc": "2026-10-18T15:45:08.103096Z",
+      "last_utc": "2026-10-18T15:45:09.938902Z",
+      "observed_interval_seconds": 1.8358059139991383,
+      "sources": "traces/delays-80-False.sources.json.gz",
+      "sources_sha256": "4628da29600c0ac0cbd6907032802c55d2a7175cf54dca692025478305238dae",
+      "provenance": "verified new experiment",
+      "execution": "passed; pytest completion recorded in junit.xml.gz",
+      "trace_completion": "recorder closes before database teardown; no in-trace completion sentinel"
+    },
+    {
+      "case_id": "delays-80-True",
+      "trace": "traces/delays-80-True.jsonl.gz",
+      "sha256": "9d894ca6c5c6e7d95f3847f6871f2997e093824c76099f6ebef6e55e58c9ebd6",
+      "raw_sha256": "87899edf089433d0af08444f75697a816134cd4c559b9a7350e9ca256a2be591",
+      "frames": 77,
+      "phases": [
+        "delays-initial-stream",
+        "delays-initial-settle",
+        "forced-readiness",
+        "forced-storage",
+        "forced-capacity",
+        "delays-final-settle"
+      ],
+      "first_utc": "2026-10-18T15:45:11.165057Z",
+      "last_utc": "2026-10-18T15:45:13.263019Z",
+      "observed_interval_seconds": 2.0979634140003327,
+      "sources": "traces/delays-80-True.sources.json.gz",
+      "sources_sha256": "4de408fecb3e7b149be00177723c1f998e2ff62aff0aa772e0cbf2a498f61ec0",
+      "provenance": "verified new experiment",
+      "execution": "passed; pytest completion recorded in junit.xml.gz",
+      "trace_completion": "recorder closes before database teardown; no in-trace completion sentinel"
+    },
+    {
+      "case_id": "overflow-160-False",
+      "trace": "traces/overflow-160-False.jsonl.gz",
+      "sha256": "f0f9dc2d23242736d76a561230077d0b3fa3acabd817ca9a199c704575b5457a",
+      "raw_sha256": "36e81adc1f702330a54c547920379f0f6c7366a1a6866237337df5a262dced13",
+      "frames": 73,
+      "phases": [
+        "overflow-initial-stream",
+        "overflow-initial-settle",
+        "overflow-user-input",
+        "overflow-final-settle"
+      ],
+      "first_utc": "2026-10-18T15:45:07.878157Z",
+      "last_utc": "2026-10-18T15:45:09.693037Z",
+      "observed_interval_seconds": 1.8148810119982954,
+      "sources": "traces/overflow-160-False.sources.json.gz",
+      "sources_sha256": "b30e54c0fe14a75c3a44d8003589ed78f359b166dcd7b31eff0725507ec372aa",
+      "provenance": "verified new experiment",
+      "execution": "passed; pytest completion recorded in junit.xml.gz",
+      "trace_completion": "recorder closes before database teardown; no in-trace completion sentinel"
+    },
+    {
+      "case_id": "overflow-160-True",
+      "trace": "traces/overflow-160-True.jsonl.gz",
+      "sha256": "ad5fc57986e0ccb67bc182d6115164b906aed49c7f3e8885f55908020ef86900",
+      "raw_sha256": "8a88222ae221db488bff804043873443e50152f57b4beb833a4c4abc869f091e",
+      "frames": 103,
+      "phases": [
+        "overflow-initial-stream",
+        "overflow-initial-settle",
+        "overflow-user-input",
+        "overflow-final-settle"
+      ],
+      "first_utc": "2026-10-18T15:45:13.919782Z",
+      "last_utc": "2026-10-18T15:45:16.183891Z",
+      "observed_interval_seconds": 2.264108973000475,
+      "sources": "traces/overflow-160-True.sources.json.gz",
+      "sources_sha256": "eabce9b9d7f343207a7bacca1a3da92954b6e7c360d511f5a1a2e2e6027f99a5",
+      "provenance": "verified new experiment",
+      "execution": "passed; pytest completion recorded in junit.xml.gz",
+      "trace_completion": "recorder closes before database teardown; no in-trace completion sentinel"
+    },
+    {
+      "case_id": "overflow-80-False",
+      "trace": "traces/overflow-80-False.jsonl.gz",
+      "sha256": "e91ca7b65d940549abccacaa92f25d30f6b55d733bc82769b719b7af3a1b5e51",
+      "raw_sha256": "96e58e3424b0e0680d95fecb2eb2a39a37f5ef5fdf21262412b8e4884a85a589",
+      "frames": 86,
+      "phases": [
+        "overflow-initial-stream",
+        "overflow-initial-settle",
+        "overflow-user-input",
+        "overflow-final-settle"
+      ],
+      "first_utc": "2026-10-18T15:45:07.712752Z",
+      "last_utc": "2026-10-18T15:45:09.445778Z",
+      "observed_interval_seconds": 1.7330273269999452,
+      "sources": "traces/overflow-80-False.sources.json.gz",
+      "sources_sha256": "5db8c4e63936148870bdeb03465ee506b6529eb4b097d0e9571c14f43b3fc9d4",
+      "provenance": "verified new experiment",
+      "execution": "passed; pytest completion recorded in junit.xml.gz",
+      "trace_completion": "recorder closes before database teardown; no in-trace completion sentinel"
+    },
+    {
+      "case_id": "overflow-80-True",
+      "trace": "traces/overflow-80-True.jsonl.gz",
+      "sha256": "2aceb1915c99e28e2b26a1f1d40e89b0dece0d512155256973e6a3809dbb282a",
+      "raw_sha256": "9e0df1e5e91a03122c4d51e30ed8ad560b01184bc50359a9aecac7e936478eac",
+      "frames": 94,
+      "phases": [
+        "overflow-initial-stream",
+        "overflow-initial-settle",
+        "overflow-user-input",
+        "overflow-final-settle"
+      ],
+      "first_utc": "2026-10-18T15:45:10.888328Z",
+      "last_utc": "2026-10-18T15:45:12.752163Z",
+      "observed_interval_seconds": 1.8638354770009755,
+      "sources": "traces/overflow-80-True.sources.json.gz",
+      "sources_sha256": "c54a1c565528bba899a1fb7e5c9aa18bd5b00f886edc2b8654946a1de8c39166",
+      "provenance": "verified new experiment",
+      "execution": "passed; pytest completion recorded in junit.xml.gz",
+      "trace_completion": "recorder closes before database teardown; no in-trace completion sentinel"
+    },
+    {
+      "case_id": "paging-160-False",
+      "trace": "traces/paging-160-False.jsonl.gz",
+      "sha256": "289acf0eee61dabc5c244a32e846b180225d13aa28b3f8b8c227f7e458003749",
+      "raw_sha256": "ab709b1595f1e081adbb3dcfb1eef97b61ce00d38425e63e9a4ceda6dc96ff56",
+      "frames": 85,
+      "phases": [
+        "paging-initial-stream",
+        "paging-initial-settle",
+        "paging-backward",
+        "paging-live",
+        "resize-pinned",
+        "resize-anchored",
+        "paging-final-settle"
+      ],
+      "first_utc": "2026-10-18T15:45:05.092194Z",
+      "last_utc": "2026-10-18T15:45:06.846021Z",
+      "observed_interval_seconds": 1.7538270900004136,
+      "sources": "traces/paging-160-False.sources.json.gz",
+      "sources_sha256": "fa8263ce0ab58580d5b6e2a41fb6cadca4aab628cea003f23f8080536a6fbb61",
+      "provenance": "verified new experiment",
+      "execution": "passed; pytest completion recorded in junit.xml.gz",
+      "trace_completion": "recorder closes before database teardown; no in-trace completion sentinel"
+    },
+    {
+      "case_id": "paging-160-True",
+      "trace": "traces/paging-160-True.jsonl.gz",
+      "sha256": "75a4bcd8f77d331602f5c259dddf4d1063b9f95295487ae6abffe5fc1c709a54",
+      "raw_sha256": "413f70fc741bbc3a8368543049bf4289e4c289382ee7b069f4e5a7ad78d31992",
+      "frames": 119,
+      "phases": [
+        "paging-initial-stream",
+        "paging-initial-settle",
+        "paging-backward",
+        "paging-live",
+        "resize-pinned",
+        "resize-anchored",
+        "paging-final-settle"
+      ],
+      "first_utc": "2026-10-18T15:45:13.953161Z",
+      "last_utc": "2026-10-18T15:45:16.056429Z",
+      "observed_interval_seconds": 2.1032682090008166,
+      "sources": "traces/paging-160-True.sources.json.gz",
+      "sources_sha256": "ab3786e8ac74c401b43433133cbadd4e762e81d6d2f42e37633317abb7894aed",
+      "provenance": "verified new experiment",
+      "execution": "passed; pytest completion recorded in junit.xml.gz",
+      "trace_completion": "recorder closes before database teardown; no in-trace completion sentinel"
+    },
+    {
+      "case_id": "paging-80-False",
+      "trace": "traces/paging-80-False.jsonl.gz",
+      "sha256": "d55df7467aa4d4faa055733e2335652dc12ee789af6afadc4d4b739ae42419b7",
+      "raw_sha256": "1a8130b52a67baa425b2091de1087f93ba965ccfaa78ace020df21f43d9b2700",
+      "frames": 96,
+      "phases": [
+        "paging-initial-settle",
+        "paging-backward",
+        "paging-live",
+        "resize-pinned",
+        "resize-anchored",
+        "paging-final-settle"
+      ],
+      "first_utc": "2026-10-18T15:45:05.243395Z",
+      "last_utc": "2026-10-18T15:45:06.873474Z",
+      "observed_interval_seconds": 1.6300793930004147,
+      "sources": "traces/paging-80-False.sources.json.gz",
+      "sources_sha256": "238894a8e7b24bd9076a56f963aa830531700a3941a8a1a6f89073c702a1bca2",
+      "provenance": "verified new experiment",
+      "execution": "passed; pytest completion recorded in junit.xml.gz",
+      "trace_completion": "recorder closes before database teardown; no in-trace completion sentinel"
+    },
+    {
+      "case_id": "paging-80-True",
+      "trace": "traces/paging-80-True.jsonl.gz",
+      "sha256": "e16df4b877f2e1bb530b6e0d6e1aa4bdacff87fe9bd90c2aa72cc0629af2f595",
+      "raw_sha256": "ba90f8c107552afbbe4a2b0970a6b2f91ecd728577a4d87229772e03014d5aa6",
+      "frames": 105,
+      "phases": [
+        "paging-initial-stream",
+        "paging-initial-settle",
+        "paging-backward",
+        "paging-live",
+        "resize-pinned",
+        "resize-anchored",
+        "paging-final-settle"
+      ],
+      "first_utc": "2026-10-18T15:45:11.168788Z",
+      "last_utc": "2026-10-18T15:45:12.754249Z",
+      "observed_interval_seconds": 1.5854605479999009,
+      "sources": "traces/paging-80-True.sources.json.gz",
+      "sources_sha256": "ce6c0540bdede771a7fa77a61216aaf61fb6de22142f7866c8117b1c6b14e72c",
+      "provenance": "verified new experiment",
+      "execution": "passed; pytest completion recorded in junit.xml.gz",
+      "trace_completion": "recorder closes before database teardown; no in-trace completion sentinel"
+    },
+    {
+      "case_id": "turns-160-False",
+      "trace": "traces/turns-160-False.jsonl.gz",
+      "sha256": "cd17ee62fd711069881ed915bafb3bfda86b2e25e327a50104abebac569ae989",
+      "raw_sha256": "f34e29504fc93e8f394d9c2a1594d099db7019d154627eae1b4acf44c0fa4c2d",
+      "frames": 44,
+      "phases": [
+        "turns",
+        "turns-final-settle"
+      ],
+      "first_utc": "2026-10-18T15:45:05.078181Z",
+      "last_utc": "2026-10-18T15:45:06.585401Z",
+      "observed_interval_seconds": 1.5072205139986181,
+      "sources": "traces/turns-160-False.sources.json.gz",
+      "sources_sha256": "79d7e61a9e387b61db80381597b57f19cea7797527a8f6bae97435e3182f5e87",
+      "provenance": "verified new experiment",
+      "execution": "passed; pytest completion recorded in junit.xml.gz",
+      "trace_completion": "recorder closes before database teardown; no in-trace completion sentinel"
+    },
+    {
+      "case_id": "turns-160-True",
+      "trace": "traces/turns-160-True.jsonl.gz",
+      "sha256": "bf9a940b7be0ca121d4e84bdbd8ea068e8b23b829ba3db150a58e599cdd109e3",
+      "raw_sha256": "ee333611c70b98d33c509721ec1445643f8b8704b63ab0b45dd0e76678bda9c3",
+      "frames": 51,
+      "phases": [
+        "turns",
+        "turns-final-settle"
+      ],
+      "first_utc": "2026-10-18T15:45:13.263908Z",
+      "last_utc": "2026-10-18T15:45:14.839354Z",
+      "observed_interval_seconds": 1.5754462290005904,
+      "sources": "traces/turns-160-True.sources.json.gz",
+      "sources_sha256": "bbe3d57ee9be0b3c998484f371096a377e7e80d0a482c8f4ed9a409256d08b39",
+      "provenance": "verified new experiment",
+      "execution": "passed; pytest completion recorded in junit.xml.gz",
+      "trace_completion": "recorder closes before database teardown; no in-trace completion sentinel"
+    },
+    {
+      "case_id": "turns-80-False",
+      "trace": "traces/turns-80-False.jsonl.gz",
+      "sha256": "bf22267e4fd4ef082ab62fc1c5fb97028017e33752be3d4420f2a77120efc857",
+      "raw_sha256": "a6b485a6af324c1581c5a6cc5a00d2dc03b4febdd77d98cc69ea4fca0238a884",
+      "frames": 45,
+      "phases": [
+        "turns",
+        "turns-final-settle"
+      ],
+      "first_utc": "2026-10-18T15:45:05.182402Z",
+      "last_utc": "2026-10-18T15:45:06.474347Z",
+      "observed_interval_seconds": 1.2919446760006394,
+      "sources": "traces/turns-80-False.sources.json.gz",
+      "sources_sha256": "01137d53ad3346b2a7101b836ebcfaaab970fc3e125c68d5837dcf61344f2a13",
+      "provenance": "verified new experiment",
+      "execution": "passed; pytest completion recorded in junit.xml.gz",
+      "trace_completion": "recorder closes before database teardown; no in-trace completion sentinel"
+    },
+    {
+      "case_id": "turns-80-True",
+      "trace": "traces/turns-80-True.jsonl.gz",
+      "sha256": "f5ce3db0b97e44940a763bb557a5b4ed01bf1e05086b5c7cce4c662b12b881e3",
+      "raw_sha256": "48e5baa41330d63ac6135a9ea1ea7132b410505f6698c2bd4cd4cfeb506b204e",
+      "frames": 50,
+      "phases": [
+        "turns",
+        "turns-final-settle"
+      ],
+      "first_utc": "2026-10-18T15:45:10.609122Z",
+      "last_utc": "2026-10-18T15:45:12.128905Z",
+      "observed_interval_seconds": 1.5197830540000723,
+      "sources": "traces/turns-80-True.sources.json.gz",
+      "sources_sha256": "bcbc3d2dd8c1784dc826fe6be9b56c030c3b5eebaa9188bea0e3b3e859015184",
+      "provenance": "verified new experiment",
+      "execution": "passed; pytest completion recorded in junit.xml.gz",
+      "trace_completion": "recorder closes before database teardown; no in-trace completion sentinel"
+    }
+  ],
+  "junit": "junit.xml.gz",
+  "junit_raw_sha256": "312161f2d2a28ebde0fbb5e1071d68f4be2aca1933a85dfa00cdc270b2b90701",
+  "junit_sha256": "bb3e81d1578bbd414f58e125f73ed4604bbb8f5b739debb82222c9c7c198b5d6",
+  "junit_publication": "Personal workspace prefixes and hostname use manifest aliases; original XML remains in the temporary workspace. XML serialization escapes attribute aliases.",
+  "publication_check_retry": "Initial raw string replacement produced invalid XML angle brackets; XML attribute/text redaction and serialization pass. No test rerun.",
+  "replacement_evidence": "verified new experiment only; historical origin remains unverified"
+}

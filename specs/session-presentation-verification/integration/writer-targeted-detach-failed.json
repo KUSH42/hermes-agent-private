@@ -1,0 +1,293 @@
+{
+  "started_at": "2026-10-23T13:12:28.138412Z",
+  "resources": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "source_hashes": {
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "5df20b69a4346ea6f63ccf80b3e08c7a68946b11074403743a43b4348fa8ce03",
+    "specs/session-presentation-verification/integration/writer_targeted.py": "d7c0c7eb5cb568a3074f9495c5e503e7efbf175d01971a99f85260026666cd2d",
+    "specs/session-presentation-verification/integration/writer_targeted_verify.py": "4dfb5603e94ea01f05248b5dbb49cbecb10be15bb3bff0d0127f77db63ba58af",
+    "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+    "specs/session-presentation-verification/integration/writer_stack_bound.py": "038fa5f6bc67ecaec242de2c1d2ffde0766b87ab5bd12f67150325764883ce82",
+    "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+    "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6"
+  },
+  "checks": [
+    {
+      "case": "success",
+      "passed": true,
+      "checks": {
+        "receipts": true,
+        "source": true
+      },
+      "observation": {
+        "passed": true,
+        "stage": "complete",
+        "syscall_limit": 256,
+        "frame_limit": 12,
+        "selected": {
+          "native_id": 3618449,
+          "start_ticks": 43654827
+        },
+        "permission_revoked": true,
+        "ignored_other_database": 0,
+        "ignored_later_writer": 0,
+        "attachment_ns": 15211663,
+        "tracer_pid": 3618450,
+        "attachment_verified": true,
+        "tracer_terminated_by_observer": true,
+        "tracer_exit_code": -15,
+        "final_task_tracer": null,
+        "final_writer": {
+          "pending": 0,
+          "committed_operation": 17,
+          "failed": false,
+          "alive": false
+        },
+        "stack_counts": {
+          "frames": 1848,
+          "truncated_stacks": 136,
+          "calls": 156,
+          "complete": 156,
+          "take_gil_calls": 72
+        },
+        "trace_sha256": "e5a4376bcf0810483bd3e5d2e4570b76cb12d110924164211500d565d5299931",
+        "trace_bytes": 230202
+      }
+    },
+    {
+      "case": "background",
+      "passed": true,
+      "checks": {
+        "receipts": true,
+        "source": true
+      },
+      "observation": {
+        "passed": true,
+        "stage": "complete",
+        "syscall_limit": 256,
+        "frame_limit": 12,
+        "selected": {
+          "native_id": 3618466,
+          "start_ticks": 43654885
+        },
+        "permission_revoked": true,
+        "ignored_other_database": 0,
+        "ignored_later_writer": 0,
+        "attachment_ns": 15293730,
+        "tracer_pid": 3618467,
+        "attachment_verified": true,
+        "tracer_terminated_by_observer": true,
+        "tracer_exit_code": -15,
+        "final_task_tracer": null,
+        "final_writer": {
+          "pending": 0,
+          "committed_operation": 17,
+          "failed": false,
+          "alive": false
+        },
+        "stack_counts": {
+          "frames": 1897,
+          "truncated_stacks": 140,
+          "calls": 160,
+          "complete": 160,
+          "take_gil_calls": 75
+        },
+        "trace_sha256": "da7e033ff00f2fcbf4d0fc2587af7f5a5e86af3990c32c3dd7326185843d0ce3",
+        "trace_bytes": 235530
+      }
+    },
+    {
+      "case": "other-database",
+      "passed": true,
+      "checks": {
+        "receipts": true,
+        "source": true
+      },
+      "observation": {
+        "passed": true,
+        "stage": "complete",
+        "syscall_limit": 256,
+        "frame_limit": 12,
+        "selected": {
+          "native_id": 3618479,
+          "start_ticks": 43654937
+        },
+        "permission_revoked": true,
+        "ignored_other_database": 1,
+        "ignored_later_writer": 0,
+        "attachment_ns": 23373993,
+        "tracer_pid": 3618480,
+        "attachment_verified": true,
+        "tracer_terminated_by_observer": true,
+        "tracer_exit_code": -15,
+        "final_task_tracer": null,
+        "final_writer": {
+          "pending": 0,
+          "committed_operation": 17,
+          "failed": false,
+          "alive": false
+        },
+        "stack_counts": {
+          "frames": 1716,
+          "truncated_stacks": 125,
+          "calls": 145,
+          "complete": 145,
+          "take_gil_calls": 64
+        },
+        "trace_sha256": "01937a22b71aef92c438faead4dab8f9f8515afd30d4727966b3d587a31424eb",
+        "trace_bytes": 213000
+      }
+    },
+    {
+      "case": "body-error",
+      "passed": true,
+      "checks": {
+        "receipts": true,
+        "source": true
+      },
+      "observation": {
+        "passed": false,
+        "stage": "attached",
+        "syscall_limit": 256,
+        "frame_limit": 12,
+        "selected": {
+          "native_id": 3618485,
+          "start_ticks": 43654989
+        },
+        "permission_revoked": true,
+        "ignored_other_database": 0,
+        "ignored_later_writer": 0,
+        "attachment_ns": 14244237,
+        "tracer_pid": 3618486,
+        "attachment_verified": true,
+        "failure_type": "RuntimeError",
+        "tracer_terminated_by_observer": true,
+        "tracer_exit_code": -15,
+        "final_task_tracer": 0,
+        "final_writer": {
+          "pending": 0,
+          "committed_operation": 16,
+          "failed": false,
+          "alive": true
+        },
+        "stack_counts": {
+          "frames": 1791,
+          "truncated_stacks": 133,
+          "calls": 150,
+          "complete": 150,
+          "take_gil_calls": 73
+        },
+        "trace_sha256": "222d0b514b245a26209058d7c5006387c9d2946d0837fe4c732632ab610df65f",
+        "trace_bytes": 222664
+      }
+    },
+    {
+      "case": "authorization-error",
+      "passed": true,
+      "checks": {
+        "receipts": null,
+        "source": null
+      },
+      "observation": {
+        "passed": false,
+        "stage": "attaching",
+        "syscall_limit": 256,
+        "frame_limit": 12,
+        "selected": {
+          "native_id": 3618497,
+          "start_ticks": 43655042
+        },
+        "permission_revoked": null,
+        "ignored_other_database": 0,
+        "ignored_later_writer": 0,
+        "attachment_failure_shutdown": true,
+        "failure_type": "OSError",
+        "tracer_terminated_by_observer": true,
+        "tracer_exit_code": -15,
+        "final_task_tracer": null,
+        "final_writer": {
+          "pending": 0,
+          "committed_operation": 1,
+          "failed": false,
+          "alive": false
+        }
+      }
+    },
+    {
+      "case": "no-writer",
+      "passed": true,
+      "checks": {
+        "receipts": null,
+        "source": null
+      },
+      "observation": {
+        "passed": false,
+        "stage": "waiting-for-writer",
+        "syscall_limit": 256,
+        "frame_limit": 12,
+        "selected": null,
+        "permission_revoked": null,
+        "ignored_other_database": 0,
+        "ignored_later_writer": 0,
+        "failure_type": "AssertionError"
+      }
+    }
+  ],
+  "revision": "aa511c9d1d5cdcaae69b03bab9b896418d81fb5a",
+  "memory_events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+  "linux_uapi_constant_matches": true,
+  "passed": false,
+  "failure_type": "AssertionError",
+  "ended_at": "2026-10-23T13:12:30.815629Z",
+  "source_hashes_after": {
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "specs/session-presentation-verification/geometry/range/pty_probe.py": "5df20b69a4346ea6f63ccf80b3e08c7a68946b11074403743a43b4348fa8ce03",
+    "specs/session-presentation-verification/integration/writer_targeted.py": "d7c0c7eb5cb568a3074f9495c5e503e7efbf175d01971a99f85260026666cd2d",
+    "specs/session-presentation-verification/integration/writer_targeted_verify.py": "4dfb5603e94ea01f05248b5dbb49cbecb10be15bb3bff0d0127f77db63ba58af",
+    "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+    "specs/session-presentation-verification/integration/writer_stack_bound.py": "038fa5f6bc67ecaec242de2c1d2ffde0766b87ab5bd12f67150325764883ce82",
+    "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+    "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6"
+  },
+  "memory_events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+  "failed_observation": {
+    "passed": false,
+    "stage": "complete",
+    "syscall_limit": 256,
+    "frame_limit": 12,
+    "selected": {
+      "native_id": 3618507,
+      "start_ticks": 43655066
+    },
+    "permission_revoked": true,
+    "ignored_other_database": 0,
+    "ignored_later_writer": 0,
+    "attachment_ns": 14114051,
+    "tracer_pid": 3618508,
+    "attachment_verified": true,
+    "tracer_terminated_by_observer": true,
+    "tracer_exit_code": -15,
+    "final_task_tracer": 0,
+    "final_writer": {
+      "pending": 0,
+      "committed_operation": 0,
+      "failed": false,
+      "alive": true
+    },
+    "cleanup_failure_type": "AssertionError"
+  },
+  "failure_boundary": "Deliberate detach leaves an unterminated final futex record; strict parser rejects it.",
+  "causal_limit": "Six runtime controls pass. Detachment and revocation succeed; final control remains failed pending a third-run approval."
+}

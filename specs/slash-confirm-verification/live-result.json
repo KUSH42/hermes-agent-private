@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "recorded_at": "2026-10-17T21:07:48.411408Z",
+  "os": "Linux-6.8.0-146-generic-x86_64-with-glibc2.39",
+  "terminal": "xterm-256color",
+  "dimensions": [
+    120,
+    40
+  ],
+  "revision": "7b0b2fd1bd535d2a1366aaf5f592c6223deed63d",
+  "python": "3.11.13",
+  "message_panel_count": 1,
+  "checks": [
+    "real-terminal-modal",
+    "escape-cancels",
+    "composer-focused",
+    "typing-visible"
+  ]
+}

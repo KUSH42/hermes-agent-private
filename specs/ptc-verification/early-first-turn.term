@@ -1,0 +1,40 @@
+│               ⠉⠛⠷⠄               …+19 more toolsets                                                                 │
+│              ⢀⣀⠑⢶⣄⡀                                                                                                 │
+│              ⣿⠁⢰⡆⠈⡿              ──────────────────────────────                                                     │
+│              ⠈⠳⠈⣡⠞⠁              Available Skills                                                                   │
+│                ⠈                 autonomous-ai-agents: claude-code, codex, hermes-agent …+2 more                    │
+│                                  creative: architecture-diagram, ascii-art, ascii-video …+17 more                   │
+│                                  data-science: jupyter-live-kernel                                                  │
+│                                  devops: kanban-orchestrator, kanban-worker …+1 more                                │
+│                                  email: himalaya                                                                    │
+│                                  gaming: minecraft-modpack-server, pokemon-player                                   │
+│                                  general: dogfood, ptc-synthetic, skin-yaml-authoring …+2 more                      │
+│                                  github: codebase-inspection, github-auth …+4 more                                  │
+│                                  mcp: native-mcp                                                                    │
+│                                  media: gif-search, heartmula, songsee, spotify …+1 more                            │▆
+│                                  mlops: audiocraft-audio-generation, dspy …+7 more                                  │
+│                                  note-taking: obsidian                                                              │
+│                                  productivity: airtable, google-workspace, linear, maps …+5 more                    │
+│                                  red-teaming: godmode                                                               │
+│                                  research: arxiv, blogwatcher, deep-research, llm-wiki …+2 more                     │
+│                                  smart-home: openhue                                                                │
+│                                  social-media: xurl                                                                 │
+│                                  software-development: debugging-hermes-tui-commands …+10 more                      │
+│  claude-synthetic · Nous Resea…    ↳ press ? for full skill index                                                   │
+│  /tmp/hermes-ptc-whi317tv        ⚠ 46499 commits behind                                                             │
+│  Session: …261017_132656_ebf034    run hermes update to install  •  /dismiss to hide                                │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+Activated skills: ptc-synthetic
+
+▶ Hermes Agent ────────────────────────────────────────────────────────────────────────────── 30 tok/s · 61ms · 13:27
+Synthetic PTC answer
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+▏ ●
+▏ Synthetic PTC question                                                                                               ▅
+ ⌃C interrupt · Esc dismiss
+⚕ Hermes Agent ────────────────────────────────────────────────────────────────────────────────────────────── live ▶▶▶
+❯Type a message · @file · /cmd · $skill · !shell                                             ⠹ (｡•́︿•̀｡) musing... · 0.0s
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ claude-synthetic · effort medium · ▰▱▱▱▱▱▱▱▱▱ · 17% · 16.9K/100K ctx                                       ● streaming

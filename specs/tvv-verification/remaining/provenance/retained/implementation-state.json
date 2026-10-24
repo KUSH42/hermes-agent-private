@@ -1,0 +1,18 @@
+{
+  "head": "14aa221487335fa163130c6e1d092907329c3535",
+  "branch": "dev",
+  "files": {
+    "hermes_cli/tui/transcript/anchor.py": "f11a1fba85e9447133e12d6aa01a067addff92419bc897bb3fe412133e9e9d8c",
+    "hermes_cli/tui/transcript/window.py": "e775140ac05f4fff99644da05b37debb72e303fc41b6b49acd5891088ebf9287",
+    "hermes_cli/tui/transcript/replay.py": "de5a6d68d5cf988663b16257cc57ceb1ae8b4246d0ac8934cd99675a8f7e09b1",
+    "hermes_cli/tui/services/transcript.py": "fa7ecd68eb3890bd786dd6a7ded69367d6e1950fee865989888b7ad0cc565f7b",
+    "tests/tui/test_transcript_anchor.py": "1240e36918573fabe03b876e39c73ad991edcf17eeda9d676b36a4c9e64def0f",
+    "tests/tui/test_transcript_frame_continuity.py": "879ca056f1eadd4fad8048abd01f74e5852ff28df534e526e781fb85a5404b1f",
+    "specs/2026-10-18-transcript-visibility-viewport-spec.md": "350fd316bfbfbf18aca957407dec81d848b197b88ac0f8a96bb16745a21fef20",
+    "skills/tui-development/SKILL.md": "02104c93a6ef3d33c018b7c1c30a11597687a23da88c0fa48581192d41ed3e71",
+    ".handoff/HANDOVER.md": "540a755aed3174e115813b82e4ecdece459449d93121eb8470fd413d6ed7d017",
+    "specs/tvv-verification/terminal_probe.py": "437aa29197d92235f357a566421a23fb344f5dcebdd9f9381a574bd4c59d7faa"
+  },
+  "service_ownership": "Only the two retirement-task await lines belong to TVV; preserve the pre-existing diff.",
+  "third_scoped_suite": "Not run; approval pending."
+}

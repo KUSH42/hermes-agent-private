@@ -1,0 +1,6 @@
+2026-10-20T01:50:39Z
+ 03:50:39 up 1 day, 13:53,  1 user,  load average: 1.75, 1.38, 1.28
+%CPU COMMAND
+ 100 ps
+10.8 obs
+ 9.8 firefox-bin

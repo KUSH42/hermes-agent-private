@@ -1,0 +1,247 @@
+diff --git a/tests/tui/test_browse_nav_markers.py b/tests/tui/test_browse_nav_markers.py
+--- a/tests/tui/test_browse_nav_markers.py
++++ b/tests/tui/test_browse_nav_markers.py
+@@ -16 +16,2 @@
+-from tests.tui._non_archive import make_non_archive_app
++from tests.tui.test_transcript_rollout import make_app, ready
++from tests.tui.test_transcript_store import make_store
+@@ -25,9 +26,6 @@
+-def _make_app() -> HermesApp:
+-    """App on the legacy output-history path.
+-
+-    Paged mode rebuilds anchors on a worker; these tests assert the
+-    synchronous DOM-walk rebuild, which only runs in legacy mode.
+-    """
+-    cli = MagicMock()
+-    cli.config = {"display": {}}
+-    return make_non_archive_app(cli)
++@pytest.fixture
++def archive_app(tmp_path):
++    """Use archive startup so navigation tests exercise the production display."""
++    db, store = make_store(tmp_path)
++    yield make_app(db, store.session_id)
++    db.close()
+@@ -47 +45 @@
+-async def test_rebuild_anchors_empty():
++async def test_rebuild_anchors_empty(archive_app):
+@@ -49,2 +47,3 @@
+-    app = _make_app()
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
+@@ -58 +57 @@
+-async def test_rebuild_anchors_turn_start():
++async def test_rebuild_anchors_turn_start(archive_app):
+@@ -60,2 +59,3 @@
+-    app = _make_app()
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
+@@ -76 +76 @@
+-async def test_rebuild_anchors_code_block_complete():
++async def test_rebuild_anchors_code_block_complete(archive_app):
+@@ -78,2 +78,3 @@
+-    app = _make_app()
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
+@@ -95 +96 @@
+-async def test_rebuild_anchors_code_block_streaming():
++async def test_rebuild_anchors_code_block_streaming(archive_app):
+@@ -97,2 +98,3 @@
+-    app = _make_app()
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
+@@ -112 +114 @@
+-async def test_rebuild_anchors_tool_header():
++async def test_rebuild_anchors_tool_header(archive_app):
+@@ -114,2 +116,3 @@
+-    app = _make_app()
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
+@@ -129 +132 @@
+-async def test_rebuild_anchors_document_order():
++async def test_rebuild_anchors_document_order(archive_app):
+@@ -131,2 +134,3 @@
+-    app = _make_app()
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
+@@ -154 +158 @@
+-async def test_rebuild_anchors_diff_header_label():
++async def test_rebuild_anchors_diff_header_label(archive_app):
+@@ -156,2 +160,3 @@
+-    app = _make_app()
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
+@@ -172 +177 @@
+-async def test_rebuild_anchors_cursor_clamp():
++async def test_rebuild_anchors_cursor_clamp(archive_app):
+@@ -174,2 +179,3 @@
+-    app = _make_app()
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
+@@ -206 +212 @@
+-def test_jump_anchor_forward_any():
++def test_jump_anchor_forward_any(archive_app):
+@@ -208 +214 @@
+-    app = _make_app()
++    app = archive_app
+@@ -218 +224 @@
+-def test_jump_anchor_backward_any():
++def test_jump_anchor_backward_any(archive_app):
+@@ -220 +226 @@
+-    app = _make_app()
++    app = archive_app
+@@ -230 +236 @@
+-def test_jump_anchor_forward_wrap():
++def test_jump_anchor_forward_wrap(archive_app):
+@@ -232 +238 @@
+-    app = _make_app()
++    app = archive_app
+@@ -242 +248 @@
+-def test_jump_anchor_backward_wrap():
++def test_jump_anchor_backward_wrap(archive_app):
+@@ -244 +250 @@
+-    app = _make_app()
++    app = archive_app
+@@ -254 +260 @@
+-def test_jump_code_block_filtered():
++def test_jump_code_block_filtered(archive_app):
+@@ -256 +262 @@
+-    app = _make_app()
++    app = archive_app
+@@ -270 +276 @@
+-def test_jump_code_block_no_blocks():
++def test_jump_code_block_no_blocks(archive_app):
+@@ -272 +278 @@
+-    app = _make_app()
++    app = archive_app
+@@ -282 +288 @@
+-def test_jump_turn_start_forward():
++def test_jump_turn_start_forward(archive_app):
+@@ -284 +290 @@
+-    app = _make_app()
++    app = archive_app
+@@ -299 +305 @@
+-def test_jump_turn_start_backward():
++def test_jump_turn_start_backward(archive_app):
+@@ -301 +307 @@
+-    app = _make_app()
++    app = archive_app
+@@ -320 +326 @@
+-async def test_focus_anchor_adds_class():
++async def test_focus_anchor_adds_class(archive_app):
+@@ -322,2 +328,3 @@
+-    app = _make_app()
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
+@@ -343 +350 @@
+-async def test_focus_anchor_clears_previous():
++async def test_focus_anchor_clears_previous(archive_app):
+@@ -345,2 +352,3 @@
+-    app = _make_app()
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
+@@ -370 +378 @@
+-async def test_focus_anchor_scroll_called():
++async def test_focus_anchor_scroll_called(archive_app):
+@@ -372,2 +380,3 @@
+-    app = _make_app()
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
+@@ -400 +409 @@
+-async def test_clear_browse_highlight_removes_all():
++async def test_clear_browse_highlight_removes_all(archive_app):
+@@ -402,2 +411,3 @@
+-    app = _make_app()
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
+@@ -425 +435 @@
+-def test_focus_anchor_unmounted_widget():
++def test_focus_anchor_unmounted_widget(archive_app):
+@@ -427 +437 @@
+-    app = _make_app()
++    app = archive_app
+@@ -472 +482 @@
+-async def test_tab_path_unchanged():
++async def test_tab_path_unchanged(archive_app):
+@@ -474,2 +484,3 @@
+-    app = _make_app()
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
+@@ -494 +505 @@
+-def test_browse_entry_no_anchors_allowed():
++def test_browse_entry_no_anchors_allowed(archive_app):
+@@ -496 +507 @@
+-    app = _make_app()
++    app = archive_app
+@@ -507 +518 @@
+-async def test_rebuild_called_on_agent_stop():
++async def test_rebuild_called_on_agent_stop(archive_app):
+@@ -509,2 +520,3 @@
+-    app = _make_app()
+-    async with app.run_test(size=(80, 24)) as pilot:
++    app = archive_app
++    async with app.run_test(size=(80, 24)) as pilot:
++        await ready(app)
+@@ -540 +552 @@
+-    async def test_alt_up_noop_during_streaming(self):
++    async def test_alt_up_noop_during_streaming(self, archive_app):
+@@ -542 +554 @@
+-        app = _make_app()
++        app = archive_app
+@@ -543,0 +556 @@
++            await ready(app)
+@@ -555 +568 @@
+-    async def test_alt_down_noop_during_streaming(self):
++    async def test_alt_down_noop_during_streaming(self, archive_app):
+@@ -557 +570 @@
+-        app = _make_app()
++        app = archive_app
+@@ -558,0 +572 @@
++            await ready(app)
+@@ -570 +584 @@
+-    async def test_alt_up_delegates_to_jump_anchor(self):
++    async def test_alt_up_delegates_to_jump_anchor(self, archive_app):
+@@ -572 +586 @@
+-        app = _make_app()
++        app = archive_app
+@@ -573,0 +588 @@
++            await ready(app)
+@@ -587 +602 @@
+-    async def test_alt_down_delegates_to_jump_anchor(self):
++    async def test_alt_down_delegates_to_jump_anchor(self, archive_app):
+@@ -589 +604 @@
+-        app = _make_app()
++        app = archive_app
+@@ -590,0 +606 @@
++            await ready(app)
+@@ -603 +619 @@
+-    def test_no_prev_turn_action_method(self):
++    def test_no_prev_turn_action_method(self, archive_app):
+@@ -605 +621 @@
+-        app = _make_app()
++        app = archive_app

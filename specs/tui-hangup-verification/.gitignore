@@ -1,0 +1,4 @@
+*.log
+__pycache__/
+stuck_exit/__pycache__/
+runs/

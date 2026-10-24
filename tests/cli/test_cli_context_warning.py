@@ -1,6 +1,7 @@
 """Tests for the low context length warning in the CLI banner."""
 
 import os
+import threading
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -34,6 +35,9 @@ def cli_obj(_isolate):
         obj.base_url = ""
         obj.provider = "test"
         obj._provider_source = None
+        obj._prelaunch_artefacts_pending = False
+        obj._first_input_seen = threading.Event()
+        obj.config = {"display": {"startup_text_effect": {"enabled": False}}}
         # Mock agent with context compressor
         obj.agent = SimpleNamespace(
             context_compressor=SimpleNamespace(context_length=None)

@@ -1,0 +1,16 @@
+[
+  {"test": "tests.tui.test_browse_minimap_lifecycle.TestToggleSerialization::test_toggle_double_press_no_double_mount", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap_lifecycle.TestUnifiedMountPath::test_default_mount_failure_resets_flag", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap_lifecycle.TestToggleSerialization::test_toggle_unmount_when_query_fails", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap_lifecycle.TestStateOwnership::test_service_exposes_anchors_and_cursor", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap_lifecycle.TestStateOwnership::test_app_holds_no_duplicate_anchor_state", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap_lifecycle.TestUnifiedMountPath::test_mount_minimap_default_symbol_removed", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap_lifecycle.TestBlockedToggleHint::test_blocked_toggle_flashes_hint", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap_lifecycle.TestToggleSerialization::test_toggle_mount_failure_reverts_flag", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap_lifecycle.TestUnifiedMountPath::test_default_mount_uses_unified_path", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap_lifecycle.TestBlockedToggleHint::test_blocked_toggle_does_not_mount", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap_lifecycle.TestUnifiedMountPath::test_default_mount_skipped_when_markers_disabled", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap_lifecycle.TestBlockedToggleHint::test_unblocked_toggle_no_hint", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap_lifecycle.TestHelpOverlay::test_browse_help_overlay_exists_or_documented[100]", "outcome": "passed"},
+  {"test": "tests.tui.test_browse_minimap_lifecycle.TestHelpOverlay::test_browse_help_overlay_exists_or_documented[60]", "outcome": "passed"}
+]

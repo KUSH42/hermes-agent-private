@@ -1,0 +1,41 @@
+{
+  "created_at": "2026-10-15T22:22:04.781823Z",
+  "baseline": {
+    "console": "baseline-console.log",
+    "exit_code": 1,
+    "passed": 38340,
+    "failed": 2987,
+    "errors": 166,
+    "skipped": 112,
+    "xfailed": 2,
+    "warnings": 264,
+    "reruns": 4,
+    "duration_seconds": 1069.87,
+    "sha256": "d19ebea6995dc4dfb8c382febc8446661b05fa6a8e15f30e6f3d079be2ab4488",
+    "failure_ids": "baseline-failure-ids.json",
+    "unique_failure_ids": 3153
+  },
+  "post_change": {
+    "console": "post-change-console.log",
+    "exit_code": 124,
+    "collected": 41702,
+    "last_progress_percent": 98,
+    "timeout_seconds": 1200,
+    "comparison": "unverified",
+    "sha256": "37b26fb40787ebd84f9cf6c4ded4b1a87f584734f17737a851afd6f67a970e1c"
+  },
+  "capture_probe": {
+    "reports": "capture-timeout-probe.jsonl",
+    "exit_code": 124,
+    "completed_calls": 2,
+    "intentional_failed_calls": 1,
+    "session_finish_record": false
+  },
+  "fri_tests": {
+    "reports": "fri-tests.jsonl",
+    "passed": 96,
+    "failed": 0,
+    "skipped": 0,
+    "records": 290
+  }
+}

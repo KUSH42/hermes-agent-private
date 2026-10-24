@@ -1,0 +1,23 @@
+{
+  "terminal": "tmux / xterm-256color",
+  "dimensions": [
+    160,
+    48
+  ],
+  "tps": 8,
+  "arrival_mode": "char",
+  "loop": false,
+  "NO_COLOR": "unset",
+  "COLORTERM": "truecolor",
+  "input_restored": true,
+  "samples_s": [
+    2,
+    3,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14
+  ]
+}

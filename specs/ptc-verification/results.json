@@ -1,0 +1,264 @@
+{
+  "created_at": "2026-10-17T11:31:18.533589Z",
+  "base_revision": "a553b9a55bbaa02b894d8d04a9eb156cacf39b1d",
+  "worktree_source_sha256": {
+    "cli.py": "316925a8958e4bad2cbbc411ba94c2fbc0733cfb6c3887f886380f0498788443",
+    "hermes_cli/tui/services/io.py": "1a813e6b444ec1d271599b7d188d5579a7205f72e688d5c11bb93042d808c630",
+    "hermes_cli/tui/services/stream_ingress.py": "15a3923360ca84c3f5ef51847f24b874dadcf0494782e29968722d5c67691a30",
+    "hermes_cli/tui/services/transcript.py": "ab2ba4c8936f8075f21dc5b5e81439d131436bd1cc21a8135d047ed53b79b652",
+    "hermes_cli/tui/transcript/parser.py": "34c24ef683a40aa13dad41e44057fc456ee096a0226be5843b7c2a96ee678ba5",
+    "hermes_cli/tui/transcript/window.py": "6c435fd9fdb620a4cfa88d902c95c27bb1b4af1817b45170f8c29adf8318fbca",
+    "tests/tui/test_archive_pre_turn_capture.py": "e19e19bdf3560596f50ec0bc98fc05aa8a9de54df22affdaccda967446deab3d"
+  },
+  "checks": {
+    "baseline": {
+      "summary": "411 passed in 136.49s (0:02:16)",
+      "failures": []
+    },
+    "red": {
+      "summary": "6 failed in 6.04s",
+      "failures": [
+        "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_startup_line_before_first_turn_is_archived_and_visible",
+        "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_retry_after_failed_preflight_starts_capture",
+        "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_first_user_turn_follows_startup_status_entry",
+        "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_busy_ingress_latch_fails_preflight_and_second_retry_starts_capture",
+        "tests/tui/test_archive_pre_turn_capture.py::test_ptc_2_output_before_capture_logs_warning_and_is_not_queued",
+        "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_startup_lines_survive_cold_reload"
+      ]
+    },
+    "red-order": {
+      "summary": "1 failed in 4.34s",
+      "failures": [
+        "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_first_user_turn_follows_startup_status_entry"
+      ]
+    },
+    "focused": {
+      "summary": "3 failed, 3 passed in 5.77s",
+      "failures": [
+        "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_first_user_turn_follows_startup_status_entry",
+        "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_retry_after_failed_preflight_starts_capture",
+        "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_busy_ingress_latch_fails_preflight_and_second_retry_starts_capture"
+      ]
+    },
+    "focused-fixes": {
+      "summary": "1 failed, 2 passed in 4.69s",
+      "failures": [
+        "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_first_user_turn_follows_startup_status_entry"
+      ]
+    },
+    "order-check": {
+      "summary": "1 failed in 4.55s",
+      "failures": [
+        "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_first_user_turn_follows_startup_status_entry"
+      ]
+    },
+    "paragraph-red": {
+      "summary": "1 failed in 3.42s",
+      "failures": [
+        "tests/tui/test_archive_pre_turn_capture.py::test_startup_paragraphs_stay_status_so_first_response_follows_user"
+      ]
+    },
+    "focused-final": {
+      "summary": "2 failed, 8 passed in 7.51s",
+      "failures": [
+        "tests/cli/test_cli_preloaded_skills.py::test_main_applies_preloaded_skills_to_system_prompt",
+        "tests/cli/test_cli_preloaded_skills.py::test_show_banner_does_not_print_skills"
+      ]
+    },
+    "final": {
+      "summary": "1 failed, 416 passed in 140.53s (0:02:20)",
+      "failures": [
+        "tests/tui/test_archive_pre_turn_capture.py::test_ptc_1_first_user_turn_follows_startup_status_entry"
+      ]
+    },
+    "ownership-regression": {
+      "summary": "2 failed, 2 passed in 6.61s",
+      "failures": [
+        "tests/tui/test_transcript_panel_integration.py::test_regression_live_user_message_keeps_its_text_when_the_page_moves_on",
+        "tests/tui/test_transcript_panel_integration.py::TestTurnShellOwnership::test_message_shell_tracks_every_turn_entry"
+      ]
+    },
+    "verified-focused": {
+      "summary": "11 passed in 13.39s",
+      "failures": []
+    },
+    "invariants-focused": {
+      "summary": "2 passed in 3.58s",
+      "failures": []
+    },
+    "cli-baseline": {
+      "summary": "2 failed, 1 passed in 3.00s",
+      "failures": [
+        "tests/cli/test_cli_preloaded_skills.py::test_main_applies_preloaded_skills_to_system_prompt",
+        "tests/cli/test_cli_preloaded_skills.py::test_show_banner_does_not_print_skills"
+      ]
+    }
+  },
+  "live": {
+    "passed": true,
+    "terminal": "xterm-256color",
+    "size": [
+      120,
+      40
+    ],
+    "os": "Linux-6.8.0-146-generic-x86_64-with-glibc2.39",
+    "python": "3.11.13",
+    "revision": "a553b9a55bbaa02b894d8d04a9eb156cacf39b1d",
+    "created_at": "2026-10-17T11:30:11.116294Z",
+    "checks": [
+      "startup-visible",
+      "first-turn-order",
+      "resume-visible",
+      "no-raw-escapes",
+      "no-pre-capture-drop"
+    ]
+  },
+  "limitations": [
+    "User declined third scoped regression-set run; final ownership edits have focused coverage only.",
+    "Two CLI test failures match the pre-change baseline; they remain unfixed."
+  ],
+  "existing_pass_only_exception_handlers": {
+    "cli.py": [
+      74,
+      888,
+      895,
+      902,
+      912,
+      932,
+      974,
+      987,
+      994,
+      1235,
+      1750,
+      1894,
+      2212,
+      2268,
+      2319,
+      2327,
+      2623,
+      2952,
+      3134,
+      3541,
+      3545,
+      3647,
+      3685,
+      4017,
+      4038,
+      4060,
+      4090,
+      4109,
+      4313,
+      4974,
+      4986,
+      5157,
+      5297,
+      6703,
+      7009,
+      7189,
+      7357,
+      7611,
+      7825,
+      8107,
+      8184,
+      8633,
+      8656,
+      8677,
+      8693,
+      8711,
+      8807,
+      8821,
+      8834,
+      8869,
+      8989,
+      8995,
+      9022,
+      9040,
+      9194,
+      9212,
+      9514,
+      9562,
+      10282,
+      10469,
+      10484,
+      10914,
+      11017,
+      11243,
+      11294,
+      11323,
+      11349,
+      11497,
+      11530,
+      12476,
+      12890,
+      12915,
+      12948,
+      13232,
+      13620,
+      13645,
+      13698,
+      13716,
+      13746,
+      13829,
+      13913,
+      13957,
+      14076,
+      14083,
+      14093,
+      14160,
+      14167,
+      14178,
+      14262,
+      14270,
+      14682,
+      14702,
+      14899,
+      14901,
+      14958,
+      14999,
+      15043,
+      15098,
+      15184,
+      15362,
+      15391,
+      15436,
+      15513,
+      15535,
+      15636,
+      15674,
+      15676,
+      15687,
+      15702,
+      15796,
+      15811,
+      15966,
+      15984,
+      16424,
+      17409,
+      17425,
+      17482,
+      17533,
+      17580,
+      17590,
+      17636,
+      17649,
+      17653,
+      17692,
+      17833,
+      18299,
+      18320,
+      18339
+    ],
+    "hermes_cli/tui/services/io.py": [
+      148,
+      153,
+      196,
+      300,
+      354,
+      543
+    ],
+    "hermes_cli/tui/services/stream_ingress.py": [],
+    "hermes_cli/tui/services/transcript.py": [],
+    "hermes_cli/tui/transcript/parser.py": [],
+    "hermes_cli/tui/transcript/window.py": []
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "terminal": "xterm-256color",
+  "size": [
+    120,
+    40
+  ],
+  "os": "Linux-6.8.0-146-generic-x86_64-with-glibc2.39",
+  "python": "3.11.13",
+  "revision": "a553b9a55bbaa02b894d8d04a9eb156cacf39b1d",
+  "created_at": "2026-10-17T11:30:11.116294Z",
+  "checks": [
+    "startup-visible",
+    "first-turn-order",
+    "resume-visible",
+    "no-raw-escapes",
+    "no-pre-capture-drop"
+  ]
+}

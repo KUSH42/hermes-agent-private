@@ -1,0 +1,14 @@
+[
+  {"test": "tests.tui.test_mount_order::test_streaming_tool_block_is_in_output_panel_not_message_panel", "outcome": "passed"},
+  {"test": "tests.tui.test_mount_order::test_output_panel_initial_compose_order", "outcome": "passed"},
+  {"test": "tests.tui.test_mount_order::test_tool_block_mounts_before_duo", "outcome": "passed"},
+  {"test": "tests.tui.test_mount_order::test_echo_user_message_goes_before_duo", "outcome": "passed"},
+  {"test": "tests.tui.test_mount_order::test_new_message_goes_before_duo", "outcome": "passed"},
+  {"test": "tests.tui.test_mount_order::test_live_duo_always_last_after_messages", "outcome": "passed"},
+  {"test": "tests.tui.test_mount_order::test_multi_turn_order", "outcome": "passed"},
+  {"test": "tests.tui.test_mount_order::test_streaming_tool_block_mounts_before_duo", "outcome": "passed"},
+  {"test": "tests.tui.test_mount_order::test_completed_stb_stays_above_next_turn", "outcome": "passed"},
+  {"test": "tests.tui.test_mount_order::test_scroll_guard_on_echo_user_message", "outcome": "passed"},
+  {"test": "tests.tui.test_mount_order::test_scroll_guard_on_close_streaming_tool_block", "outcome": "passed"},
+  {"test": "tests.tui.test_mount_order::test_thinking_widget_activates_without_layout_shift", "outcome": "passed"}
+]

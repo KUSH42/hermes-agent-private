@@ -32,7 +32,7 @@ import logging
 import os
 import tempfile
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, List, Optional, Tuple
 
@@ -333,6 +333,10 @@ def compress_context(
                 "No messages were dropped — conversation continues unchanged. "
                 "Run /compress to retry, or /new to start a fresh session."
             )
+        logger.warning(
+            "context compression aborted: session=%s messages=%d error=%s",
+            agent.session_id or "none", _pre_msg_count, _err,
+        )
         _existing_sp = getattr(agent, "_cached_system_prompt", None)
         if not _existing_sp:
             _existing_sp = agent._build_system_prompt(system_message)
@@ -378,26 +382,41 @@ def compress_context(
             old_title = agent._session_db.get_session_title(agent.session_id)
             # Trigger memory extraction on the old session before it rotates.
             agent.commit_memory_session(messages)
-            agent._session_db.end_session(agent.session_id, "compression")
             old_session_id = agent.session_id
-            agent.session_id = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
-            os.environ["HERMES_SESSION_ID"] = agent.session_id
+            transition_owner = getattr(agent,'_textual_session_transition',None)
+            transition = transition_owner('prepare') if transition_owner is not None else None
+            child_id = f"{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
+            if transition is not None:
+                try:
+                    agent._session_db.transcript_compression_split(
+                        old_session_id,child_id,transition['cutoff'],
+                        source=agent.platform or os.environ.get('HERMES_SESSION_SOURCE','cli'),
+                        model=agent.model,model_config=agent._session_init_model_config,
+                        system_prompt=new_system_prompt)
+                except Exception:
+                    logger.exception('Compression session transaction failed')
+                    transition_owner('abort',transition)
+                    raise
+            else:
+                # Legacy session owners can lack the parent row; preserve rotation behavior.
+                agent._session_db.ensure_session(old_session_id, source=agent.platform or 'cli')
+                agent._session_db.end_session(old_session_id,'compression')
+                agent._session_db.create_session(
+                    session_id=child_id,
+                    source=agent.platform or os.environ.get('HERMES_SESSION_SOURCE','cli'),
+                    model=agent.model,model_config=agent._session_init_model_config,
+                    parent_session_id=old_session_id)
+            agent.session_id = child_id
+            agent._session_db_created = True
+            if transition is not None:
+                transition_owner('complete',transition,child_id)
+            os.environ['HERMES_SESSION_ID'] = child_id
             try:
                 from gateway.session_context import _SESSION_ID
-                _SESSION_ID.set(agent.session_id)
+                _SESSION_ID.set(child_id)
             except Exception:
-                pass
-            # Update session_log_file to point to the new session's JSON file
-            agent.session_log_file = agent.logs_dir / f"session_{agent.session_id}.json"
-            agent._session_db_created = False
-            agent._session_db.create_session(
-                session_id=agent.session_id,
-                source=agent.platform or os.environ.get("HERMES_SESSION_SOURCE", "cli"),
-                model=agent.model,
-                model_config=agent._session_init_model_config,
-                parent_session_id=old_session_id,
-            )
-            agent._session_db_created = True
+                logger.debug('Session context propagation failed',exc_info=True)
+            agent.session_log_file = agent.logs_dir / f'session_{child_id}.json'
             # Auto-number the title for the continuation session
             if old_title:
                 try:
@@ -409,7 +428,9 @@ def compress_context(
             # Reset flush cursor — new session starts with no messages written
             agent._last_flushed_db_idx = 0
         except Exception as e:
-            logger.warning("Session DB compression split failed — new session will NOT be indexed: %s", e)
+            logger.warning("Session DB compression split failed — new session will NOT be indexed: %s", e,exc_info=True)
+            if locals().get('transition') is not None:
+                raise
 
     # Notify the context engine that the session_id rotated because of
     # compression (not a fresh /new). Plugin engines (e.g. hermes-lcm) use
@@ -476,11 +497,19 @@ def compress_context(
     except Exception:
         pass
 
-    logger.info(
-        "context compression done: session=%s messages=%d->%d tokens=~%s",
-        agent.session_id or "none", _pre_msg_count, len(compressed),
-        f"{_compressed_est:,}",
-    )
+    if summary_error:
+        logger.warning(
+            "context compression failed (fallback marker inserted): "
+            "session=%s messages=%d->%d tokens=~%s error=%s",
+            agent.session_id or "none", _pre_msg_count, len(compressed),
+            f"{_compressed_est:,}", summary_error,
+        )
+    else:
+        logger.info(
+            "context compression done: session=%s messages=%d->%d tokens=~%s",
+            agent.session_id or "none", _pre_msg_count, len(compressed),
+            f"{_compressed_est:,}",
+        )
     return compressed, new_system_prompt
 
 

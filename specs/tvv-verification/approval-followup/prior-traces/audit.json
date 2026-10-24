@@ -1,0 +1,2297 @@
+[
+  {
+    "name": "anchored-assistant",
+    "frames": 120,
+    "sha256": "0957d6aed8f369e5d30daa3b267c5b9f73b6ef6560385b7cd1c7953d16904edb",
+    "source_sha256": "de5e2c806dbac963afccf050361a6f017ae00b72de3bec5f7917e8c0288ddcc5",
+    "phases": {
+      "startup": 120
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1308,
+        "projected": 1308,
+        "bytes": 1308
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 31,
+        "phase": "startup",
+        "maximum_lag": 173.0,
+        "previous_maximum": 0,
+        "first_maximum": 173,
+        "previous_scroll": 0.0,
+        "last": 32,
+        "recovered_at": 33,
+        "recovery_seconds": 0.038405,
+        "observed_seconds": 0.014661
+      }
+    ],
+    "bounded_code_absences": [
+      {
+        "first": 31,
+        "last": 32,
+        "phase": "startup",
+        "before": "print(0)",
+        "after": "print(93)",
+        "before_scroll": 0.0,
+        "missing_scroll": 0.0,
+        "after_scroll": 163
+      }
+    ],
+    "final": {
+      "frame": 119,
+      "phase": "startup",
+      "follow": "anchored",
+      "scroll": 100.0,
+      "maximum": 114
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "anchored-reasoning",
+    "frames": 119,
+    "sha256": "08d3e7b93eb5fe22120eea05c341f724a8c8be03c91326cfa5be71e5b901f649",
+    "source_sha256": "49e40cdb55d6f194b995dc4b03dde8eec9a364f3a0586105dbdcecdc821bb957",
+    "phases": {
+      "startup": 119
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1308,
+        "projected": 1308,
+        "bytes": 1308
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 5,
+        "phase": "startup",
+        "maximum_lag": 8.0,
+        "previous_maximum": 0,
+        "first_maximum": 8,
+        "previous_scroll": 0.0,
+        "last": 6,
+        "recovered_at": 7,
+        "recovery_seconds": 0.030747,
+        "observed_seconds": 0.010289
+      },
+      {
+        "first": 18,
+        "phase": "startup",
+        "maximum_lag": 166,
+        "previous_maximum": 8,
+        "first_maximum": 174,
+        "previous_scroll": 8,
+        "last": 19,
+        "recovered_at": 20,
+        "recovery_seconds": 0.031321,
+        "observed_seconds": 0.013964
+      }
+    ],
+    "bounded_code_absences": [
+      {
+        "first": 18,
+        "last": 19,
+        "phase": "startup",
+        "before": "print(0)",
+        "after": "print(103)",
+        "before_scroll": 8,
+        "missing_scroll": 8,
+        "after_scroll": 174
+      }
+    ],
+    "final": {
+      "frame": 118,
+      "phase": "startup",
+      "follow": "anchored",
+      "scroll": 101.0,
+      "maximum": 119
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "code-assistant-100-False",
+    "frames": 45,
+    "sha256": "2b80e1940f8ac8dcbd5b0ff76aee98d4d43c6a9f91d1d16415eb7f272a52b42b",
+    "source_sha256": "19e750be057e78801b5d707bd9ce6bb0d1f6e2d46ec1f2b730817953be0eb790",
+    "phases": {
+      "startup": 7,
+      "revision-growth": 38
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 91,
+        "projected": 91,
+        "bytes": 91
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 44,
+      "phase": "revision-growth",
+      "follow": "pinned",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "code-assistant-100-True",
+    "frames": 63,
+    "sha256": "01ee693e54375e7afd7f23a08b9f2fd279b8d4daa5edcba83d196271eb7015ee",
+    "source_sha256": "9cbf11f90264c2e793e4cf212a6b02153f0d34f104e9732d0082bdc72e5c31a7",
+    "phases": {
+      "startup": 10,
+      "revision-growth": 53
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 91,
+        "projected": 91,
+        "bytes": 91
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 62,
+      "phase": "revision-growth",
+      "follow": "pinned",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "code-assistant-80-False",
+    "frames": 48,
+    "sha256": "cb4fa7298ab271a6fb6fd5f53c6252f6f82a53bea1ef315f3f254dda521d5431",
+    "source_sha256": "f23c12ca7f32608d5b613554db191dbf98f8b135aac1dedd3e291894939e7ef3",
+    "phases": {
+      "startup": 8,
+      "revision-growth": 40
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 91,
+        "projected": 91,
+        "bytes": 91
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 47,
+      "phase": "revision-growth",
+      "follow": "pinned",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "code-assistant-80-True",
+    "frames": 66,
+    "sha256": "6abea916455fcebe2f337a8216a4ef8a8a2282f8f7c6eb6ebc34c925870dc510",
+    "source_sha256": "4c4c9dac08654e83894e374ce20128c24ef1371a3320fc09495110e416aa689b",
+    "phases": {
+      "startup": 14,
+      "revision-growth": 52
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 91,
+        "projected": 91,
+        "bytes": 91
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 65,
+      "phase": "revision-growth",
+      "follow": "pinned",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "code-reasoning-100-False",
+    "frames": 42,
+    "sha256": "09f5037c7b80affcae5f1b641807c4278b6314ea3c9a6af313efda0be266b018",
+    "source_sha256": "1e2d9485c41155074762b39ddef5f457f5ed7b40d2270bde7e5dde28d9130b50",
+    "phases": {
+      "startup": 7,
+      "revision-growth": 35
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 91,
+        "projected": 91,
+        "bytes": 91
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 41,
+      "phase": "revision-growth",
+      "follow": "pinned",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "code-reasoning-100-True",
+    "frames": 49,
+    "sha256": "7a185a0354492e4f7542fc83744a144a6c568ffd8d2016de02d4f4e84eed22f3",
+    "source_sha256": "eb492fc90dbc82199df22b40f687c1267aaeb686397cab2412424f2b39845458",
+    "phases": {
+      "startup": 14,
+      "revision-growth": 35
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 91,
+        "projected": 91,
+        "bytes": 91
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 48,
+      "phase": "revision-growth",
+      "follow": "pinned",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "code-reasoning-80-False",
+    "frames": 42,
+    "sha256": "a5b6ee720a0a28628887e596d9844d43340c3a190f4fc6785237619ca84ea88f",
+    "source_sha256": "1f5821fbf93eb9a748010597e1eaa50411f55fce59a86ef3bb3e33315f6c2c7b",
+    "phases": {
+      "startup": 7,
+      "revision-growth": 35
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 91,
+        "projected": 91,
+        "bytes": 91
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 41,
+      "phase": "revision-growth",
+      "follow": "pinned",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "code-reasoning-80-True",
+    "frames": 56,
+    "sha256": "fdc53d7a4be7b197feda1acff10b7fece6b9bbfe645c6f3aebfcc5d15d7d3833",
+    "source_sha256": "3bf086b71137c0dc58f46e015aedb331a46509315aba534ffe402c3d6eb8dfe4",
+    "phases": {
+      "startup": 17,
+      "revision-growth": 39
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 91,
+        "projected": 91,
+        "bytes": 91
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 55,
+      "phase": "revision-growth",
+      "follow": "pinned",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "context-free-mount",
+    "frames": 120,
+    "sha256": "65ca38cd583ead7816deebda257b3e2dcbb4360fa5f13fd2651f6cc4d1370c47",
+    "source_sha256": "59b7dc2c031bb70402b3889cbffab99300f6727458b29dfea0e65e3a68d3cf57",
+    "phases": {
+      "paging-initial-stream": 4,
+      "paging-initial-settle": 38,
+      "paging-backward": 11,
+      "paging-live": 14,
+      "resize-pinned": 16,
+      "resize-anchored": 3,
+      "paging-final-settle": 34
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1220,
+        "projected": 1220,
+        "bytes": 1220
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 37,
+        "phase": "paging-initial-settle",
+        "maximum_lag": 87.0,
+        "previous_maximum": 0,
+        "first_maximum": 87,
+        "previous_scroll": 0.0,
+        "last": 38,
+        "recovered_at": 39,
+        "recovery_seconds": 0.20776,
+        "observed_seconds": 0.130751
+      }
+    ],
+    "bounded_code_absences": [
+      {
+        "first": 63,
+        "last": 66,
+        "phase": "paging-live",
+        "before": "print(79)",
+        "after": "print(0)",
+        "before_scroll": 86,
+        "missing_scroll": 0,
+        "after_scroll": 0
+      }
+    ],
+    "final": {
+      "frame": 119,
+      "phase": "paging-final-settle",
+      "follow": "anchored",
+      "scroll": 94,
+      "maximum": 106
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "delays-160-False",
+    "frames": 51,
+    "sha256": "007c5f5e54b54fe046972834817bc5e83f36d361c3a7d9f507d62da8c74f8d78",
+    "source_sha256": "cdd3703f55015de68281bd48db2ad8a205ad60835d6bffaf44b99783610c7a0a",
+    "phases": {
+      "delays-initial-stream": 2,
+      "delays-initial-settle": 25,
+      "forced-readiness": 7,
+      "forced-storage": 2,
+      "forced-capacity": 4,
+      "delays-final-settle": 11
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1253,
+        "projected": 1253,
+        "bytes": 1253
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 22,
+        "phase": "delays-initial-settle",
+        "maximum_lag": 86.0,
+        "previous_maximum": 0,
+        "first_maximum": 86,
+        "previous_scroll": 0.0,
+        "last": 23,
+        "recovered_at": 24,
+        "recovery_seconds": 0.063686,
+        "observed_seconds": 0.037747
+      },
+      {
+        "first": 30,
+        "phase": "forced-readiness",
+        "maximum_lag": 1,
+        "previous_maximum": 86,
+        "first_maximum": 87,
+        "previous_scroll": 86,
+        "last": 31,
+        "recovered_at": 32,
+        "recovery_seconds": 0.042619,
+        "observed_seconds": 0.03276
+      },
+      {
+        "first": 38,
+        "phase": "forced-capacity",
+        "maximum_lag": 1,
+        "previous_maximum": 87,
+        "first_maximum": 88,
+        "previous_scroll": 87,
+        "last": 39,
+        "recovered_at": 40,
+        "recovery_seconds": 0.041425,
+        "observed_seconds": 0.032598
+      }
+    ],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 50,
+      "phase": "delays-final-settle",
+      "follow": "pinned",
+      "scroll": 88,
+      "maximum": 88
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "delays-160-True",
+    "frames": 72,
+    "sha256": "86078d54b195e52ea3087784fc897238025e57438e13527c4fd348a6dbbf4c00",
+    "source_sha256": "6781510ec031c149ebf6bbde3e79d781ef019b39d306f0db5c2130286c583681",
+    "phases": {
+      "delays-initial-stream": 5,
+      "delays-initial-settle": 40,
+      "forced-readiness": 6,
+      "forced-storage": 8,
+      "forced-capacity": 5,
+      "delays-final-settle": 8
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1253,
+        "projected": 1253,
+        "bytes": 1253
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 40,
+        "phase": "delays-initial-settle",
+        "maximum_lag": 87.0,
+        "previous_maximum": 0,
+        "first_maximum": 87,
+        "previous_scroll": 0.0,
+        "last": 41,
+        "recovered_at": 42,
+        "recovery_seconds": 0.117042,
+        "observed_seconds": 0.037918
+      },
+      {
+        "first": 49,
+        "phase": "forced-readiness",
+        "maximum_lag": 1,
+        "previous_maximum": 86,
+        "first_maximum": 87,
+        "previous_scroll": 86,
+        "last": 50,
+        "recovered_at": 51,
+        "recovery_seconds": 0.097094,
+        "observed_seconds": 0.056177
+      },
+      {
+        "first": 58,
+        "phase": "forced-storage",
+        "maximum_lag": 1,
+        "previous_maximum": 87,
+        "first_maximum": 88,
+        "previous_scroll": 87,
+        "last": 59,
+        "recovered_at": 60,
+        "recovery_seconds": 0.065186,
+        "observed_seconds": 0.019856
+      },
+      {
+        "first": 63,
+        "phase": "forced-capacity",
+        "maximum_lag": 3,
+        "previous_maximum": 87,
+        "first_maximum": 90,
+        "previous_scroll": 87,
+        "last": 63,
+        "recovered_at": 64,
+        "recovery_seconds": 0.043525,
+        "observed_seconds": 0.0
+      },
+      {
+        "first": 65,
+        "phase": "delays-final-settle",
+        "maximum_lag": 1,
+        "previous_maximum": 90,
+        "first_maximum": 91,
+        "previous_scroll": 90,
+        "last": 65,
+        "recovered_at": 66,
+        "recovery_seconds": 0.016313,
+        "observed_seconds": 0.0
+      }
+    ],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 71,
+      "phase": "delays-final-settle",
+      "follow": "pinned",
+      "scroll": 91,
+      "maximum": 91
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "delays-80-False",
+    "frames": 49,
+    "sha256": "0d3158d9a8c5ca3e487d3952f09cf4a6b85f624b9f57a87fb3fce350722aa11a",
+    "source_sha256": "f583ed5f1753525a20a5045f034917cc07a438f891927e96729dd225898d4fb1",
+    "phases": {
+      "delays-initial-stream": 1,
+      "delays-initial-settle": 18,
+      "forced-readiness": 9,
+      "forced-storage": 4,
+      "forced-capacity": 7,
+      "delays-final-settle": 10
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1253,
+        "projected": 1253,
+        "bytes": 1253
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 17,
+        "phase": "delays-initial-settle",
+        "maximum_lag": 173.0,
+        "previous_maximum": 0,
+        "first_maximum": 173,
+        "previous_scroll": 0.0,
+        "last": 18,
+        "recovered_at": 19,
+        "recovery_seconds": 0.124144,
+        "observed_seconds": 0.091783
+      },
+      {
+        "first": 24,
+        "phase": "forced-readiness",
+        "maximum_lag": 2,
+        "previous_maximum": 169,
+        "first_maximum": 171,
+        "previous_scroll": 169,
+        "last": 25,
+        "recovered_at": 26,
+        "recovery_seconds": 0.044958,
+        "observed_seconds": 0.031675
+      },
+      {
+        "first": 31,
+        "phase": "forced-storage",
+        "maximum_lag": 1,
+        "previous_maximum": 171,
+        "first_maximum": 172,
+        "previous_scroll": 171,
+        "last": 32,
+        "recovered_at": 33,
+        "recovery_seconds": 0.020002,
+        "observed_seconds": 0.015812
+      },
+      {
+        "first": 37,
+        "phase": "forced-capacity",
+        "maximum_lag": 3,
+        "previous_maximum": 172,
+        "first_maximum": 175,
+        "previous_scroll": 172,
+        "last": 38,
+        "recovered_at": 39,
+        "recovery_seconds": 0.030982,
+        "observed_seconds": 0.004657
+      },
+      {
+        "first": 40,
+        "phase": "delays-final-settle",
+        "maximum_lag": 4,
+        "previous_maximum": 175,
+        "first_maximum": 179,
+        "previous_scroll": 175,
+        "last": 40,
+        "recovered_at": 41,
+        "recovery_seconds": 0.135468,
+        "observed_seconds": 0.0
+      },
+      {
+        "first": 46,
+        "phase": "delays-final-settle",
+        "maximum_lag": 62,
+        "previous_maximum": 115,
+        "first_maximum": 116,
+        "previous_scroll": 115,
+        "last": 48,
+        "recovered_at": null,
+        "recovery_seconds": null,
+        "observed_seconds": 0.052396
+      }
+    ],
+    "bounded_code_absences": [
+      {
+        "first": 17,
+        "last": 18,
+        "phase": "delays-initial-settle",
+        "before": "print(0)",
+        "after": "print(103)",
+        "before_scroll": 0.0,
+        "missing_scroll": 0.0,
+        "after_scroll": 173
+      },
+      {
+        "first": 41,
+        "last": 42,
+        "phase": "delays-final-settle",
+        "before": "print(104)",
+        "after": "print(108)",
+        "before_scroll": 175,
+        "missing_scroll": 115,
+        "after_scroll": 115
+      }
+    ],
+    "final": {
+      "frame": 48,
+      "phase": "delays-final-settle",
+      "follow": "pinned",
+      "scroll": 115,
+      "maximum": 177
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "delays-80-True",
+    "frames": 73,
+    "sha256": "2f95537fc815ce208f38d722a2c222bccc268fe24c50f93ffbe16b6f76b024ca",
+    "source_sha256": "7c1b3995a1add528f5a4b034df32d93ab55cd4220aaf30413a19d3dc77621563",
+    "phases": {
+      "delays-initial-stream": 6,
+      "delays-initial-settle": 36,
+      "forced-readiness": 9,
+      "forced-storage": 6,
+      "forced-capacity": 4,
+      "delays-final-settle": 12
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1253,
+        "projected": 1253,
+        "bytes": 1253
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 37,
+        "phase": "delays-initial-settle",
+        "maximum_lag": 174.0,
+        "previous_maximum": 0,
+        "first_maximum": 174,
+        "previous_scroll": 0.0,
+        "last": 39,
+        "recovered_at": 40,
+        "recovery_seconds": 0.050528,
+        "observed_seconds": 0.026405
+      },
+      {
+        "first": 48,
+        "phase": "forced-readiness",
+        "maximum_lag": 2,
+        "previous_maximum": 169,
+        "first_maximum": 171,
+        "previous_scroll": 169,
+        "last": 49,
+        "recovered_at": 50,
+        "recovery_seconds": 0.053162,
+        "observed_seconds": 0.041622
+      },
+      {
+        "first": 58,
+        "phase": "forced-capacity",
+        "maximum_lag": 1,
+        "previous_maximum": 171,
+        "first_maximum": 172,
+        "previous_scroll": 171,
+        "last": 59,
+        "recovered_at": 60,
+        "recovery_seconds": 0.049879,
+        "observed_seconds": 0.040557
+      },
+      {
+        "first": 71,
+        "phase": "delays-final-settle",
+        "maximum_lag": 62,
+        "previous_maximum": 112,
+        "first_maximum": 174,
+        "previous_scroll": 112,
+        "last": 72,
+        "recovered_at": null,
+        "recovery_seconds": null,
+        "observed_seconds": 0.1449
+      }
+    ],
+    "bounded_code_absences": [
+      {
+        "first": 67,
+        "last": 67,
+        "phase": "delays-final-settle",
+        "before": "print(105)",
+        "after": "print(105)",
+        "before_scroll": 172,
+        "missing_scroll": 112,
+        "after_scroll": 112
+      }
+    ],
+    "final": {
+      "frame": 72,
+      "phase": "delays-final-settle",
+      "follow": "pinned",
+      "scroll": 112,
+      "maximum": 173
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "forced-capacity",
+    "frames": 22,
+    "sha256": "4d32db1c79e5a282cd852427f137d69656c187fda33619ebef64b676751249fe",
+    "source_sha256": "30ff72cd7c20c8b7fb2e282046b9fac21b293df63e1cedf3455d172c28b656ad",
+    "phases": {
+      "startup": 10,
+      "forced-capacity": 12
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 32,
+        "projected": 32,
+        "bytes": 32
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 21,
+      "phase": "forced-capacity",
+      "follow": "pinned",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "forced-navigation",
+    "frames": 18,
+    "sha256": "8709b1676ca71987b1b156a438046df496e15315030e32cb97e705bc0cbbcaf2",
+    "source_sha256": "ddbd19fe52daa4d9fde3f31b3e8348c87df4eff1ca061b683971ef9d290dd5b3",
+    "phases": {
+      "startup": 9,
+      "forced-navigation": 9
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 32,
+        "projected": 32,
+        "bytes": 32
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 17,
+      "phase": "forced-navigation",
+      "follow": "pinned",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "forced-page",
+    "frames": 18,
+    "sha256": "1004e5f668b9c410cd0a8f0dc64cd0a606642fd68aff1ebb4a5c40c767733cc3",
+    "source_sha256": "484aa421fd3dd5bd3a7ba26298dae9c0dd96439d74bfece3b0ecc58d0cda9e90",
+    "phases": {
+      "startup": 9,
+      "forced-page": 9
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 32,
+        "projected": 32,
+        "bytes": 32
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 17,
+      "phase": "forced-page",
+      "follow": "pinned",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "forced-read",
+    "frames": 95,
+    "sha256": "43afa6f2a1c77cec2e4c4dcc675dab087ed4ab1113fe13acd9f76faba7af75cc",
+    "source_sha256": "d4e95a0d6f43c8ead9f84357f222c5d812d368175c94a533dc12292ce0baa16a",
+    "phases": {
+      "startup": 9,
+      "forced-read": 86
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 54,
+        "projected": 54,
+        "bytes": 54
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 94,
+      "phase": "forced-read",
+      "follow": "anchored",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": [
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94
+    ]
+  },
+  {
+    "name": "forced-readiness",
+    "frames": 20,
+    "sha256": "d9e5ed5d88535dd54db48e53ae53ab132380e6ecf07fde877ccbbf8269fa622f",
+    "source_sha256": "ba347fc12dd43091bfe04f79803673345809acf4f84b92c97bb776df4414f1cc",
+    "phases": {
+      "startup": 11,
+      "forced-readiness": 9
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 32,
+        "projected": 32,
+        "bytes": 32
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 19,
+      "phase": "forced-readiness",
+      "follow": "pinned",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "forced-retirement",
+    "frames": 27,
+    "sha256": "2ea7d464d1697669f7ce8a7f0a01eb6835bebc17573282ce0b574f0b3c017081",
+    "source_sha256": "9164424c9458101627c04bc26d32bdbcdc03bf25187b801ee0c35e6b1e202589",
+    "phases": {
+      "startup": 27
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 43,
+        "projected": 43,
+        "bytes": 43
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 26,
+      "phase": "startup",
+      "follow": "pinned",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "overflow-160-False",
+    "frames": 75,
+    "sha256": "c58f082bb6918388b6fbea26ea265865c32fa44efb2cf583ade684cf9e1676b2",
+    "source_sha256": "0c60f28b4f9b390e443e55f5f02c5bce4ebd9c713733922a2ddace1a7c697456",
+    "phases": {
+      "overflow-initial-stream": 2,
+      "overflow-initial-settle": 25,
+      "overflow-user-input": 31,
+      "overflow-final-settle": 17
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1231,
+        "projected": 1231,
+        "bytes": 1231
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 22,
+        "phase": "overflow-initial-settle",
+        "maximum_lag": 86.0,
+        "previous_maximum": 0,
+        "first_maximum": 86,
+        "previous_scroll": 0.0,
+        "last": 23,
+        "recovered_at": 24,
+        "recovery_seconds": 0.119501,
+        "observed_seconds": 0.046321
+      }
+    ],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 74,
+      "phase": "overflow-final-settle",
+      "follow": "anchored",
+      "scroll": 80,
+      "maximum": 87
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "overflow-160-True",
+    "frames": 102,
+    "sha256": "62f0553769efa035d4e2f9a09508a6f1440cda6af4081081e52b0124f969b059",
+    "source_sha256": "938eb3934908e58e8c3dae698ea0fda36b9510863de8147b6db41ad3e492e5ba",
+    "phases": {
+      "overflow-initial-stream": 6,
+      "overflow-initial-settle": 40,
+      "overflow-user-input": 38,
+      "overflow-final-settle": 18
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1231,
+        "projected": 1231,
+        "bytes": 1231
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 42,
+        "phase": "overflow-initial-settle",
+        "maximum_lag": 87.0,
+        "previous_maximum": 0,
+        "first_maximum": 87,
+        "previous_scroll": 0.0,
+        "last": 43,
+        "recovered_at": 44,
+        "recovery_seconds": 0.215408,
+        "observed_seconds": 0.038856
+      }
+    ],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 101,
+      "phase": "overflow-final-settle",
+      "follow": "anchored",
+      "scroll": 80,
+      "maximum": 88
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "overflow-80-False",
+    "frames": 74,
+    "sha256": "154d62feb70ac72699a39b2007f2b68be52c922248b044d27ea9a60c55acd944",
+    "source_sha256": "d4f3a9a6e8f38b0c4050ab712c03abf88713e5b9808b8f7a8bb077c433acd65a",
+    "phases": {
+      "overflow-initial-stream": 5,
+      "overflow-initial-settle": 22,
+      "overflow-user-input": 29,
+      "overflow-final-settle": 18
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1231,
+        "projected": 1231,
+        "bytes": 1231
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 22,
+        "phase": "overflow-initial-settle",
+        "maximum_lag": 173.0,
+        "previous_maximum": 0,
+        "first_maximum": 173,
+        "previous_scroll": 0.0,
+        "last": 23,
+        "recovered_at": 24,
+        "recovery_seconds": 0.165064,
+        "observed_seconds": 0.102223
+      }
+    ],
+    "bounded_code_absences": [
+      {
+        "first": 22,
+        "last": 23,
+        "phase": "overflow-initial-settle",
+        "before": "print(0)",
+        "after": "print(103)",
+        "before_scroll": 0.0,
+        "missing_scroll": 0.0,
+        "after_scroll": 173
+      }
+    ],
+    "final": {
+      "frame": 73,
+      "phase": "overflow-final-settle",
+      "follow": "anchored",
+      "scroll": 164.0,
+      "maximum": 172
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "overflow-80-True",
+    "frames": 101,
+    "sha256": "9d29e19b026a27893e1a748165c591278e3356221c09560ef1b51022062fa139",
+    "source_sha256": "670fb5362ab5e29c58ebe0dcffdd8b3e03e9969a83d004d07eee48ef2992c4a4",
+    "phases": {
+      "overflow-initial-stream": 4,
+      "overflow-initial-settle": 42,
+      "overflow-user-input": 37,
+      "overflow-final-settle": 18
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1231,
+        "projected": 1231,
+        "bytes": 1231
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 41,
+        "phase": "overflow-initial-settle",
+        "maximum_lag": 173.0,
+        "previous_maximum": 0,
+        "first_maximum": 173,
+        "previous_scroll": 0.0,
+        "last": 42,
+        "recovered_at": 43,
+        "recovery_seconds": 0.031849,
+        "observed_seconds": 0.01449
+      }
+    ],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 100,
+      "phase": "overflow-final-settle",
+      "follow": "anchored",
+      "scroll": 164.0,
+      "maximum": 172
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "paging-160-False",
+    "frames": 90,
+    "sha256": "b6ef8d075b2638a46706678bfda0914dbb56d33e003a78f224b88cd09d62153b",
+    "source_sha256": "428b0015296d035ebc47356bee0837567c6e1cd00919dd5f7853b6a66dff5cfd",
+    "phases": {
+      "paging-initial-stream": 2,
+      "paging-initial-settle": 29,
+      "paging-backward": 10,
+      "paging-live": 13,
+      "resize-pinned": 2,
+      "resize-anchored": 1,
+      "paging-final-settle": 33
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1220,
+        "projected": 1220,
+        "bytes": 1220
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 26,
+        "phase": "paging-initial-settle",
+        "maximum_lag": 86.0,
+        "previous_maximum": 0,
+        "first_maximum": 86,
+        "previous_scroll": 0.0,
+        "last": 27,
+        "recovered_at": 28,
+        "recovery_seconds": 0.112008,
+        "observed_seconds": 0.037225
+      }
+    ],
+    "bounded_code_absences": [
+      {
+        "first": 51,
+        "last": 53,
+        "phase": "paging-live",
+        "before": "print(79)",
+        "after": "print(0)",
+        "before_scroll": 86,
+        "missing_scroll": 0,
+        "after_scroll": 0
+      }
+    ],
+    "final": {
+      "frame": 89,
+      "phase": "paging-final-settle",
+      "follow": "anchored",
+      "scroll": 78,
+      "maximum": 106
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "paging-160-True",
+    "frames": 116,
+    "sha256": "4197c81ae5a586012b02a22d797cb815c2ea724fe46366eea8af0114c831b80f",
+    "source_sha256": "0eaeb208ce8998eec13c65a2ac0ff91d9cacc805e08b5d0b6bdf516d59d2b986",
+    "phases": {
+      "paging-initial-stream": 4,
+      "paging-initial-settle": 35,
+      "paging-backward": 10,
+      "paging-live": 14,
+      "resize-pinned": 16,
+      "resize-anchored": 2,
+      "paging-final-settle": 35
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1220,
+        "projected": 1220,
+        "bytes": 1220
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 35,
+        "phase": "paging-initial-settle",
+        "maximum_lag": 87.0,
+        "previous_maximum": 0,
+        "first_maximum": 87,
+        "previous_scroll": 0.0,
+        "last": 36,
+        "recovered_at": 37,
+        "recovery_seconds": 0.125677,
+        "observed_seconds": 0.079597
+      }
+    ],
+    "bounded_code_absences": [
+      {
+        "first": 59,
+        "last": 62,
+        "phase": "paging-live",
+        "before": "print(79)",
+        "after": "print(0)",
+        "before_scroll": 86,
+        "missing_scroll": 0,
+        "after_scroll": 0
+      }
+    ],
+    "final": {
+      "frame": 115,
+      "phase": "paging-final-settle",
+      "follow": "anchored",
+      "scroll": 94,
+      "maximum": 106
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "paging-80-False",
+    "frames": 89,
+    "sha256": "54771b852f88668a1bbceb6bf67ad98acccba76dc0d955f4f0f8425a1b55707a",
+    "source_sha256": "a80a201de40e7f3c8d1cf928572bf6a049c794c93f9c8e4575f5071d0ac8f70c",
+    "phases": {
+      "paging-initial-stream": 2,
+      "paging-initial-settle": 21,
+      "paging-backward": 17,
+      "paging-live": 12,
+      "resize-pinned": 2,
+      "resize-anchored": 1,
+      "paging-final-settle": 34
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1220,
+        "projected": 1220,
+        "bytes": 1220
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 4,
+        "phase": "paging-initial-settle",
+        "maximum_lag": 13.0,
+        "previous_maximum": 0,
+        "first_maximum": 13,
+        "previous_scroll": 0.0,
+        "last": 5,
+        "recovered_at": 6,
+        "recovery_seconds": 0.028868,
+        "observed_seconds": 0.00883
+      },
+      {
+        "first": 18,
+        "phase": "paging-initial-settle",
+        "maximum_lag": 160,
+        "previous_maximum": 13,
+        "first_maximum": 110,
+        "previous_scroll": 13,
+        "last": 20,
+        "recovered_at": 21,
+        "recovery_seconds": 0.045925,
+        "observed_seconds": 0.020122
+      }
+    ],
+    "bounded_code_absences": [
+      {
+        "first": 18,
+        "last": 20,
+        "phase": "paging-initial-settle",
+        "before": "print(6)",
+        "after": "print(103)",
+        "before_scroll": 13,
+        "missing_scroll": 13,
+        "after_scroll": 173
+      },
+      {
+        "first": 50,
+        "last": 53,
+        "phase": "paging-live",
+        "before": "print(103)",
+        "after": "print(95)",
+        "before_scroll": 169,
+        "missing_scroll": 49,
+        "after_scroll": 161
+      }
+    ],
+    "final": {
+      "frame": 88,
+      "phase": "paging-final-settle",
+      "follow": "anchored",
+      "scroll": 161,
+      "maximum": 166
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "paging-80-True",
+    "frames": 112,
+    "sha256": "2031f1253c7cbfc6f28cbc0bd5aee433816ab75644d7c8905e10316cff052222",
+    "source_sha256": "73e2b87c7caf4879b06e491ad7490bfedd1004588e9e058de42b07739ba3b8ee",
+    "phases": {
+      "paging-initial-stream": 4,
+      "paging-initial-settle": 34,
+      "paging-backward": 16,
+      "paging-live": 19,
+      "resize-pinned": 3,
+      "resize-anchored": 2,
+      "paging-final-settle": 34
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1220,
+        "projected": 1220,
+        "bytes": 1220
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 33,
+        "phase": "paging-initial-settle",
+        "maximum_lag": 173.0,
+        "previous_maximum": 0,
+        "first_maximum": 173,
+        "previous_scroll": 0.0,
+        "last": 34,
+        "recovered_at": 35,
+        "recovery_seconds": 0.054519,
+        "observed_seconds": 0.036094
+      }
+    ],
+    "bounded_code_absences": [
+      {
+        "first": 69,
+        "last": 72,
+        "phase": "paging-live",
+        "before": "print(24)",
+        "after": "print(0)",
+        "before_scroll": 31.0,
+        "missing_scroll": 0,
+        "after_scroll": 0
+      },
+      {
+        "first": 76,
+        "last": 77,
+        "phase": "resize-anchored",
+        "before": "print(0)",
+        "after": "print(0)",
+        "before_scroll": 0,
+        "missing_scroll": 105,
+        "after_scroll": 6.0
+      }
+    ],
+    "final": {
+      "frame": 111,
+      "phase": "paging-final-settle",
+      "follow": "anchored",
+      "scroll": 6.0,
+      "maximum": 109
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "range-control-assistant",
+    "frames": 73,
+    "sha256": "4f41f9fa0c57699c4ed99a2a13b5aa27cf4604d2c6aacc59a6c276a0e13af5f1",
+    "source_sha256": "fda08b6bab8fc1c799233e52fd5f426a9aa7a4018c76c1569e5bbfff17b532fb",
+    "phases": {
+      "startup": 73
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1220,
+        "projected": 1220,
+        "bytes": 1220
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 38,
+        "phase": "startup",
+        "maximum_lag": 173.0,
+        "previous_maximum": 0,
+        "first_maximum": 173,
+        "previous_scroll": 0.0,
+        "last": 39,
+        "recovered_at": 40,
+        "recovery_seconds": 0.037401,
+        "observed_seconds": 0.014033
+      }
+    ],
+    "bounded_code_absences": [
+      {
+        "first": 38,
+        "last": 39,
+        "phase": "startup",
+        "before": "print(0)",
+        "after": "print(93)",
+        "before_scroll": 0.0,
+        "missing_scroll": 0.0,
+        "after_scroll": 163
+      }
+    ],
+    "final": {
+      "frame": 72,
+      "phase": "startup",
+      "follow": "anchored",
+      "scroll": 107.0,
+      "maximum": 116
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "range-control-reasoning",
+    "frames": 61,
+    "sha256": "12426ee5b66dfc0f0527a732ce9b293cb41468b7626c4f375a62aa8b11cbd938",
+    "source_sha256": "e76816e0941e8218218e152c77288124b2e80cffe88d2a1e07531bd3f969a7c0",
+    "phases": {
+      "startup": 61
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1220,
+        "projected": 1220,
+        "bytes": 1220
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 8,
+        "phase": "startup",
+        "maximum_lag": 22.0,
+        "previous_maximum": 0,
+        "first_maximum": 22,
+        "previous_scroll": 0.0,
+        "last": 10,
+        "recovered_at": 11,
+        "recovery_seconds": 0.081285,
+        "observed_seconds": 0.053665
+      },
+      {
+        "first": 28,
+        "phase": "startup",
+        "maximum_lag": 152,
+        "previous_maximum": 22,
+        "first_maximum": 174,
+        "previous_scroll": 22,
+        "last": 29,
+        "recovered_at": 30,
+        "recovery_seconds": 0.033459,
+        "observed_seconds": 0.014705
+      }
+    ],
+    "bounded_code_absences": [
+      {
+        "first": 28,
+        "last": 29,
+        "phase": "startup",
+        "before": "print(14)",
+        "after": "print(103)",
+        "before_scroll": 22,
+        "missing_scroll": 22,
+        "after_scroll": 174
+      }
+    ],
+    "final": {
+      "frame": 60,
+      "phase": "startup",
+      "follow": "anchored",
+      "scroll": 167.0,
+      "maximum": 176
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "reasoning-region",
+    "frames": 56,
+    "sha256": "ee44e1da1749ef52100eb80f0c992ad83e335fb1991524ba9d1bdd8faab97746",
+    "source_sha256": "92fd4e408521a0bcf17b5bf20b09369d0b33fda3713b9ec9f1b90e686f413002",
+    "phases": {
+      "startup": 56
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 54,
+        "projected": 54,
+        "bytes": 54
+      },
+      {
+        "status": "ok",
+        "accepted": 30,
+        "projected": 30,
+        "bytes": 30
+      },
+      {
+        "status": "ok",
+        "accepted": 0,
+        "projected": 0,
+        "bytes": 0
+      },
+      {
+        "status": "ok",
+        "accepted": 16,
+        "projected": 16,
+        "bytes": 16
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [
+      {
+        "first": 49,
+        "last": 53,
+        "phase": "startup",
+        "before": "print(101)",
+        "after": "print(101)",
+        "before_scroll": 0.0,
+        "missing_scroll": 0.0,
+        "after_scroll": 0.0
+      }
+    ],
+    "final": {
+      "frame": 55,
+      "phase": "startup",
+      "follow": "pinned",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "removal-assistant",
+    "frames": 43,
+    "sha256": "47bdff9add1e53072b4ee745f8ee972ee216288d5b0de0a7cc8bde92309cf466",
+    "source_sha256": "dfff1c63bdf9eb2eda10c833ac80cc9fe378e5802fda4a9f71ea5bf9eb5b2702",
+    "phases": {
+      "startup": 43
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1220,
+        "projected": 1220,
+        "bytes": 1220
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 3,
+        "phase": "startup",
+        "maximum_lag": 11.0,
+        "previous_maximum": 0,
+        "first_maximum": 11,
+        "previous_scroll": 0.0,
+        "last": 4,
+        "recovered_at": 5,
+        "recovery_seconds": 0.05019,
+        "observed_seconds": 0.03495
+      },
+      {
+        "first": 26,
+        "phase": "startup",
+        "maximum_lag": 162,
+        "previous_maximum": 11,
+        "first_maximum": 173,
+        "previous_scroll": 11,
+        "last": 27,
+        "recovered_at": 28,
+        "recovery_seconds": 0.231226,
+        "observed_seconds": 0.089573
+      }
+    ],
+    "bounded_code_absences": [
+      {
+        "first": 26,
+        "last": 27,
+        "phase": "startup",
+        "before": "print(4)",
+        "after": "print(93)",
+        "before_scroll": 11,
+        "missing_scroll": 11,
+        "after_scroll": 163
+      }
+    ],
+    "final": {
+      "frame": 42,
+      "phase": "startup",
+      "follow": "anchored",
+      "scroll": 159.0,
+      "maximum": 169
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "removal-reasoning",
+    "frames": 52,
+    "sha256": "90a15c3ba6ab3afdef698b083b1b94ad3bc4c2212a31ee6ba08fc992a04dcec9",
+    "source_sha256": "2638827b370331ce0e30f84533c24d0f4f570283e9876459b2687458aec9fb7b",
+    "phases": {
+      "startup": 52
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 1220,
+        "projected": 1220,
+        "bytes": 1220
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 32,
+        "phase": "startup",
+        "maximum_lag": 174.0,
+        "previous_maximum": 0,
+        "first_maximum": 174,
+        "previous_scroll": 0.0,
+        "last": 33,
+        "recovered_at": 34,
+        "recovery_seconds": 0.160356,
+        "observed_seconds": 0.014266
+      }
+    ],
+    "bounded_code_absences": [
+      {
+        "first": 32,
+        "last": 33,
+        "phase": "startup",
+        "before": "print(0)",
+        "after": "print(93)",
+        "before_scroll": 0.0,
+        "missing_scroll": 0.0,
+        "after_scroll": 164
+      }
+    ],
+    "final": {
+      "frame": 51,
+      "phase": "startup",
+      "follow": "anchored",
+      "scroll": 160.0,
+      "maximum": 170
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "roundtrip-assistant",
+    "frames": 112,
+    "sha256": "e7d2a4f68a1abae476e3416bdb3ede38f406b23c7ec3f5f254b08923a1ef0647",
+    "source_sha256": "c0d050802676f2c2d145261e4c0a935dd3d34f99c69af9bfd6c6930a21ddf484",
+    "phases": {
+      "startup": 112
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 530,
+        "projected": 530,
+        "bytes": 530
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 13,
+        "phase": "startup",
+        "maximum_lag": 40.0,
+        "previous_maximum": 0,
+        "first_maximum": 40,
+        "previous_scroll": 0.0,
+        "last": 14,
+        "recovered_at": 15,
+        "recovery_seconds": 0.032549,
+        "observed_seconds": 0.011343
+      }
+    ],
+    "bounded_code_absences": [
+      {
+        "first": 84,
+        "last": 87,
+        "phase": "startup",
+        "before": "print(51)",
+        "after": "print(0)",
+        "before_scroll": 43,
+        "missing_scroll": 6.0,
+        "after_scroll": 6.0
+      }
+    ],
+    "final": {
+      "frame": 111,
+      "phase": "startup",
+      "follow": "anchored",
+      "scroll": 6.0,
+      "maximum": 44
+    },
+    "duplicate_marker_frames": [
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83
+    ]
+  },
+  {
+    "name": "roundtrip-reasoning",
+    "frames": 74,
+    "sha256": "729ab98e3d7dc97bb93198d752a4b87920c8b1723e33371a7ffc76aaedad7aa1",
+    "source_sha256": "268d802168864cf7d656fd9e99b577e06dbe5d1a3fa6cec661d04e9c41e998f2",
+    "phases": {
+      "startup": 74
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 530,
+        "projected": 530,
+        "bytes": 530
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 7,
+        "phase": "startup",
+        "maximum_lag": 41.0,
+        "previous_maximum": 0,
+        "first_maximum": 41,
+        "previous_scroll": 0.0,
+        "last": 8,
+        "recovered_at": 9,
+        "recovery_seconds": 0.045564,
+        "observed_seconds": 0.011054
+      }
+    ],
+    "bounded_code_absences": [
+      {
+        "first": 56,
+        "last": 60,
+        "phase": "startup",
+        "before": "print(51)",
+        "after": "print(0)",
+        "before_scroll": 43,
+        "missing_scroll": 6.0,
+        "after_scroll": 6.0
+      }
+    ],
+    "final": {
+      "frame": 73,
+      "phase": "startup",
+      "follow": "anchored",
+      "scroll": 6.0,
+      "maximum": 44
+    },
+    "duplicate_marker_frames": [
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55
+    ]
+  },
+  {
+    "name": "turns-160-False",
+    "frames": 47,
+    "sha256": "8b3cf719aa48405714dc742ea5b42676f94af54b9162bf2477af6640348669c1",
+    "source_sha256": "e3bb40364245d379898e8ba9428eeba6f62f970732d2e79dc7628cf42f9b04a2",
+    "phases": {
+      "turns": 34,
+      "turns-final-settle": 13
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 54,
+        "projected": 54,
+        "bytes": 54
+      },
+      {
+        "status": "ok",
+        "accepted": 18,
+        "projected": 18,
+        "bytes": 18
+      },
+      {
+        "status": "ok",
+        "accepted": 25,
+        "projected": 25,
+        "bytes": 25
+      },
+      {
+        "status": "ok",
+        "accepted": 25,
+        "projected": 25,
+        "bytes": 25
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 46,
+      "phase": "turns-final-settle",
+      "follow": "pinned",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "turns-160-True",
+    "frames": 47,
+    "sha256": "2f1ae42e2187d33f98a5afca0107ead5ba63e1cb3c6270e68e9eb9125e59f253",
+    "source_sha256": "370c22775ac9e50f289c54545247f6da0dd51d7bf417d6c5ace332a584387821",
+    "phases": {
+      "turns": 33,
+      "turns-final-settle": 14
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 54,
+        "projected": 54,
+        "bytes": 54
+      },
+      {
+        "status": "ok",
+        "accepted": 18,
+        "projected": 18,
+        "bytes": 18
+      },
+      {
+        "status": "ok",
+        "accepted": 25,
+        "projected": 25,
+        "bytes": 25
+      },
+      {
+        "status": "ok",
+        "accepted": 25,
+        "projected": 25,
+        "bytes": 25
+      }
+    ],
+    "pinned_lag_intervals": [],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 46,
+      "phase": "turns-final-settle",
+      "follow": "pinned",
+      "scroll": 0.0,
+      "maximum": 0
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "turns-80-False",
+    "frames": 49,
+    "sha256": "b96ffc9f468124aa8bbd8313ea9b67f9cbab60061a9c40ec625b2f68f65fc740",
+    "source_sha256": "b0dcadec13222a8fce7c9b6a367c0bd49af68e949c2e86360d4003789559a665",
+    "phases": {
+      "turns": 35,
+      "turns-final-settle": 14
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 54,
+        "projected": 54,
+        "bytes": 54
+      },
+      {
+        "status": "ok",
+        "accepted": 18,
+        "projected": 18,
+        "bytes": 18
+      },
+      {
+        "status": "ok",
+        "accepted": 25,
+        "projected": 25,
+        "bytes": 25
+      },
+      {
+        "status": "ok",
+        "accepted": 25,
+        "projected": 25,
+        "bytes": 25
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 42,
+        "phase": "turns-final-settle",
+        "maximum_lag": 3.0,
+        "previous_maximum": 0,
+        "first_maximum": 2,
+        "previous_scroll": 0.0,
+        "last": 44,
+        "recovered_at": 45,
+        "recovery_seconds": 0.045583,
+        "observed_seconds": 0.029021
+      }
+    ],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 48,
+      "phase": "turns-final-settle",
+      "follow": "pinned",
+      "scroll": 3,
+      "maximum": 3
+    },
+    "duplicate_marker_frames": []
+  },
+  {
+    "name": "turns-80-True",
+    "frames": 48,
+    "sha256": "258191b2091b0e81ea6543b42df3c7509370388506ed302bf7618415dfc0a09e",
+    "source_sha256": "97e054b686e8af009e18a86309513bbd294166807a4a5d5c26e5f21594761f97",
+    "phases": {
+      "turns": 38,
+      "turns-final-settle": 10
+    },
+    "source_statuses": [
+      {
+        "status": "ok",
+        "accepted": 27,
+        "projected": 27,
+        "bytes": 27
+      },
+      {
+        "status": "ok",
+        "accepted": 54,
+        "projected": 54,
+        "bytes": 54
+      },
+      {
+        "status": "ok",
+        "accepted": 18,
+        "projected": 18,
+        "bytes": 18
+      },
+      {
+        "status": "ok",
+        "accepted": 25,
+        "projected": 25,
+        "bytes": 25
+      },
+      {
+        "status": "ok",
+        "accepted": 25,
+        "projected": 25,
+        "bytes": 25
+      }
+    ],
+    "pinned_lag_intervals": [
+      {
+        "first": 30,
+        "phase": "turns",
+        "maximum_lag": 2,
+        "previous_maximum": 0,
+        "first_maximum": 1,
+        "previous_scroll": 0.0,
+        "last": 33,
+        "recovered_at": 34,
+        "recovery_seconds": 0.068472,
+        "observed_seconds": 0.046895
+      },
+      {
+        "first": 39,
+        "phase": "turns-final-settle",
+        "maximum_lag": 1,
+        "previous_maximum": 2,
+        "first_maximum": 3,
+        "previous_scroll": 2,
+        "last": 39,
+        "recovered_at": 40,
+        "recovery_seconds": 0.199381,
+        "observed_seconds": 0.0
+      },
+      {
+        "first": 42,
+        "phase": "turns-final-settle",
+        "maximum_lag": 1,
+        "previous_maximum": 3,
+        "first_maximum": 4,
+        "previous_scroll": 3,
+        "last": 42,
+        "recovered_at": 43,
+        "recovery_seconds": 0.015183,
+        "observed_seconds": 0.0
+      }
+    ],
+    "bounded_code_absences": [],
+    "final": {
+      "frame": 47,
+      "phase": "turns-final-settle",
+      "follow": "pinned",
+      "scroll": 4,
+      "maximum": 4
+    },
+    "duplicate_marker_frames": []
+  }
+]

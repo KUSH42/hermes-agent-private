@@ -1,0 +1,1 @@
+statements {100: {'page': 3, 'page_backward': 3, 'lookup': 4, 'extent': 2, 'preparation_batch': 42}, 1000: {'page': 3, 'page_backward': 3, 'lookup': 4, 'extent': 2, 'preparation_batch': 42}, 10000: {'page': 3, 'page_backward': 3, 'lookup': 4, 'extent': 2, 'preparation_batch': 42}}

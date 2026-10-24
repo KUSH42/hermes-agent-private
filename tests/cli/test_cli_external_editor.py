@@ -29,6 +29,7 @@ def _make_cli(with_app=True):
     cli_obj._sudo_state = None
     cli_obj._secret_state = None
     cli_obj._approval_state = None
+    cli_obj._slash_confirm_state = None
     cli_obj._clarify_state = None
     cli_obj._skip_paste_collapse = False
     return cli_obj

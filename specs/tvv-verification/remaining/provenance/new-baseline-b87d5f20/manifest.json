@@ -1,0 +1,64 @@
+{
+  "kind": "new post-repair baseline; never historical evidence",
+  "runtime": {
+    "commit": "b87d5f20f8faef813f1ac797de659929bc005fce",
+    "patch": "runtime.patch",
+    "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "harness": {
+    "commit": "b87d5f20f8faef813f1ac797de659929bc005fce",
+    "path": "tests/tui/test_transcript_frame_continuity.py",
+    "source": "frame_harness.py",
+    "sha256": "99801ff65201c8a7563e1f5c35bd8ea54a623aa329de6315c47847d0c5d7c52a",
+    "patch": "harness.patch",
+    "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "working_directory": "<snapshot>",
+  "command": [
+    "timeout",
+    "--signal=TERM",
+    "--kill-after=10",
+    "240",
+    "bash",
+    "scripts/run_tests.sh",
+    "tests/tui/test_transcript_frame_continuity.py::test_investigation_flows_retain_painted_frame_traces",
+    "--junitxml=<run>/junit.xml"
+  ],
+  "environment_manifest": "environment.json",
+  "environment_sha256": "d53ffc49e322f29ccc1b79393ee1be49ee8262155185045f1b4ef96388b3f9ca",
+  "source_hashes_before": "source-hashes-before.json",
+  "source_hashes_before_sha256": "f69aa8d739cc4526b34ddbdfbf8efe30e1e557ea26bd66ec858c5f8cedf491bf",
+  "snapshot_archive_sha256": "178df870abb9f763142f8899879bb4e489fad579c17ebd6a14b3b737a06ab16e",
+  "snapshot_export": "git archive --format=tar b87d5f20f8faef813f1ac797de659929bc005fce",
+  "fixture": "Synthetic viewport question and deterministic synthetic stream content from frame_harness.py; no random seed in fixture",
+  "case_matrix": {
+    "flow": [
+      "turns",
+      "overflow",
+      "paging",
+      "delays"
+    ],
+    "size": [
+      [
+        80,
+        24
+      ],
+      [
+        160,
+        48
+      ]
+    ],
+    "effects": [
+      false,
+      true
+    ]
+  },
+  "expected": "16 reported test outcomes with retained synthetic traces; failures and timeouts remain explicit",
+  "process_timeout_seconds": 240,
+  "skipped": [
+    "full default suite: no runtime or test changes; bounded evidence matrix only",
+    "PTY checks: this experiment uses the retained headless harness"
+  ],
+  "historical_provenance": "unverified",
+  "parent_TVV_T1": "in-progress"
+}

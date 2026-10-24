@@ -1,0 +1,211 @@
+{
+  "tested_revision": "291248b023e23d9fa94564bdff05ee43a4133e4c",
+  "environment": {
+    "python": "3.11.13",
+    "textual": "8.2.8",
+    "platform": "Linux"
+  },
+  "resources": {
+    "cpu.max": "200000 100000",
+    "memory.max": "6442450944",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "source_hashes": {
+    "hermes_cli/tui/hermes.tcss": "73f9ce504bddc6ba584040075af6b71c293bca1e9ed5e16bf3d75b2c844febc4",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/anchor.py": "8d3706e7f414c7488e23b6a709f84e091b164967833f8494f32b7b09ab39215c",
+    "hermes_cli/tui/transcript/copy.py": "cb4d1cd45de1ccd40b66f62827bccec82a0db69bdd4c03877d10541afa9fa19f",
+    "hermes_cli/tui/transcript/regions.py": "eee41dbb2286df496d79f291dc62feeb336a83c9de8d46d030720320a5f78ffd",
+    "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+    "hermes_cli/tui/transcript/snapshot.py": "4f3fec7618a61fd4355ecdf5ea89074631e18a029652e76e90bf56fe521ae967",
+    "hermes_cli/tui/transcript/store.py": "1a7f036feb421b4a3d6bbf2b096397831c68bc51a8959851a0240551d2895550",
+    "hermes_cli/tui/transcript/window.py": "9f61d1e6af90461c890d9f697c756ac62e18c5dcde06df21350db7510cdb8ccd",
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "tests/tui/test_session_rendering.py": "1a92a8362a0682d4754ece059e49cccd04ef3b3486831a5fbcb3529ca5dedde9",
+    "tests/tui/test_transcript_panel_integration.py": "dfd1234fd26accf13c227f3363dba62778294ec56045ebe98497f9ec90f9ca5f"
+  },
+  "started_at": "2026-10-20T19:37:51.965251Z",
+  "ended_at": "2026-10-20T19:45:32.668559Z",
+  "source_hashes_match": true,
+  "memory_events": {
+    "low": 0,
+    "high": 0,
+    "max": 0,
+    "oom": 0,
+    "oom_kill": 0,
+    "oom_group_kill": 0
+  },
+  "owner_selection": {
+    "directory": "final-3",
+    "totals": {
+      "tests": 562,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "files": [
+      {
+        "path": "tests/tui/test_session_rendering.py",
+        "tests": 41,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "path": "tests/tui/test_transcript_replay.py",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "path": "tests/tui/test_transcript_capture.py",
+        "tests": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "path": "tests/tui/test_transcript_window.py",
+        "tests": 65,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "path": "tests/tui/test_transcript_copy.py",
+        "tests": 31,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "path": "tests/tui/test_archive_code_controls.py",
+        "tests": 31,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "path": "tests/tui/test_transcript_store.py",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "path": "tests/tui/test_transcript_sessions.py",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "path": "tests/tui/test_transcript_panel_integration.py",
+        "tests": 81,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "path": "tests/tui/test_invariants.py",
+        "tests": 248,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "path": "tests/tui/test_transcript_anchor.py",
+        "tests": 15,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "path": "tests/tui/test_transcript_navigation.py",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ]
+  },
+  "terminal": {
+    "directory": "terminal-continuation",
+    "at": "2026-10-20T19:46:47.188270Z",
+    "cases": [
+      {
+        "width": 80,
+        "height": 24,
+        "skin": "default",
+        "at": "2026-10-20T19:45:56.976413Z",
+        "frames": 635,
+        "clipboard_checks": 3,
+        "inherited_cutoff": 1,
+        "terminal": "xterm-256color",
+        "app": "hermes_cli.tui.app.HermesApp",
+        "passed": true,
+        "source_hashes_match": true,
+        "resources_match": true
+      },
+      {
+        "width": 80,
+        "height": 24,
+        "skin": "mono",
+        "at": "2026-10-20T19:46:06.006073Z",
+        "frames": 651,
+        "clipboard_checks": 3,
+        "inherited_cutoff": 1,
+        "terminal": "xterm-256color",
+        "app": "hermes_cli.tui.app.HermesApp",
+        "passed": true,
+        "source_hashes_match": true,
+        "resources_match": true
+      },
+      {
+        "width": 160,
+        "height": 48,
+        "skin": "default",
+        "at": "2026-10-20T19:46:26.345765Z",
+        "frames": 1727,
+        "clipboard_checks": 3,
+        "inherited_cutoff": 1,
+        "terminal": "xterm-256color",
+        "app": "hermes_cli.tui.app.HermesApp",
+        "passed": true,
+        "source_hashes_match": true,
+        "resources_match": true
+      },
+      {
+        "width": 160,
+        "height": 48,
+        "skin": "mono",
+        "at": "2026-10-20T19:46:47.165638Z",
+        "frames": 1743,
+        "clipboard_checks": 3,
+        "inherited_cutoff": 1,
+        "terminal": "xterm-256color",
+        "app": "hermes_cli.tui.app.HermesApp",
+        "passed": true,
+        "source_hashes_match": true,
+        "resources_match": true
+      }
+    ]
+  },
+  "preexisting_worktree_dependencies": [
+    "hermes_cli/tui/frame_screen.py",
+    "tests/tui/test_transcript_window.py: WindowApp.get_default_screen"
+  ],
+  "exclusions": [
+    "repository-wide suite",
+    "whole TUI directory",
+    "clean-checkout verification",
+    "real providers",
+    "geometry implementation",
+    "startup readiness",
+    "earlier timer and paint performance gates",
+    "historical fallback cause"
+  ]
+}

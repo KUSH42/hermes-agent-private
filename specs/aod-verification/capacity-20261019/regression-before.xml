@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.633" timestamp="2026-10-19T13:37:12.947260+00:00" hostname="host"><testcase classname="tests.tui.test_transcript_lifecycle" name="test_shutdown_capacity_preserves_raw_tail_and_stops_writer" time="0.463"><failure message="hermes_cli.tui.services.transcript.CaptureStopped: Capture admission stopped">tests/tui/test_transcript_lifecycle.py:233: in test_shutdown_capacity_preserves_raw_tail_and_stops_writer
+    assert row["capture_state"] == "interrupted"
+E   AssertionError: assert 'complete' == 'interrupted'
+E
+E     - interrupted
+E     + complete
+
+During handling of the above exception, another exception occurred:
+tests/tui/test_transcript_lifecycle.py:240: in test_shutdown_capacity_preserves_raw_tail_and_stops_writer
+    finish(db, service)
+tests/tui/test_transcript_capture.py:44: in finish
+    service.writer.finish(time.monotonic() + 5)
+hermes_cli/tui/services/transcript.py:111: in finish
+    barrier = self.submit([], internal=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/transcript.py:80: in submit
+    raise CaptureStopped("Capture admission stopped")
+E   hermes_cli.tui.services.transcript.CaptureStopped: Capture admission stopped</failure></testcase></testsuite></testsuites>

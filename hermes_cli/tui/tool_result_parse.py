@@ -1,0 +1,1297 @@
+"""Result parsers — v4 (sub-spec C).
+
+v4 parsers: `parse(ctx: ParseContext) -> ResultSummaryV4` (pure, frozen, all 8 categories).
+"""
+
+from __future__ import annotations
+
+from hermes_cli.tui.web_result_model import WEB_TOOL_NAMES
+from hermes_cli.tui.file_result_model import (
+    SEARCH_FILES_TOOL,
+    interpret_search_files_result,
+    read_file_content,
+    strip_truncation_hint as _strip_truncation_hint,
+)
+
+import dataclasses
+import json
+import logging
+import os
+import re
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Literal
+
+_log = logging.getLogger(__name__)
+
+from hermes_cli.tui.constants import GLYPH_ERR, GLYPH_OK
+from hermes_cli.tui.services.error_taxonomy import ErrorCategory as _EC
+from hermes_cli.tui.tool_category import ToolCategory as _TC, parse_mcp_name as _parse_mcp_name
+
+if TYPE_CHECKING:
+    from hermes_cli.tui.tool_category import ToolSpec
+
+
+
+# ===========================================================================
+# v4 schema (sub-spec C) — frozen dataclasses, pure parsers
+# ===========================================================================
+
+ChipKind = Literal["diff+", "diff-", "bytes", "count", "status", "exit", "mcp-source", "mcp-error"]
+ChipTone = Literal["success", "warning", "error", "neutral", "accent"]
+ActionKind = Literal[
+    "copy_err", "retry", "edit_cmd", "edit_args", "open_first", "copy_paths",
+    "copy_body", "copy_json", "open_url", "reconnect",
+]
+ArtifactKind = Literal["file", "url", "image"]
+
+_PAYLOAD_CAP = 65536  # 64 KiB
+_ARTIFACT_DISPLAY_CAP = 5  # B3: render-time display cap; parse stores ALL
+
+
+@dataclass(frozen=True, slots=True)
+class Chip:
+    """Summary chip rendered in header / footer.
+
+    Tone contract (do not violate):
+      - "error"   : failure (exit != 0, HTTP >= 400, exception, disconnect)
+      - "warning" : recoverable / partial (stderr with exit=0, HTTP 3xx,
+                    artifacts_truncated, diff deletions, retry succeeded)
+      - "success" : confirmed ok (exit=0 with output, HTTP 2xx, diff additions)
+      - "accent"  : provenance / source tag (mcp server, tool name)
+      - "neutral" : count-only (match counts, byte counts, sizes)
+    """
+    text: str
+    kind: ChipKind
+    tone: ChipTone = "neutral"
+    remediation: str | None = None  # A2: hint shown in footer for error chips
+
+
+_TONE_BY_KIND: dict[ChipKind, set[ChipTone]] = {
+    "diff+":      {"success"},
+    "diff-":      {"error"},
+    "bytes":      {"neutral"},
+    "count":      {"neutral", "success"},
+    "status":     {"success", "warning", "error", "neutral"},
+    "exit":       {"error", "success"},
+    "mcp-source": {"accent"},
+    "mcp-error":  {"error"},
+}
+
+
+@dataclass(frozen=True, slots=True)
+class Action:
+    label: str
+    hotkey: str
+    kind: ActionKind
+    payload: str | None
+    payload_truncated: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Artifact:
+    label: str
+    path_or_url: str
+    kind: ArtifactKind
+
+
+@dataclass(frozen=True, slots=True)
+class ResultSummaryV4:
+    primary: str | None
+    exit_code: int | None
+    chips: tuple[Chip, ...]
+    stderr_tail: str
+    actions: tuple[Action, ...]
+    artifacts: tuple[Artifact, ...]
+    is_error: bool
+    error_kind: "_EC | None" = None
+    artifacts_truncated: bool = False  # B3: True when artifacts > _ARTIFACT_DISPLAY_CAP
+
+    def __post_init__(self) -> None:
+        for chip in self.chips:
+            allowed = _TONE_BY_KIND.get(chip.kind)
+            if allowed is not None and chip.tone not in allowed:
+                raise ValueError(
+                    f"Chip(kind={chip.kind!r}) cannot have tone={chip.tone!r}; "
+                    f"allowed: {sorted(allowed)}"
+                )
+        seen: dict[str, str] = {}
+        for action in self.actions:
+            prior = seen.get(action.hotkey)
+            if prior is not None:
+                raise ValueError(
+                    f"Action hotkey collision: '{action.hotkey}' used by both "
+                    f"{prior!r} and {action.kind!r}"
+                )
+            seen[action.hotkey] = action.kind
+
+
+_RECOVERY_BY_CATEGORY: "dict" = {}  # populated lazily to avoid import-time cycle
+
+
+def _allowed_recovery(cat: "Any") -> "frozenset[str]":
+    """ER-5: return the set of recovery action kinds allowed for the given ErrorCategory."""
+    global _RECOVERY_BY_CATEGORY
+    if not _RECOVERY_BY_CATEGORY:
+        try:
+            from hermes_cli.tui.services.error_taxonomy import ErrorCategory as _EC
+            _RECOVERY_BY_CATEGORY = {
+                _EC.ENOENT:      frozenset({"retry", "edit_args"}),
+                _EC.EACCES:      frozenset({"edit_args"}),
+                _EC.ENOTDIR:     frozenset({"edit_args", "retry"}),
+                _EC.EINVAL:      frozenset({"edit_args"}),
+                _EC.TIMEOUT:     frozenset({"retry"}),
+                _EC.ENETUNREACH: frozenset({"retry"}),
+                _EC.SIGNAL:      frozenset({"retry"}),
+                _EC.USAGE:       frozenset({"edit_args"}),
+                _EC.RUNTIME:     frozenset({"retry"}),
+                _EC.UNKNOWN:     frozenset({"retry", "edit_args"}),
+            }
+        except Exception:
+            _log.debug("_allowed_recovery: error_taxonomy import failed", exc_info=True)
+    _DEFAULT: frozenset = frozenset({"retry", "edit_args"})
+    if cat is None:
+        return _DEFAULT
+    return _RECOVERY_BY_CATEGORY.get(cat, _DEFAULT)
+
+
+def inject_recovery_actions(summary: "ResultSummaryV4") -> "ResultSummaryV4":
+    """Ensure category-gated recovery actions + copy_err are present on error summaries.
+
+    - retry / edit_args: gated by _allowed_recovery(error_category).
+    - copy_err: always injected when stderr exists, regardless of category.
+    Call once, at hand-off to the panel (services/tools.py).
+    """
+    if not summary.is_error and not summary.stderr_tail:
+        return summary
+
+    # Classify from summary so callers don't need to pass error_category.
+    error_category = None
+    if summary.is_error:
+        try:
+            from hermes_cli.tui.services.error_taxonomy import classify_error
+            error_category = classify_error(summary.stderr_tail or None, summary.exit_code)
+        except Exception:
+            _log.debug("inject_recovery_actions: classify_error failed", exc_info=True)
+
+    allowed = _allowed_recovery(error_category)
+    actions = list(summary.actions)
+    changed = False
+
+    if summary.is_error:
+        if "retry" in allowed and not any(a.kind == "retry" for a in actions):
+            actions.insert(0, Action(label="retry", hotkey="r", kind="retry", payload=None))
+            changed = True
+        if "edit_args" in allowed and not any(a.kind == "edit_args" for a in actions):
+            # Insert after retry if present, else at head.
+            _retry_idx = next((i for i, a in enumerate(actions) if a.kind == "retry"), -1)
+            actions.insert(_retry_idx + 1, _make_edit_args())
+            changed = True
+
+    if summary.stderr_tail and not any(a.kind == "copy_err" for a in actions):
+        actions.append(Action(label="copy err", hotkey="e", kind="copy_err", payload=None))
+        changed = True
+
+    if not changed:
+        return summary
+    return dataclasses.replace(summary, actions=tuple(actions))
+
+
+# ---------------------------------------------------------------------------
+# v4 context structs
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True, slots=True)
+class ToolStart:
+    name: str
+    args: dict
+    cwd: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ToolComplete:
+    name: str
+    raw_result: object  # str | dict
+    exit_code: int | None = None
+    is_error: bool = False
+    error_kind: "_EC | None" = None
+    duration_ms: float | None = None
+
+
+@dataclass(frozen=True)
+class ParseContext:
+    complete: ToolComplete
+    start: ToolStart
+    spec: "ToolSpec"
+
+
+# ---------------------------------------------------------------------------
+# v4 shared helpers
+# ---------------------------------------------------------------------------
+
+def _humanize_bytes(b: int) -> str:
+    if b < 1024:
+        return f"{b}b"
+    if b < 1024 ** 2:
+        return f"{b / 1024:.1f}kb"
+    if b < 1024 ** 3:
+        return f"{b / 1024 ** 2:.1f}mb"
+    return f"{b / 1024 ** 3:.1f}gb"
+
+
+def _last_line_v4(text: str, max_len: int = 80) -> str:
+    for line in reversed(str(text).strip().splitlines()):
+        stripped = line.strip()
+        if stripped:
+            return stripped[:max_len]
+    return ""
+
+
+_STDERR_CAP = 300
+
+
+def _last_n_chars_v4(text: str, n: int = _STDERR_CAP) -> str:
+    """Return last N chars of stripped text, preserving internal newlines."""
+    stripped = str(text).strip()
+    return stripped[-n:] if len(stripped) > n else stripped
+
+
+def _raw_str(raw) -> str:
+    if isinstance(raw, str):
+        return raw
+    try:
+        return json.dumps(raw, ensure_ascii=False)
+    except Exception:
+        _log.debug("tool_result_parse._raw_str: json.dumps failed", exc_info=True)
+        return str(raw)
+
+
+def _truncate_payload(text: str) -> tuple[str, bool]:
+    if len(text) > _PAYLOAD_CAP:
+        return text[:_PAYLOAD_CAP], True
+    return text, False
+
+
+def _make_copy_body(raw_result) -> Action:
+    text = _raw_str(raw_result)
+    payload, truncated = _truncate_payload(text)
+    return Action("copy body", "c", "copy_body", payload, truncated)
+
+
+def _make_edit_args() -> Action:
+    """ER-5: recovery action that re-opens the user prompt with failed tool args pre-filled."""
+    return Action(label="edit args", hotkey="a", kind="edit_args", payload=None)
+
+
+def _make_copy_err(stderr_tail: str, raw_result=None) -> Action:
+    payload = stderr_tail or _last_line_v4(_raw_str(raw_result or ""))
+    payload, truncated = _truncate_payload(payload)
+    return Action("copy err", "e", "copy_err", payload, truncated)
+
+
+def _make_action(label: str, hotkey: str, kind: ActionKind,
+                 payload: str | None = None, truncated: bool = False) -> Action:
+    return Action(label, hotkey, kind, payload, truncated)
+
+
+# ---------------------------------------------------------------------------
+# v4 file_result
+# ---------------------------------------------------------------------------
+
+def _count_diff_hunks(text: str) -> tuple[int, int]:
+    additions = deletions = 0
+    for line in text.splitlines():
+        if line.startswith('+') and not line.startswith('+++'):
+            additions += 1
+        elif line.startswith('-') and not line.startswith('---'):
+            deletions += 1
+    return additions, deletions
+
+
+def file_result_v4(ctx: ParseContext) -> ResultSummaryV4:
+    raw = _raw_str(ctx.complete.raw_result)
+    is_error = ctx.complete.is_error
+    error_kind = ctx.complete.error_kind
+    path_arg = ctx.start.args.get("path") or ctx.start.args.get("file_path") or ""
+    cwd = ctx.start.cwd or os.getcwd()
+    is_write = ctx.spec.primary_result not in ("lines", "bytes")
+
+    if is_error:
+        stderr_tail = _last_n_chars_v4(raw)
+        return ResultSummaryV4(
+            primary=f"{GLYPH_ERR} error", exit_code=None, chips=(),
+            stderr_tail=stderr_tail, actions=(_make_copy_err(stderr_tail, raw),),
+            artifacts=(), is_error=True, error_kind=error_kind,
+        )
+
+    artifacts: tuple[Artifact, ...] = ()
+    if path_arg:
+        abs_path = path_arg if os.path.isabs(path_arg) else os.path.join(cwd, path_arg)
+        artifacts = (Artifact(label=os.path.basename(abs_path), path_or_url=abs_path, kind="file"),)
+
+    if is_write:
+        additions, deletions = _count_diff_hunks(raw)
+        if additions == 0 and deletions == 0:
+            # Check for "no changes" indicators
+            if not raw.strip() or "no change" in raw.lower() or "unchanged" in raw.lower():
+                return ResultSummaryV4(
+                    primary="✓ no changes", exit_code=None, chips=(),  # il-glyph-exempt: pre-DSR literal
+                    stderr_tail="", actions=(_make_action("open first", "o", "open_first"),),
+                    artifacts=artifacts, is_error=False,
+                )
+            # Fallback: count written lines
+            n = len([l for l in raw.splitlines() if l.strip()])
+            # C5: suppress count chip when n <= 1 (uninformative for short responses)
+            count_chips: tuple = (Chip(f"{n}", "count", "neutral"),) if n > 1 else ()
+            return ResultSummaryV4(
+                primary=f"✓ wrote {n} lines", exit_code=None,  # il-glyph-exempt: pre-DSR literal
+                chips=count_chips,
+                stderr_tail="", actions=(_make_action("open first", "o", "open_first"),),
+                artifacts=artifacts, is_error=False,
+            )
+        chips: list[Chip] = []
+        if additions:
+            chips.append(Chip(f"+{additions}", "diff+", "success"))
+        if deletions:
+            chips.append(Chip(f"-{deletions}", "diff-", "error"))
+        return ResultSummaryV4(
+            primary=f"✓ +{additions} -{deletions}", exit_code=None,  # il-glyph-exempt: pre-DSR literal
+            chips=tuple(chips), stderr_tail="",
+            actions=(_make_action("open first", "o", "open_first"),),
+            artifacts=artifacts, is_error=False,
+        )
+    else:
+        # Read: bytes
+        content = read_file_content(raw) if ctx.start.name == "read_file" else None
+        size = len((content if content is not None else raw).encode("utf-8", errors="replace"))
+        size_str = _humanize_bytes(size)
+        copy_body = _make_copy_body(raw)
+        return ResultSummaryV4(
+            primary=f"✓ {size_str}", exit_code=None,  # il-glyph-exempt: pre-DSR literal
+            chips=(Chip(size_str, "bytes", "neutral"),),
+            stderr_tail="",
+            actions=(_make_action("open first", "o", "open_first"), copy_body),
+            artifacts=artifacts, is_error=False,
+        )
+
+
+# ---------------------------------------------------------------------------
+# M5: Central remediation registry
+# ---------------------------------------------------------------------------
+
+RemediationKey = tuple["_TC", "_EC"]  # (tool_category, error_category)
+
+_REMEDIATIONS: "dict[RemediationKey, str]" = {
+    (_TC.SHELL, _EC.TIMEOUT):     "increase timeout_sec parameter",
+    (_TC.SHELL, _EC.SIGNAL):      "process was killed — check memory or resource limits",
+    (_TC.SHELL, _EC.EACCES):      "check file permissions or run with sudo",
+    (_TC.CODE,  _EC.TIMEOUT):     "increase execution timeout in config",
+    (_TC.CODE,  _EC.SIGNAL):      "script was killed — check for infinite loops or memory use",
+    (_TC.MCP,   _EC.TIMEOUT):     "increase timeout or check server load",
+    (_TC.MCP,   _EC.EINVAL):      "check server output — invalid JSON response",
+    (_TC.MCP,   _EC.SIGNAL):      "server may have crashed — check logs",
+    (_TC.WEB,   _EC.EACCES):      "check API credentials or auth header",
+    (_TC.WEB,   _EC.TIMEOUT):     "increase request timeout or retry",
+    (_TC.WEB,   _EC.ENETUNREACH): "check connectivity; DNS or proxy may be down",
+}
+
+
+def register_remediation(category: "_TC", error_kind: "str | _EC", hint: str) -> None:
+    """Register a remediation hint. MCP servers / plugins may call this."""
+    _REMEDIATIONS[(category, _to_ec(error_kind) or _EC.UNKNOWN)] = hint
+
+
+def lookup_remediation(category: "_TC", error_kind: "str | _EC | None") -> str | None:
+    if error_kind is None:
+        return None
+    return _REMEDIATIONS.get((category, _to_ec(error_kind)))
+
+
+# ---------------------------------------------------------------------------
+# v4 shell_result
+# ---------------------------------------------------------------------------
+
+def _count_nonempty_lines(text: str) -> int:
+    return sum(1 for line in text.splitlines() if line.strip())
+
+
+
+
+def shell_result_v4(ctx: ParseContext) -> ResultSummaryV4:
+    raw = _raw_str(ctx.complete.raw_result)
+    exit_code = ctx.complete.exit_code
+    is_error = ctx.complete.is_error or (exit_code is not None and exit_code != 0)
+    error_kind = ctx.complete.error_kind
+    cmd = str(ctx.start.args.get("command") or ctx.start.args.get("cmd") or "")
+    stderr_tail = _last_n_chars_v4(raw) if is_error else ""
+
+    # C1: detect timeout/signal error kinds from exit code and output content
+    if is_error and error_kind is None:
+        raw_lower = raw.lower()
+        if exit_code == 124 or "timed out" in raw_lower or "timeout expired" in raw_lower:
+            error_kind = _EC.TIMEOUT
+        elif exit_code in (137, 143) or any(s in raw_lower for s in ("killed", "sigkill", "sigterm")):
+            error_kind = _EC.SIGNAL
+
+    # C2: determine remediation hint
+    remediation: str | None = None
+    if is_error:
+        if exit_code == 127:
+            remediation = "command not found — check PATH"
+        else:
+            remediation = lookup_remediation(_TC.SHELL, error_kind)
+
+    if error_kind == _EC.TIMEOUT:
+        chips = (Chip("timeout", "exit", "error", remediation=remediation),)
+        return ResultSummaryV4(
+            primary=f"{GLYPH_ERR} timeout", exit_code=exit_code,
+            chips=chips,
+            stderr_tail=stderr_tail,
+            actions=(
+                _make_copy_err(stderr_tail, raw),
+                _make_action("retry", "r", "retry"),
+                _make_action("edit cmd", "E", "edit_cmd", cmd),
+            ),
+            artifacts=(), is_error=True, error_kind=error_kind,
+        )
+
+    if is_error:
+        code_str = str(exit_code) if exit_code is not None else "?"
+        chips = (Chip(f"exit {code_str}", "exit", "error", remediation=remediation),)
+        return ResultSummaryV4(
+            primary=f"{GLYPH_ERR} exit {code_str}", exit_code=exit_code,
+            chips=chips,
+            stderr_tail=stderr_tail,
+            actions=(
+                _make_copy_err(stderr_tail, raw),
+                _make_action("retry", "r", "retry"),
+                _make_action("edit cmd", "E", "edit_cmd", cmd),
+            ),
+            artifacts=(), is_error=True, error_kind=error_kind,
+        )
+
+    n = _count_nonempty_lines(raw)
+    copy_body = _make_copy_body(raw)
+    return ResultSummaryV4(
+        primary=f"✓ {n} lines", exit_code=exit_code,  # il-glyph-exempt: pre-DSR literal
+        chips=(), stderr_tail="",
+        actions=(copy_body,),
+        artifacts=(), is_error=False,
+    )
+
+
+# ---------------------------------------------------------------------------
+# v4 code_result
+# ---------------------------------------------------------------------------
+
+_MEDIA_LINE_RE_V4 = re.compile(r'^MEDIA:\s*(.+)$', re.MULTILINE | re.IGNORECASE)
+_IMAGE_EXTS_V4 = frozenset({'.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'})
+
+
+def _extract_media_artifacts(raw: str) -> tuple[Artifact, ...]:
+    """Extract ALL media artifacts (no cap — caller handles B3 truncation)."""
+    arts: list[Artifact] = []
+    for m in _MEDIA_LINE_RE_V4.finditer(raw):
+        path = m.group(1).strip()
+        ext = os.path.splitext(path)[1].lower()
+        kind: ArtifactKind = "image" if ext in _IMAGE_EXTS_V4 else "file"
+        arts.append(Artifact(label=os.path.basename(path), path_or_url=path, kind=kind))
+    return tuple(arts)
+
+
+
+
+def code_result_v4(ctx: ParseContext) -> ResultSummaryV4:
+    raw = _raw_str(ctx.complete.raw_result)
+    exit_code = ctx.complete.exit_code
+    is_error = ctx.complete.is_error or (exit_code is not None and exit_code != 0)
+    error_kind = ctx.complete.error_kind
+    code_text = str(ctx.start.args.get("code") or "")
+    stderr_tail = _last_n_chars_v4(raw) if is_error else ""
+    artifacts = _extract_media_artifacts(raw)
+    artifacts_truncated = len(artifacts) > _ARTIFACT_DISPLAY_CAP  # B3
+
+    # C1: detect timeout/signal error kinds from exit code and output content
+    if is_error and error_kind is None:
+        raw_lower = raw.lower()
+        if exit_code == 124 or "timed out" in raw_lower or "timeout expired" in raw_lower:
+            error_kind = _EC.TIMEOUT
+        elif exit_code in (137, 143) or any(s in raw_lower for s in ("killed", "sigkill", "sigterm")):
+            error_kind = _EC.SIGNAL
+
+    # C2: determine remediation hint
+    code_remediation: str | None = None
+    if is_error:
+        if "ModuleNotFoundError" in raw or "ImportError" in raw:
+            code_remediation = "install missing package via pip"
+        else:
+            code_remediation = lookup_remediation(_TC.CODE, error_kind)
+
+    if error_kind == _EC.TIMEOUT or is_error:
+        code_str = str(exit_code) if exit_code is not None else "?"
+        primary = f"{GLYPH_ERR} timeout" if error_kind == _EC.TIMEOUT else f"{GLYPH_ERR} exit {code_str}"
+        return ResultSummaryV4(
+            primary=primary, exit_code=exit_code,
+            chips=(Chip(primary[2:], "exit", "error", remediation=code_remediation),),
+            stderr_tail=stderr_tail,
+            actions=(
+                _make_copy_err(stderr_tail, raw),
+                _make_action("retry", "r", "retry"),
+                _make_action("edit cmd", "E", "edit_cmd", code_text),
+            ),
+            artifacts=artifacts, is_error=True, error_kind=error_kind,
+            artifacts_truncated=artifacts_truncated,
+        )
+
+    n = _count_nonempty_lines(raw)
+    dur = ctx.complete.duration_ms
+    if dur is not None:
+        primary = f"✓ {int(dur)}ms · stdout {n} lines"  # il-glyph-exempt: pre-DSR literal
+    else:
+        primary = f"✓ {n} lines"  # il-glyph-exempt: pre-DSR literal
+    return ResultSummaryV4(
+        primary=primary, exit_code=exit_code, chips=(),
+        stderr_tail="", actions=(_make_copy_body(raw),),
+        artifacts=artifacts, is_error=False,
+        artifacts_truncated=artifacts_truncated,
+    )
+
+
+# ---------------------------------------------------------------------------
+# v4 search_result
+# ---------------------------------------------------------------------------
+
+_SEARCH_FILE_RE = re.compile(r'^([\w./_-]+\.[\w]+|/[\w./_-]+)')
+_URL_RE = re.compile(r'^https?://', re.IGNORECASE)
+
+# Separate from _URL_RE (anchored) — this searches anywhere in the body.
+_BODY_URL_RE: re.Pattern[str] = re.compile(r'https?://', re.IGNORECASE)
+
+
+def _has_url_in_body(raw: str) -> bool:
+    return bool(_BODY_URL_RE.search(raw))
+
+
+def _parse_search_json(result: str) -> dict | None:
+    """Return dict when result is JSON search output {matches:[{path,line,...}], ...}."""
+    s = result.lstrip()
+    if not s or s[0] != "{":
+        return None
+    try:
+        import json as _json
+        data = _json.loads(result)
+    except (ValueError, MemoryError):  # il-ex-1-exempt: swallow
+        return None
+    if not isinstance(data, dict):
+        return None
+    matches = data.get("matches")
+    if not isinstance(matches, list):
+        return None
+    return data
+
+
+def _extract_search_artifacts(result: str) -> tuple[Artifact, ...]:
+    """Extract ALL search artifacts (no cap — caller handles B3 truncation)."""
+    arts: list[Artifact] = []
+    seen: set[str] = set()
+
+    data = _parse_search_json(result)
+    if data is not None:
+        for m in data.get("matches") or ():
+            if not isinstance(m, dict):
+                continue
+            path = m.get("path") or m.get("file")
+            if not path or path in seen:
+                continue
+            arts.append(Artifact(
+                label=os.path.basename(str(path)),
+                path_or_url=str(path), kind="file",
+            ))
+            seen.add(path)
+        return tuple(arts)
+
+    for line in result.splitlines():
+        # URL result lines
+        stripped = line.strip()
+        if _URL_RE.match(stripped):
+            url = stripped.split()[0]
+            if url not in seen:
+                try:
+                    from urllib.parse import urlparse
+                    host = urlparse(url).hostname or url[:40]
+                except Exception:
+                    _log.debug("tool_result_parse: urlparse failed", exc_info=True)
+                    host = url[:40]
+                arts.append(Artifact(label=host, path_or_url=url, kind="url"))
+                seen.add(url)
+        else:
+            colon_idx = line.find(':')
+            if colon_idx > 0:
+                candidate = line[:colon_idx]
+                if _SEARCH_FILE_RE.match(candidate) and candidate not in seen:
+                    arts.append(Artifact(
+                        label=os.path.basename(candidate),
+                        path_or_url=candidate, kind="file",
+                    ))
+                    seen.add(candidate)
+    return tuple(arts)
+
+
+def _count_distinct_files(artifacts: tuple[Artifact, ...]) -> int:
+    return sum(1 for a in artifacts if a.kind == "file")
+
+
+def search_result_v4(ctx: ParseContext) -> ResultSummaryV4:
+    raw = _raw_str(ctx.complete.raw_result)
+    is_error = ctx.complete.is_error
+
+    if is_error:
+        return ResultSummaryV4(
+            primary=f"{GLYPH_ERR} error", exit_code=None, chips=(),
+            stderr_tail=_last_n_chars_v4(raw),
+            actions=(_make_copy_err("", raw),),
+            artifacts=(), is_error=True, error_kind=ctx.complete.error_kind,
+        )
+
+    file_model = interpret_search_files_result(raw) if ctx.start.name == SEARCH_FILES_TOOL else None
+    if file_model is not None:
+        raw, trunc_offset = file_model.envelope_text, file_model.next_offset
+    elif ctx.start.name == "web_search":
+        from hermes_cli.tui.web_result_model import interpret_web_result
+        model = interpret_web_result(ctx.start.name, raw)
+        if model is not None:
+            return _web_semantic_summary(model, raw)
+        trunc_offset = None
+    else:
+        raw, trunc_offset = _strip_truncation_hint(raw)
+
+    if file_model is not None and file_model.mode in ("files", "count"):
+        match_count = file_model.total_count
+        paths = file_model.files if file_model.mode == "files" else tuple(path for path, _ in file_model.counts)
+        artifacts = tuple(Artifact(label=os.path.basename(path), path_or_url=path, kind="file") for path in paths)
+    else:
+        lines = [l for l in raw.splitlines() if l.strip()]
+        # Prefer structured counts when result is JSON (search_files, web_search).
+        search_json = _parse_search_json(raw)
+        if search_json is not None:
+            matches = search_json.get("matches") or []
+            total = search_json.get("total_count")
+            match_count = int(total) if isinstance(total, int) else len(matches)
+        else:
+            try:
+                import json as _json
+                _parsed = _json.loads(raw)
+                _web = _parsed.get("data", {}).get("web", [])
+                match_count = len(_web) if isinstance(_web, list) else len(lines)
+            except Exception:
+                _log.debug("tool_result_parse: web search JSON parse failed", exc_info=True)
+                match_count = len(lines)
+        artifacts = _extract_search_artifacts(raw)
+        if ctx.start.name == "web_search":
+            from hermes_cli.tui.web_result_model import web_link_target
+            artifacts = tuple(a for a in artifacts if a.kind != "url" or web_link_target(a.path_or_url) is not None)
+    artifacts_truncated = len(artifacts) > _ARTIFACT_DISPLAY_CAP  # B3
+    file_count = _count_distinct_files(artifacts)
+    has_urls = any(a.kind == "url" for a in artifacts)
+
+    if file_model is not None and file_model.mode == "files":
+        primary = f"{GLYPH_OK} {match_count} files"
+        chips: list[Chip] = [Chip(f"{match_count} files", "count", "neutral")]
+    elif has_urls:
+        primary = f"✓ {match_count} results"  # il-glyph-exempt: pre-DSR literal
+        chips = [Chip(f"{match_count} results", "count", "neutral")]
+    elif file_count > 0:
+        primary = f"✓ {match_count} matches · {file_count} files"  # il-glyph-exempt: pre-DSR literal
+        chips = [Chip(f"{match_count} matches", "count", "neutral")]
+    else:
+        primary = f"✓ {match_count} matches"  # il-glyph-exempt: pre-DSR literal
+        chips = [] if match_count == 0 else [Chip(f"{match_count} matches", "count", "neutral")]
+
+    if trunc_offset is not None:
+        chips.append(Chip("truncated", "status", "warning"))
+
+    query = str(ctx.start.args.get("query") or ctx.start.args.get("pattern") or "")
+    file_paths = "\n".join(a.path_or_url for a in artifacts if a.kind == "file")
+    actions: list[Action] = []
+    if artifacts:
+        actions.append(_make_action("open first", "o", "open_first"))
+    if file_paths:
+        actions.append(_make_action("copy paths", "p", "copy_paths", file_paths))
+    if query:
+        actions.append(_make_action("edit cmd", "E", "edit_cmd", query))
+    if trunc_offset is not None:
+        actions.append(_make_action(f"load +{trunc_offset}", "m", "retry", str(trunc_offset)))
+
+    return ResultSummaryV4(
+        primary=primary, exit_code=None, chips=tuple(chips),
+        stderr_tail="", actions=tuple(actions),
+        artifacts=artifacts, is_error=False,
+        artifacts_truncated=artifacts_truncated,
+    )
+
+
+# ---------------------------------------------------------------------------
+# v4 web_result
+# ---------------------------------------------------------------------------
+
+_HTTP_STATUS_LINE_RE = re.compile(r'HTTP/\d(?:\.\d)?\s+(\d{3})\s+(.+?)$', re.MULTILINE)
+_CONTENT_LENGTH_RE = re.compile(r'Content-Length:\s*(\d+)', re.MULTILINE | re.IGNORECASE)
+
+
+def _parse_http_response(raw) -> tuple[int | None, str | None, int | None]:
+    if isinstance(raw, dict):
+        code = raw.get("status_code") or raw.get("status")
+        reason = raw.get("reason", "")
+        length = raw.get("content_length")
+        # C4: detect redirect from location/redirect_url fields when no status code
+        if code is None and (raw.get("redirect_url") or raw.get("location")):
+            code = 302
+            reason = "Found"
+        return (int(code) if code else None, str(reason) if reason else None,
+                int(length) if length else None)
+    text = str(raw)
+    sm = _HTTP_STATUS_LINE_RE.search(text)
+    lm = _CONTENT_LENGTH_RE.search(text)
+    code = int(sm.group(1)) if sm else None
+    reason = sm.group(2).strip() if sm else None
+    length = int(lm.group(1)) if lm else len(text.encode("utf-8", errors="replace"))
+    if code is None:
+        # Fallback for bare "200 OK" patterns
+        fb = re.search(r'\b(\d{3})\s+([A-Z][A-Za-z ]+)', text[:300])
+        if fb:
+            code = int(fb.group(1))
+            reason = fb.group(2).strip()
+    return code, reason, length
+
+
+def _browser_result_v4(ctx: ParseContext, short: str) -> ResultSummaryV4:
+    """TB3-15: parse browser_* tool results (JSON envelope, not HTTP wire format)."""
+    raw = _raw_str(ctx.complete.raw_result)
+    is_error = ctx.complete.is_error
+
+    if is_error:
+        return ResultSummaryV4(
+            primary=f"{GLYPH_ERR} error", exit_code=None, chips=(),
+            stderr_tail=_last_n_chars_v4(raw),
+            actions=(_make_copy_err("", raw),),
+            artifacts=(), is_error=True, error_kind=ctx.complete.error_kind,
+        )
+
+    # Try to parse JSON envelope; fall back to raw text.
+    try:
+        data = json.loads(raw) if raw.strip().startswith("{") else {}
+    except Exception:
+        _log.debug("_browser_result_v4: JSON parse failed for %r", short, exc_info=True)
+        data = {}
+
+    url = str(data.get("url") or ctx.start.args.get("url") or "")
+    screenshot_path = str(data.get("screenshot_path") or data.get("image_path") or "")
+    primary = f"→ {url}" if url else f"✓ {short}"  # il-glyph-exempt: pre-DSR literal
+
+    artifacts: list[Artifact] = []
+    if url:
+        try:
+            from urllib.parse import urlparse as _urlparse
+            host = _urlparse(url).hostname or url[:40]
+        except Exception:  # il-ex-1-swallow: malformed url; truncate as fallback label
+            host = url[:40]
+        artifacts.append(Artifact(label=host or url[:40], path_or_url=url, kind="url"))
+    if screenshot_path:
+        artifacts.append(Artifact(label="screenshot", path_or_url=screenshot_path, kind="image"))
+
+    actions: list[Action] = []
+    if artifacts:
+        actions.append(_make_action("open first", "o", "open_first"))
+    actions.append(_make_copy_body(raw))
+
+    return ResultSummaryV4(
+        primary=primary, exit_code=None, chips=(),
+        stderr_tail="", actions=tuple(actions),
+        artifacts=tuple(artifacts), is_error=False,
+    )
+
+
+def _web_semantic_summary(model, raw: str) -> ResultSummaryV4:
+    """Share complete-result counts and validated targets with semantic bodies."""
+    from hermes_cli.tui.web_result_model import literal_web_text
+    count = (f"{model.result_count} results" if model.tool_name == "web_search"
+             else f"{model.result_count} pages · {model.page_error_count} page errors")
+    artifacts = tuple(Artifact(label=literal_web_text(target), path_or_url=target, kind="url")
+                      for target in model.url_targets)
+    actions = (*((_make_action("open first", "o", "open_first"),) if artifacts else ()),
+               _make_copy_body(raw))
+    return ResultSummaryV4(
+        primary=f"{GLYPH_OK} {count}", exit_code=None, chips=(Chip(count, "count", "neutral"),),
+        stderr_tail="", actions=actions, artifacts=artifacts, is_error=False,
+        artifacts_truncated=len(artifacts) > _ARTIFACT_DISPLAY_CAP,
+    )
+
+
+def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
+    # TB3-15: dispatch browser_* tools to dedicated parser (not HTTP wire-format path).
+    tool_name = ctx.spec.name if ctx.spec is not None else ""
+    # Canonicalise MCP names (mcp__browser__browser_click → browser_click).
+    if "__" in tool_name:
+        try:
+            short = _parse_mcp_name(tool_name).tool_short
+        except Exception:  # il-ex-1-swallow: not MCP-format; use raw tool name
+            short = tool_name
+    else:
+        short = tool_name
+    if short.startswith("browser_"):
+        return _browser_result_v4(ctx, short)
+
+    raw = ctx.complete.raw_result
+    is_error = ctx.complete.is_error
+    error_kind = ctx.complete.error_kind
+    url = str(ctx.start.args.get("url") or "")
+
+    try:
+        from urllib.parse import urlparse
+        host = urlparse(url).hostname or url[:40]
+    except Exception:
+        _log.debug("tool_result_parse: url parse failed", exc_info=True)
+        host = url[:40]
+
+    artifacts = (Artifact(label=host or url[:40], path_or_url=url, kind="url"),) if url else ()
+    if ctx.start.name == "web_extract":
+        from hermes_cli.tui.web_result_model import interpret_web_result, web_link_target
+        artifacts = tuple(a for a in artifacts if web_link_target(a.path_or_url) is not None)
+        if not is_error and error_kind is None:
+            model = interpret_web_result(ctx.start.name, _raw_str(raw))
+            if model is not None:
+                return _web_semantic_summary(model, _raw_str(raw))
+
+    if error_kind == _EC.TIMEOUT:
+        return ResultSummaryV4(
+            primary=f"{GLYPH_ERR} timeout",
+            exit_code=None, chips=(Chip("timeout", "status", "error"),),
+            stderr_tail="",
+            actions=(
+                _make_copy_err("", raw),
+                _make_action("retry", "r", "retry"),
+                _make_action("edit cmd", "E", "edit_cmd", url),
+            ),
+            artifacts=artifacts, is_error=True, error_kind=error_kind,
+        )
+
+    if error_kind == _EC.EACCES:
+        code, _, _ = _parse_http_response(raw)
+        code_str = f" · {code}" if code else ""
+        return ResultSummaryV4(
+            primary=f"{GLYPH_ERR} auth{code_str}", exit_code=code,
+            chips=(Chip("auth", "status", "error"),),
+            stderr_tail="",
+            actions=(
+                _make_copy_err("", raw),
+                _make_action("retry", "r", "retry"),
+                _make_action("edit cmd", "E", "edit_cmd", url),
+            ),
+            artifacts=artifacts, is_error=True, error_kind=error_kind,
+        )
+
+    code, reason, length = _parse_http_response(raw)
+    size_str = _humanize_bytes(length or 0)
+    is_http_error = code is not None and code >= 400
+
+    if is_error or is_http_error:
+        display_code = f"{code}" if code else "?"
+        display_reason = f" {reason}" if reason else ""
+        primary = f"{GLYPH_ERR} {display_code}{display_reason}"
+        return ResultSummaryV4(
+            primary=primary, exit_code=code,
+            chips=(Chip(f"{display_code}{display_reason}".strip(), "status", "error"),),
+            stderr_tail="",
+            actions=(
+                _make_copy_err("", raw),
+                _make_action("retry", "r", "retry"),
+                _make_action("edit cmd", "E", "edit_cmd", url),
+            ),
+            artifacts=artifacts, is_error=True, error_kind=error_kind,
+        )
+
+    # C1: when code is None (no HTTP status detected), don't show misleading "?"
+    if code is None:
+        primary = f"✓ {size_str}"  # il-glyph-exempt: pre-DSR literal
+        return ResultSummaryV4(
+            primary=primary, exit_code=None,
+            chips=(Chip(size_str, "bytes", "neutral"),),
+            stderr_tail="",
+            actions=(
+                *([_make_action("open url", "o", "open_url")] if (bool(artifacts) if ctx.start.name == "web_extract" else _has_url_in_body(raw)) else []),
+                _make_copy_body(raw),
+            ),
+            artifacts=artifacts, is_error=False,
+        )
+
+    display_code = f"{code}"
+    display_reason = f" {reason}" if reason else ""
+    primary = f"✓ {display_code}{display_reason} · {size_str}"  # il-glyph-exempt: pre-DSR literal
+    # B5: 3xx redirects use warning tone; 2xx use success; 4xx+ are errors
+    if code < 300:
+        tone: ChipTone = "success"
+    elif code < 400:
+        tone = "warning"  # B5: 3xx redirect
+    elif code >= 400:
+        tone = "error"
+    else:
+        tone = "neutral"  # status unknown / not extracted
+    return ResultSummaryV4(
+        primary=primary, exit_code=code,
+        chips=(
+            Chip(f"{display_code}{display_reason}".strip(), "status", tone),
+            Chip(size_str, "bytes", "neutral"),
+        ),
+        stderr_tail="",
+        actions=(
+            *([_make_action("open url", "o", "open_url")] if (bool(artifacts) if ctx.start.name == "web_extract" else _has_url_in_body(raw)) else []),
+            _make_copy_body(raw),
+        ),
+        artifacts=artifacts, is_error=False,
+    )
+
+
+# ---------------------------------------------------------------------------
+# v4 agent_result
+# ---------------------------------------------------------------------------
+
+def agent_result_v4(ctx: ParseContext) -> ResultSummaryV4:
+    raw = _raw_str(ctx.complete.raw_result)
+    if ctx.complete.is_error:
+        return ResultSummaryV4(
+            primary=f"{GLYPH_ERR} error", exit_code=None, chips=(),
+            stderr_tail=_last_n_chars_v4(raw),
+            actions=(_make_copy_err("", raw),),
+            artifacts=(), is_error=True, error_kind=ctx.complete.error_kind,
+        )
+    # C3: include copy_body action so [c] copy works in footer
+    return ResultSummaryV4(
+        primary="✓ done", exit_code=None, chips=(),  # il-glyph-exempt: pre-DSR literal
+        stderr_tail="", actions=(_make_copy_body(raw),), artifacts=(), is_error=False,
+    )
+
+
+# ---------------------------------------------------------------------------
+# v4 mcp_result
+# ---------------------------------------------------------------------------
+
+def _mcp_server_name(ctx: ParseContext) -> str:
+    prov = getattr(ctx.spec, "provenance", None) or ""
+    if prov.startswith("mcp:"):
+        return prov[4:]
+    # Fallback: parse tool name mcp__{server}__{tool}
+    name = ctx.complete.name or ""
+    parsed = _parse_mcp_name(name)
+    if parsed:
+        return parsed[0]
+    return "?"
+
+
+def mcp_result_v4(ctx: ParseContext) -> ResultSummaryV4:
+    raw = ctx.complete.raw_result
+    is_error = ctx.complete.is_error
+    error_kind = ctx.complete.error_kind
+    server = _mcp_server_name(ctx)
+
+    content, json_is_error = _parse_mcp_content(raw)
+    is_error = is_error or json_is_error
+
+    source_chip = Chip(f"mcp:{server}", "mcp-source", "accent", remediation=server)
+
+    if error_kind == _EC.ENETUNREACH:
+        return ResultSummaryV4(
+            primary=f"{GLYPH_ERR} mcp · disconnected · {server}",
+            exit_code=None,
+            chips=(
+                source_chip,
+                Chip("mcp · disconnected", "mcp-error", "error",
+                     remediation="restart or check server logs"),
+            ),
+            stderr_tail="",
+            actions=(
+                _make_copy_err("", raw),
+                _make_action("reconnect", "R", "reconnect"),
+            ),
+            artifacts=(), is_error=True, error_kind=error_kind,
+        )
+
+    if error_kind == _EC.EACCES:
+        return ResultSummaryV4(
+            primary=f"{GLYPH_ERR} mcp · auth · {server}",
+            exit_code=None,
+            chips=(
+                source_chip,
+                Chip("mcp · auth", "mcp-error", "error",
+                     remediation="re-authenticate with /mcp auth"),
+            ),
+            stderr_tail="",
+            actions=(
+                _make_copy_err("", raw),
+                _make_action("reconnect", "R", "reconnect"),
+            ),
+            artifacts=(), is_error=True, error_kind=error_kind,
+        )
+
+    if error_kind == _EC.TIMEOUT or is_error:
+        err_label = f"mcp · {error_kind.value if error_kind else 'error'}"
+        remediation = lookup_remediation(_TC.MCP, error_kind)
+        return ResultSummaryV4(
+            primary=f"{GLYPH_ERR} {err_label} · {server}",
+            exit_code=None,
+            chips=(source_chip, Chip(err_label, "mcp-error", "error", remediation=remediation)),
+            stderr_tail="",
+            actions=(
+                _make_copy_err("", raw),
+                _make_action("retry", "r", "retry"),
+            ),
+            artifacts=(), is_error=True, error_kind=error_kind,
+        )
+
+    artifacts = _extract_mcp_artifacts(content)
+    artifacts_truncated = len(artifacts) > _ARTIFACT_DISPLAY_CAP  # B3
+    n = len(content)
+    if n == 0:
+        primary = "✓ empty"  # il-glyph-exempt: pre-DSR literal
+    elif n == 1:
+        primary = "✓ done"  # il-glyph-exempt: pre-DSR literal
+    else:
+        primary = f"✓ {n} results"  # il-glyph-exempt: pre-DSR literal
+
+    chips: list[Chip] = []
+    if n >= 2:
+        chips.append(Chip(f"{n} results", "count", "neutral"))
+    chips.append(source_chip)
+
+    raw_str_v = _raw_str(raw)
+    raw_payload, truncated = _truncate_payload(raw_str_v)
+    actions: list[Action] = [Action("copy json", "j", "copy_json", raw_payload, truncated)]
+    if artifacts:
+        actions.append(_make_action("open first", "o", "open_first"))
+    file_paths = "\n".join(a.path_or_url for a in artifacts if a.kind == "file")
+    if len([a for a in artifacts if a.kind == "file"]) >= 2:
+        actions.append(_make_action("copy paths", "p", "copy_paths", file_paths))
+
+    return ResultSummaryV4(
+        primary=primary, exit_code=None, chips=tuple(chips),
+        stderr_tail="", actions=tuple(actions),
+        artifacts=artifacts, is_error=False,
+        artifacts_truncated=artifacts_truncated,
+    )
+
+
+def _parse_mcp_content(raw) -> tuple[list, bool]:
+    if isinstance(raw, dict):
+        data = raw
+    else:
+        try:
+            data = json.loads(str(raw))
+        except Exception:
+            _log.debug("tool_result_parse._parse_mcp_content: json.loads failed", exc_info=True)
+            return [{"type": "text", "text": str(raw)}], False
+    is_err = bool(data.get("isError", False))
+    content = data.get("content", [])
+    if not isinstance(content, list):
+        content = []
+    return content, is_err
+
+
+def _extract_mcp_artifacts(content: list) -> tuple[Artifact, ...]:
+    """Extract ALL artifacts from MCP content (no cap — caller handles B3 truncation)."""
+    arts: list[Artifact] = []
+    for i, item in enumerate(content):
+        if not isinstance(item, dict):
+            continue
+        kind_str = item.get("type", "")
+        if kind_str == "resource":
+            resource = item.get("resource", {})
+            uri = resource.get("uri", "")
+            if uri:
+                arts.append(_uri_to_artifact(uri, i))
+        elif kind_str == "image":
+            mime = item.get("mimeType", "image/png")
+            data_b64 = item.get("data", "")
+            data_uri = f"data:{mime};base64,{data_b64[:50]}…" if data_b64 else ""
+            arts.append(Artifact(label=f"inline image {i}", path_or_url=data_uri, kind="image"))
+        elif kind_str == "file":
+            resource = item.get("resource", {})
+            uri = resource.get("uri", "")
+            if uri:
+                arts.append(_uri_to_artifact(uri, i))
+    return tuple(arts)
+
+
+def _uri_to_artifact(uri: str, idx: int) -> Artifact:
+    if uri.startswith("file://"):
+        path = uri[7:]
+        return Artifact(label=os.path.basename(path) or path, path_or_url=path, kind="file")
+    if uri.startswith("http://") or uri.startswith("https://"):
+        try:
+            from urllib.parse import urlparse
+            host = urlparse(uri).hostname or uri[:40]
+        except Exception:
+            _log.debug("tool_result_parse._extract_mcp_artifact: urlparse failed", exc_info=True)
+            host = uri[:40]
+        return Artifact(label=host, path_or_url=uri, kind="url")
+    if uri.startswith("data:image/"):
+        return Artifact(label=f"inline image {idx}", path_or_url=uri, kind="image")
+    return Artifact(label=os.path.basename(uri) or uri, path_or_url=uri, kind="file")
+
+
+# ---------------------------------------------------------------------------
+# v4 generic_result
+# ---------------------------------------------------------------------------
+
+def generic_result_v4(ctx: ParseContext) -> ResultSummaryV4:
+    raw = _raw_str(ctx.complete.raw_result)
+    is_error = ctx.complete.is_error
+    if is_error:
+        return ResultSummaryV4(
+            primary=f"{GLYPH_ERR} error", exit_code=None, chips=(),
+            stderr_tail=_last_n_chars_v4(raw),
+            actions=(_make_copy_err("", raw),),
+            artifacts=(), is_error=True, error_kind=ctx.complete.error_kind,
+        )
+    raw, trunc_offset = _strip_truncation_hint(raw)
+    n = _count_nonempty_lines(raw)
+    if n == 0:
+        primary = "✓ done"  # il-glyph-exempt: pre-DSR literal
+    elif n == 1:
+        primary = "✓ 1 line"  # il-glyph-exempt: pre-DSR literal
+    else:
+        primary = f"✓ {n} lines"  # il-glyph-exempt: pre-DSR literal
+    chips: tuple[Chip, ...] = ()
+    actions: list[Action] = [_make_copy_body(raw)]
+    if trunc_offset is not None:
+        chips = (Chip(f"+{trunc_offset} more", "status", "warning"),)
+        actions.append(_make_action(f"load +{trunc_offset}", "m", "retry", str(trunc_offset)))
+    return ResultSummaryV4(
+        primary=primary, exit_code=None, chips=chips,
+        stderr_tail="", actions=tuple(actions),
+        artifacts=(), is_error=False,
+    )
+
+
+# ---------------------------------------------------------------------------
+# v4 error display helpers (A1/E1)
+# ---------------------------------------------------------------------------
+
+_ERROR_DISPLAY: "dict[_EC | None, tuple[str, str, str, str]]" = {
+    # category:              (nerdfont,       emoji,  ascii,   css_var)
+    _EC.TIMEOUT:     ("\U000f0513", "⏳",   "[T]",  "error-timeout"),
+    _EC.SIGNAL:      ("\U000f140b", "⚡",   "[K]",  "error-critical"),
+    _EC.EACCES:      ("\U000f033e", "🔑",   "[A]",  "error-auth"),
+    _EC.ENETUNREACH: ("\U000f092e", "📡",   "[W]",  "error-network"),
+    _EC.ENOENT:      ("\U000f02fd", "❓",   "[N]",  "error-network"),
+    _EC.ENOTDIR:     ("\U000f02fd", "❓",   "[D]",  "error-network"),
+    _EC.EINVAL:      ("\U000f02fd", "❓",   "[I]",  "error-network"),
+    _EC.USAGE:       ("\U000f0159", "💢",   "[U]",  "error-critical"),
+    _EC.RUNTIME:     ("\U000f0159", "💢",   "[X]",  "error-critical"),
+    _EC.UNKNOWN:     ("\U000f0159", "💢",   "[?]",  "error-critical"),
+    None:            ("\U000f0159", "💢",   "[X]",  "error-critical"),
+}
+_MODE_IDX: dict[str, int] = {"nerdfont": 0, "emoji": 1, "ascii": 2}
+
+
+_LEGACY_KIND_MAP: "dict[str, _EC]" = {
+    "timeout":    _EC.TIMEOUT,
+    "signal":     _EC.SIGNAL,
+    "auth":       _EC.EACCES,
+    "disconnect": _EC.ENETUNREACH,
+    "network":    _EC.ENETUNREACH,
+    "parse":      _EC.EINVAL,
+    "exit":       _EC.RUNTIME,
+}
+
+
+def _to_ec(kind: "str | _EC | None") -> "_EC | None":
+    """Normalize a raw string error_kind to ErrorCategory for dict lookups."""
+    if kind is None or isinstance(kind, _EC):
+        return kind
+    if kind in _LEGACY_KIND_MAP:
+        return _LEGACY_KIND_MAP[kind]
+    # try as enum name (uppercase)
+    try:
+        return _EC[kind.upper()]
+    except (KeyError, AttributeError):  # il-ex-1-exempt: KeyError/AttributeError expected for unknown enum name; UNKNOWN sentinel is correct
+        return _EC.UNKNOWN
+
+
+def _error_kind_display(kind: "str | _EC | None", detail: str, icon_mode: str) -> tuple[str, str, str]:
+    """Return (icon, label, css_var_name) for an error kind.
+
+    label = detail passthrough (already-formatted string like "exit 1").
+    css_var_name: key for app.get_css_variables() — no $ prefix.
+    """
+    cat = _to_ec(kind)
+    entry = _ERROR_DISPLAY.get(cat, _ERROR_DISPLAY[_EC.UNKNOWN])
+    icon = entry[_MODE_IDX.get(icon_mode, 2)]
+    return (icon, detail, entry[3])
+
+
+def error_glyph(kind: "str | _EC | None", icon_mode: str | None = None) -> str:
+    """Return the icon-only column from _ERROR_DISPLAY for `kind`.  # il-glyph-exempt: pre-DSR literal
+
+    icon_mode=None → resolve via agent.display.get_tool_icon_mode().
+    Unknown kind → UNKNOWN fallback.
+    """
+    if icon_mode is None:
+        from agent.display import get_tool_icon_mode
+        icon_mode = get_tool_icon_mode()
+    cat = _to_ec(kind)
+    entry = _ERROR_DISPLAY.get(cat, _ERROR_DISPLAY[_EC.UNKNOWN])
+    return entry[_MODE_IDX.get(icon_mode, 2)]
+
+
+# ---------------------------------------------------------------------------
+# v4 dispatch
+# ---------------------------------------------------------------------------
+
+_V4_PARSERS: dict = {}  # populated after imports resolve
+
+
+def _get_v4_parsers() -> dict:
+    if not _V4_PARSERS:
+        _V4_PARSERS.update({
+            "file":    file_result_v4,
+            "shell":   shell_result_v4,
+            "code":    code_result_v4,
+            "vision":  code_result_v4,   # TB3-11: alias — MEDIA: line extraction works via code parser
+            "search":  search_result_v4,
+            "web":     web_result_v4,
+            "agent":   agent_result_v4,
+            "mcp":     mcp_result_v4,
+            "unknown": generic_result_v4,
+        })
+    return _V4_PARSERS
+
+
+def unknown_result(ctx: ParseContext) -> ResultSummaryV4:
+    """Sentinel renderer for unrecognised tool spec categories (dev builds)."""
+    cat_str = getattr(ctx.spec, "category", None)
+    _log.warning("tool_result_parse: unknown tool category %r; using sentinel renderer", cat_str)
+    return ResultSummaryV4(
+        primary=f"[unknown category: {cat_str}]",
+        exit_code=None, chips=(), stderr_tail="",
+        actions=(), artifacts=(), is_error=False,
+    )
+
+
+def parse(ctx: ParseContext) -> ResultSummaryV4:
+    """Dispatch to the correct v4 parser based on spec.category."""
+    try:
+        category = ctx.spec.category
+        cat = category.value
+    except Exception:
+        _log.warning("tool_result_parse.parse: spec.category.value failed", exc_info=True)
+        return unknown_result(ctx)
+    # TB3-17: strip truncation hint from raw_result before any per-category parser sees it.
+    # N2: SEARCH keeps the hint; search_result_v4 owns trailer cleaning and the
+    # offset, which feeds the truncation chip and the next-page action.
+    if ctx.start.name not in WEB_TOOL_NAMES and category != _TC.SEARCH and ctx.complete is not None and ctx.complete.raw_result:
+        cleaned, _ = _strip_truncation_hint(_raw_str(ctx.complete.raw_result))
+        ctx = dataclasses.replace(ctx, complete=dataclasses.replace(ctx.complete, raw_result=cleaned))
+    parsers = _get_v4_parsers()
+    parser_fn = parsers.get(cat)
+    if parser_fn is None:
+        _log.warning("tool_result_parse.parse: no parser for category %r", cat)
+        return unknown_result(ctx)
+    return parser_fn(ctx)

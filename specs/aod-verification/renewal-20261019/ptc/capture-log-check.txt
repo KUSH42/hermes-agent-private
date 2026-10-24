@@ -1,0 +1,1 @@
+No "Output dropped before archive capture started" record in isolated logs.

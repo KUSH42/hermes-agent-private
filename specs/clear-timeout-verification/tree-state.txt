@@ -1,0 +1,5 @@
+recorded 2026-10-17 (review loop, not the original test runs)
+HEAD: 75e526cfb78033d099fd054058fc1197d9723ba6
+ M hermes_cli/tui/services/commands.py
+ hermes_cli/tui/services/commands.py | 2 --
+ 1 file changed, 2 deletions(-)

@@ -1,0 +1,14 @@
+{
+  "revision": "a1581980f137a54f8ac07af3f462677af6db7e86",
+  "worktree_files": {
+    "cli.py": "8595934571f6480344610cdf4e0067b65e605c766656d8031ac3980e0bd69461",
+    "tests/cli/test_stream_partial_flush_integrity.py": "4f1ec49945960a2245e2f76d165cc6b125d10e20c47c54a3e622327af13410eb",
+    "tests/tui/test_streaming_buffer_safety.py": "dcb27697de40651f60ce1424f829c9480c6d2c30aaf3072586250a8407da7aa4",
+    "tests/cli/test_cli_stream_per_token.py": "76aea3d7cee491c0da3ba3c99512c156538f11ff6ad1ea69f7ab2dba075b80d3"
+  },
+  "environment": {
+    "python": "3.11.13",
+    "os": "Linux-6.8.0-146-generic-x86_64-with-glibc2.39"
+  },
+  "created_at": "2026-10-15T17:46:27.790013Z"
+}

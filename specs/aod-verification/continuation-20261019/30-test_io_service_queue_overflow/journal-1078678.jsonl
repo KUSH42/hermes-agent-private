@@ -1,0 +1,12 @@
+{"event": "start", "nodeid": "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_first_drop_increments_counter", "monotonic": 91457.484338612, "utc": "2026-10-19T13:20:57.618776Z"}
+{"event": "passed", "nodeid": "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_first_drop_increments_counter", "monotonic": 91457.899499886, "utc": "2026-10-19T13:20:58.033937Z"}
+{"event": "finish", "nodeid": "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_first_drop_increments_counter", "monotonic": 91457.899864538, "utc": "2026-10-19T13:20:58.034301Z"}
+{"event": "start", "nodeid": "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_first_drop_logs_warning", "monotonic": 91457.900005903, "utc": "2026-10-19T13:20:58.034442Z"}
+{"event": "passed", "nodeid": "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_first_drop_logs_warning", "monotonic": 91457.902592792, "utc": "2026-10-19T13:20:58.037030Z"}
+{"event": "finish", "nodeid": "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_first_drop_logs_warning", "monotonic": 91457.902886425, "utc": "2026-10-19T13:20:58.037323Z"}
+{"event": "start", "nodeid": "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_turn_end_logs_drop_count_and_resets", "monotonic": 91457.902969239, "utc": "2026-10-19T13:20:58.037406Z"}
+{"event": "passed", "nodeid": "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_turn_end_logs_drop_count_and_resets", "monotonic": 91457.906105346, "utc": "2026-10-19T13:20:58.040542Z"}
+{"event": "finish", "nodeid": "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_turn_end_logs_drop_count_and_resets", "monotonic": 91457.906382883, "utc": "2026-10-19T13:20:58.040820Z"}
+{"event": "start", "nodeid": "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_turn_end_no_drops_no_warning", "monotonic": 91457.906466746, "utc": "2026-10-19T13:20:58.040903Z"}
+{"event": "passed", "nodeid": "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_turn_end_no_drops_no_warning", "monotonic": 91457.907929799, "utc": "2026-10-19T13:20:58.042366Z"}
+{"event": "finish", "nodeid": "tests/tui/test_io_service_queue_overflow.py::TestIOServiceQueueOverflow::test_turn_end_no_drops_no_warning", "monotonic": 91457.908245882, "utc": "2026-10-19T13:20:58.042682Z"}

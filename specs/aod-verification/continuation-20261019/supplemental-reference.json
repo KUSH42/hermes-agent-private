@@ -1,0 +1,8 @@
+{
+  "tests/tui/test_message_panel_order_layout.py::TestToolBlockGrouping::test_no_spacer_between_same_content_type": {
+    "status": "failed",
+    "message": "AssertionError: ['TitledRule', '_TypedStub', 'Static', '_TypedStub', 'Static', 'CopyableBlock']\nassert [Static()] == []\n  \n  Left contains one more item: Static()\n  Use -v to get more diff",
+    "evidence": "renewal-20261019/spacing-reference.xml",
+    "approval": "2026-10-19 diagnosis and continuation after spacing finding; recorded in owning AOD spec"
+  }
+}

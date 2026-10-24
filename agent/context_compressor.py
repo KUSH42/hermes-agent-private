@@ -21,7 +21,7 @@ import json
 import logging
 import re
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from agent.auxiliary_client import call_llm, _is_connection_error
 from agent.context_engine import ContextEngine
@@ -469,6 +469,7 @@ class ContextCompressor(ContextEngine):
     def on_session_reset(self) -> None:
         """Reset all per-session state for /new or /reset."""
         super().on_session_reset()
+        self.estimated_prompt_tokens = 0
         self._context_probed = False
         self._context_probe_persistable = False
         self._previous_summary = None
@@ -577,6 +578,11 @@ class ContextCompressor(ContextEngine):
 
         self.last_prompt_tokens = 0
         self.last_completion_tokens = 0
+        # Display-only rough estimate, set between API responses (user send,
+        # tool-call boundary). A real API usage value replaces it.
+        self.estimated_prompt_tokens = 0
+        # Optional UI hook, called after every change to the displayed value.
+        self.on_usage_update: Optional[Callable[[], None]] = None
 
         self.summary_model = summary_model_override or ""
 
@@ -609,6 +615,22 @@ class ContextCompressor(ContextEngine):
         """Update tracked token usage from API response."""
         self.last_prompt_tokens = usage.get("prompt_tokens", 0)
         self.last_completion_tokens = usage.get("completion_tokens", 0)
+        self.estimated_prompt_tokens = 0
+        self._notify_usage_update()
+
+    def note_estimated_tokens(self, tokens: int) -> None:
+        """Record a rough context size for display until the next API usage."""
+        self.estimated_prompt_tokens = max(0, int(tokens or 0))
+        self._notify_usage_update()
+
+    def _notify_usage_update(self) -> None:
+        cb = self.on_usage_update
+        if cb is None:
+            return
+        try:
+            cb()
+        except Exception:
+            logger.warning("on_usage_update callback failed", exc_info=True)
 
     def should_compress(self, prompt_tokens: int = None) -> bool:
         """Check if context exceeds the compression threshold.
@@ -1629,18 +1651,31 @@ The user has requested that this compaction PRIORITISE preserving all informatio
             return messages
 
         # Phase 4: Assemble compressed message list
+        # The compression note never goes into the system message: mutating it
+        # breaks KV-cache prefix reuse on local servers (llama.cpp, vLLM) and
+        # Anthropic's prompt cache, which need a byte-identical system prompt.
+        # It is prepended to the first head user message instead, or inserted
+        # as a standalone user message when no head user message follows, so
+        # strict-alternation chat templates still see alternating roles.
+        _compression_note = "[Note: Some earlier conversation turns have been compacted into a handoff summary to preserve context space. The current session state may still reflect earlier work, so build on that summary and state rather than re-doing work. Your persistent memory (MEMORY.md, USER.md) remains fully authoritative regardless of compaction.]"
+        _has_system = bool(messages) and messages[0].get("role") == "system"
+        _note_in_head_user = (
+            _has_system and compress_start > 1 and messages[1].get("role") == "user"
+        )
         compressed = []
         for i in range(compress_start):
             msg = messages[i].copy()
-            if i == 0 and msg.get("role") == "system":
+            if i == 1 and _note_in_head_user:
                 existing = msg.get("content")
-                _compression_note = "[Note: Some earlier conversation turns have been compacted into a handoff summary to preserve context space. The current session state may still reflect earlier work, so build on that summary and state rather than re-doing work. Your persistent memory (MEMORY.md, USER.md) remains fully authoritative regardless of compaction.]"
                 if _compression_note not in _content_text_for_contains(existing):
                     msg["content"] = _append_text_to_content(
                         existing,
-                        "\n\n" + _compression_note if isinstance(existing, str) and existing else _compression_note,
+                        _compression_note + "\n\n" if isinstance(existing, str) and existing else _compression_note,
+                        prepend=True,
                     )
             compressed.append(msg)
+            if i == 0 and _has_system and not _note_in_head_user:
+                compressed.append({"role": "user", "content": _compression_note})
 
         # Legacy fallback path: LLM summary failed and abort_on_summary_failure
         # is False (the default).  Insert a static placeholder so the model

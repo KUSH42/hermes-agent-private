@@ -1,0 +1,1301 @@
+{
+  "verified_at": "2026-10-18T22:59:13.698849Z",
+  "base_revision": "8698a0a6328fb6e26a16dbf378775c3a57666324",
+  "source_sha256": {
+    "hermes_cli/native_tools/execution.py": "a9055a18f3bcfa5367cacd0248f6dcb7c445c8f24725f76cbcceb0f8a55b88f7",
+    "hermes_cli/native_tools/registry.py": "ebfa0df8d2ed382913ea5fa10dbb4fa5b70bbf8815e694867553c2def451d0ff",
+    "hermes_cli/native_tools/pins.py": "c17267eac84bcef3f56f85b8cd2426e446783267f5f8ac4cc7e09efe51ad9d62",
+    "tests/native_tools/test_registry.py": "35347034b4e86452ca77f10c67d0dccd344fe2898e3adce4b6c1b1dd9b3fdd64",
+    "tests/native_tools/test_install.py": "3f99f896200f0beb0b0eab5e430e992c80809517e179de01c9ac663255832e6b"
+  },
+  "native_gate": {
+    "passed": 149,
+    "failed": 0,
+    "skipped": 0,
+    "command": "scripts/run_tests.sh tests/native_tools/test_registry.py tests/native_tools/test_install.py -o junit_logging=all --junitxml=/tmp/native-registry-final.xml"
+  },
+  "baseline": {
+    "native_passed": 105,
+    "broad_passed": 2805,
+    "broad_failed": 11,
+    "broad_skipped": 8,
+    "interrupted": true,
+    "failures": [
+      "tests/acp/test_auth.py::TestBuildAuthMethods::test_build_auth_methods_returns_provider_and_terminal_when_configured",
+      "tests/acp/test_auth.py::TestBuildAuthMethods::test_build_auth_methods_returns_terminal_setup_when_unconfigured",
+      "tests/acp/test_server.py::TestInitialize::test_initialize_returns_correct_protocol_version",
+      "tests/acp/test_server.py::TestInitialize::test_initialize_returns_agent_info",
+      "tests/acp/test_server.py::TestInitialize::test_initialize_returns_capabilities",
+      "tests/acp/test_server.py::TestInitialize::test_initialize_capabilities_wire_format",
+      "tests/acp/test_server.py::TestInitialize::test_initialize_advertises_provider_and_terminal_auth_methods",
+      "tests/acp/test_server.py::TestInitialize::test_initialize_advertises_terminal_setup_auth_when_no_provider",
+      "tests/acp_adapter/test_acp_images.py::test_initialize_advertises_image_prompt_capability",
+      "tests/agent/test_auxiliary_main_first.py::TestResolveAutoMainFirst::test_openrouter_main_uses_main_model_for_aux",
+      "tests/agent/test_auxiliary_main_first.py::TestResolveAutoMainFirst::test_nous_main_uses_main_model_for_aux"
+    ]
+  },
+  "broad_gate": {
+    "passed": 9321,
+    "failed": 32,
+    "skipped": 14,
+    "command": "scripts/run_tests.sh --maxfail=11 --junitxml=/tmp/native-registry-full-final.xml",
+    "failure_identities": [
+      "tests.acp.test_auth.TestBuildAuthMethods::test_build_auth_methods_returns_provider_and_terminal_when_configured",
+      "tests.acp.test_auth.TestBuildAuthMethods::test_build_auth_methods_returns_terminal_setup_when_unconfigured",
+      "tests.acp.test_server.TestInitialize::test_initialize_returns_correct_protocol_version",
+      "tests.acp.test_server.TestInitialize::test_initialize_returns_agent_info",
+      "tests.acp.test_server.TestInitialize::test_initialize_returns_capabilities",
+      "tests.acp.test_server.TestInitialize::test_initialize_capabilities_wire_format",
+      "tests.acp.test_server.TestInitialize::test_initialize_advertises_provider_and_terminal_auth_methods",
+      "tests.acp.test_server.TestInitialize::test_initialize_advertises_terminal_setup_auth_when_no_provider",
+      "tests.acp_adapter.test_acp_images::test_initialize_advertises_image_prompt_capability",
+      "tests.agent.test_auxiliary_main_first.TestResolveAutoMainFirst::test_openrouter_main_uses_main_model_for_aux",
+      "tests.agent.test_auxiliary_main_first.TestResolveAutoMainFirst::test_nous_main_uses_main_model_for_aux",
+      "tests.gateway.test_run_progress_topics::test_run_agent_progress_stays_in_originating_topic",
+      "tests.cli.test_cli_background_status_indicator::test_plain_text_status_shows_indicator_when_active",
+      "tests.cli.test_cli_background_status_indicator::test_plain_text_status_shows_higher_count",
+      "tests.cli.test_cli_context_warning.TestLowContextWarning::test_no_warning_for_normal_context",
+      "tests.cli.test_cli_context_warning.TestLowContextWarning::test_warning_for_low_context",
+      "tests.cli.test_cli_context_warning.TestLowContextWarning::test_warning_for_2048_context",
+      "tests.cli.test_cli_context_warning.TestLowContextWarning::test_no_warning_at_boundary",
+      "tests.cli.test_cli_context_warning.TestLowContextWarning::test_no_warning_above_boundary",
+      "tests.cli.test_cli_context_warning.TestLowContextWarning::test_ollama_specific_hint",
+      "tests.cli.test_cli_context_warning.TestLowContextWarning::test_lm_studio_specific_hint",
+      "tests.cli.test_cli_context_warning.TestLowContextWarning::test_generic_hint_for_other_servers",
+      "tests.cli.test_cli_context_warning.TestLowContextWarning::test_no_warning_when_no_context_length",
+      "tests.hermes_cli.test_banner_git_state::test_format_banner_version_label_without_git_state",
+      "tests.hermes_cli.test_banner_pip_update::testcheck_via_pypi_detects_update",
+      "tests.hermes_cli.test_banner_pip_update::testcheck_via_pypi_up_to_date",
+      "tests.hermes_cli.test_banner_pip_update::testcheck_via_pypi_network_failure",
+      "tests.hermes_cli.test_banner_pip_update::test_version_tuple_comparison",
+      "tests.hermes_cli.test_commands.TestSlackNativeSlashes::test_includes_aliases_as_first_class_slashes",
+      "tests.hermes_cli.test_discord_skill_clamp_warning::test_clamp_collision_emits_warning_naming_both_skills",
+      "tests.hermes_cli.test_discord_skill_clamp_warning::test_clamp_collision_with_reserved_name_emits_distinct_warning",
+      "tests.hermes_cli.test_file_drop::test_format_link_token_quotes_spaces"
+    ],
+    "complete": false
+  },
+  "cases": [
+    {
+      "name": "test_status_runs_without_optional_binaries[null]",
+      "seconds": 1.522
+    },
+    {
+      "name": "test_explicit_backend_skips_bench_ranking[None]",
+      "seconds": 0.479
+    },
+    {
+      "name": "test_plane_identity_prevents_host_probe_leak",
+      "seconds": 0.544
+    },
+    {
+      "name": "test_detached_descendant_cannot_survive_cleanup[overflow]",
+      "seconds": 0.532
+    },
+    {
+      "name": "test_explicit_backend_skips_bench_ranking[timeout]",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_explicit_backend_skips_bench_ranking[output_limit]",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_explicit_backend_skips_bench_ranking[launch_error]",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_explicit_backend_skips_bench_ranking[parse_error]",
+      "seconds": 0.001
+    },
+    {
+      "name": "test_explicit_backend_skips_bench_ranking[exit_error]",
+      "seconds": 0.001
+    },
+    {
+      "name": "test_explicit_backend_skips_bench_ranking[cancelled]",
+      "seconds": 0.001
+    },
+    {
+      "name": "test_status_runs_without_optional_binaries[False]",
+      "seconds": 1.043
+    },
+    {
+      "name": "test_registry_cleanup_contains_detached_descendants[success]",
+      "seconds": 0.124
+    },
+    {
+      "name": "test_concurrent_requests_share_one_probe",
+      "seconds": 0.926
+    },
+    {
+      "name": "test_registry_cleanup_contains_detached_descendants[timeout]",
+      "seconds": 0.673
+    },
+    {
+      "name": "test_registry_cleanup_contains_detached_descendants[overflow]",
+      "seconds": 0.128
+    },
+    {
+      "name": "test_registry_cleanup_contains_detached_descendants[cancel]",
+      "seconds": 0.111
+    },
+    {
+      "name": "test_timeout_and_output_overflow_kill_child[hang]",
+      "seconds": 0.524
+    },
+    {
+      "name": "test_status_runs_without_optional_binaries[number]",
+      "seconds": 1.1
+    },
+    {
+      "name": "test_status_runs_without_optional_binaries[True]",
+      "seconds": 1.052
+    },
+    {
+      "name": "test_unsupported_containment_rejects_before_spawn",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_claimed_host_setup_failure_is_terminal_before_spawn",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_unverified_cleanup_overrides_execution_and_prevents_fallback[verification-success]",
+      "seconds": 0.023
+    },
+    {
+      "name": "test_unverified_cleanup_overrides_execution_and_prevents_fallback[verification-timeout]",
+      "seconds": 0.309
+    },
+    {
+      "name": "test_managed_failure_preserves_path_with_original_deadline[missing]",
+      "seconds": 0.214
+    },
+    {
+      "name": "test_timeout_and_output_overflow_kill_child[stdout]",
+      "seconds": 0.146
+    },
+    {
+      "name": "test_managed_failure_preserves_path_with_original_deadline[parse]",
+      "seconds": 0.225
+    },
+    {
+      "name": "test_timeout_and_output_overflow_kill_child[stderr]",
+      "seconds": 0.159
+    },
+    {
+      "name": "test_timeout_and_output_overflow_kill_child[pipes]",
+      "seconds": 0.497
+    },
+    {
+      "name": "test_managed_failure_preserves_path_with_original_deadline[exit]",
+      "seconds": 0.209
+    },
+    {
+      "name": "test_stalled_managed_lookup_cannot_outlive_budget_or_last_waiter[False]",
+      "seconds": 0.304
+    },
+    {
+      "name": "test_unverified_cleanup_overrides_execution_and_prevents_fallback[verification-cancelled]",
+      "seconds": 0.06
+    },
+    {
+      "name": "test_status_runs_without_optional_binaries[unknown_key]",
+      "seconds": 1.172
+    },
+    {
+      "name": "test_unverified_cleanup_overrides_execution_and_prevents_fallback[deadline-success]",
+      "seconds": 0.044
+    },
+    {
+      "name": "test_unverified_cleanup_overrides_execution_and_prevents_fallback[deadline-timeout]",
+      "seconds": 0.305
+    },
+    {
+      "name": "test_timeout_and_output_overflow_kill_child[cancel]",
+      "seconds": 0.148
+    },
+    {
+      "name": "test_stalled_managed_lookup_cannot_outlive_budget_or_last_waiter[True]",
+      "seconds": 0.065
+    },
+    {
+      "name": "test_insufficient_probe_budget_starts_no_work",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_probe_failure_cannot_count_as_failed_invocation[timeout]",
+      "seconds": 0.004
+    },
+    {
+      "name": "test_probe_failure_cannot_count_as_failed_invocation[parse_error]",
+      "seconds": 0.003
+    },
+    {
+      "name": "test_session_release_cannot_recreate_state_after_inflight_work[probe]",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_session_release_cannot_recreate_state_after_inflight_work[native]",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_session_release_cannot_recreate_state_after_inflight_work[native_error]",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_session_release_cannot_recreate_state_after_inflight_work[python]",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_session_release_cannot_recreate_state_after_inflight_work[status]",
+      "seconds": 0.001
+    },
+    {
+      "name": "test_three_failures_demote_backend",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_session_closure_before_dispatch_starts_no_work[probe]",
+      "seconds": 0.001
+    },
+    {
+      "name": "test_session_closure_before_dispatch_starts_no_work[native]",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_invalid_setting_preserves_last_valid_selection",
+      "seconds": 0.003
+    },
+    {
+      "name": "test_session_closure_before_dispatch_starts_no_work[python]",
+      "seconds": 0.001
+    },
+    {
+      "name": "test_terminal_managed_failure_never_resolves_path[cancelled]",
+      "seconds": 0.001
+    },
+    {
+      "name": "test_terminal_managed_failure_never_resolves_path[unsupported_executor]",
+      "seconds": 0.001
+    },
+    {
+      "name": "test_corrupt_download_preserves_installed_binary",
+      "seconds": 0.688
+    },
+    {
+      "name": "test_cancelled_waiter_preserves_other_waiters_managed_lookup",
+      "seconds": 0.089
+    },
+    {
+      "name": "test_unverified_cleanup_overrides_execution_and_prevents_fallback[deadline-cancelled]",
+      "seconds": 0.06
+    },
+    {
+      "name": "test_native_job_cleanup_failure_overrides_outcome_after_session_release[success]",
+      "seconds": 0.1
+    },
+    {
+      "name": "test_managed_failure_preserves_path_with_original_deadline[stall]",
+      "seconds": 0.721
+    },
+    {
+      "name": "test_native_job_cleanup_failure_overrides_outcome_after_session_release[timeout]",
+      "seconds": 0.57
+    },
+    {
+      "name": "test_interrupted_install_never_exposes_partial_executable[True]",
+      "seconds": 2.074
+    },
+    {
+      "name": "test_native_job_cleanup_failure_overrides_outcome_after_session_release[cancel]",
+      "seconds": 0.134
+    },
+    {
+      "name": "test_managed_failure_preserves_path_with_original_deadline[version_stall]",
+      "seconds": 0.725
+    },
+    {
+      "name": "test_empty_path_preserves_reference_behavior",
+      "seconds": 0.054
+    },
+    {
+      "name": "test_event_loop_rejection_keeps_native_work_in_workers",
+      "seconds": 0.02
+    },
+    {
+      "name": "test_launcher_cannot_run_site_hooks_before_containment",
+      "seconds": 0.013
+    },
+    {
+      "name": "test_valid_install_publishes_only_verified_bytes",
+      "seconds": 1.852
+    },
+    {
+      "name": "test_disabled_migration_restores_existing_consumer_path",
+      "seconds": 0.033
+    },
+    {
+      "name": "test_detached_descendant_cannot_survive_cleanup[success]",
+      "seconds": 0.046
+    },
+    {
+      "name": "test_detached_descendant_cannot_survive_cleanup[timeout]",
+      "seconds": 0.604
+    },
+    {
+      "name": "test_managed_failure_preserves_path_with_original_deadline[none]",
+      "seconds": 0.205
+    },
+    {
+      "name": "test_detached_descendant_cannot_survive_cleanup[cancel]",
+      "seconds": 0.082
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[format-zip]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_managed_failure_preserves_path_with_original_deadline[invalid]",
+      "seconds": 0.138
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[os-darwin]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[member-/rg]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[architecture-arm64]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[member-release/../rg]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_interrupted_install_never_exposes_partial_executable[False]",
+      "seconds": 6.026
+    },
+    {
+      "name": "test_unsupported_platform_preserves_existing_fallback[unknown-unknown]",
+      "seconds": 0.504
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[repository-../repo]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[runtime_dependencies-value10]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[version-latest]",
+      "seconds": 0.502
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[tool-unknown]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[license_url-http://example.test]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[version-1.2]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[extra-True]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_manifest_structure_rejects_ambiguous_install_ownership[duplicate]",
+      "seconds": 0.504
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_manifest_structure_rejects_ambiguous_install_ownership[missing]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_manifest_structure_rejects_ambiguous_install_ownership[unknown_core]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]",
+      "seconds": 0.504
+    },
+    {
+      "name": "test_archive_escape_cannot_write_outside_staging[/escape-0]",
+      "seconds": 0.646
+    },
+    {
+      "name": "test_manifest_structure_rejects_ambiguous_install_ownership[extra]",
+      "seconds": 0.506
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[url-http://example.test]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_archive_escape_cannot_write_outside_staging[other/rg-0]",
+      "seconds": 0.647
+    },
+    {
+      "name": "test_manifest_structure_rejects_ambiguous_install_ownership[schema]",
+      "seconds": 0.504
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[url-https://github.com/latest]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_archive_escape_cannot_write_outside_staging[release/link-2]",
+      "seconds": 0.65
+    },
+    {
+      "name": "test_archive_escape_cannot_write_outside_staging[../escape-0]",
+      "seconds": 0.644
+    },
+    {
+      "name": "test_invalid_manifest_cannot_start_download[executable-../rg]",
+      "seconds": 0.504
+    },
+    {
+      "name": "test_probe_failure_or_resource_limit_preserves_previous_binary[mismatch]",
+      "seconds": 0.098
+    },
+    {
+      "name": "test_archive_escape_cannot_write_outside_staging[release/link-1]",
+      "seconds": 0.644
+    },
+    {
+      "name": "test_archive_escape_cannot_write_outside_staging[release/pipe-6]",
+      "seconds": 0.647
+    },
+    {
+      "name": "test_probe_failure_or_resource_limit_preserves_previous_binary[hang]",
+      "seconds": 0.963
+    },
+    {
+      "name": "test_archive_escape_cannot_write_outside_staging[release/device-3]",
+      "seconds": 0.647
+    },
+    {
+      "name": "test_archive_escape_cannot_write_outside_staging[release/rg-0]",
+      "seconds": 0.647
+    },
+    {
+      "name": "test_probe_failure_or_resource_limit_preserves_previous_binary[exit]",
+      "seconds": 0.138
+    },
+    {
+      "name": "test_probe_failure_or_resource_limit_preserves_previous_binary[members]",
+      "seconds": 0.038
+    },
+    {
+      "name": "test_probe_failure_or_resource_limit_preserves_previous_binary[entries]",
+      "seconds": 0.057
+    },
+    {
+      "name": "test_probe_failure_or_resource_limit_preserves_previous_binary[timeout]",
+      "seconds": 0.051
+    },
+    {
+      "name": "test_probe_failure_or_resource_limit_preserves_previous_binary[cancel]",
+      "seconds": 0.038
+    },
+    {
+      "name": "test_probe_failure_or_resource_limit_preserves_previous_binary[output]",
+      "seconds": 0.059
+    },
+    {
+      "name": "test_install_changes_no_environment_plane",
+      "seconds": 1.658
+    },
+    {
+      "name": "test_batch_keeps_successes_and_reports_each_failure",
+      "seconds": 0.691
+    },
+    {
+      "name": "test_probe_failure_or_resource_limit_preserves_previous_binary[transfer]",
+      "seconds": 0.03
+    },
+    {
+      "name": "test_probe_failure_or_resource_limit_preserves_previous_binary[compressed]",
+      "seconds": 0.03
+    },
+    {
+      "name": "test_symlink_cannot_redirect_installer_writes[root]",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_symlink_cannot_redirect_installer_writes[private]",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_symlink_cannot_redirect_installer_writes[tool]",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_symlink_cannot_redirect_installer_writes[lock]",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_symlink_cannot_redirect_installer_writes[binary]",
+      "seconds": 0.003
+    },
+    {
+      "name": "test_symlink_cannot_redirect_installer_writes[staging]",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_symlink_cannot_redirect_installer_writes[previous]",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_symlink_cannot_redirect_installer_writes[prepared]",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_symlink_cannot_redirect_installer_writes[committed]",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_sigint_cleans_active_staging_and_stops_batch",
+      "seconds": 0.645
+    },
+    {
+      "name": "test_unsupported_platform_preserves_existing_fallback[Linux-arm64]",
+      "seconds": 0.504
+    },
+    {
+      "name": "test_process_lock_preserves_publication_and_recovery_state",
+      "seconds": 0.643
+    },
+    {
+      "name": "test_cli_failure_preserves_fallback_and_cleans_staging[mismatch]",
+      "seconds": 0.678
+    },
+    {
+      "name": "test_unsupported_platform_preserves_existing_fallback[Linux-other]",
+      "seconds": 0.506
+    },
+    {
+      "name": "test_recovery_receipt_restores_a_usable_previous_binary",
+      "seconds": 1.083
+    },
+    {
+      "name": "test_cli_failure_preserves_fallback_and_cleans_staging[hang]",
+      "seconds": 1.21
+    },
+    {
+      "name": "test_unsupported_platform_preserves_existing_fallback[Darwin-x86_64]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_runtime_dependency_cannot_enter_single_binary_manifest",
+      "seconds": 0.002
+    },
+    {
+      "name": "test_cli_failure_preserves_fallback_and_cleans_staging[compressed]",
+      "seconds": 0.677
+    },
+    {
+      "name": "test_unsupported_platform_preserves_existing_fallback[Windows-amd64]",
+      "seconds": 0.505
+    },
+    {
+      "name": "test_cli_failure_preserves_fallback_and_cleans_staging[members]",
+      "seconds": 0.693
+    },
+    {
+      "name": "test_cli_failure_preserves_fallback_and_cleans_staging[exit]",
+      "seconds": 0.668
+    },
+    {
+      "name": "test_unsupported_platform_preserves_existing_fallback[FreeBSD-x86_64]",
+      "seconds": 0.503
+    },
+    {
+      "name": "test_cli_failure_preserves_fallback_and_cleans_staging[output]",
+      "seconds": 0.692
+    },
+    {
+      "name": "test_cli_failure_preserves_fallback_and_cleans_staging[entries]",
+      "seconds": 0.727
+    },
+    {
+      "name": "test_cli_failure_preserves_fallback_and_cleans_staging[timeout]",
+      "seconds": 0.689
+    },
+    {
+      "name": "test_unsupported_platform_preserves_existing_fallback[Android-aarch64]",
+      "seconds": 0.504
+    },
+    {
+      "name": "test_cli_failure_preserves_fallback_and_cleans_staging[transfer]",
+      "seconds": 0.704
+    },
+    {
+      "name": "test_upstream_revision_suffix_keeps_exact_release_version[ripgrep 1.2.3 (rev abc012)\\nfeatures-True]",
+      "seconds": 0.005
+    },
+    {
+      "name": "test_upstream_revision_suffix_keeps_exact_release_version[ripgrep 1.2.3 unexpected-False]",
+      "seconds": 0.005
+    },
+    {
+      "name": "test_upstream_revision_suffix_keeps_exact_release_version[ripgrep 1.2.3 (rev NOTHEX)-False]",
+      "seconds": 0.003
+    },
+    {
+      "name": "test_unclaimed_executor_preserves_installed_bytes",
+      "seconds": 0.065
+    },
+    {
+      "name": "test_unmanaged_destination_and_unknown_receipts_preserve_user_bytes",
+      "seconds": 0.043
+    },
+    {
+      "name": "test_https_stream_closure_preserves_complete_download_and_enforces_redirects",
+      "seconds": 0.001
+    },
+    {
+      "name": "test_upstream_revision_suffix_keeps_exact_release_version[ripgrep 1.2.3\\nfeatures-True]",
+      "seconds": 0.006
+    }
+  ],
+  "containment_and_stage_observations": [
+    {
+      "test": "test_detached_descendant_cannot_survive_cleanup[overflow]",
+      "observations": {
+        "mode": "overflow",
+        "elapsed": 0.05404526900383644,
+        "child": 581773,
+        "pid": 581788,
+        "membership": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.gnome.Terminal.slice/vte-spawn-bd3ab520-9efa-463b-86cb-51ccc07d49bc.scope/hermes-native-5e0101d163fb4e688a807a42d130f2ad\n"
+      }
+    },
+    {
+      "test": "test_managed_failure_preserves_path_with_original_deadline[missing]",
+      "observations": {
+        "mode": "missing",
+        "started": 39690.75748747,
+        "operations": [
+          [
+            "start",
+            39690.758435025,
+            39691.158404517
+          ],
+          [
+            "stop",
+            39690.800134345,
+            39691.158404517
+          ],
+          [
+            "start",
+            39690.800158906,
+            39691.158404517
+          ],
+          [
+            "stop",
+            39690.815192575,
+            39691.158404517
+          ],
+          [
+            "path",
+            39690.815393805,
+            39691.558404517
+          ],
+          [
+            "start",
+            39690.81539543,
+            39691.558404517
+          ],
+          [
+            "stop",
+            39690.847113485,
+            39691.558404517
+          ],
+          [
+            "start",
+            39690.847191899,
+            39692.847178604
+          ],
+          [
+            "stop",
+            39690.912941359,
+            39692.847178604
+          ],
+          [
+            "start",
+            39690.913373302,
+            39691.313358477004
+          ],
+          [
+            "stop",
+            39690.936230276,
+            39691.313358477004
+          ],
+          [
+            "start",
+            39690.936243167,
+            39691.313358477004
+          ],
+          [
+            "stop",
+            39690.943992811,
+            39691.313358477004
+          ],
+          [
+            "path",
+            39690.944186891,
+            39691.713358477005
+          ],
+          [
+            "start",
+            39690.944188301,
+            39691.713358477005
+          ],
+          [
+            "stop",
+            39690.968322098,
+            39691.713358477005
+          ]
+        ]
+      }
+    },
+    {
+      "test": "test_managed_failure_preserves_path_with_original_deadline[parse]",
+      "observations": {
+        "mode": "parse",
+        "started": 39690.971188542,
+        "operations": [
+          [
+            "start",
+            39690.971451043,
+            39691.371436319
+          ],
+          [
+            "stop",
+            39690.998948449,
+            39691.371436319
+          ],
+          [
+            "start",
+            39690.998964498,
+            39691.371436319
+          ],
+          [
+            "stop",
+            39691.034875474,
+            39691.371436319
+          ],
+          [
+            "path",
+            39691.03506698,
+            39691.771436319
+          ],
+          [
+            "start",
+            39691.035068178,
+            39691.771436319
+          ],
+          [
+            "stop",
+            39691.06599902,
+            39691.771436319
+          ],
+          [
+            "start",
+            39691.066066517,
+            39693.06605058
+          ],
+          [
+            "stop",
+            39691.127347096,
+            39693.06605058
+          ],
+          [
+            "start",
+            39691.127618121,
+            39691.527604847004
+          ],
+          [
+            "stop",
+            39691.150323709,
+            39691.527604847004
+          ],
+          [
+            "start",
+            39691.150334841,
+            39691.527604847004
+          ],
+          [
+            "stop",
+            39691.170138838,
+            39691.527604847004
+          ],
+          [
+            "path",
+            39691.170306164,
+            39691.927604847006
+          ],
+          [
+            "start",
+            39691.170307605,
+            39691.927604847006
+          ],
+          [
+            "stop",
+            39691.194659563,
+            39691.927604847006
+          ]
+        ]
+      }
+    },
+    {
+      "test": "test_managed_failure_preserves_path_with_original_deadline[exit]",
+      "observations": {
+        "mode": "exit",
+        "started": 39691.196436109,
+        "operations": [
+          [
+            "start",
+            39691.196604202,
+            39691.596591139
+          ],
+          [
+            "stop",
+            39691.219218342,
+            39691.596591139
+          ],
+          [
+            "start",
+            39691.219228849,
+            39691.596591139
+          ],
+          [
+            "stop",
+            39691.238537886,
+            39691.596591139
+          ],
+          [
+            "path",
+            39691.238810005,
+            39691.996591139
+          ],
+          [
+            "start",
+            39691.238812584,
+            39691.996591139
+          ],
+          [
+            "stop",
+            39691.268716893,
+            39691.996591139
+          ],
+          [
+            "start",
+            39691.268755615,
+            39693.268745152
+          ],
+          [
+            "stop",
+            39691.321199866,
+            39693.268745152
+          ],
+          [
+            "start",
+            39691.321472999,
+            39691.721459339
+          ],
+          [
+            "stop",
+            39691.347694104,
+            39691.721459339
+          ],
+          [
+            "start",
+            39691.347708892,
+            39691.721459339
+          ],
+          [
+            "stop",
+            39691.373228725,
+            39691.721459339
+          ],
+          [
+            "path",
+            39691.373494262,
+            39692.121459339
+          ],
+          [
+            "start",
+            39691.373496492,
+            39692.121459339
+          ],
+          [
+            "stop",
+            39691.404506203,
+            39692.121459339
+          ]
+        ]
+      }
+    },
+    {
+      "test": "test_stalled_managed_lookup_cannot_outlive_budget_or_last_waiter[False]",
+      "observations": {
+        "cancelled": false,
+        "elapsed": 0.3029297460016096,
+        "helper_stopped": true,
+        "pid": 582147,
+        "membership": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.gnome.Terminal.slice/vte-spawn-bd3ab520-9efa-463b-86cb-51ccc07d49bc.scope/hermes-native-22a52c7bf5b342b0bc2341a715fe36ac\n"
+      }
+    },
+    {
+      "test": "test_stalled_managed_lookup_cannot_outlive_budget_or_last_waiter[True]",
+      "observations": {
+        "cancelled": true,
+        "elapsed": 0.06340785400243476,
+        "helper_stopped": true,
+        "pid": 582172,
+        "membership": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.gnome.Terminal.slice/vte-spawn-bd3ab520-9efa-463b-86cb-51ccc07d49bc.scope/hermes-native-7d7342eb3e254ede8eb437c928ccf2af\n"
+      }
+    },
+    {
+      "test": "test_managed_failure_preserves_path_with_original_deadline[stall]",
+      "observations": {
+        "mode": "stall",
+        "started": 39691.906206816,
+        "operations": [
+          [
+            "start",
+            39691.906463254,
+            39692.306448673
+          ],
+          [
+            "stop",
+            39692.207525867,
+            39692.306448673
+          ],
+          [
+            "path",
+            39692.207692009,
+            39692.706448673
+          ],
+          [
+            "start",
+            39692.207693161,
+            39692.706448673
+          ],
+          [
+            "stop",
+            39692.255141241,
+            39692.706448673
+          ],
+          [
+            "start",
+            39692.255192243,
+            39694.255175395
+          ],
+          [
+            "stop",
+            39692.292291105,
+            39694.255175395
+          ],
+          [
+            "start",
+            39692.292583571,
+            39692.69257095
+          ],
+          [
+            "stop",
+            39692.593455026,
+            39692.69257095
+          ],
+          [
+            "path",
+            39692.593619787,
+            39693.09257095
+          ],
+          [
+            "start",
+            39692.593620968,
+            39693.09257095
+          ],
+          [
+            "stop",
+            39692.625208088,
+            39693.09257095
+          ]
+        ]
+      }
+    },
+    {
+      "test": "test_managed_failure_preserves_path_with_original_deadline[version_stall]",
+      "observations": {
+        "mode": "version_stall",
+        "started": 39692.627087963,
+        "operations": [
+          [
+            "start",
+            39692.627287187,
+            39693.027275807
+          ],
+          [
+            "stop",
+            39692.679935938,
+            39693.027275807
+          ],
+          [
+            "start",
+            39692.67995579,
+            39693.027275807
+          ],
+          [
+            "stop",
+            39692.934213363,
+            39693.027275807
+          ],
+          [
+            "path",
+            39692.935030482,
+            39693.427275807
+          ],
+          [
+            "start",
+            39692.935039645,
+            39693.427275807
+          ],
+          [
+            "stop",
+            39692.963145888,
+            39693.427275807
+          ],
+          [
+            "start",
+            39692.963183223,
+            39694.963172416
+          ],
+          [
+            "stop",
+            39693.008416991,
+            39694.963172416
+          ],
+          [
+            "start",
+            39693.00874483,
+            39693.408733094
+          ],
+          [
+            "stop",
+            39693.058750477,
+            39693.408733094
+          ],
+          [
+            "start",
+            39693.058762618,
+            39693.408733094
+          ],
+          [
+            "stop",
+            39693.310361725,
+            39693.408733094
+          ],
+          [
+            "path",
+            39693.310525564,
+            39693.808733094
+          ],
+          [
+            "start",
+            39693.310527179,
+            39693.808733094
+          ],
+          [
+            "stop",
+            39693.351046951,
+            39693.808733094
+          ]
+        ]
+      }
+    },
+    {
+      "test": "test_detached_descendant_cannot_survive_cleanup[success]",
+      "observations": {
+        "mode": "success",
+        "elapsed": 0.044190596003318205,
+        "child": 582288,
+        "pid": 582290,
+        "membership": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.gnome.Terminal.slice/vte-spawn-bd3ab520-9efa-463b-86cb-51ccc07d49bc.scope/hermes-native-dab151b8ace343deaed26fa1255cc0d2\n"
+      }
+    },
+    {
+      "test": "test_detached_descendant_cannot_survive_cleanup[timeout]",
+      "observations": {
+        "mode": "timeout",
+        "elapsed": 0.6027984309985186,
+        "child": 582293,
+        "pid": 582294,
+        "membership": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.gnome.Terminal.slice/vte-spawn-bd3ab520-9efa-463b-86cb-51ccc07d49bc.scope/hermes-native-8765c58f51ce4b6ea82e87a64b1a4656\n"
+      }
+    },
+    {
+      "test": "test_managed_failure_preserves_path_with_original_deadline[none]",
+      "observations": {
+        "mode": "none",
+        "started": 39693.353013552,
+        "operations": [
+          [
+            "start",
+            39693.353205621,
+            39693.753195799
+          ],
+          [
+            "stop",
+            39693.401535587,
+            39693.753195799
+          ],
+          [
+            "path",
+            39693.401538819,
+            39694.153195799
+          ],
+          [
+            "start",
+            39693.401541117,
+            39694.153195799
+          ],
+          [
+            "stop",
+            39693.45566691,
+            39694.153195799
+          ],
+          [
+            "start",
+            39693.455745137,
+            39695.455733085
+          ],
+          [
+            "stop",
+            39693.507680064,
+            39695.455733085
+          ],
+          [
+            "start",
+            39693.508156512,
+            39693.908143199
+          ],
+          [
+            "stop",
+            39693.535860716,
+            39693.908143199
+          ],
+          [
+            "path",
+            39693.53586455,
+            39694.308143199
+          ],
+          [
+            "start",
+            39693.53586681,
+            39694.308143199
+          ],
+          [
+            "stop",
+            39693.556354444,
+            39694.308143199
+          ]
+        ]
+      }
+    },
+    {
+      "test": "test_detached_descendant_cannot_survive_cleanup[cancel]",
+      "observations": {
+        "mode": "cancel",
+        "elapsed": 0.08031865499651758,
+        "child": 582324,
+        "pid": 582330,
+        "membership": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.gnome.Terminal.slice/vte-spawn-bd3ab520-9efa-463b-86cb-51ccc07d49bc.scope/hermes-native-afec74624f4f4862996dc965c46a9b20\n"
+      }
+    },
+    {
+      "test": "test_managed_failure_preserves_path_with_original_deadline[invalid]",
+      "observations": {
+        "mode": "invalid",
+        "started": 39693.558875514,
+        "operations": [
+          [
+            "start",
+            39693.559070326,
+            39693.959060442
+          ],
+          [
+            "stop",
+            39693.586364334,
+            39693.959060442
+          ],
+          [
+            "path",
+            39693.58662439,
+            39694.359060442
+          ],
+          [
+            "start",
+            39693.586626233,
+            39694.359060442
+          ],
+          [
+            "stop",
+            39693.610315238,
+            39694.359060442
+          ],
+          [
+            "start",
+            39693.610385451,
+            39695.610373883
+          ],
+          [
+            "stop",
+            39693.649615686,
+            39695.610373883
+          ],
+          [
+            "start",
+            39693.649877197,
+            39694.049865088
+          ],
+          [
+            "stop",
+            39693.671797398,
+            39694.049865088
+          ],
+          [
+            "path",
+            39693.672054006,
+            39694.449865088005
+          ],
+          [
+            "start",
+            39693.67205581,
+            39694.449865088005
+          ],
+          [
+            "stop",
+            39693.69498528,
+            39694.449865088005
+          ]
+        ]
+      }
+    }
+  ]
+}

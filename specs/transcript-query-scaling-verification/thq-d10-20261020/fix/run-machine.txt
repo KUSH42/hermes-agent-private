@@ -1,0 +1,3 @@
+ 01:29:59 up 1 day, 11:33,  1 user,  load average: 1.34, 2.08, 2.47
+Package id 0:  +39.0°C  (high = +80.0°C, crit = +100.0°C)
+powersave

@@ -320,7 +320,7 @@ def _normalize_role(r: Optional[str]) -> str:
     if r is None or not r:
         return "leaf"
     r_norm = str(r).strip().lower()
-    if r_norm in {"leaf", "orchestrator"}:
+    if r_norm in ("leaf", "orchestrator"):
         return r_norm
     logger.warning("Unknown delegate_task role=%r, coercing to 'leaf'", r)
     return "leaf"
@@ -367,8 +367,8 @@ def _get_max_concurrent_children() -> int:
 def _get_child_timeout() -> float:
     """Read delegation.child_timeout_seconds from config.
 
-    Returns the number of seconds a single child agent is allowed to run
-    before being considered stuck.  Default: 600 s (10 minutes).
+    Returns the number of seconds a single child agent may stay idle (no
+    API call, stream chunk, or tool event) before being considered stuck.  Default: 600 s (10 minutes).
     """
     cfg = _load_config()
     val = cfg.get("child_timeout_seconds")
@@ -389,6 +389,56 @@ def _get_child_timeout() -> float:
         except (TypeError, ValueError):
             pass
     return float(DEFAULT_CHILD_TIMEOUT)
+
+
+_CHILD_WAIT_POLL_SECONDS = 1.0
+
+
+def _wait_for_child_idle_timeout(future, child, idle_timeout: float):
+    """Wait for a child future; raise TimeoutError only after it goes idle.
+
+    ``idle_timeout`` limits the time since the child's last activity
+    (API call, stream chunk, tool start or end), not the total run time.
+    A child that keeps streaming or calling tools runs until it finishes.
+    While a tool runs the child sends no activity, so the limit rises to
+    the in-tool ceiling used by the heartbeat.
+    """
+    in_tool_limit = max(
+        idle_timeout, float(_HEARTBEAT_STALE_CYCLES_IN_TOOL * _HEARTBEAT_INTERVAL)
+    )
+    while True:
+        try:
+            return future.result(timeout=_CHILD_WAIT_POLL_SECONDS)
+        except FuturesTimeoutError:
+            pass
+        try:
+            summary = child.get_activity_summary()
+            idle = float(summary.get("seconds_since_activity", 0) or 0)
+            limit = in_tool_limit if summary.get("current_tool") else idle_timeout
+        except Exception:
+            logger.warning(
+                "Cannot read child activity; using wall-clock timeout", exc_info=True
+            )
+            raise
+        if idle >= limit:
+            raise FuturesTimeoutError()
+
+
+def _salvage_partial_output(child) -> Optional[str]:
+    """Return the child's last non-empty assistant text, or None.
+
+    Used when a child is stopped for idleness, so work it already
+    produced reaches the parent instead of being discarded.
+    """
+    messages = getattr(child, "_session_messages", None)
+    if not isinstance(messages, list):
+        return None
+    for msg in reversed(list(messages)):
+        if isinstance(msg, dict) and msg.get("role") == "assistant":
+            content = msg.get("content")
+            if isinstance(content, str) and content.strip():
+                return content.strip()
+    return None
 
 
 def _get_max_spawn_depth() -> int:
@@ -442,7 +492,7 @@ def _get_orchestrator_enabled() -> bool:
         return val
     # Accept "true"/"false" strings from YAML that doesn't auto-coerce.
     if isinstance(val, str):
-        return val.strip().lower() in {"true", "1", "yes", "on"}
+        return val.strip().lower() in ("true", "1", "yes", "on")
     return True
 
 
@@ -510,7 +560,7 @@ def _preserve_parent_mcp_toolsets(
 
 
 DEFAULT_MAX_ITERATIONS = 50
-DEFAULT_CHILD_TIMEOUT = 600  # seconds before a child agent is considered stuck
+DEFAULT_CHILD_TIMEOUT = 600  # idle seconds (no activity) before a child agent is considered stuck
 _HEARTBEAT_INTERVAL = 30  # seconds between parent activity heartbeats during delegation
 # Stale-heartbeat thresholds. A child with no API-call progress is either:
 #   - idle between turns (no current_tool) — probably stuck on a slow API call
@@ -518,7 +568,7 @@ _HEARTBEAT_INTERVAL = 30  # seconds between parent activity heartbeats during de
 #     operation (terminal command, web fetch, large file read)
 # The idle ceiling stays tight so genuinely stuck children don't mask the gateway
 # timeout. The in-tool ceiling is much higher so legit long-running tools get
-# time to finish; child_timeout_seconds (default 600s) is still the hard cap.
+# time to finish; child_timeout_seconds (default 600s) limits idle time, not total run time.
 _HEARTBEAT_STALE_CYCLES_IDLE = 15  # 15 * 30s = 450s idle between turns → stale
 _HEARTBEAT_STALE_CYCLES_IN_TOOL = 40  # 40 * 30s = 1200s stuck on same tool → stale
 DEFAULT_TOOLSETS = ["terminal", "file", "web"]
@@ -721,6 +771,9 @@ def _build_child_progress_callback(
     _BATCH_SIZE = 5
     _batch: List[str] = []
     _tool_count = [0]  # per-subagent running counter (list for closure mutation)
+    # SAEV-3: reasoning-span open flag (list-of-one for closure mutation).
+    # True between subagent.reasoning_open and subagent.reasoning_close relays.
+    _reasoning_open = [False]
 
     def _identity_kwargs() -> Dict[str, Any]:
         kw: Dict[str, Any] = {
@@ -753,6 +806,17 @@ def _build_child_progress_callback(
         except Exception as e:
             logger.debug("Parent callback failed: %s", e)
 
+    def _close_reasoning_span_if_open() -> None:
+        """SAEV-3: relay reasoning_close + flip flag back to False.
+
+        Invoked at the top of every non-reasoning branch so a subsequent
+        TASK_THINKING re-opens cleanly. No try/except — `_relay` swallows
+        callback exceptions with logger.debug.
+        """
+        if _reasoning_open[0]:
+            _reasoning_open[0] = False
+            _relay("subagent.reasoning_close")
+
     def _callback(
         event_type, tool_name: str = None, preview: str = None, args=None, **kwargs
     ):
@@ -771,6 +835,7 @@ def _build_child_progress_callback(
             return
 
         if event_type == "subagent.complete":
+            _close_reasoning_span_if_open()
             _relay("subagent.complete", preview=preview, **kwargs)
             return
 
@@ -790,19 +855,34 @@ def _build_child_progress_callback(
 
         if event == DelegateEvent.TASK_THINKING:
             text = preview or tool_name or ""
+            # SAEV-3: dual-emit legacy `subagent.thinking` AND new
+            # reasoning_open/_delta envelope. `subagent.thinking` is kept
+            # to satisfy tests/agent/test_subagent_progress.py::160.
+            _relay("subagent.thinking", preview=text)
+            # Spinner behaviour preserved (per-delta, not gated on span)
+            # to avoid CLI UX regression.
             if spinner:
                 short = (text[:55] + "...") if len(text) > 55 else text
                 try:
                     spinner.print_above(f' {prefix}├─ 💭 "{short}"')
                 except Exception as e:
                     logger.debug("Spinner print_above failed: %s", e)
-            _relay("subagent.thinking", preview=text)
+            if not _reasoning_open[0]:
+                _reasoning_open[0] = True
+                _relay("subagent.reasoning_open")
+            _relay("subagent.reasoning_delta", preview=text)
             return
 
         if event == DelegateEvent.TASK_TOOL_COMPLETED:
+            # SAEV-1: relay completion upstream (was previously dropped).
+            # SAEV-3 helper closes any in-flight reasoning span before the
+            # terminal tool event.
+            _close_reasoning_span_if_open()
+            _relay("subagent.tool_complete", tool_name, preview, args, **kwargs)
             return
 
         if event == DelegateEvent.TASK_PROGRESS:
+            _close_reasoning_span_if_open()  # SAEV-3
             # Pre-batched progress summary relayed from a nested
             # orchestrator's grandchild (upstream emits as
             # parent_cb("subagent_progress", summary_string) where the
@@ -824,6 +904,7 @@ def _build_child_progress_callback(
             return
 
         # TASK_TOOL_STARTED — display and batch for parent relay
+        _close_reasoning_span_if_open()  # SAEV-3
         _tool_count[0] += 1
         if subagent_id is not None:
             with _active_subagents_lock:
@@ -832,15 +913,10 @@ def _build_child_progress_callback(
                     rec["tool_count"] = _tool_count[0]
                     rec["last_tool"] = tool_name or ""
         if spinner:
-            short = (
-                (preview[:35] + "...")
-                if preview and len(preview) > 35
-                else (preview or "")
-            )
-            from agent.display import get_tool_emoji
-
-            emoji = get_tool_emoji(tool_name or "")
-            line = f" {prefix}├─ {emoji} {tool_name}"
+            short = (preview[:35] + "...") if preview and len(preview) > 35 else (preview or "")
+            from agent.display import get_tool_icon
+            icon = get_tool_icon(tool_name or "")
+            line = f" {prefix}├─ {icon} {tool_name}"
             if short:
                 line += f'  "{short}"'
             try:
@@ -1093,15 +1169,11 @@ def _build_child_agent(
     child_providers_ignored = getattr(parent_agent, "providers_ignored", None)
     child_providers_order = getattr(parent_agent, "providers_order", None)
     child_provider_sort = getattr(parent_agent, "provider_sort", None)
-    child_openrouter_min_coding_score = getattr(parent_agent, "openrouter_min_coding_score", None)
     if override_provider:
         child_providers_allowed = None
         child_providers_ignored = None
         child_providers_order = None
         child_provider_sort = None
-        # Note: openrouter_min_coding_score is model-gated (only emitted on
-        # openrouter/pareto-code), so we keep it inherited even when the
-        # provider is overridden — it's a no-op on any other model.
 
     child = AIAgent(
         base_url=effective_base_url,
@@ -1131,7 +1203,6 @@ def _build_child_agent(
         providers_ignored=child_providers_ignored,
         providers_order=child_providers_order,
         provider_sort=child_provider_sort,
-        openrouter_min_coding_score=child_openrouter_min_coding_score,
         tool_progress_callback=child_progress_cb,
         iteration_budget=None,  # fresh budget per subagent
     )
@@ -1255,7 +1326,7 @@ def _dump_subagent_timeout_diagnostic(
         if tool_names:
             _w(f"  loaded tool count: {len(tool_names)}")
             try:
-                _w(f"  loaded tools:      {sorted(tool_names)}")
+                _w(f"  loaded tools:      {sorted(list(tool_names))}")
             except Exception:
                 pass
         _w("")
@@ -1364,6 +1435,7 @@ def _run_single_child(
     # Different thresholds for idle vs in-tool (see _HEARTBEAT_STALE_CYCLES_*).
     _last_seen_iter = [0]
     _last_seen_tool = [None]  # type: list
+    _last_seen_ts = [0.0]
     _stale_count = [0]
 
     def _heartbeat_loop():
@@ -1389,7 +1461,17 @@ def _run_single_child(
                 # idle threshold.
                 iter_advanced = child_iter > _last_seen_iter[0]
                 tool_changed = child_tool != _last_seen_tool[0]
-                if iter_advanced or tool_changed:
+                # A child streaming one long response advances neither the
+                # iteration nor the tool, but it keeps touching its activity
+                # timestamp. Count that as progress.
+                child_ts = child_summary.get("last_activity_ts")
+                ts_advanced = (
+                    isinstance(child_ts, (int, float))
+                    and child_ts > _last_seen_ts[0]
+                )
+                if ts_advanced:
+                    _last_seen_ts[0] = child_ts
+                if iter_advanced or tool_changed or ts_advanced:
                     _last_seen_iter[0] = child_iter
                     _last_seen_tool[0] = child_tool
                     _stale_count[0] = 0
@@ -1436,6 +1518,7 @@ def _run_single_child(
                 pass
 
     _heartbeat_thread = threading.Thread(target=_heartbeat_loop, daemon=True)
+    _heartbeat_thread.start()
 
     # Register the live agent in the module-level registry so the TUI can
     # target it by subagent_id (kill, pause, status queries).  Unregistered
@@ -1466,7 +1549,6 @@ def _run_single_child(
         )
 
     try:
-        _heartbeat_thread.start()
         if child_progress_cb:
             try:
                 child_progress_cb("subagent.start", preview=goal)
@@ -1511,7 +1593,9 @@ def _run_single_child(
 
         _child_future = _timeout_executor.submit(_run_with_thread_capture)
         try:
-            result = _child_future.result(timeout=child_timeout)
+            result = _wait_for_child_idle_timeout(
+                _child_future, child, child_timeout
+            )
         except Exception as _timeout_exc:
             # Signal the child to stop so its thread can exit cleanly.
             try:
@@ -1592,10 +1676,13 @@ def _run_single_child(
             else:
                 _err = str(_timeout_exc)
 
+            _partial = _salvage_partial_output(child)
+            if _partial:
+                _err += " Partial output from the subagent is in 'summary'."
             return {
                 "task_index": task_index,
                 "status": "timeout" if is_timeout else "error",
-                "summary": None,
+                "summary": _partial,
                 "error": _err,
                 "exit_reason": "timeout" if is_timeout else "error",
                 "api_calls": child_api_calls,
@@ -1841,13 +1928,9 @@ def _run_single_child(
 
     finally:
         # Stop the heartbeat thread so it doesn't keep touching parent activity
-        # after the child has finished (or failed).  Guard the join: .start()
-        # now lives inside the try block, so if it raised (OS thread
-        # exhaustion) the thread was never started and Thread.join() would
-        # raise RuntimeError.  ident is None until start() succeeds.
+        # after the child has finished (or failed).
         _heartbeat_stop.set()
-        if _heartbeat_thread.ident is not None:
-            _heartbeat_thread.join(timeout=5)
+        _heartbeat_thread.join(timeout=5)
 
         # Drop the TUI-facing registry entry.  Safe to call even if the
         # child was never registered (e.g. ID missing on test doubles).
@@ -2291,9 +2374,9 @@ def delegate_task(
             # total as "none" when the parent itself hadn't billed any calls
             # yet (rare but possible when the parent's only action this turn
             # was delegate_task).
-            if getattr(parent_agent, "session_cost_source", "none") in {None, "", "none"}:
+            if getattr(parent_agent, "session_cost_source", "none") in (None, "", "none"):
                 parent_agent.session_cost_source = "subagent"
-            if getattr(parent_agent, "session_cost_status", "unknown") in {None, "", "unknown"}:
+            if getattr(parent_agent, "session_cost_status", "unknown") in (None, "", "unknown"):
                 parent_agent.session_cost_status = "estimated"
         except Exception:
             logger.debug("Subagent cost rollup failed", exc_info=True)

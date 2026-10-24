@@ -1,0 +1,22 @@
+[
+  {
+    "case": "disabled",
+    "trace_exists": true
+  },
+  {
+    "case": "enabled",
+    "trace_exists": true
+  },
+  {
+    "case": "low",
+    "trace_exists": true
+  },
+  {
+    "case": "medium",
+    "trace_exists": true
+  },
+  {
+    "case": "high",
+    "trace_exists": true
+  }
+]

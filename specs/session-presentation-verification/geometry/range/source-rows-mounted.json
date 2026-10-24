@@ -1,0 +1,243 @@
+{
+  "task": "SPR-T4-CAP2",
+  "started_at": "2026-10-21T09:52:29.233335Z",
+  "ended_at": "2026-10-21T09:52:34.021633Z",
+  "revision": "dc5a676c1736ee47b99fa43190549d7643a25803",
+  "unit": "hermes-capacity-source-rows.service",
+  "command": [
+    "specs/session-presentation-verification/geometry/range/capacity_probe.py",
+    "--source-rows"
+  ],
+  "node": "tests/tui/test_transcript_frame_continuity.py::test_investigation_flows_retain_painted_frame_traces[True-size0-delays]",
+  "limits": {
+    "cpu.max": "100000 100000",
+    "memory.max": "2147483648",
+    "memory.swap.max": "0",
+    "nice": 15,
+    "io": "idle"
+  },
+  "environment": {
+    "python": "3.11.13 (main, Aug  8 2025, 17:07:28) [Clang 20.1.4 ]",
+    "sqlite": "3.49.1",
+    "textual": "8.2.8"
+  },
+  "scenario_wait_seconds": 12,
+  "test_timeout_seconds": 30,
+  "outcome": {
+    "passed": 0,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "pytest_seconds": 4.275,
+    "original_scenario_passed": true,
+    "source_bytes_assertion_passed": true
+  },
+  "frames": 110,
+  "visible_clear_count": 1,
+  "eligible_row_bad_frames": 0,
+  "memory_events": {
+    "low": 0,
+    "high": 0,
+    "max": 0,
+    "oom": 0,
+    "oom_kill": 0,
+    "oom_group_kill": 0
+  },
+  "source_hashes": {
+    "agent/transcript_index.py": "0d90fb1f4d24918bc79c137eff0432b41fe2a272ff2e3fef33523bc517bab3dc",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/geometry.py": "d647f5a9d29d95ce354cc28656e95144c64a583e8a97cc5fe40535f8f0fa85e6",
+    "hermes_cli/tui/transcript/policy.py": "2fdcdef32878a206207f4a1e679478f53b9291ba241dcd60f6ca1a6099f438fd",
+    "hermes_cli/tui/transcript/regions.py": "cce05397182789782afac69dc42f0a1592b12110a4b00412c10981c1b44d7a0f",
+    "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+    "hermes_cli/tui/transcript/resources.py": "3942c434657b9675b3c8ca66806746044ee9109dcd337046ca551b2cb5ac1d36",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "hermes_cli/tui/transcript/window.py": "523a62fa9b493a5be547f09ebfe94400d0b66325b5e45661eca7e29c6cd02aca",
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95",
+    "specs/session-presentation-verification/geometry/range/capacity_probe.py": "5b3a78a5c6fbba49f09a1b5068913dade584ff2929dbbc51fb2f5e4ebaa39d8a",
+    "specs/session-presentation-verification/geometry/range/source_row_probe.py": "db33207b16acde4b8abffb8de03eb77f034cd0c6f5edce4ea59a14569ba7b8b5",
+    "specs/session-presentation-verification/geometry/run.py": "2354bb8aad54c40e4a71417b2ecd7a861ec8e957309f13b4f3ca17e35917ec73",
+    "tests/tui/test_transcript_frame_continuity.py": "1abb459e4f000131a5e719773b32a4147088bdc5802a9bed20ea94d52ff3b27a",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "venv/lib/python3.11/site-packages/textual/_compositor.py": "820ca6940bec3a42f3082a96818237de1febf0e2bcd40ee2f21e36951ffc1a48",
+    "venv/lib/python3.11/site-packages/textual/screen.py": "b5ace323f3b7607d2e71934829ec1681ea019478c80d68de017cdd5865e1cce9",
+    "venv/lib/python3.11/site-packages/textual/widget.py": "962dbb32409191bca29a554c22d825ee2a71d49648ba5385e7971bc44b839b5a"
+  },
+  "source_hashes_after": {
+    "agent/transcript_index.py": "0d90fb1f4d24918bc79c137eff0432b41fe2a272ff2e3fef33523bc517bab3dc",
+    "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+    "hermes_cli/tui/transcript/geometry.py": "d647f5a9d29d95ce354cc28656e95144c64a583e8a97cc5fe40535f8f0fa85e6",
+    "hermes_cli/tui/transcript/policy.py": "2fdcdef32878a206207f4a1e679478f53b9291ba241dcd60f6ca1a6099f438fd",
+    "hermes_cli/tui/transcript/regions.py": "cce05397182789782afac69dc42f0a1592b12110a4b00412c10981c1b44d7a0f",
+    "hermes_cli/tui/transcript/replay.py": "e02adfb23be02ec8e7f30e8c9d4b8f8084661525fc238dafd606ff82ca5b357e",
+    "hermes_cli/tui/transcript/resources.py": "3942c434657b9675b3c8ca66806746044ee9109dcd337046ca551b2cb5ac1d36",
+    "hermes_cli/tui/transcript/store.py": "584a59c2b49c24fa5a62d09da1b8f374010b19d8d27cdc5456ab1fcf53b0677b",
+    "hermes_cli/tui/transcript/window.py": "523a62fa9b493a5be547f09ebfe94400d0b66325b5e45661eca7e29c6cd02aca",
+    "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+    "scripts/run_tests.sh": "39fd41526741d15f335cef4c80abae39cdb0337b41d15dc3472827e9edcdbd95",
+    "specs/session-presentation-verification/geometry/range/capacity_probe.py": "5b3a78a5c6fbba49f09a1b5068913dade584ff2929dbbc51fb2f5e4ebaa39d8a",
+    "specs/session-presentation-verification/geometry/range/source_row_probe.py": "db33207b16acde4b8abffb8de03eb77f034cd0c6f5edce4ea59a14569ba7b8b5",
+    "specs/session-presentation-verification/geometry/run.py": "2354bb8aad54c40e4a71417b2ecd7a861ec8e957309f13b4f3ca17e35917ec73",
+    "tests/tui/test_transcript_frame_continuity.py": "1abb459e4f000131a5e719773b32a4147088bdc5802a9bed20ea94d52ff3b27a",
+    "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+    "venv/lib/python3.11/site-packages/textual/_compositor.py": "820ca6940bec3a42f3082a96818237de1febf0e2bcd40ee2f21e36951ffc1a48",
+    "venv/lib/python3.11/site-packages/textual/screen.py": "b5ace323f3b7607d2e71934829ec1681ea019478c80d68de017cdd5865e1cce9",
+    "venv/lib/python3.11/site-packages/textual/widget.py": "962dbb32409191bca29a554c22d825ee2a71d49648ba5385e7971bc44b839b5a"
+  },
+  "source_hashes_match": true,
+  "source_rows": {
+    "input_hashes": {
+      "specs/session-presentation-verification/geometry/range-capacity-source-rows/capacity-removal.json": "49777f7500d4272394f2811e01c90bd0df0cdccdfdfd9dbd6b27e358ae078449",
+      "specs/session-presentation-verification/geometry/range-capacity-source-rows/frames/delays-80-True.jsonl": "f124502889ca786fb118d7aab833a0db2d62b211745ebff61800fc6229184aed",
+      "specs/session-presentation-verification/geometry/range-capacity-source-rows/frames/delays-80-True.sources.json": "291428c77bcc5c107d91b1d149a9fc59d55d96720e834300fe3b7edb00ccc54b"
+    },
+    "baseline_frame": 103,
+    "anchor": "print(122)",
+    "source_rows": 123,
+    "passed": false,
+    "checks": [
+      {
+        "frame": 104,
+        "expected_count": 17,
+        "wrong": [
+          {
+            "marker": "print(106)",
+            "row": 0,
+            "actual": []
+          },
+          {
+            "marker": "print(107)",
+            "row": 1,
+            "actual": []
+          },
+          {
+            "marker": "print(108)",
+            "row": 2,
+            "actual": []
+          },
+          {
+            "marker": "print(109)",
+            "row": 3,
+            "actual": [
+              0
+            ]
+          },
+          {
+            "marker": "print(110)",
+            "row": 4,
+            "actual": [
+              1
+            ]
+          },
+          {
+            "marker": "print(111)",
+            "row": 5,
+            "actual": [
+              2
+            ]
+          },
+          {
+            "marker": "print(112)",
+            "row": 6,
+            "actual": [
+              3
+            ]
+          },
+          {
+            "marker": "print(113)",
+            "row": 7,
+            "actual": [
+              4
+            ]
+          },
+          {
+            "marker": "print(114)",
+            "row": 8,
+            "actual": [
+              5
+            ]
+          },
+          {
+            "marker": "print(115)",
+            "row": 9,
+            "actual": [
+              6
+            ]
+          },
+          {
+            "marker": "print(116)",
+            "row": 10,
+            "actual": [
+              7
+            ]
+          },
+          {
+            "marker": "print(117)",
+            "row": 11,
+            "actual": [
+              8
+            ]
+          },
+          {
+            "marker": "print(118)",
+            "row": 12,
+            "actual": [
+              9
+            ]
+          },
+          {
+            "marker": "print(119)",
+            "row": 13,
+            "actual": [
+              10
+            ]
+          },
+          {
+            "marker": "print(120)",
+            "row": 14,
+            "actual": [
+              11
+            ]
+          },
+          {
+            "marker": "print(121)",
+            "row": 15,
+            "actual": [
+              12
+            ]
+          },
+          {
+            "marker": "print(122)",
+            "row": 16,
+            "actual": [
+              13
+            ]
+          }
+        ],
+        "missing": [
+          "print(106)",
+          "print(107)",
+          "print(108)"
+        ]
+      },
+      {
+        "frame": 105,
+        "expected_count": 17,
+        "wrong": [],
+        "missing": []
+      },
+      {
+        "frame": 106,
+        "expected_count": 17,
+        "wrong": [],
+        "missing": []
+      }
+    ]
+  },
+  "exclusions": [
+    "Historical eligible-row assertion cause remains unverified",
+    "No runtime repair or owner renewal",
+    "All prior acceptance gates remain open"
+  ]
+}

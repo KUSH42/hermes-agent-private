@@ -1,0 +1,142 @@
+Mon Oct 19 18:24:59 2026    ~/.claude/jobs/5453e8e8/tmp/mixed-cpu.pstats
+
+         456655035 function calls (454576854 primitive calls) in 390.039 seconds
+
+   Ordered by: cumulative time
+   List reduced from 2460 to 60 due to restriction <60>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000  394.351  394.351 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/_pytest/runner.py:168(pytest_runtest_call)
+        1    0.000    0.000  394.351  394.351 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/pytest_asyncio/plugin.py:460(runtest)
+        1    0.000    0.000  394.351  394.351 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/_pytest/python.py:1718(runtest)
+        1    0.000    0.000  394.351  394.351 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/pluggy/_hooks.py:497(__call__)
+        1    0.000    0.000  394.351  394.351 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/pluggy/_manager.py:111(_hookexec)
+        1    0.000    0.000  394.351  394.351 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/pluggy/_callers.py:76(_multicall)
+        1    0.000    0.000  394.350  394.350 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/_pytest/python.py:159(pytest_pyfunc_call)
+        1    0.000    0.000  394.350  394.350 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/pytest_asyncio/plugin.py:713(inner)
+        1    0.000    0.000  394.350  394.350 ~/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/runners.py:86(run)
+        1    0.000    0.000  394.350  394.350 ~/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/base_events.py:618(run_until_complete)
+        1    0.067    0.067  394.350  394.350 ~/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/base_events.py:594(run_forever)
+   111962    0.785    0.000  394.283    0.004 ~/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/base_events.py:1859(_run_once)
+   272106    0.299    0.000  370.896    0.001 ~/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/asyncio/events.py:82(_run)
+   272106    0.317    0.000  370.597    0.001 {method 'run' of '_contextvars.Context' objects}
+302265/280798    0.592    0.000  269.817    0.001 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_callback.py:62(invoke)
+302265/280798    0.660    0.000  269.252    0.001 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_callback.py:45(_invoke)
+    13886    0.102    0.000  191.628    0.014 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/screen.py:1188(_compositor_refresh)
+    13886    0.043    0.000  191.412    0.014 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_compositor.py:1096(render_update)
+     8956   11.183    0.001  190.794    0.021 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_compositor.py:1200(_render_chops)
+     8798    0.073    0.000  190.441    0.022 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_compositor.py:1140(render_full_update)
+    13682    0.955    0.000  184.147    0.013 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/screen.py:1316(_refresh_layout)
+   128319    0.361    0.000  155.833    0.001 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_compositor.py:1031(_get_renders)
+   119363    0.175    0.000  155.229    0.001 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/widget.py:4271(render_lines)
+   119363    1.169    0.000  155.054    0.001 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_styles_cache.py:99(render_widget)
+   102300    0.127    0.000  149.585    0.001 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/message_pump.py:562(_process_messages)
+   106785    1.419    0.000  137.635    0.001 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/message_pump.py:634(_process_messages_loop)
+   119363    5.022    0.000  135.818    0.001 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_styles_cache.py:163(render)
+   222736    0.900    0.000  135.397    0.001 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/message_pump.py:707(_dispatch_message)
+   154479    0.907    0.000  132.247    0.001 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/message_pump.py:810(_on_message)
+     5046    0.004    0.000  130.573    0.026 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/timer.py:143(_run_timer)
+     5046    0.058    0.000  130.569    0.026 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/timer.py:150(_run)
+     4992    0.017    0.000  130.348    0.026 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/timer.py:180(_tick)
+     4992    0.037    0.000  130.277    0.026 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/screen.py:1236(_on_timer_update)
+    77350    0.073    0.000  129.077    0.002 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/message_pump.py:802(on_event)
+   559628    5.903    0.000  116.494    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_styles_cache.py:267(render_line)
+    16613    0.093    0.000  116.450    0.007 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/message_pump.py:890(on_callback)
+    18804    0.126    0.000  105.502    0.006 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_compositor.py:525(_arrange_root)
+607980/18804    7.224    0.000  105.241    0.006 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_compositor.py:548(add_widget)
+     9237    0.495    0.000   92.890    0.010 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_compositor.py:365(reflow)
+    13300    0.072    0.000   83.492    0.006 ~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py:617(_run)
+    13502    0.485    0.000   83.414    0.006 ~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py:995(reconcile)
+    24008    0.814    0.000   70.597    0.003 ~/.hermes/hermes-agent/hermes_cli/tui/transcript/replay.py:158(render_line)
+1346059/1295374    0.259    0.000   61.999    0.000 {built-in method builtins.next}
+198907/190401    0.192    0.000   58.307    0.000 ~/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/contextlib.py:141(__exit__)
+    17012    0.095    0.000   58.084    0.003 ~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py:718(_geometry_update)
+     7714    0.136    0.000   57.961    0.008 ~/.hermes/hermes-agent/hermes_cli/tui/transcript/window.py:1417(_admit_view)
+   240585    0.322    0.000   53.355    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/layout.py:52(total_region)
+   252707    0.145    0.000   53.033    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/layout.py:34(spatial_map)
+    33089   15.596    0.000   52.793    0.002 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_spatial_map.py:59(insert)
+    24009    0.397    0.000   37.606    0.002 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/app.py:1419(get_css_variables)
+    24009    0.035    0.000   36.682    0.002 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/design.py:106(generate)
+    24009    6.676    0.000   36.647    0.002 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/design.py:248(_generate)
+ 28332025   27.774    0.000   27.842    0.000 {method '__getitem__' of 'dict' objects}
+1611786/546810    0.684    0.000   23.755    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/rich/console.py:1300(render)
+  1929016   15.407    0.000   23.390    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/strip.py:94(__init__)
+33089/25359    0.870    0.000   23.180    0.001 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_arrange.py:39(arrange)
+   111962    0.195    0.000   22.427    0.000 ~/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/selectors.py:451(select)
+  3145179   11.532    0.000   22.344    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/color.py:343(hex)
+    68582    0.437    0.000   22.221    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/widget.py:2683(_set_dirty)
+   111962   22.156    0.000   22.156    0.000 {method 'poll' of 'select.epoll' objects}
+
+
+Mon Oct 19 18:24:59 2026    ~/.claude/jobs/5453e8e8/tmp/mixed-cpu.pstats
+
+         456655035 function calls (454576854 primitive calls) in 390.039 seconds
+
+   Ordered by: internal time
+   List reduced from 2460 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+ 28332025   27.774    0.000   27.842    0.000 {method '__getitem__' of 'dict' objects}
+   111962   22.156    0.000   22.156    0.000 {method 'poll' of 'select.epoll' objects}
+    33089   15.596    0.000   52.793    0.002 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_spatial_map.py:59(insert)
+  1929016   15.407    0.000   23.390    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/strip.py:94(__init__)
+   503311   11.712    0.000   11.712    0.000 {method 'update' of 'set' objects}
+  3145179   11.532    0.000   22.344    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/color.py:343(hex)
+     8956   11.183    0.001  190.794    0.021 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_compositor.py:1200(_render_chops)
+17669144/17669104   10.203    0.000   10.222    0.000 {built-in method __new__ of type object at 0x63bd6395c3c0}
+   747613    8.580    0.000    8.580    0.000 {method 'clear' of 'dict' objects}
+  3481377    8.179    0.000   11.970    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/color.py:260(clamped)
+    24008    7.970    0.000   11.465    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/pygments/lexers/__init__.py:110(get_lexer_by_name)
+ 13514490    7.395    0.000    7.413    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/cache.py:226(__init__)
+607980/18804    7.224    0.000  105.241    0.006 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_compositor.py:548(add_widget)
+    24009    6.676    0.000   36.647    0.002 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/design.py:248(_generate)
+ 35627064    6.135    0.000    6.135    0.000 {method 'append' of 'list' objects}
+   559628    5.903    0.000  116.494    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_styles_cache.py:267(render_line)
+  2050344    5.674    0.000   19.061    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/strip.py:576(divide)
+   119363    5.022    0.000  135.818    0.001 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_styles_cache.py:163(render)
+ 17449691    4.032    0.000    5.829    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/css/styles.py:1507(get_rule)
+    99898    3.732    0.000   11.165    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/dom.py:1084(rich_style)
+   187992    3.557    0.000    3.557    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/_spatial_map.py:38(_region_to_grid_coordinates)
+  2496936    3.456    0.000    3.548    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/design.py:307(luminosity_range)
+ 12658963    3.267    0.000    3.267    0.000 {method 'lower' of 'str' objects}
+ 15822050    3.246    0.000    3.613    0.000 {built-in method builtins.hasattr}
+   840724    3.227    0.000    4.999    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/app.py:1439(get_theme)
+   487801    3.127    0.000    3.667    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/message_pump.py:743(_get_dispatch_methods)
+  4622608    3.113    0.000    4.478    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/css/_style_properties.py:291(__get__)
+   295141    2.977    0.000    2.977    0.000 {method 'clear' of 'set' objects}
+  2050508    2.632    0.000   13.738    0.000 ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/strip.py:454(apply_filter)
+ 14967424    2.614    0.000    2.946    0.000 {built-in method builtins.isinstance}
+
+
+   Ordered by: internal time
+   List reduced from 2460 to 1 due to restriction <'replay.py:158'>
+
+Function                                                                              called...
+                                                                                          ncalls  tottime  cumtime
+~/.hermes/hermes-agent/hermes_cli/tui/transcript/replay.py:158(render_line)  ->   24008    0.013    0.026  ~/.hermes/hermes-agent/hermes_cli/tui/transcript/replay.py:145(_rows)
+                                                                                           24008    0.046   20.140  ~/.hermes/hermes-agent/hermes_cli/tui/transcript/replay.py:212(<listcomp>)
+                                                                                           24008    0.035    0.152  ~/.hermes/hermes-agent/hermes_cli/tui/transcript/resources.py:17(utf8_size)
+                                                                                           24008    0.090    0.112  ~/.hermes/hermes-agent/hermes_cli/tui/transcript/resources.py:41(resize)
+                                                                                            2310    0.014    0.020  ~/.hermes/hermes-agent/hermes_cli/tui/transcript/resources.py:90(reserve)
+                                                                                           24008    0.050    0.148  ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/rich/console.py:163(update)
+                                                                                           24008    0.105    0.578  ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/rich/console.py:996(options)
+                                                                                           48016    0.004    0.004  ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/rich/style.py:437(__hash__)
+                                                                                           24008    0.121    0.653  ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/rich/syntax.py:276(__init__)
+                                                                                           24008    0.397   37.605  ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/app.py:1419(get_css_variables)
+                                                                                           72024    2.861    8.431  ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/dom.py:1084(rich_style)
+                                                                                           96032    0.054    0.061  ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/message_pump.py:245(app)
+                                                                                           24008    0.013    0.033  ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/reactive.py:290(__get__)
+                                                                                           24008    0.173    0.220  ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/strip.py:94(__init__)
+                                                                                           24008    0.039    0.078  ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/strip.py:123(text)
+                                                                                           24008    0.015    0.018  ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/strip.py:359(adjust_cell_length)
+                                                                                           24008    0.122    0.755  ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/strip.py:606(apply_style)
+                                                                                           48016    0.053    0.645  ~/.hermes/hermes-agent/venv/lib/python3.11/site-packages/textual/widget.py:2198(size)
+                                                                                           24008    0.020    0.041  <frozen importlib._bootstrap>:405(parent)
+                                                                                           74184    0.007    0.007  {built-in method builtins.len}
+                                                                                           48016    0.029    0.029  {built-in method builtins.max}
+                                                                                           24008    0.011    0.011  {method 'decode' of 'bytes' objects}
+                                                                                           24008    0.005    0.005  {method 'expandtabs' of 'str' objects}
+                                                                                           96032    0.009    0.009  {method 'get' of 'dict' objects}
+                                                                                           24008    0.004    0.004  {method 'rstrip' of 'str' objects}
+
+

@@ -1,0 +1,29 @@
+{
+  "baseline": [
+    "tests/tui/test_aud2_in_input_composer.py::TestHIN3HistoryRollback::test_h_in_3_rollback_on_oserror_restores_idx",
+    "tests/tui/test_aud2_in_input_composer.py::TestHIN3HistoryRollback::test_h_in_3_rollback_on_scheduling_failure_restores_idx",
+    "tests/tui/test_aud2_in_input_composer.py::TestMIN8OSErrorRollbackMarshalling::test_m_in_8_oserror_rollback_marshalled_to_main_thread",
+    "tests/tui/test_composer_defects.py::TestRevSearch::test_rev_search_empty_query_after_backspace_shows_no_match",
+    "tests/tui/test_focus_nav_invariants.py::test_at_s1_scroll_end_centralised",
+    "tests/tui/test_focus_nav_invariants.py::test_at_z3_clear_focuses_compose",
+    "tests/tui/test_hermes_input.py::test_app_relays_batch_to_hermes_input",
+    "tests/tui/test_hermes_input.py::test_cursor_watcher_keeps_path_query_in_sync",
+    "tests/tui/test_hermes_input.py::test_path_completion_populates_list",
+    "tests/tui/test_hermes_input.py::test_plain_path_ref_batch_accepted",
+    "tests/tui/test_hermes_input.py::test_tab_with_hidden_overlay_accepts_ghost_text_not_stale_candidate"
+  ],
+  "final": [
+    "tests/tui/test_aud2_in_input_composer.py::TestHIN3HistoryRollback::test_h_in_3_rollback_on_oserror_restores_idx",
+    "tests/tui/test_aud2_in_input_composer.py::TestHIN3HistoryRollback::test_h_in_3_rollback_on_scheduling_failure_restores_idx",
+    "tests/tui/test_aud2_in_input_composer.py::TestMIN8OSErrorRollbackMarshalling::test_m_in_8_oserror_rollback_marshalled_to_main_thread",
+    "tests/tui/test_composer_defects.py::TestRevSearch::test_rev_search_empty_query_after_backspace_shows_no_match",
+    "tests/tui/test_focus_nav_invariants.py::test_at_s1_scroll_end_centralised",
+    "tests/tui/test_focus_nav_invariants.py::test_at_z3_clear_focuses_compose",
+    "tests/tui/test_hermes_input.py::test_app_relays_batch_to_hermes_input",
+    "tests/tui/test_hermes_input.py::test_cursor_watcher_keeps_path_query_in_sync",
+    "tests/tui/test_hermes_input.py::test_path_completion_populates_list",
+    "tests/tui/test_hermes_input.py::test_plain_path_ref_batch_accepted",
+    "tests/tui/test_hermes_input.py::test_tab_with_hidden_overlay_accepts_ghost_text_not_stale_candidate"
+  ],
+  "new": []
+}

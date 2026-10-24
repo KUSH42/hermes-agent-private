@@ -1,0 +1,230 @@
+{
+ "eaf1": [
+  {
+   "pair_run": "pair1/control",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair1/effect",
+   "abort_scroll_state": [
+    "pinned",
+    "anchored"
+   ]
+  },
+  {
+   "pair_run": "pair2/control",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair2/effect",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair3/control",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair3/effect",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair4/control",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair4/effect",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair5/control",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair5/effect",
+   "abort_scroll_state": [
+    "pinned",
+    "anchored"
+   ]
+  },
+  {
+   "pair_run": "pair6/control",
+   "abort_scroll_state": [
+    "pinned",
+    "anchored"
+   ]
+  },
+  {
+   "pair_run": "pair6/effect",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  }
+ ],
+ "eaf1b": [
+  {
+   "pair_run": "pair1/control",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair1/effect",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair10/control",
+   "abort_scroll_state": [
+    "pinned",
+    "anchored"
+   ]
+  },
+  {
+   "pair_run": "pair10/effect",
+   "abort_scroll_state": [
+    "pinned",
+    "anchored"
+   ]
+  },
+  {
+   "pair_run": "pair2/control",
+   "abort_scroll_state": [
+    "pinned",
+    "anchored"
+   ]
+  },
+  {
+   "pair_run": "pair2/effect",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair3/control",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair3/effect",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair4/control",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair4/effect",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair5/control",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair5/effect",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair6/control",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair6/effect",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair7/control",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair7/effect",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair8/control",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair8/effect",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  },
+  {
+   "pair_run": "pair9/control",
+   "abort_scroll_state": [
+    "pinned",
+    "anchored"
+   ]
+  },
+  {
+   "pair_run": "pair9/effect",
+   "abort_scroll_state": [
+    "pinned",
+    "pinned"
+   ]
+  }
+ ]
+}

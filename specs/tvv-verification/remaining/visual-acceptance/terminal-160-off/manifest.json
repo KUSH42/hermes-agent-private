@@ -1,0 +1,32 @@
+{
+  "revision": "7b5b0ea9d8dcda63bc4d54d0a6deaa458428ba59",
+  "cwd": "<repo>",
+  "command": [
+    "timeout",
+    "120",
+    "venv/bin/python",
+    "specs/tvv-verification/terminal_probe.py",
+    "--output",
+    "/tmp/tvv-visual-terminal-160-off-final/terminal",
+    "--cols",
+    "160",
+    "--rows",
+    "48"
+  ],
+  "synthetic_fixture": "test_transcript_frame_continuity; no provider calls",
+  "environment": "environment.json",
+  "environment_sha256": "e900925c6a1fd70a8d678a12b6d30275a39114f28bdf74fe88f509d1b2900702",
+  "runtime_source": "Git commit 7b5b0ea9d8dcda63bc4d54d0a6deaa458428ba59 plus worktree.patch.gz",
+  "harness": "Exact harness sources are in that Git commit plus worktree.patch.gz",
+  "started": "2026-10-18T18:17:26.660838Z",
+  "settings": {
+    "PYTHONPATH": ".",
+    "LANG": "C.UTF-8"
+  },
+  "publication": {
+    "original_manifest": "manifest.original.json.gz",
+    "raw_run": "/tmp/tvv-visual-terminal-160-off-final",
+    "base_archive": "Retained in raw run; Git revision provides the same base",
+    "redacted_logs": "Home and pytest temporary-directory aliases only"
+  }
+}

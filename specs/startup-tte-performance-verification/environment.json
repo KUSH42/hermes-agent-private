@@ -1,0 +1,11 @@
+{
+  "revision": "c58517762675cff09b9f99e59263b2cb2afee6d1",
+  "tmux": "tmux 3.4",
+  "config": "model:\n  default: synthetic-model\n  provider: custom\n  base_url: http://127.0.0.1:9/v1\ndisplay:\n  skin: hermes\n  startup_text_effect:\n    enabled: true\n  startup_logo_text_effect:\n    enabled: true\ntui:\n  reduced_motion: false\nonboarding:\n  seen:\n    openclaw_residue_cleanup: true\n",
+  "capture_period_s": 0.1,
+  "capture_window_s": 18,
+  "cpu": "CPU(s):                                  28\nModel name:                              Intel(R) Core(TM) i7-14700K\nNUMA node0 CPU(s):                       0-27\n",
+  "instrumentation": "AST import hook in probe.py; no production file edits; all calls retained in order",
+  "locked_tte_root": "/tmp/hermes-stt-tte-0140",
+  "local_tte_root": "<repo>/venv/lib/python3.11/site-packages"
+}

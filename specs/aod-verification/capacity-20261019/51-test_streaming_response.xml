@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="10" skipped="0" tests="12" time="17.085" timestamp="2026-10-19T13:41:32.655252+00:00" hostname="host"><testcase classname="tests.tui.test_streaming_response" name="test_write_output_chunk_visible_in_live_line" time="1.832"><failure message="AssertionError: expected 'hello' in _buf, got ''&#10;assert '' == 'hello'&#10;  &#10;  - hello">tests/tui/test_streaming_response.py:68: in test_write_output_chunk_visible_in_live_line
+    assert live._buf == "hello", f"expected 'hello' in _buf, got {live._buf!r}"
+E   AssertionError: expected 'hello' in _buf, got ''
+E   assert '' == 'hello'
+E
+E     - hello</failure></testcase><testcase classname="tests.tui.test_streaming_response" name="test_flush_commits_buf_to_richlog" time="1.478"><failure message="hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped">tests/tui/test_streaming_response.py:82: in test_flush_commits_buf_to_richlog
+    await _run_turn(app, pilot, chunks=["hello\n"])
+tests/tui/test_streaming_response.py:37: in _run_turn
+    app.agent_running = False
+    ^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:374: in __set__
+    self._set(obj, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:355: in _set
+    self._check_watchers(obj, name, current_value)
+venv/lib/python3.11/site-packages/textual/reactive.py:396: in _check_watchers
+    invoke_watcher(obj, public_watch_function, old_value, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:114: in invoke_watcher
+    watch_result = cast(WatchCallbackNewValueType, watch_function)(value)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/app.py:1749: in watch_agent_running
+    self._svc_io._handle_turn_abort()
+hermes_cli/tui/services/io.py:326: in _handle_turn_abort
+    ingress.submit_required(ingress.event('flush'))
+hermes_cli/tui/services/stream_ingress.py:246: in submit_required
+    return result.require()
+           ^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/stream_ingress.py:82: in require
+    raise StreamDeliveryError(self.reason or 'Stream admission stopped')
+E   hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped</failure></testcase><testcase classname="tests.tui.test_streaming_response" name="test_partial_line_flushed_on_turn_end" time="1.421"><failure message="hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped">tests/tui/test_streaming_response.py:107: in test_partial_line_flushed_on_turn_end
+    app.agent_running = False
+    ^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:374: in __set__
+    self._set(obj, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:355: in _set
+    self._check_watchers(obj, name, current_value)
+venv/lib/python3.11/site-packages/textual/reactive.py:396: in _check_watchers
+    invoke_watcher(obj, public_watch_function, old_value, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:114: in invoke_watcher
+    watch_result = cast(WatchCallbackNewValueType, watch_function)(value)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/app.py:1749: in watch_agent_running
+    self._svc_io._handle_turn_abort()
+hermes_cli/tui/services/io.py:326: in _handle_turn_abort
+    ingress.submit_required(ingress.event('flush'))
+hermes_cli/tui/services/stream_ingress.py:246: in submit_required
+    return result.require()
+           ^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/stream_ingress.py:82: in require
+    raise StreamDeliveryError(self.reason or 'Stream admission stopped')
+E   hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped</failure></testcase><testcase classname="tests.tui.test_streaming_response" name="test_typewriter_animating_flag_false_after_flush" time="1.509"><failure message="hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped">tests/tui/test_streaming_response.py:135: in test_typewriter_animating_flag_false_after_flush
+    await _run_turn(app, pilot, chunks=["token\n"])
+tests/tui/test_streaming_response.py:37: in _run_turn
+    app.agent_running = False
+    ^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:374: in __set__
+    self._set(obj, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:355: in _set
+    self._check_watchers(obj, name, current_value)
+venv/lib/python3.11/site-packages/textual/reactive.py:396: in _check_watchers
+    invoke_watcher(obj, public_watch_function, old_value, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:114: in invoke_watcher
+    watch_result = cast(WatchCallbackNewValueType, watch_function)(value)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/app.py:1749: in watch_agent_running
+    self._svc_io._handle_turn_abort()
+hermes_cli/tui/services/io.py:326: in _handle_turn_abort
+    ingress.submit_required(ingress.event('flush'))
+hermes_cli/tui/services/stream_ingress.py:246: in submit_required
+    return result.require()
+           ^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/stream_ingress.py:82: in require
+    raise StreamDeliveryError(self.reason or 'Stream admission stopped')
+E   hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped</failure></testcase><testcase classname="tests.tui.test_streaming_response" name="test_typewriter_blink_timer_stops_after_flush" time="1.461"><failure message="hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped">tests/tui/test_streaming_response.py:151: in test_typewriter_blink_timer_stops_after_flush
+    await _run_turn(app, pilot, chunks=["hello\n"])
+tests/tui/test_streaming_response.py:37: in _run_turn
+    app.agent_running = False
+    ^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:374: in __set__
+    self._set(obj, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:355: in _set
+    self._check_watchers(obj, name, current_value)
+venv/lib/python3.11/site-packages/textual/reactive.py:396: in _check_watchers
+    invoke_watcher(obj, public_watch_function, old_value, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:114: in invoke_watcher
+    watch_result = cast(WatchCallbackNewValueType, watch_function)(value)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/app.py:1749: in watch_agent_running
+    self._svc_io._handle_turn_abort()
+hermes_cli/tui/services/io.py:326: in _handle_turn_abort
+    ingress.submit_required(ingress.event('flush'))
+hermes_cli/tui/services/stream_ingress.py:246: in submit_required
+    return result.require()
+           ^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/stream_ingress.py:82: in require
+    raise StreamDeliveryError(self.reason or 'Stream admission stopped')
+E   hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped</failure></testcase><testcase classname="tests.tui.test_streaming_response" name="test_thinking_widget_deactivates_on_first_token" time="1.891"><failure message="hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped">tests/tui/test_streaming_response.py:182: in test_thinking_widget_deactivates_on_first_token
+    app.agent_running = False
+    ^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:374: in __set__
+    self._set(obj, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:355: in _set
+    self._check_watchers(obj, name, current_value)
+venv/lib/python3.11/site-packages/textual/reactive.py:396: in _check_watchers
+    invoke_watcher(obj, public_watch_function, old_value, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:114: in invoke_watcher
+    watch_result = cast(WatchCallbackNewValueType, watch_function)(value)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/app.py:1749: in watch_agent_running
+    self._svc_io._handle_turn_abort()
+hermes_cli/tui/services/io.py:326: in _handle_turn_abort
+    ingress.submit_required(ingress.event('flush'))
+hermes_cli/tui/services/stream_ingress.py:246: in submit_required
+    return result.require()
+           ^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/stream_ingress.py:82: in require
+    raise StreamDeliveryError(self.reason or 'Stream admission stopped')
+E   hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped</failure></testcase><testcase classname="tests.tui.test_streaming_response" name="test_multi_turn_live_line_starts_clean" time="1.519"><failure message="hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped">tests/tui/test_streaming_response.py:200: in test_multi_turn_live_line_starts_clean
+    await _run_turn(app, pilot, chunks=["turn 1 line\n"])
+tests/tui/test_streaming_response.py:37: in _run_turn
+    app.agent_running = False
+    ^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:374: in __set__
+    self._set(obj, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:355: in _set
+    self._check_watchers(obj, name, current_value)
+venv/lib/python3.11/site-packages/textual/reactive.py:396: in _check_watchers
+    invoke_watcher(obj, public_watch_function, old_value, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:114: in invoke_watcher
+    watch_result = cast(WatchCallbackNewValueType, watch_function)(value)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/app.py:1749: in watch_agent_running
+    self._svc_io._handle_turn_abort()
+hermes_cli/tui/services/io.py:326: in _handle_turn_abort
+    ingress.submit_required(ingress.event('flush'))
+hermes_cli/tui/services/stream_ingress.py:246: in submit_required
+    return result.require()
+           ^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/stream_ingress.py:82: in require
+    raise StreamDeliveryError(self.reason or 'Stream admission stopped')
+E   hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped</failure></testcase><testcase classname="tests.tui.test_streaming_response" name="test_richlog_write_width_not_narrow" time="1.296"><failure message="hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped">tests/tui/test_streaming_response.py:216: in test_richlog_write_width_not_narrow
+    await _run_turn(app, pilot, chunks=[long_line + "\n"])
+tests/tui/test_streaming_response.py:37: in _run_turn
+    app.agent_running = False
+    ^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:374: in __set__
+    self._set(obj, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:355: in _set
+    self._check_watchers(obj, name, current_value)
+venv/lib/python3.11/site-packages/textual/reactive.py:396: in _check_watchers
+    invoke_watcher(obj, public_watch_function, old_value, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:114: in invoke_watcher
+    watch_result = cast(WatchCallbackNewValueType, watch_function)(value)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/app.py:1749: in watch_agent_running
+    self._svc_io._handle_turn_abort()
+hermes_cli/tui/services/io.py:326: in _handle_turn_abort
+    ingress.submit_required(ingress.event('flush'))
+hermes_cli/tui/services/stream_ingress.py:246: in submit_required
+    return result.require()
+           ^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/stream_ingress.py:82: in require
+    raise StreamDeliveryError(self.reason or 'Stream admission stopped')
+E   hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped</failure></testcase><testcase classname="tests.tui.test_streaming_response" name="test_word_boundary_flush_no_double_write" time="1.320"><failure message="hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped">tests/tui/test_streaming_response.py:236: in test_word_boundary_flush_no_double_write
+    await _run_turn(app, pilot, chunks=["foo ", "bar\n"])
+tests/tui/test_streaming_response.py:37: in _run_turn
+    app.agent_running = False
+    ^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:374: in __set__
+    self._set(obj, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:355: in _set
+    self._check_watchers(obj, name, current_value)
+venv/lib/python3.11/site-packages/textual/reactive.py:396: in _check_watchers
+    invoke_watcher(obj, public_watch_function, old_value, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:114: in invoke_watcher
+    watch_result = cast(WatchCallbackNewValueType, watch_function)(value)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/app.py:1749: in watch_agent_running
+    self._svc_io._handle_turn_abort()
+hermes_cli/tui/services/io.py:326: in _handle_turn_abort
+    ingress.submit_required(ingress.event('flush'))
+hermes_cli/tui/services/stream_ingress.py:246: in submit_required
+    return result.require()
+           ^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/stream_ingress.py:82: in require
+    raise StreamDeliveryError(self.reason or 'Stream admission stopped')
+E   hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped</failure></testcase><testcase classname="tests.tui.test_streaming_response" name="test_ansi_in_response_stream_renders_without_escapes" time="1.583"><failure message="hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped">tests/tui/test_streaming_response.py:260: in test_ansi_in_response_stream_renders_without_escapes
+    await _run_turn(app, pilot, chunks=["\x1b[1mBold text\x1b[0m\n"])
+tests/tui/test_streaming_response.py:37: in _run_turn
+    app.agent_running = False
+    ^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:374: in __set__
+    self._set(obj, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:355: in _set
+    self._check_watchers(obj, name, current_value)
+venv/lib/python3.11/site-packages/textual/reactive.py:396: in _check_watchers
+    invoke_watcher(obj, public_watch_function, old_value, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:114: in invoke_watcher
+    watch_result = cast(WatchCallbackNewValueType, watch_function)(value)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/app.py:1749: in watch_agent_running
+    self._svc_io._handle_turn_abort()
+hermes_cli/tui/services/io.py:326: in _handle_turn_abort
+    ingress.submit_required(ingress.event('flush'))
+hermes_cli/tui/services/stream_ingress.py:246: in submit_required
+    return result.require()
+           ^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/stream_ingress.py:82: in require
+    raise StreamDeliveryError(self.reason or 'Stream admission stopped')
+E   hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped</failure></testcase><testcase classname="tests.tui.test_streaming_response" name="test_orphaned_sgr_fragment_not_rendered_in_live_line" time="0.547" /><testcase classname="tests.tui.test_streaming_response" name="test_bare_reset_fragment_not_rendered_in_live_line" time="0.510" /></testsuite></testsuites>

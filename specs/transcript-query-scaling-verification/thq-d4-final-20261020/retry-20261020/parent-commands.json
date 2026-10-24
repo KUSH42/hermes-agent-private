@@ -1,0 +1,10 @@
+[
+  [
+    "/home/xush/.hermes/hermes-agent/venv/bin/python",
+    "/home/xush/.hermes/hermes-agent/specs/transcript-query-scaling-verification/thq-d4-final-20261020/retry-20261020/parent.py",
+    "--case",
+    "80",
+    "24",
+    "0"
+  ]
+]

@@ -1,0 +1,659 @@
+{
+  "method": "Read retained third-selection records only; no application or test execution.",
+  "revision": "d8938b26872",
+  "node": "tests/tui/test_transcript_frame_continuity.py::test_investigation_flows_retain_painted_frame_traces[True-size0-delays]",
+  "cause_status": "unverified",
+  "inputs": {
+    "specs/session-presentation-verification/geometry/range-approval-verification/frames/delays-80-True.jsonl": "6d74e1c8a4d496bf6f1967e77b2c0d5f22a6f4d87ab15da6757e01f69252aa68",
+    "specs/session-presentation-verification/geometry/range-approval-verification/frames/delays-80-True.events.jsonl": "c060c11cb4a14c102ca6a001ba9142020e4d0dee181389e02ad174ae9eecf89e",
+    "specs/session-presentation-verification/geometry/range-approval-verification/frames/delays-80-True.sources.json": "bc4a5f7a430a4128f123c05b3e678d70778ebebfa54e008abc0d43e1a335e057",
+    "specs/session-presentation-verification/geometry/range-approval-verification/command.json": "6dfb116f18304eb1000234302849a0643413f6308ace1e72c4cdab196fd98034"
+  },
+  "counts": {
+    "frames": 141,
+    "events": 1388,
+    "frames_with_missing_eligible_code": 1
+  },
+  "frames": [
+    {
+      "frame": 137,
+      "phase": "delays-final-settle",
+      "utc": "2026-10-21T07:41:21.911922Z",
+      "scroll": 117,
+      "maximum": 117,
+      "virtual": 136,
+      "follow": "pinned",
+      "at_live_edge": true,
+      "event_sequence": 1368,
+      "geometry": [
+        {
+          "kind": "RangeSpacer",
+          "region": [
+            0,
+            -114,
+            79,
+            2
+          ]
+        },
+        {
+          "kind": "RangeSpacer",
+          "region": [
+            0,
+            18,
+            79,
+            0
+          ]
+        },
+        {
+          "kind": "PageControl",
+          "region": [
+            0,
+            -117,
+            21,
+            3
+          ]
+        },
+        {
+          "kind": "PageControl",
+          "region": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "rows": [
+        "print(109)                                                                      ",
+        "print(110)                                                                      ",
+        "print(111)                                                                      ",
+        "print(112)                                                                      ",
+        "print(113)                                                                      ",
+        "print(114)                                                                      ",
+        "print(115)                                                                      ",
+        "print(116)                                                                      ",
+        "print(117)                                                                      ",
+        "print(118)                                                                      ",
+        "print(119)                                                                      ",
+        "print(120)                                                                      ",
+        "print(121)                                                                      ",
+        "print(122)                                                                      ",
+        "                                                                                ",
+        "Output capacity reached                                                         ",
+        "                                                                               \u2586",
+        "                                                                                ",
+        "                                                                                ",
+        " \u2303C interrupt  \u00b7  Esc dismiss                                                   ",
+        "\u2695 \u25cf thinking \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 live \u25b6\u25b6\u25b6  ",
+        "\u276fType a message \u00b7 @file \u00b7 /cmd \u00b7 $skill \u00b7 !shell                               \u280f",
+        "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 ",
+        " connecting\u2026                                                         \u25cf thinking "
+      ],
+      "eligible_code": [
+        {
+          "marker": "print(109)",
+          "row": 0,
+          "present": true
+        },
+        {
+          "marker": "print(110)",
+          "row": 1,
+          "present": true
+        },
+        {
+          "marker": "print(111)",
+          "row": 2,
+          "present": true
+        },
+        {
+          "marker": "print(112)",
+          "row": 3,
+          "present": true
+        },
+        {
+          "marker": "print(113)",
+          "row": 4,
+          "present": true
+        },
+        {
+          "marker": "print(114)",
+          "row": 5,
+          "present": true
+        },
+        {
+          "marker": "print(115)",
+          "row": 6,
+          "present": true
+        },
+        {
+          "marker": "print(116)",
+          "row": 7,
+          "present": true
+        },
+        {
+          "marker": "print(117)",
+          "row": 8,
+          "present": true
+        },
+        {
+          "marker": "print(118)",
+          "row": 9,
+          "present": true
+        },
+        {
+          "marker": "print(119)",
+          "row": 10,
+          "present": true
+        },
+        {
+          "marker": "print(120)",
+          "row": 11,
+          "present": true
+        },
+        {
+          "marker": "print(121)",
+          "row": 12,
+          "present": true
+        },
+        {
+          "marker": "print(122)",
+          "row": 13,
+          "present": true
+        }
+      ]
+    },
+    {
+      "frame": 138,
+      "phase": "delays-final-settle",
+      "utc": "2026-10-21T07:41:21.917715Z",
+      "scroll": 114,
+      "maximum": 114,
+      "virtual": 133,
+      "follow": "pinned",
+      "at_live_edge": true,
+      "event_sequence": 1371,
+      "geometry": [
+        {
+          "kind": "RangeSpacer",
+          "region": [
+            0,
+            -111,
+            79,
+            2
+          ]
+        },
+        {
+          "kind": "RangeSpacer",
+          "region": [
+            0,
+            18,
+            79,
+            0
+          ]
+        },
+        {
+          "kind": "PageControl",
+          "region": [
+            0,
+            -114,
+            21,
+            3
+          ]
+        },
+        {
+          "kind": "PageControl",
+          "region": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "rows": [
+        "print(109)                                                                      ",
+        "print(110)                                                                      ",
+        "print(111)                                                                      ",
+        "print(112)                                                                      ",
+        "print(113)                                                                      ",
+        "print(114)                                                                      ",
+        "print(115)                                                                      ",
+        "print(116)                                                                      ",
+        "print(117)                                                                      ",
+        "print(118)                                                                      ",
+        "print(119)                                                                      ",
+        "print(120)                                                                      ",
+        "print(121)                                                                      ",
+        "print(122)                                                                      ",
+        "                                                                                ",
+        "                                                                                ",
+        "                                                                               \u2586",
+        "                                                                                ",
+        "                                                                                ",
+        " \u2303C interrupt  \u00b7  Esc dismiss                                                   ",
+        "\u2695 \u25cf thinking \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 live \u25b6\u25b6\u25b6  ",
+        "\u276fType a message \u00b7 @file \u00b7 /cmd \u00b7 $skill \u00b7 !shell                               \u280f",
+        "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 ",
+        " connecting\u2026                                                         \u25cf thinking "
+      ],
+      "eligible_code": [
+        {
+          "marker": "print(106)",
+          "row": 0,
+          "present": false
+        },
+        {
+          "marker": "print(107)",
+          "row": 1,
+          "present": false
+        },
+        {
+          "marker": "print(108)",
+          "row": 2,
+          "present": false
+        },
+        {
+          "marker": "print(109)",
+          "row": 3,
+          "present": true
+        },
+        {
+          "marker": "print(110)",
+          "row": 4,
+          "present": true
+        },
+        {
+          "marker": "print(111)",
+          "row": 5,
+          "present": true
+        },
+        {
+          "marker": "print(112)",
+          "row": 6,
+          "present": true
+        },
+        {
+          "marker": "print(113)",
+          "row": 7,
+          "present": true
+        },
+        {
+          "marker": "print(114)",
+          "row": 8,
+          "present": true
+        },
+        {
+          "marker": "print(115)",
+          "row": 9,
+          "present": true
+        },
+        {
+          "marker": "print(116)",
+          "row": 10,
+          "present": true
+        },
+        {
+          "marker": "print(117)",
+          "row": 11,
+          "present": true
+        },
+        {
+          "marker": "print(118)",
+          "row": 12,
+          "present": true
+        },
+        {
+          "marker": "print(119)",
+          "row": 13,
+          "present": true
+        },
+        {
+          "marker": "print(120)",
+          "row": 14,
+          "present": true
+        },
+        {
+          "marker": "print(121)",
+          "row": 15,
+          "present": true
+        },
+        {
+          "marker": "print(122)",
+          "row": 16,
+          "present": true
+        }
+      ]
+    },
+    {
+      "frame": 139,
+      "phase": "delays-final-settle",
+      "utc": "2026-10-21T07:41:21.921081Z",
+      "scroll": 114,
+      "maximum": 114,
+      "virtual": 133,
+      "follow": "pinned",
+      "at_live_edge": true,
+      "event_sequence": 1378,
+      "geometry": [
+        {
+          "kind": "RangeSpacer",
+          "region": [
+            0,
+            -111,
+            79,
+            2
+          ]
+        },
+        {
+          "kind": "RangeSpacer",
+          "region": [
+            0,
+            18,
+            79,
+            0
+          ]
+        },
+        {
+          "kind": "PageControl",
+          "region": [
+            0,
+            -114,
+            21,
+            3
+          ]
+        },
+        {
+          "kind": "PageControl",
+          "region": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "rows": [
+        "print(106)                                                                      ",
+        "print(107)                                                                      ",
+        "print(108)                                                                      ",
+        "print(109)                                                                      ",
+        "print(110)                                                                      ",
+        "print(111)                                                                      ",
+        "print(112)                                                                      ",
+        "print(113)                                                                      ",
+        "print(114)                                                                      ",
+        "print(115)                                                                      ",
+        "print(116)                                                                      ",
+        "print(117)                                                                      ",
+        "print(118)                                                                      ",
+        "print(119)                                                                      ",
+        "print(120)                                                                      ",
+        "print(121)                                                                      ",
+        "print(122)                                                                     \u2586",
+        "                                                                                ",
+        "                                                                                ",
+        " \u2303C interrupt  \u00b7  Esc dismiss                                                   ",
+        "\u2695 \u25cf thinking \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 live \u25b6\u25b6\u25b6  ",
+        "\u276fType a message \u00b7 @file \u00b7 /cmd \u00b7 $skill \u00b7 !shell                               \u280f",
+        "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 ",
+        " connecting\u2026                                                         \u25cf thinking "
+      ],
+      "eligible_code": [
+        {
+          "marker": "print(106)",
+          "row": 0,
+          "present": true
+        },
+        {
+          "marker": "print(107)",
+          "row": 1,
+          "present": true
+        },
+        {
+          "marker": "print(108)",
+          "row": 2,
+          "present": true
+        },
+        {
+          "marker": "print(109)",
+          "row": 3,
+          "present": true
+        },
+        {
+          "marker": "print(110)",
+          "row": 4,
+          "present": true
+        },
+        {
+          "marker": "print(111)",
+          "row": 5,
+          "present": true
+        },
+        {
+          "marker": "print(112)",
+          "row": 6,
+          "present": true
+        },
+        {
+          "marker": "print(113)",
+          "row": 7,
+          "present": true
+        },
+        {
+          "marker": "print(114)",
+          "row": 8,
+          "present": true
+        },
+        {
+          "marker": "print(115)",
+          "row": 9,
+          "present": true
+        },
+        {
+          "marker": "print(116)",
+          "row": 10,
+          "present": true
+        },
+        {
+          "marker": "print(117)",
+          "row": 11,
+          "present": true
+        },
+        {
+          "marker": "print(118)",
+          "row": 12,
+          "present": true
+        },
+        {
+          "marker": "print(119)",
+          "row": 13,
+          "present": true
+        },
+        {
+          "marker": "print(120)",
+          "row": 14,
+          "present": true
+        },
+        {
+          "marker": "print(121)",
+          "row": 15,
+          "present": true
+        },
+        {
+          "marker": "print(122)",
+          "row": 16,
+          "present": true
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "sequence": 1365,
+      "kind": "pinned-follow-begin",
+      "frame": 136,
+      "scroll": 117,
+      "maximum": 117,
+      "virtual": 136,
+      "geometry_depth": 0
+    },
+    {
+      "sequence": 1366,
+      "kind": "pinned-follow-end",
+      "frame": 136,
+      "scroll": 117,
+      "maximum": 117,
+      "virtual": 136,
+      "geometry_depth": 0
+    },
+    {
+      "sequence": 1367,
+      "kind": "paint",
+      "frame": 136,
+      "scroll": 117,
+      "maximum": 117,
+      "virtual": 136,
+      "geometry_depth": 0
+    },
+    {
+      "sequence": 1368,
+      "kind": "paint",
+      "frame": 137,
+      "scroll": 117,
+      "maximum": 117,
+      "virtual": 136,
+      "geometry_depth": 0
+    },
+    {
+      "sequence": 1369,
+      "kind": "reconcile-end",
+      "frame": 138,
+      "scroll": 117,
+      "maximum": 117,
+      "virtual": 136,
+      "geometry_depth": 0
+    },
+    {
+      "sequence": 1370,
+      "kind": "layout-measurement-begin",
+      "frame": 138,
+      "scroll": 117,
+      "maximum": 117,
+      "virtual": 136,
+      "geometry_depth": 0
+    },
+    {
+      "sequence": 1371,
+      "kind": "paint",
+      "frame": 138,
+      "scroll": 114,
+      "maximum": 114,
+      "virtual": 133,
+      "geometry_depth": 0
+    },
+    {
+      "sequence": 1372,
+      "kind": "layout-measurement-end",
+      "frame": 139,
+      "scroll": 114,
+      "maximum": 114,
+      "virtual": 133,
+      "geometry_depth": 0
+    },
+    {
+      "sequence": 1373,
+      "kind": "pinned-follow-begin",
+      "frame": 139,
+      "scroll": 114,
+      "maximum": 114,
+      "virtual": 133,
+      "geometry_depth": 0
+    },
+    {
+      "sequence": 1374,
+      "kind": "pinned-follow-end",
+      "frame": 139,
+      "scroll": 114,
+      "maximum": 114,
+      "virtual": 133,
+      "geometry_depth": 0
+    },
+    {
+      "sequence": 1375,
+      "kind": "resize-delivery",
+      "frame": 139,
+      "scroll": 114,
+      "maximum": 114,
+      "virtual": 133,
+      "geometry_depth": 0
+    },
+    {
+      "sequence": 1376,
+      "kind": "anchor-capture-begin",
+      "frame": 139,
+      "scroll": 114,
+      "maximum": 114,
+      "virtual": 133,
+      "geometry_depth": 0
+    },
+    {
+      "sequence": 1377,
+      "kind": "anchor-capture-end",
+      "frame": 139,
+      "scroll": 114,
+      "maximum": 114,
+      "virtual": 133,
+      "geometry_depth": 0
+    },
+    {
+      "sequence": 1378,
+      "kind": "paint",
+      "frame": 139,
+      "scroll": 114,
+      "maximum": 114,
+      "virtual": 133,
+      "geometry_depth": 0
+    }
+  ],
+  "source_facts": {
+    "view_identity_and_revision_unchanged": true,
+    "presentation_unchanged": true,
+    "no_tail_or_pending_retirements": true,
+    "retained_code_source": {
+      "status": "ok",
+      "accepted": 1253,
+      "projected": 1253,
+      "markers_present": {
+        "print(106)": true,
+        "print(107)": true,
+        "print(108)": true
+      }
+    }
+  },
+  "current_sources": {
+    "hermes_cli/tui/transcript/window.py": {
+      "sha256": "523a62fa9b493a5be547f09ebfe94400d0b66325b5e45661eca7e29c6cd02aca",
+      "matches_third_selection": true
+    },
+    "tests/tui/test_transcript_frame_continuity.py": {
+      "sha256": "1abb459e4f000131a5e719773b32a4147088bdc5802a9bed20ea94d52ff3b27a",
+      "matches_third_selection": true
+    },
+    "hermes_cli/tui/services/transcript.py": {
+      "sha256": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b"
+    }
+  },
+  "observations": [
+    "Frame 138 occurs inside layout-measurement events 1370 and 1372, after reconcile-end 1369.",
+    "The scroll maximum and virtual height decrease by three rows; the capacity notice disappears.",
+    "Frame 138 retains the preceding code rows. Three eligible markers are absent, and surviving markers have old screen rows.",
+    "Frame 139 contains all eligible code rows at the expected rows."
+  ],
+  "hypothesis": "Successful reconciliation hides CapacityStatus after its compensated layout block. A later layout clamps scrolling and paints before composition catches up.",
+  "limits": [
+    "The trace does not record the clear_capacity caller, CapacityStatus geometry, scroll-clamp stack, or app batch count.",
+    "Textual map invalidation and recorder geometry reads can affect the observation; no controlled reproduction distinguishes them.",
+    "The earlier paint-checkpoint owner records the same node and assertion failing before range geometry; identical causation is unverified.",
+    "No new runtime repair, focused retry, owner renewal, or acceptance closure follows this inspection."
+  ]
+}

@@ -1,0 +1,2 @@
+{"event": "start", "nodeid": "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_normal_none_sentinel_unaffected", "monotonic": 91200.455855899, "utc": "2026-10-19T13:16:40.590293Z"}
+{"event": "watchdog", "nodeid": "tests/tui/test_aud_c_core_services.py::TestTurnAbortSentinel::test_normal_none_sentinel_unaffected", "monotonic": 91245.561038412, "utc": "2026-10-19T13:17:25.695477Z"}

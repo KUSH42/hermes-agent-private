@@ -1,0 +1,727 @@
+[
+  {
+    "elapsed_seconds": 160353.600211281,
+    "processes": []
+  },
+  {
+    "elapsed_seconds": 160354.615974069,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160355.634167727,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160356.654349058,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160357.674350353,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160358.693879274,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160359.717336668,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160360.741842127,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160361.77664853,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160362.802871485,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160363.842631404,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160364.869734704,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160365.900774269,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160366.931197411,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160367.954953741,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160368.986375049,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160370.005890067,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160371.033695101,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160372.062565176,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160373.089626223,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160374.118503379,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160375.146096779,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160376.163623127,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160377.184009392,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160378.205197807,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160379.223285883,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160380.240246187,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160381.25864303,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160382.284544538,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160383.303899555,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160384.323784257,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160385.346684133,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160386.379363045,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160387.39641933,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160388.425154872,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160389.458296085,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160390.478090231,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160391.497017841,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160392.518064013,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160393.534235384,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160394.552852367,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160395.569083828,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160396.593580742,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160397.624811906,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160398.668326023,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160399.692507928,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160400.71965687,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160401.739485176,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160402.764853403,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160403.786143884,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160404.820384372,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160405.850714468,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160406.881785945,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160407.906856551,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160408.938022372,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160409.964223584,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160410.987213948,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160412.018810295,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160413.042542418,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160414.064340514,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160415.094539543,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160416.122133407,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160417.156365309,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160418.197485426,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160419.227774644,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160420.268312379,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160421.302301487,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160422.325172221,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160423.360582544,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160424.380438264,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160425.414046952,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160426.459562307,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160427.491099639,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160428.524809908,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160429.564063666,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160430.592239944,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160431.609657549,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160432.646637275,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160433.662484056,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160434.695786405,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160435.735955046,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160436.768467156,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160437.812165755,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160438.828667537,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160439.854648302,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160440.883196227,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160441.899725427,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160442.924521677,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160443.95712384,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160444.975479339,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160445.998354841,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160447.034256351,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160448.080523593,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160449.104382771,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160450.156358112,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160451.208836429,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160452.245479786,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160453.277781154,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160454.310764073,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160455.330983656,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160456.3586492,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160457.381465744,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160458.426425255,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  },
+  {
+    "elapsed_seconds": 160459.456995147,
+    "processes": [
+      "1509769 tmux new-session -d -s e2e2-1509756 -x 160 -y 40 -c /home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be env TERM=tmux-256color HERMES_HOME=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be/home PYTHONPATH=/home/xush/.hermes/tui-e2e-harness/inject E2E_DUMP_DIR=/home/xush/.hermes/hermes-agent/.handoff/thq-d4-retry-106c125e37be /home/xush/.hermes/hermes-agent/venv/bin/hermes",
+      "1509771 /home/xush/.hermes/hermes-agent/venv/bin/python3 /home/xush/.hermes/hermes-agent/venv/bin/hermes"
+    ]
+  }
+]

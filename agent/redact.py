@@ -188,13 +188,19 @@ _PREFIX_RE = re.compile(
 )
 
 
+# Placeholder shown in place of a masked secret. "***" looked like a real
+# value to models (e.g. a 9-char password echoed back as "***"), so use an
+# unambiguous marker.
+REDACTED_PLACEHOLDER = "[REDACTED]"
+
+
 def mask_secret(
     value: str,
     *,
     head: int = 4,
     tail: int = 4,
     floor: int = 12,
-    placeholder: str = "***",
+    placeholder: str = REDACTED_PLACEHOLDER,
     empty: str = "",
 ) -> str:
     """Mask a secret for display, preserving ``head`` and ``tail`` characters.
@@ -211,7 +217,7 @@ def mask_secret(
         floor:       Values shorter than ``head + tail + floor_margin`` are
                      fully masked (returns ``placeholder``). Default 12 —
                      matches the existing config/status/dump convention.
-        placeholder: Value returned for too-short inputs. Default ``"***"``.
+        placeholder: Value returned for too-short inputs. Default ``REDACTED_PLACEHOLDER``.
         empty:       Value returned when ``value`` is falsy (None, ""). The
                      caller can override this to e.g. ``color("(not set)",
                      Colors.DIM)`` for user-facing display.
@@ -220,13 +226,13 @@ def mask_secret(
         >>> mask_secret("sk-proj-abcdef1234567890")
         'sk-p...7890'
         >>> mask_secret("short")                         # fully masked
-        '***'
+        '[REDACTED]'
         >>> mask_secret("")                              # empty default
         ''
         >>> mask_secret("", empty="(not set)")           # empty override
         '(not set)'
         >>> mask_secret("long-token", head=6, tail=4, floor=18)
-        '***'
+        '[REDACTED]'
     """
     if not value:
         return empty
@@ -237,9 +243,9 @@ def mask_secret(
 
 def _mask_token(token: str) -> str:
     """Mask a log token — conservative 18-char floor, preserves 6 prefix / 4 suffix."""
-    # Empty input: historically this returned "***" rather than "". Preserve.
+    # Empty input: historically this returned a placeholder rather than "". Preserve.
     if not token:
-        return "***"
+        return REDACTED_PLACEHOLDER
     return mask_secret(token, head=6, tail=4, floor=18)
 
 
@@ -247,7 +253,7 @@ def _redact_query_string(query: str) -> str:
     """Redact sensitive parameter values in a URL query string.
 
     Handles `k=v&k=v` format. Sensitive keys (case-insensitive) have values
-    replaced with `***`. Non-sensitive keys pass through unchanged.
+    replaced with `[REDACTED]`. Non-sensitive keys pass through unchanged.
     Empty or malformed pairs are preserved as-is.
     """
     if not query:
@@ -259,7 +265,7 @@ def _redact_query_string(query: str) -> str:
             continue
         key, _, value = pair.partition("=")
         if key.lower() in _SENSITIVE_QUERY_PARAMS:
-            parts.append(f"{key}=***")
+            parts.append(f"{key}={REDACTED_PLACEHOLDER}")
         else:
             parts.append(pair)
     return "&".join(parts)
@@ -269,7 +275,7 @@ def _redact_url_query_params(text: str) -> str:
     """Scan text for URLs with query strings and redact sensitive params.
 
     Catches opaque tokens that don't match vendor prefix regexes, e.g.
-    `https://example.com/cb?code=ABC123&state=xyz` → `...?code=***&state=xyz`.
+    `https://example.com/cb?code=ABC123&state=xyz` → `...?code=[REDACTED]&state=xyz`.
     """
     def _sub(m: re.Match) -> str:
         scheme = m.group(1)
@@ -288,7 +294,7 @@ def _redact_url_userinfo(text: str) -> str:
     separately by `_DB_CONNSTR_RE`.
     """
     return _URL_USERINFO_RE.sub(
-        lambda m: f"{m.group(1)}://{m.group(2)}:***@",
+        lambda m: f"{m.group(1)}://{m.group(2)}:{REDACTED_PLACEHOLDER}@",
         text,
     )
 
@@ -373,7 +379,7 @@ def redact_sensitive_text(text: str, *, force: bool = False, code_file: bool = F
         def _redact_telegram(m):
             prefix = m.group(1) or ""
             digits = m.group(2)
-            return f"{prefix}{digits}:***"
+            return f"{prefix}{digits}:{REDACTED_PLACEHOLDER}"
         text = _TELEGRAM_RE.sub(_redact_telegram, text)
 
     # Private key blocks
@@ -382,7 +388,7 @@ def redact_sensitive_text(text: str, *, force: bool = False, code_file: bool = F
 
     # Database connection string passwords
     if "://" in text:
-        text = _DB_CONNSTR_RE.sub(lambda m: f"{m.group(1)}***{m.group(3)}", text)
+        text = _DB_CONNSTR_RE.sub(lambda m: f"{m.group(1)}{REDACTED_PLACEHOLDER}{m.group(3)}", text)
 
     # JWT tokens (eyJ... — base64-encoded JSON headers)
     if "eyJ" in text:
@@ -403,7 +409,7 @@ def redact_sensitive_text(text: str, *, force: bool = False, code_file: bool = F
 
     # Discord user/role mentions (<@snowflake_id>)
     if "<@" in text:
-        text = _DISCORD_MENTION_RE.sub(lambda m: f"<@{'!' if '!' in m.group(0) else ''}***>", text)
+        text = _DISCORD_MENTION_RE.sub(lambda m: f"<@{'!' if '!' in m.group(0) else ''}{REDACTED_PLACEHOLDER}>", text)
 
     # E.164 phone numbers (Signal, WhatsApp)
     if "+" in text:

@@ -1,0 +1,22 @@
+{
+  "ruff": {
+    "returncode": 1,
+    "new_diagnostics": [],
+    "removed_diagnostics": [
+      "F811 [*] Redefinition of unused `InlineProseLog` from line 1369 @ hermes_cli/tui/widgets/renderers.py"
+    ],
+    "comparison": "diagnostic message and path, excluding shifted line numbers and source context",
+    "distinct_current_diagnostics": 32,
+    "distinct_prior_pending_diagnostics": 33,
+    "reported_errors": 34,
+    "prior_pending_reported_errors": 35
+  },
+  "vulture": {
+    "returncode": 3,
+    "new_lines_against_pending": []
+  },
+  "test_flag_scan": {
+    "returncode": 1,
+    "output": ""
+  }
+}

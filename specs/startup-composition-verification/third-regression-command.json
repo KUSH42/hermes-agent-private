@@ -1,0 +1,31 @@
+{
+  "command": [
+    "scripts/run_tests.sh",
+    "tests/tui/test_tte_runner.py",
+    "tests/tui/test_per_skin_startup_tte.py",
+    "tests/tui/test_startup_tte_pipeline.py",
+    "tests/tui/test_startup_tte_config.py",
+    "tests/tui/test_startup_prelaunch.py",
+    "tests/tui/test_tte_cache.py",
+    "tests/tui/test_tte_banner_race.py",
+    "tests/tui/test_logo_tte.py",
+    "tests/tui/test_startup_banner_polish.py",
+    "tests/tui/test_startup_geo_cache.py",
+    "tests/tui/test_startup_parallel_tte.py",
+    "tests/tui/test_tte_settle_direction.py",
+    "tests/tui/test_perf_and_io.py",
+    "tests/tui/test_skin_animation_v.py",
+    "tests/tui/test_bundled_skin_tte_stops.py",
+    "tests/tui/test_design_md_skin.py",
+    "tests/tui/test_skin_correctness.py",
+    "tests/tui/test_invariants.py",
+    "tests/tui/test_startup_tte_timing.py",
+    "tests/cli/test_startup_text_effect.py",
+    "-q"
+  ],
+  "started_at": "2026-10-17T00:26:15.737960Z",
+  "revision": "a9017a15853c2e4dfc8c37472d884a4e57f08fca",
+  "environment": "Existing checkout virtual environment; canonical test runner; no TTE override",
+  "exit_code": 1,
+  "finished_at": "2026-10-17T00:27:12.152928Z"
+}

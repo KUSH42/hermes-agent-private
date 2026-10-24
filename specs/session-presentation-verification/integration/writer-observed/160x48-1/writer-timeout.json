@@ -1,0 +1,422 @@
+{
+  "at": "2026-10-22T13:13:10.487428Z",
+  "budget_at_entry_ms": 4999.941595015116,
+  "elapsed_ms": 5000.008703034837,
+  "remaining_at_return_ms": -0.06710801972076297,
+  "state": {
+    "operation": 2059,
+    "committed_operation": 1759,
+    "pending_count": 300,
+    "pending_bytes": 110250,
+    "head_operation": 1760,
+    "head_bytes": 371,
+    "head_receipt_done": false,
+    "failed": false,
+    "accepting": true,
+    "stopping": false,
+    "thread_alive": true,
+    "database_lock_locked": true
+  },
+  "stacks": [
+    {
+      "role": "observer",
+      "frames": [
+        {
+          "file": "writer_observer.py",
+          "function": "drain",
+          "line": 36
+        },
+        {
+          "file": "thread.py",
+          "function": "run",
+          "line": 58
+        },
+        {
+          "file": "thread.py",
+          "function": "_worker",
+          "line": 83
+        },
+        {
+          "file": "threading.py",
+          "function": "run",
+          "line": 982
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap_inner",
+          "line": 1045
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap",
+          "line": 1002
+        }
+      ]
+    },
+    {
+      "role": "other",
+      "frames": [
+        {
+          "file": "<frozen posixpath>",
+          "function": "_joinrealpath",
+          "line": 460
+        },
+        {
+          "file": "<frozen posixpath>",
+          "function": "realpath",
+          "line": 416
+        },
+        {
+          "file": "pathlib.py",
+          "function": "resolve",
+          "line": 993
+        },
+        {
+          "file": "workspace_tracker.py",
+          "function": "_abs",
+          "line": 440
+        },
+        {
+          "file": "workspace_tracker.py",
+          "function": "poll",
+          "line": 364
+        },
+        {
+          "file": "watchers.py",
+          "function": "_run_git_poll_body",
+          "line": 171
+        },
+        {
+          "file": "app.py",
+          "function": "_run_git_poll",
+          "line": 1482
+        },
+        {
+          "file": "worker.py",
+          "function": "run_callable",
+          "line": 309
+        },
+        {
+          "file": "thread.py",
+          "function": "run",
+          "line": 58
+        },
+        {
+          "file": "thread.py",
+          "function": "_worker",
+          "line": 83
+        },
+        {
+          "file": "threading.py",
+          "function": "run",
+          "line": 982
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap_inner",
+          "line": 1045
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap",
+          "line": 1002
+        }
+      ]
+    },
+    {
+      "role": "writer",
+      "frames": [
+        {
+          "file": "hermes_state.py",
+          "function": "_execute_write",
+          "line": 1362
+        },
+        {
+          "file": "hermes_state.py",
+          "function": "transcript_append",
+          "line": 716
+        },
+        {
+          "file": "store.py",
+          "function": "append_batch",
+          "line": 50
+        },
+        {
+          "file": "transcript.py",
+          "function": "_run",
+          "line": 138
+        },
+        {
+          "file": "threading.py",
+          "function": "run",
+          "line": 982
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap_inner",
+          "line": 1045
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap",
+          "line": 1002
+        }
+      ]
+    },
+    {
+      "role": "other",
+      "frames": [
+        {
+          "file": "transcript_index.py",
+          "function": "transcript_read_token",
+          "line": 391
+        },
+        {
+          "file": "store.py",
+          "function": "read_token",
+          "line": 73
+        },
+        {
+          "file": "store.py",
+          "function": "navigation_page",
+          "line": 82
+        },
+        {
+          "file": "window.py",
+          "function": "navigation",
+          "line": 1321
+        },
+        {
+          "file": "thread.py",
+          "function": "run",
+          "line": 58
+        },
+        {
+          "file": "thread.py",
+          "function": "_worker",
+          "line": 83
+        },
+        {
+          "file": "threading.py",
+          "function": "run",
+          "line": 982
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap_inner",
+          "line": 1045
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap",
+          "line": 1002
+        }
+      ]
+    },
+    {
+      "role": "other",
+      "frames": [
+        {
+          "file": "threading.py",
+          "function": "wait",
+          "line": 331
+        },
+        {
+          "file": "threading.py",
+          "function": "wait",
+          "line": 629
+        },
+        {
+          "file": "theme_manager.py",
+          "function": "_watch_loop",
+          "line": 926
+        },
+        {
+          "file": "threading.py",
+          "function": "run",
+          "line": 982
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap_inner",
+          "line": 1045
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap",
+          "line": 1002
+        }
+      ]
+    },
+    {
+      "role": "other",
+      "frames": [
+        {
+          "file": "thread.py",
+          "function": "_worker",
+          "line": 81
+        },
+        {
+          "file": "threading.py",
+          "function": "run",
+          "line": 982
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap_inner",
+          "line": 1045
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap",
+          "line": 1002
+        }
+      ]
+    },
+    {
+      "role": "other",
+      "frames": [
+        {
+          "file": "selectors.py",
+          "function": "select",
+          "line": 323
+        },
+        {
+          "file": "linux_driver.py",
+          "function": "run_input_thread",
+          "line": 458
+        },
+        {
+          "file": "linux_driver.py",
+          "function": "_run_input_thread",
+          "line": 409
+        },
+        {
+          "file": "threading.py",
+          "function": "run",
+          "line": 982
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap_inner",
+          "line": 1045
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap",
+          "line": 1002
+        }
+      ]
+    },
+    {
+      "role": "other",
+      "frames": [
+        {
+          "file": "threading.py",
+          "function": "wait",
+          "line": 327
+        },
+        {
+          "file": "queue.py",
+          "function": "get",
+          "line": 171
+        },
+        {
+          "file": "_writer_thread.py",
+          "function": "run",
+          "line": 57
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap_inner",
+          "line": 1045
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap",
+          "line": 1002
+        }
+      ]
+    },
+    {
+      "role": "other",
+      "frames": [
+        {
+          "file": "threading.py",
+          "function": "wait",
+          "line": 327
+        },
+        {
+          "file": "stream_ingress.py",
+          "function": "_run",
+          "line": 628
+        },
+        {
+          "file": "threading.py",
+          "function": "run",
+          "line": 982
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap_inner",
+          "line": 1045
+        },
+        {
+          "file": "threading.py",
+          "function": "_bootstrap",
+          "line": 1002
+        }
+      ]
+    },
+    {
+      "role": "other",
+      "frames": [
+        {
+          "file": "selectors.py",
+          "function": "select",
+          "line": 468
+        },
+        {
+          "file": "base_events.py",
+          "function": "_run_once",
+          "line": 1898
+        },
+        {
+          "file": "base_events.py",
+          "function": "run_forever",
+          "line": 608
+        },
+        {
+          "file": "base_events.py",
+          "function": "run_until_complete",
+          "line": 641
+        },
+        {
+          "file": "runners.py",
+          "function": "run",
+          "line": 118
+        },
+        {
+          "file": "runners.py",
+          "function": "run",
+          "line": 190
+        },
+        {
+          "file": "app.py",
+          "function": "run",
+          "line": 2350
+        },
+        {
+          "file": "pty_probe.py",
+          "function": "child",
+          "line": 235
+        },
+        {
+          "file": "pty_probe.py",
+          "function": "<module>",
+          "line": 313
+        }
+      ]
+    }
+  ]
+}

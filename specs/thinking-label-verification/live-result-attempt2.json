@@ -1,0 +1,18 @@
+{
+  "started_at": "2026-10-17T06:23:45.355107Z",
+  "os": "Linux-6.8.0-146-generic-x86_64-with-glibc2.39",
+  "terminal": "tmux-256color",
+  "size": "160x40",
+  "python": "3.11.13",
+  "sample_period_s": 0.05,
+  "fake_delay_s": 3,
+  "assertions": {
+    "connecting_observed": true,
+    "reasoning_observed": false,
+    "disappears_before_5_s": false,
+    "disappears_within_0_5_s_of_reasoning": false
+  },
+  "connecting_first_s": 0.5007566380081698,
+  "reasoning_first_s": null,
+  "connecting_gone_s": 5.256882323999889
+}

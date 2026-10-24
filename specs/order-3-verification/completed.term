@@ -1,0 +1,40 @@
+│  Session: …261015_194213_c773cf    ↳ press ? for full skill index                                                   │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+▏ ●
+▏ Run the synthetic order-3 fixture.
+
+▶ Hermes Agent ──────────────────────────────────────────────────────────────────────────── 29 tok/s · 2489ms · 19:42
+Long synthetic heading with final words
+
+Second synthetic heading with final words
+
+ Long synthetic name  Synthetic value
+ ───────────────────  ───────────────
+ alpha                beta
+
+A synthetic bold span continues.
+
+Synthetic before tool
+▏▾  󰆍○ terminal  ✓ 1 lines · ✓ ok · 0.7s                                                                               ▇
+▏
+▏ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+▏   Copy output
+▏ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+▏ {"exit_code": 0, "error": null, "output": "SYNTHETIC_TOOL_RESULT", "summary": null, "structured": null, "verbosity":
+▏ "summary", "raw_available": true, "derived_output": false, "interceptor_kind": null, "raw_output_path": null, "trunca
+▏ ted": false, "confidence": "raw", "capture_mode": "none"}
+▏
+▏
+
+SYNTHETIC ORDER3 COMPLETE
+
+
+▎Connecting…
+ F1 help · ⌃F search · / cmd · ⌃J session
+⚕ Hermes Agent ───────────────────────────────────────────────────────────────────────────────────────────────────────
+❯Type a message · @file · /cmd · $skill · !shell
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⚡ YOLO  claude-synthetic · effort medium · 10/100K ctx

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import errno
 import os
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -128,34 +129,20 @@ class TestOuterExceptEIO:
 # prompt_toolkit's normal interrupt unwind and surfaces as the EIO cascade
 # from #13710.
 #
-# The fix: wrap the ``logger.debug`` call in the signal handler in a bare
-# ``try/except Exception: pass`` so logging can never raise through it.
-#
-# These tests verify the contract: the handler must raise KeyboardInterrupt
-# (and nothing else) regardless of whether logger.debug succeeds or blows up.
+# Logging failures print their traceback to stderr. Without a running app,
+# ordinary logging exceptions must still reach KeyboardInterrupt. Logger
+# BaseException subclasses, including SystemExit, propagate unchanged.
 
 
-def _make_signal_handler(logger, agent_state):
-    """Build a standalone copy of ``_signal_handler``.
+@pytest.fixture
+def signal_cli(monkeypatch):
+    import cli
 
-    The real handler is defined as a closure inside ``CLI._run_interactive``;
-    we reconstruct an equivalent here so the unit tests don't need a full
-    CLI instance.  Mirrors cli.py:_signal_handler as of #13710 regression
-    fix — guarded logger.debug + agent interrupt + KeyboardInterrupt.
-    """
-    def _signal_handler(signum, frame):
-        # Guarded: logging must never raise through a signal handler.
-        try:
-            logger.debug("Received signal %s, triggering graceful shutdown", signum)
-        except Exception:
-            pass  # never let logging raise from a signal handler (#13710 regression)
-        try:
-            if agent_state.get("agent") and agent_state.get("running"):
-                agent_state["agent"].interrupt(f"received signal {signum}")
-        except Exception:
-            pass  # never block signal handling
-        raise KeyboardInterrupt()
-    return _signal_handler
+    monkeypatch.setattr(cli, "_hermes_app", None)
+    monkeypatch.setattr(cli, "_tui_run_started", False, raising=False)
+    monkeypatch.setenv("HERMES_SIGTERM_GRACE", "0")
+    monkeypatch.setattr("prompt_toolkit.application.current.get_app_or_none", lambda: None)
+    return cli
 
 
 class TestSignalHandlerLoggingRace:
@@ -167,15 +154,16 @@ class TestSignalHandlerLoggingRace:
     handler must swallow that and still raise KeyboardInterrupt.
     """
 
-    def test_keyboard_interrupt_raised_on_normal_path(self):
+    def test_keyboard_interrupt_raised_on_normal_path(self, signal_cli, monkeypatch):
         """Sanity: handler raises KeyboardInterrupt when logging works."""
         logger = MagicMock()
-        handler = _make_signal_handler(logger, {})
+        monkeypatch.setattr(signal_cli, "logger", logger)
+        stub_cli = SimpleNamespace(agent=None, _agent_running=False)
         with pytest.raises(KeyboardInterrupt):
-            handler(15, None)  # SIGTERM
+            signal_cli._handle_shutdown_signal(stub_cli, 15)  # SIGTERM
         logger.debug.assert_called_once()
 
-    def test_keyboard_interrupt_raised_when_logger_raises_keyerror(self):
+    def test_keyboard_interrupt_raised_when_logger_raises_keyerror(self, signal_cli, monkeypatch):
         """logger.debug raising KeyError(10) must not escape — KeyboardInterrupt wins.
 
         This is the exact failure signature from the #13710 regression: the
@@ -185,20 +173,22 @@ class TestSignalHandlerLoggingRace:
         """
         logger = MagicMock()
         logger.debug.side_effect = KeyError(10)  # DEBUG level int
-        handler = _make_signal_handler(logger, {})
+        monkeypatch.setattr(signal_cli, "logger", logger)
+        stub_cli = SimpleNamespace(agent=None, _agent_running=False)
         # Must still raise KeyboardInterrupt, NOT KeyError.
         with pytest.raises(KeyboardInterrupt):
-            handler(15, None)
+            signal_cli._handle_shutdown_signal(stub_cli, 15)
 
-    def test_keyboard_interrupt_raised_when_logger_raises_generic(self):
+    def test_keyboard_interrupt_raised_when_logger_raises_generic(self, signal_cli, monkeypatch):
         """Any Exception from logger.debug must be swallowed by the guard."""
         logger = MagicMock()
         logger.debug.side_effect = RuntimeError("logging is shutting down")
-        handler = _make_signal_handler(logger, {})
+        monkeypatch.setattr(signal_cli, "logger", logger)
+        stub_cli = SimpleNamespace(agent=None, _agent_running=False)
         with pytest.raises(KeyboardInterrupt):
-            handler(15, None)
+            signal_cli._handle_shutdown_signal(stub_cli, 15)
 
-    def test_agent_interrupt_still_fires_when_logger_raises(self):
+    def test_agent_interrupt_still_fires_when_logger_raises(self, signal_cli, monkeypatch):
         """Even if logger.debug blows up, the agent interrupt must still run.
 
         The whole point of the grace window is cleaning up the agent's
@@ -207,21 +197,23 @@ class TestSignalHandlerLoggingRace:
         logger = MagicMock()
         logger.debug.side_effect = KeyError(10)
         agent = MagicMock()
-        handler = _make_signal_handler(logger, {"agent": agent, "running": True})
+        monkeypatch.setattr(signal_cli, "logger", logger)
+        stub_cli = SimpleNamespace(agent=agent, _agent_running=True)
         with pytest.raises(KeyboardInterrupt):
-            handler(15, None)
+            signal_cli._handle_shutdown_signal(stub_cli, 15)
         agent.interrupt.assert_called_once_with("received signal 15")
 
-    def test_agent_interrupt_failure_also_does_not_escape(self):
+    def test_agent_interrupt_failure_also_does_not_escape(self, signal_cli, monkeypatch):
         """Defense-in-depth: agent.interrupt() raising must not escape either."""
         logger = MagicMock()
         agent = MagicMock()
         agent.interrupt.side_effect = RuntimeError("agent already torn down")
-        handler = _make_signal_handler(logger, {"agent": agent, "running": True})
+        monkeypatch.setattr(signal_cli, "logger", logger)
+        stub_cli = SimpleNamespace(agent=agent, _agent_running=True)
         with pytest.raises(KeyboardInterrupt):
-            handler(15, None)
+            signal_cli._handle_shutdown_signal(stub_cli, 15)
 
-    def test_base_exception_from_logger_is_not_swallowed(self):
+    def test_base_exception_from_logger_is_not_swallowed(self, signal_cli, monkeypatch):
         """BaseException (e.g. SystemExit) must still propagate — only Exception is caught.
 
         The guard uses ``except Exception`` deliberately; BaseException
@@ -230,6 +222,7 @@ class TestSignalHandlerLoggingRace:
         """
         logger = MagicMock()
         logger.debug.side_effect = SystemExit(1)
-        handler = _make_signal_handler(logger, {})
+        monkeypatch.setattr(signal_cli, "logger", logger)
+        stub_cli = SimpleNamespace(agent=None, _agent_running=False)
         with pytest.raises(SystemExit):
-            handler(15, None)
+            signal_cli._handle_shutdown_signal(stub_cli, 15)

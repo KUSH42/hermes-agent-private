@@ -1,0 +1,87 @@
+[
+  {
+    "result": "failed",
+    "reason": "Probe reads reasoning source before stream-ingress barriers.",
+    "started_at": "2026-10-23T22:38:36.574421Z",
+    "ended_at": "2026-10-23T22:38:37.976588Z",
+    "revision": "684af177ec1b0e3b0be1c83d54e99ed8b89e3eaa",
+    "diagnostic_sha256": "8629ac00dcef9c478de9703828e94fad88944e54e006643d887129694d4a37b1",
+    "completed_cases": 0,
+    "limits": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+  },
+  {
+    "result": "failed",
+    "reason": "Probe expects preparation status ready for a successful Page with status ok.",
+    "started_at": "2026-10-23T22:39:07.855403Z",
+    "ended_at": "2026-10-23T22:39:10.412743Z",
+    "revision": "684af177ec1b0e3b0be1c83d54e99ed8b89e3eaa",
+    "diagnostic_sha256": "69ffc78a5c1f752bc448c646f776679cc76214b15fd7423b62966187404b81b5",
+    "completed_cases": 0,
+    "limits": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+  },
+  {
+    "result": "failed",
+    "reason": "Probe compares mutable capture_state across app shutdown.",
+    "started_at": "2026-10-23T22:39:33.690782Z",
+    "ended_at": "2026-10-23T22:39:37.554377Z",
+    "revision": "684af177ec1b0e3b0be1c83d54e99ed8b89e3eaa",
+    "diagnostic_sha256": "56dcf2e377f9604044504472938a6e8b37184166f620abb459712f4b0a76ceb6",
+    "completed_cases": 0,
+    "limits": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+  },
+  {
+    "result": "failed",
+    "reason": "Probe expects every code body to remain mounted after oversized output.",
+    "started_at": "2026-10-23T22:39:49.126833Z",
+    "ended_at": "2026-10-23T22:39:54.906985Z",
+    "revision": "684af177ec1b0e3b0be1c83d54e99ed8b89e3eaa",
+    "diagnostic_sha256": "1c69408cdcff39ec2cebf308092e9f89ffaf201a5e9399d1c5d1f2e87dfaf300",
+    "completed_cases": 1,
+    "limits": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+  },
+  {
+    "result": "passed",
+    "reason": "Explicit reveal fixes virtualized-body coverage; final check later adds bold, syntax colors, and assistant source assertions.",
+    "started_at": "2026-10-23T22:40:28.262074Z",
+    "ended_at": "2026-10-23T22:40:57.781285Z",
+    "revision": "684af177ec1b0e3b0be1c83d54e99ed8b89e3eaa",
+    "diagnostic_sha256": "0481ec063f9acef133582851aa70acb3a795fa95f15223adb3aa75504bd4209c",
+    "completed_cases": 4,
+    "limits": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+  }
+]

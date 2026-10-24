@@ -69,6 +69,71 @@ SANDBOX_ALLOWED_TOOLS = frozenset([
 
 # Resource limit defaults (overridable via config.yaml → code_execution.*)
 DEFAULT_TIMEOUT = 300        # 5 minutes
+
+# Prepended to every sandboxed script: wraps matplotlib's savefig so any
+# user-initiated save is recorded. The trailing auto-capture snippet uses the
+# recorded path (avoiding a duplicate /tmp copy) when the user already saved.
+# NB: Only Figure.savefig is wrapped. pyplot.savefig internally calls
+# Figure.savefig, so both call paths are tracked via the single wrap. Wrapping
+# both produced duplicate font/glyph warnings (stacklevels resolved into both
+# wrapper frames) on a single user call.
+_MATPLOTLIB_PRELUDE_SNIPPET = """\
+# --- hermes matplotlib savefig tracker ---
+try:
+    import matplotlib.pyplot as _h_plt  # noqa: F401
+    _H_USER_SAVEFIG_PATH = []
+    _h_Figure = _h_plt.Figure
+    _h_orig_fig_savefig = _h_Figure.savefig
+    def _h_tracked_fig_savefig(self, *args, **kwargs):
+        _result = _h_orig_fig_savefig(self, *args, **kwargs)
+        _path = args[0] if args else kwargs.get("fname")
+        if isinstance(_path, str) and _path.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp")):
+            _H_USER_SAVEFIG_PATH.append(_path)
+        return _result
+    _h_Figure.savefig = _h_tracked_fig_savefig
+except Exception:
+    _H_USER_SAVEFIG_PATH = []
+"""
+
+# Appended to every sandboxed script to auto-capture matplotlib figures.
+# Runs in the child process; writes MEDIA: lines to stdout if any figures exist.
+# If user code already called savefig, reuse that path instead of creating a
+# duplicate /tmp file — single MEDIA: line, single on-disk artifact.
+_MATPLOTLIB_CAPTURE_SNIPPET = """\
+
+# --- hermes auto-capture matplotlib ---
+import sys as _h_sys
+import os as _h_os
+try:
+    _h_user_paths = []
+    try:
+        _h_user_paths = list(_H_USER_SAVEFIG_PATH)
+    except NameError:
+        _h_user_paths = []
+    _h_emitted = False
+    _h_seen = set()
+    for _p in _h_user_paths:
+        if _p in _h_seen:
+            continue
+        _h_seen.add(_p)
+        if _h_os.path.isfile(_p):
+            _h_sys.stdout.write(f"\\nMEDIA: {_p}\\n")
+            _h_emitted = True
+    if not _h_emitted:
+        import matplotlib.pyplot as _h_plt
+        import tempfile as _h_tempfile
+        _h_figs = _h_plt.get_fignums()
+        if _h_figs:
+            _h_tmp = _h_tempfile.NamedTemporaryFile(
+                suffix=".png", prefix="hermes_chart_", delete=False
+            )
+            _h_plt.figure(_h_figs[-1]).savefig(_h_tmp.name, dpi=150, bbox_inches="tight")
+            _h_plt.close("all")
+            _h_sys.stdout.write(f"\\nMEDIA: {_h_tmp.name}\\n")
+    _h_sys.stdout.flush()
+except Exception:
+    pass
+"""
 DEFAULT_MAX_TOOL_CALLS = 50
 MAX_STDOUT_BYTES = 50_000    # 50 KB
 MAX_STDERR_BYTES = 10_000    # 10 KB
@@ -220,9 +285,9 @@ _TOOL_STUBS = {
     ),
     "terminal": (
         "terminal",
-        "command: str, timeout: int = None, workdir: str = None",
+        'command: str, timeout: int = None, workdir: str = None, verbosity: str = None',
         '"""Run a shell command (foreground only). Returns dict with "output" and "exit_code"."""',
-        '{"command": command, "timeout": timeout, "workdir": workdir}',
+        '{"command": command, "timeout": timeout, "workdir": workdir, "verbosity": verbosity}',
     ),
 }
 
@@ -1030,6 +1095,161 @@ def _execute_remote(
 
 
 # ---------------------------------------------------------------------------
+# Stream helpers (module level so tests can import directly)
+# ---------------------------------------------------------------------------
+
+
+def _drain(pipe, chunks, max_bytes, on_line=None):
+    """Drain pipe bytes into ``chunks`` up to ``max_bytes``.
+
+    When ``on_line`` is provided, also invoke it per complete line
+    (mirrors _drain_head_tail's line-callback behavior).
+    """
+    total = 0
+    line_buf = bytearray()
+    try:
+        while True:
+            data = pipe.read(4096)
+            if not data:
+                break
+            if on_line is not None:
+                line_buf.extend(data)
+                while True:
+                    nl = line_buf.find(b"\n")
+                    if nl < 0:
+                        break
+                    line_bytes = bytes(line_buf[:nl])
+                    del line_buf[: nl + 1]
+                    try:
+                        on_line(line_bytes.decode("utf-8", errors="replace"))
+                    except Exception:
+                        logger.warning(
+                            "execute_code stderr on_line raised", exc_info=True,
+                        )
+            if total < max_bytes:
+                keep = max_bytes - total
+                chunks.append(data[:keep])
+            total += len(data)
+    except (ValueError, OSError) as e:
+        logger.debug("Error reading process output: %s", e, exc_info=True)
+    if on_line is not None and line_buf:
+        try:
+            on_line(bytes(line_buf).decode("utf-8", errors="replace"))
+        except Exception:
+            logger.debug(
+                "execute_code stderr EOF flush raised", exc_info=True,
+            )
+
+
+def _drain_head_tail(
+    pipe, head_chunks, tail_chunks, head_bytes, tail_bytes, total_ref,
+    on_line=None,
+):
+    """Drain stdout keeping both head and tail data.
+
+    When ``on_line`` is provided, also invoke it per complete line as
+    the data arrives. Partial trailing lines are buffered across
+    chunk boundaries and flushed at EOF.
+    """
+    head_collected = 0
+    from collections import deque
+    tail_buf = deque()
+    tail_collected = 0
+    line_buf = bytearray()
+    try:
+        while True:
+            data = pipe.read(4096)
+            if not data:
+                break
+            total_ref[0] += len(data)
+
+            # Live-line callback runs first on unmodified `data`; the
+            # byte-buffering path below mutates `data` (data = data[keep:]).
+            if on_line is not None:
+                line_buf.extend(data)
+                while True:
+                    nl = line_buf.find(b"\n")
+                    if nl < 0:
+                        break
+                    line_bytes = bytes(line_buf[:nl])
+                    del line_buf[: nl + 1]
+                    try:
+                        on_line(line_bytes.decode("utf-8", errors="replace"))
+                    except Exception:
+                        logger.warning(
+                            "execute_code on_line callback raised",
+                            exc_info=True,
+                        )
+
+            if head_collected < head_bytes:
+                keep = min(len(data), head_bytes - head_collected)
+                head_chunks.append(data[:keep])
+                head_collected += keep
+                data = data[keep:]
+                if not data:
+                    continue
+            tail_buf.append(data)
+            tail_collected += len(data)
+            while tail_collected > tail_bytes and tail_buf:
+                oldest = tail_buf.popleft()
+                tail_collected -= len(oldest)
+    except (ValueError, OSError):
+        # Pre-existing: pipe closed during normal teardown.
+        pass
+    if on_line is not None and line_buf:
+        try:
+            on_line(bytes(line_buf).decode("utf-8", errors="replace"))
+        except Exception:
+            logger.debug(
+                "execute_code on_line EOF flush raised", exc_info=True,
+            )
+    tail_chunks.extend(tail_buf)
+
+
+def _stream_truncation_marker(on_line, truncated_notice):
+    """Emit the head/tail truncation notice through the live callback.
+    No-op when on_line is None or notice is empty."""
+    if on_line is None or not truncated_notice:
+        return
+    try:
+        on_line(truncated_notice.strip())
+    except Exception:
+        logger.warning(
+            "execute_code marker stream (truncation) raised", exc_info=True,
+        )
+
+
+def _stream_status_marker(on_line, status, timeout_msg, exit_code=0):
+    """Emit terminal-status markers (timeout / interrupted / non-zero
+    exit) through the live callback. No-op when on_line is None or
+    status has no marker."""
+    if on_line is None:
+        return
+    if status == "timeout":
+        try:
+            on_line(f"⏰ {timeout_msg}")
+        except Exception:
+            logger.warning(
+                "execute_code marker stream (timeout) raised", exc_info=True,
+            )
+    elif status == "interrupted":
+        try:
+            on_line("[execution interrupted — user sent a new message]")
+        except Exception:
+            logger.warning(
+                "execute_code marker stream (interrupted) raised",
+                exc_info=True,
+            )
+    elif status == "error" and exit_code != 0:
+        try:
+            on_line(f"[exited with code {exit_code}]")
+        except Exception:
+            logger.warning(
+                "execute_code marker stream (exit-code) raised", exc_info=True,
+            )
+
+
+# ---------------------------------------------------------------------------
 # Main entry point
 # ---------------------------------------------------------------------------
 
@@ -1128,9 +1348,9 @@ def execute_code(
         with open(os.path.join(tmpdir, "hermes_tools.py"), "w", encoding="utf-8") as f:
             f.write(tools_src)
 
-        # Write the user's script
+        # Write the user's script (with matplotlib auto-capture appended)
         with open(os.path.join(tmpdir, "script.py"), "w", encoding="utf-8") as f:
-            f.write(code)
+            f.write(_MATPLOTLIB_PRELUDE_SNIPPET + code + _MATPLOTLIB_CAPTURE_SNIPPET)
 
         # --- Start RPC server ---
         # Two transports:
@@ -1252,54 +1472,24 @@ def execute_code(
         _STDOUT_HEAD_BYTES = int(MAX_STDOUT_BYTES * 0.4)   # 40% head
         _STDOUT_TAIL_BYTES = MAX_STDOUT_BYTES - _STDOUT_HEAD_BYTES  # 60% tail
 
-        def _drain(pipe, chunks, max_bytes):
-            """Simple head-only drain (used for stderr)."""
-            total = 0
-            try:
-                while True:
-                    data = pipe.read(4096)
-                    if not data:
-                        break
-                    if total < max_bytes:
-                        keep = max_bytes - total
-                        chunks.append(data[:keep])
-                    total += len(data)
-            except (ValueError, OSError) as e:
-                logger.debug("Error reading process output: %s", e, exc_info=True)
-
         stdout_total_bytes = [0]  # mutable ref for total bytes seen
 
-        def _drain_head_tail(pipe, head_chunks, tail_chunks, head_bytes, tail_bytes, total_ref):
-            """Drain stdout keeping both head and tail data."""
-            head_collected = 0
-            from collections import deque
-            tail_buf = deque()
-            tail_collected = 0
-            try:
-                while True:
-                    data = pipe.read(4096)
-                    if not data:
-                        break
-                    total_ref[0] += len(data)
-                    # Fill head buffer first
-                    if head_collected < head_bytes:
-                        keep = min(len(data), head_bytes - head_collected)
-                        head_chunks.append(data[:keep])
-                        head_collected += keep
-                        data = data[keep:]  # remaining goes to tail
-                        if not data:
-                            continue
-                    # Everything past head goes into rolling tail buffer
-                    tail_buf.append(data)
-                    tail_collected += len(data)
-                    # Evict old tail data to stay within tail_bytes budget
-                    while tail_collected > tail_bytes and tail_buf:
-                        oldest = tail_buf.popleft()
-                        tail_collected -= len(oldest)
-            except (ValueError, OSError):
-                pass
-            # Transfer final tail to output list
-            tail_chunks.extend(tail_buf)
+        # ECO-2-LOCAL-A/B: capture the streaming callback into a local
+        # so the reader sub-threads (spawned via plain threading.Thread,
+        # which does NOT propagate ContextVars) can call it per line.
+        # TERM-8: resolve callback via the per-tool-id registry, keyed on
+        # the worker-local _current_tool_call_id ContextVar (set in
+        # agent/tool_executor.py::_run_tool). The single-slot shim is the
+        # fallback for external callers; concurrent execute_code calls each
+        # see their own callback.
+        from tools.terminal_tool import (
+            _current_tool_call_id,
+            get_streaming_callback_for,
+        )
+        from tools.redact_stream import make_safe_on_line
+        _on_line = make_safe_on_line(
+            get_streaming_callback_for(_current_tool_call_id.get(None))
+        )
 
         stdout_head_chunks: list = []
         stdout_tail_chunks: list = []
@@ -1308,10 +1498,14 @@ def execute_code(
             target=_drain_head_tail,
             args=(proc.stdout, stdout_head_chunks, stdout_tail_chunks,
                   _STDOUT_HEAD_BYTES, _STDOUT_TAIL_BYTES, stdout_total_bytes),
-            daemon=True
+            kwargs={"on_line": _on_line},
+            daemon=True,
         )
         stderr_reader = threading.Thread(
-            target=_drain, args=(proc.stderr, stderr_chunks, MAX_STDERR_BYTES), daemon=True
+            target=_drain,
+            args=(proc.stderr, stderr_chunks, MAX_STDERR_BYTES),
+            kwargs={"on_line": _on_line},
+            daemon=True,
         )
         stdout_reader.start()
         stderr_reader.start()
@@ -1349,6 +1543,7 @@ def execute_code(
 
         # Assemble stdout with head+tail truncation
         total_stdout = stdout_total_bytes[0]
+        truncated_notice = ""
         if total_stdout > MAX_STDOUT_BYTES and stdout_tail:
             omitted = total_stdout - len(stdout_head) - len(stdout_tail)
             truncated_notice = (
@@ -1358,6 +1553,10 @@ def execute_code(
             stdout_text = stdout_head + truncated_notice + stdout_tail
         else:
             stdout_text = stdout_head + stdout_tail
+
+        # ECO-2-LOCAL-C: surface the truncation notice via the live
+        # callback (no-op when no callback or no truncation).
+        _stream_truncation_marker(_on_line, truncated_notice)
 
         exit_code = proc.returncode if proc.returncode is not None else -1
         duration = round(time.monotonic() - exec_start, 2)
@@ -1389,6 +1588,7 @@ def execute_code(
             "duration_seconds": duration,
         }
 
+        timeout_msg = ""
         if status == "timeout":
             timeout_msg = f"Script timed out after {timeout}s and was killed."
             result["error"] = timeout_msg
@@ -1412,6 +1612,14 @@ def execute_code(
             # Include stderr in output so the LLM sees the traceback
             if stderr_text:
                 result["output"] = stdout_text + "\n--- stderr ---\n" + stderr_text
+
+        # ECO-2-LOCAL-C: stream terminal-status markers via the live
+        # callback so the TUI body matches the JSON-blob summary.
+        # Pass `result["status"]` (not `status`) so the exit-code arm
+        # fires only when the branch above promoted status to "error".
+        _stream_status_marker(
+            _on_line, result["status"], timeout_msg, exit_code=exit_code,
+        )
 
         return json.dumps(result, ensure_ascii=False)
 

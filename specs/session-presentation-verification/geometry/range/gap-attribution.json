@@ -1,0 +1,637 @@
+{
+  "diagnostic_only": true,
+  "recorded_at": "2026-10-21T12:37:54.260285Z",
+  "prior_comparison": {
+    "baseline_max_ms": 39.62841199245304,
+    "candidate_max_ms": 39.8439799901098,
+    "gap_comparison_passed": false
+  },
+  "runs": [
+    {
+      "stage": "candidate",
+      "counts": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "cpu_stat": "usage_usec 61982722\nuser_usec 60876870\nsystem_usec 1105851\ncore_sched.force_idle_usec 0\nnr_periods 626\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+      "started_at": "2026-10-21T12:34:14.835114Z",
+      "ended_at": "2026-10-21T12:35:17.440211Z",
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "1d864e8932e1798c352444716ca39e73e7eb9235888fedf89e32e41649785967",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "source_hashes_unchanged": true,
+      "probe_sha256": "d81a190ac856d12d1a6a34398065208641acec9abd5ae39bb4e571fee12d20f5",
+      "window_sha256": "1d864e8932e1798c352444716ca39e73e7eb9235888fedf89e32e41649785967",
+      "benchmark_sha256": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+      "command": [
+        "scripts/run_tests.sh",
+        "-n",
+        "0",
+        "--tb=short",
+        "-q",
+        "-rA",
+        "-p",
+        "no:cacheprovider",
+        "--junitxml=<repo>/specs/session-presentation-verification/geometry/range/gap-attribution-candidate/0.xml",
+        "--timeout=600",
+        "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+      ],
+      "environment": {
+        "PYTEST_PLUGINS": "gap_probe",
+        "PYTHONPATH": "<repo>/specs/session-presentation-verification/geometry/range:<repo>"
+      },
+      "p95_ms": [
+        250.20569300977513,
+        240.57779897702858
+      ],
+      "frame_gap_max_ms": [
+        34.54765598871745,
+        39.46060701855458
+      ],
+      "frame_gap_p99_ms": [
+        23.598827014211565,
+        24.20154499122873
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ],
+      "benchmark_aggregation_matches": true,
+      "paints": 6225,
+      "movements": 200,
+      "gaps_per_cycle": [
+        3013,
+        3050
+      ],
+      "largest_twenty_with_gc2": 15,
+      "stats": {
+        "textual:encoded-size": [
+          619,
+          9.830205817706883,
+          0.05181098822504282
+        ],
+        "textual:capture_anchor": [
+          200,
+          2.4093781830742955,
+          0.018790015019476414
+        ],
+        "_prepare_slot_block:pass": [
+          419,
+          8035.485397151206,
+          101.01607200340368
+        ],
+        "reconcile:encoded-size": [
+          65294,
+          340.94582745456137,
+          0.119270000141114
+        ],
+        "reconcile:_sync_slot_table": [
+          400,
+          10.37542216363363,
+          0.08368599810637534
+        ],
+        "reconcile:gc-0": [
+          23155,
+          694.1213383106515,
+          0.40515800355933607
+        ],
+        "reconcile:gc-1": [
+          2099,
+          501.3176711217966,
+          1.07111397664994
+        ],
+        "reconcile:layout": [
+          1700,
+          4934.211067680735,
+          21.53984797769226
+        ],
+        "reconcile:paint": [
+          1279,
+          5080.087922833627,
+          24.812758987536654
+        ],
+        "textual:paint": [
+          4946,
+          7788.645662076306,
+          25.472487992374226
+        ],
+        "restore_anchor:layout": [
+          1978,
+          2580.8545248000883,
+          15.089352993527427
+        ],
+        "restore_anchor:pass": [
+          962,
+          6704.015668830834,
+          26.3683530210983
+        ],
+        "reconcile:_apply_slot_inputs": [
+          400,
+          18.906111567048356,
+          0.18002899014391005
+        ],
+        "restore_anchor:gc-0": [
+          6626,
+          156.12946182955056,
+          0.21670700516551733
+        ],
+        "restore_anchor:gc-1": [
+          603,
+          108.94076514523476,
+          0.6106430082581937
+        ],
+        "textual:gc-0": [
+          17525,
+          440.67892961902544,
+          0.40932997944764793
+        ],
+        "reconcile:_measure_geometry": [
+          400,
+          193.12027355772443,
+          1.6867950034793466
+        ],
+        "reconcile:pass": [
+          400,
+          33599.19557595276,
+          239.3068429955747
+        ],
+        "reconcile:capture_anchor": [
+          200,
+          23.774658126058057,
+          0.22696400992572308
+        ],
+        "textual:layout": [
+          692,
+          1398.474476969568,
+          18.532935006078333
+        ],
+        "textual:gc-1": [
+          1593,
+          445.8592751179822,
+          1.3496239844243973
+        ],
+        "reconcile:gc-2": [
+          195,
+          1647.7555680030491,
+          18.133014993509278
+        ],
+        "_reconcile_slot_inputs:capture_anchor": [
+          189,
+          5.836647789692506,
+          0.06207500700838864
+        ],
+        "_reconcile_slot_inputs:encoded-size": [
+          219,
+          5.876882147276774,
+          0.05215097917243838
+        ],
+        "_reconcile_slot_inputs:_apply_slot_inputs": [
+          189,
+          12.145180167863145,
+          0.19934799638576806
+        ],
+        "_reconcile_slot_inputs:gc-0": [
+          103,
+          6.028573145158589,
+          0.1081569935195148
+        ],
+        "_reconcile_slot_inputs:_measure_geometry": [
+          162,
+          186.27404773724265,
+          2.2359949944075197
+        ],
+        "_reconcile_slot_inputs:pass": [
+          162,
+          2392.4620541220065,
+          28.754416009178385
+        ],
+        "textual:gc-2": [
+          144,
+          1237.1228648698889,
+          13.984594988869503
+        ],
+        "restore_anchor:gc-2": [
+          62,
+          497.5803059642203,
+          11.363930010702461
+        ],
+        "_prepare_slot_block:encoded-size": [
+          65,
+          0.16224489081650972,
+          0.00750197796151042
+        ],
+        "_reconcile_slot_inputs:gc-1": [
+          10,
+          3.278298012446612,
+          0.4739760188385844
+        ],
+        "_prepare_slot_block:gc-0": [
+          1,
+          0.07842201739549637,
+          0.07842201739549637
+        ],
+        "_prepare_slot_block:gc-1": [
+          1,
+          0.30420999974012375,
+          0.30420999974012375
+        ]
+      },
+      "largest": [
+        {
+          "movement": 198,
+          "cycle": 1,
+          "gap_ms": 39.46060701855458,
+          "synchronous_union_ms": 25.90421203058213,
+          "unattributed_ms": 13.556394987972453,
+          "synchronous_spans": [
+            {
+              "kind": "textual:paint",
+              "overlap_ms": 1.5173639985732734,
+              "whole_span_wall_ms": 1.5187049866653979,
+              "whole_span_cpu_ms": 1.5197139999969522
+            },
+            {
+              "kind": "textual:layout",
+              "overlap_ms": 1.5303200052585453,
+              "whole_span_wall_ms": 3.090493002673611,
+              "whole_span_cpu_ms": 3.0911890000027142
+            },
+            {
+              "kind": "reconcile:gc-2",
+              "overlap_ms": 12.531332991784438,
+              "whole_span_wall_ms": 12.531332991784438,
+              "whole_span_cpu_ms": 12.472581000004368
+            },
+            {
+              "kind": "reconcile:layout",
+              "overlap_ms": 20.72316300473176,
+              "whole_span_wall_ms": 20.72316300473176,
+              "whole_span_cpu_ms": 20.65715299999482
+            },
+            {
+              "kind": "reconcile:layout",
+              "overlap_ms": 3.3705900132190436,
+              "whole_span_wall_ms": 3.3705900132190436,
+              "whole_span_cpu_ms": 3.3720819999984997
+            }
+          ]
+        },
+        {
+          "movement": 194,
+          "cycle": 1,
+          "gap_ms": 37.872612971113995,
+          "synchronous_union_ms": 25.174019974656403,
+          "unattributed_ms": 12.698592996457592,
+          "synchronous_spans": [
+            {
+              "kind": "textual:paint",
+              "overlap_ms": 2.117293974151835,
+              "whole_span_wall_ms": 2.1184139768593013,
+              "whole_span_cpu_ms": 2.119905999997229
+            },
+            {
+              "kind": "textual:layout",
+              "overlap_ms": 2.136916999006644,
+              "whole_span_wall_ms": 3.6218400055076927,
+              "whole_span_cpu_ms": 3.6230509999981564
+            },
+            {
+              "kind": "reconcile:layout",
+              "overlap_ms": 9.111969993682578,
+              "whole_span_wall_ms": 9.111969993682578,
+              "whole_span_cpu_ms": 9.11442399999629
+            },
+            {
+              "kind": "reconcile:gc-2",
+              "overlap_ms": 9.679609996965155,
+              "whole_span_wall_ms": 9.679609996965155,
+              "whole_span_cpu_ms": 9.683197000001087
+            },
+            {
+              "kind": "reconcile:layout",
+              "overlap_ms": 13.669607986230403,
+              "whole_span_wall_ms": 13.669607986230403,
+              "whole_span_cpu_ms": 13.671876000003635
+            }
+          ]
+        },
+        {
+          "movement": 179,
+          "cycle": 1,
+          "gap_ms": 37.039812974398956,
+          "synchronous_union_ms": 26.88798395683989,
+          "unattributed_ms": 10.151829017559066,
+          "synchronous_spans": [
+            {
+              "kind": "textual:paint",
+              "overlap_ms": 1.762524974765256,
+              "whole_span_wall_ms": 1.7635579861234874,
+              "whole_span_cpu_ms": 1.7653940000030843
+            },
+            {
+              "kind": "textual:layout",
+              "overlap_ms": 1.7793749866541475,
+              "whole_span_wall_ms": 3.348092985106632,
+              "whole_span_cpu_ms": 3.3488390000044888
+            },
+            {
+              "kind": "reconcile:gc-2",
+              "overlap_ms": 13.578600017353892,
+              "whole_span_wall_ms": 13.578600017353892,
+              "whole_span_cpu_ms": 13.515949000002081
+            },
+            {
+              "kind": "reconcile:layout",
+              "overlap_ms": 21.53984797769226,
+              "whole_span_wall_ms": 21.53984797769226,
+              "whole_span_cpu_ms": 21.47111400000057
+            },
+            {
+              "kind": "reconcile:layout",
+              "overlap_ms": 3.401040012249723,
+              "whole_span_wall_ms": 3.401040012249723,
+              "whole_span_cpu_ms": 3.4023860000047534
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "baseline",
+      "counts": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "limits": {
+        "cpu.max": "200000 100000",
+        "memory.max": "6442450944",
+        "memory.swap.max": "0",
+        "nice": 15,
+        "io": "idle"
+      },
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "cpu_stat": "usage_usec 56487601\nuser_usec 55381118\nsystem_usec 1106482\ncore_sched.force_idle_usec 0\nnr_periods 588\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+      "started_at": "2026-10-21T12:35:37.105655Z",
+      "ended_at": "2026-10-21T12:36:35.883984Z",
+      "source_hashes": {
+        "hermes_cli/tui/frame_screen.py": "f1217af6513129e02ed07287d15a78caa94742df027f6acf70756ca462af8f36",
+        "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+        "hermes_cli/tui/transcript/window.py": "0337823678c8af63c968ed6efda21a7f8eab27add097ee566b8fb952e03b189e",
+        "tests/tui/test_transcript_resources.py": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+        "tests/tui/test_transcript_window.py": "bae48be00ab4038917cb6596279c63bbb12ef8280443ed63f5dc21e9d4f8641d"
+      },
+      "source_hashes_unchanged": true,
+      "probe_sha256": "d81a190ac856d12d1a6a34398065208641acec9abd5ae39bb4e571fee12d20f5",
+      "window_sha256": "0337823678c8af63c968ed6efda21a7f8eab27add097ee566b8fb952e03b189e",
+      "benchmark_sha256": "9d894d5f8a29936ce8efb505b52a2e1441aaa6ec66f7dba4053708b4af9ff7f4",
+      "command": [
+        "scripts/run_tests.sh",
+        "-n",
+        "0",
+        "--tb=short",
+        "-q",
+        "-rA",
+        "-p",
+        "no:cacheprovider",
+        "--junitxml=<repo>/specs/session-presentation-verification/geometry/range/gap-attribution-baseline/0.xml",
+        "--timeout=600",
+        "tests/tui/test_transcript_resources.py::test_history_workloads_meet_local_latency_targets[cold-terminal_size1-active-bash-timing]"
+      ],
+      "environment": {
+        "PYTEST_PLUGINS": "gap_probe",
+        "PYTHONPATH": "<repo>/specs/session-presentation-verification/geometry/range:<repo>/.handoff/spr-t4-renewal-20261021/baseline"
+      },
+      "p95_ms": [
+        240.8010190119967,
+        223.23396100546233
+      ],
+      "frame_gap_max_ms": [
+        34.640397992916405,
+        36.63798898924142
+      ],
+      "frame_gap_p99_ms": [
+        23.633359000086784,
+        24.275613977806643
+      ],
+      "dropped_frames": [
+        0,
+        0
+      ],
+      "benchmark_aggregation_matches": true,
+      "paints": 5648,
+      "movements": 200,
+      "gaps_per_cycle": [
+        2794,
+        2744
+      ],
+      "largest_twenty_with_gc2": 15,
+      "stats": {
+        "textual:encoded-size": [
+          400,
+          3.2619301637168974,
+          0.020790001144632697
+        ],
+        "textual:gc-0": [
+          15682,
+          399.861402111128,
+          0.2701960038393736
+        ],
+        "textual:gc-1": [
+          1401,
+          404.6297969180159,
+          1.2139010068494827
+        ],
+        "textual:capture_anchor": [
+          200,
+          3.344715165439993,
+          0.8669570088386536
+        ],
+        "reconcile:encoded-size": [
+          68148,
+          359.80003597796895,
+          0.14611901133321226
+        ],
+        "reconcile:gc-0": [
+          23543,
+          707.3747337562963,
+          0.616492994595319
+        ],
+        "reconcile:layout": [
+          1678,
+          4929.033316962887,
+          17.14681601151824
+        ],
+        "reconcile:gc-1": [
+          2159,
+          514.7782051353715,
+          0.9975639986805618
+        ],
+        "reconcile:paint": [
+          1288,
+          5167.454777401872,
+          23.833566025132313
+        ],
+        "textual:paint": [
+          4360,
+          7124.586278689094,
+          24.826745997415856
+        ],
+        "restore_anchor:layout": [
+          1600,
+          1584.106445137877,
+          11.931470013223588
+        ],
+        "restore_anchor:pass": [
+          800,
+          4725.5662234383635,
+          22.722400986822322
+        ],
+        "restore_anchor:gc-0": [
+          4509,
+          100.19029266550206,
+          0.1447079994250089
+        ],
+        "restore_anchor:gc-1": [
+          411,
+          72.708288411377,
+          0.36907600588165224
+        ],
+        "textual:gc-2": [
+          124,
+          989.5439560059458,
+          14.037762011867017
+        ],
+        "reconcile:_measure_geometry": [
+          400,
+          194.74131808965467,
+          1.8528610235080123
+        ],
+        "reconcile:pass": [
+          400,
+          33753.063609823585,
+          254.7844509826973
+        ],
+        "reconcile:capture_anchor": [
+          200,
+          23.718320968328044,
+          0.23957001394592226
+        ],
+        "textual:layout": [
+          526,
+          1219.9239232286345,
+          19.623902975581586
+        ],
+        "reconcile:gc-2": [
+          204,
+          1589.0341719496064,
+          15.849076997255906
+        ],
+        "restore_anchor:gc-2": [
+          35,
+          254.33868693653494,
+          9.498725994490087
+        ]
+      },
+      "largest": [
+        {
+          "movement": 103,
+          "cycle": 1,
+          "gap_ms": 36.63798898924142,
+          "synchronous_union_ms": 23.95168802468106,
+          "unattributed_ms": 12.68630096456036,
+          "synchronous_spans": [
+            {
+              "kind": "reconcile:gc-2",
+              "overlap_ms": 14.072229008888826,
+              "whole_span_wall_ms": 14.072229008888826,
+              "whole_span_cpu_ms": 13.977560000000722
+            },
+            {
+              "kind": "reconcile:paint",
+              "overlap_ms": 23.830610007280484,
+              "whole_span_wall_ms": 23.833566025132313,
+              "whole_span_cpu_ms": 23.722198999998056
+            }
+          ]
+        },
+        {
+          "movement": 163,
+          "cycle": 1,
+          "gap_ms": 36.1703599919565,
+          "synchronous_union_ms": 19.62315698619932,
+          "unattributed_ms": 16.547203005757183,
+          "synchronous_spans": [
+            {
+              "kind": "reconcile:layout",
+              "overlap_ms": 4.837888001929969,
+              "whole_span_wall_ms": 4.837888001929969,
+              "whole_span_cpu_ms": 4.770419999999831
+            },
+            {
+              "kind": "reconcile:gc-2",
+              "overlap_ms": 10.757024982012808,
+              "whole_span_wall_ms": 10.757024982012808,
+              "whole_span_cpu_ms": 10.738379999999381
+            },
+            {
+              "kind": "reconcile:layout",
+              "overlap_ms": 14.310086000477895,
+              "whole_span_wall_ms": 14.310086000477895,
+              "whole_span_cpu_ms": 14.288739000001272
+            }
+          ]
+        },
+        {
+          "movement": 95,
+          "cycle": 0,
+          "gap_ms": 34.640397992916405,
+          "synchronous_union_ms": 18.150417978176847,
+          "unattributed_ms": 16.489980014739558,
+          "synchronous_spans": [
+            {
+              "kind": "textual:paint",
+              "overlap_ms": 1.9034740107599646,
+              "whole_span_wall_ms": 1.9040550105273724,
+              "whole_span_cpu_ms": 1.9018549999998413
+            },
+            {
+              "kind": "textual:layout",
+              "overlap_ms": 1.9334880053065717,
+              "whole_span_wall_ms": 3.1761509890202433,
+              "whole_span_cpu_ms": 3.170002999997479
+            },
+            {
+              "kind": "textual:gc-2",
+              "overlap_ms": 12.973353994311765,
+              "whole_span_wall_ms": 12.973353994311765,
+              "whole_span_cpu_ms": 12.976858000001812
+            },
+            {
+              "kind": "textual:layout",
+              "overlap_ms": 15.660990989999846,
+              "whole_span_wall_ms": 16.85246601118706,
+              "whole_span_cpu_ms": 16.851244000001486
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "archive_sha256": "d461204e8ea0629c2a8d655927424a243d100d0bb3bd73b90d6bdb6432b66808"
+}

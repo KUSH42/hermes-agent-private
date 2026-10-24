@@ -1,0 +1,834 @@
+{
+  "runs": [
+    {
+      "order": "forward",
+      "mode": "quiet",
+      "writer_cpu": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 2,
+        "drains": [
+          {
+            "returned": true,
+            "elapsed_ns": 3818736301,
+            "sample_span_ns": 3819149053,
+            "sampling_excess_ns": 412752,
+            "budget_at_entry_ms": 4999.732478987426,
+            "remaining_at_return_ms": 1180.996177950874,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 47323365
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 5331401,
+                "runqueue_wait_ns": 10816,
+                "timeslices": 591
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -221136,
+              "ended_offset_ns": -2345
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 138,
+                "system_ticks": 14,
+                "start_ticks": 47323365
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1523092165,
+                "runqueue_wait_ns": 1588537,
+                "timeslices": 18058
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 3818737412,
+              "ended_offset_ns": 3818927917
+            },
+            "cpu_ns": 1520000000,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 1517760764,
+              "runqueue_wait_ns": 1577721,
+              "timeslices": 17467,
+              "unavailable": null
+            },
+            "committed_at_entry": 8,
+            "committed_at_return": 2059,
+            "pending_at_entry": 2051,
+            "pending_at_return": 0,
+            "failed": false
+          },
+          {
+            "returned": true,
+            "elapsed_ns": 13093922,
+            "sample_span_ns": 13399035,
+            "sampling_excess_ns": 305113,
+            "budget_at_entry_ms": 1998.6499560181983,
+            "remaining_at_return_ms": 1985.5560340220109,
+            "entry": {
+              "counters": {
+                "user_ticks": 138,
+                "system_ticks": 14,
+                "start_ticks": 47323365
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1528223684,
+                "runqueue_wait_ns": 2436043,
+                "timeslices": 18453
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -204815,
+              "ended_offset_ns": -2104
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 139,
+                "system_ticks": 14,
+                "start_ticks": 47323365
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1537912989,
+                "runqueue_wait_ns": 2453659,
+                "timeslices": 18846
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 13094369,
+              "ended_offset_ns": 13194220
+            },
+            "cpu_ns": 10000000,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 9689305,
+              "runqueue_wait_ns": 17616,
+              "timeslices": 393,
+              "unavailable": null
+            },
+            "committed_at_entry": 2064,
+            "committed_at_return": 2070,
+            "pending_at_entry": 6,
+            "pending_at_return": 0,
+            "failed": false
+          }
+        ]
+      },
+      "child_exit": {
+        "exit_code": 0,
+        "terminated_by_parent": false
+      },
+      "result": {
+        "passed": true,
+        "at": "2026-10-23T23:24:06.973772Z",
+        "effects": true,
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397",
+        "pinned_resize": true,
+        "late_hint_read": true,
+        "late_body_page": true,
+        "cases": [
+          {
+            "phase": "wheel",
+            "paints": 12,
+            "eligible": 12
+          },
+          {
+            "phase": "keyboard",
+            "paints": 21,
+            "eligible": 21
+          },
+          {
+            "phase": "stationary",
+            "paints": 11,
+            "eligible": 11
+          },
+          {
+            "phase": "moving",
+            "paints": 16,
+            "eligible": 16
+          }
+        ]
+      },
+      "notifications": {
+        "suppressed": 2050,
+        "delegated": 1
+      },
+      "command_metadata": {
+        "started_at": "2026-10-23T23:23:52.603941Z",
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "source_hashes": {
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+          "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+          "specs/session-presentation-verification/geometry/range/pty_probe.py": "13e693f94bd127e9d37ba24a18ee4d965f0622d61bb0792ebe57730a3fad9e1e",
+          "specs/session-presentation-verification/integration/writer_targeted.py": "d4ad48b74baa0d0f7fd60c0d467087f84c7bb79bec2913171d5e2e9270c3fb3d",
+          "specs/session-presentation-verification/integration/writer_targeted_verify.py": "cad7947f90883e6743cb59d390b754aab77388932b55dc346ac1ee076d3c213c",
+          "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+          "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+          "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+          "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+          "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a",
+          "specs/session-presentation-verification/integration/writer_quiet.py": "a3911995cdde6b3dc1313a7294bdff81b86034a3b5bc6ec64b938d7af39c0082"
+        },
+        "memory_events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "runs": [
+          {
+            "case": "quiet",
+            "returncode": 0
+          },
+          {
+            "case": "baseline",
+            "returncode": 0
+          }
+        ],
+        "ended_at": "2026-10-23T23:24:23.889628Z",
+        "source_hashes_after": {
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+          "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+          "specs/session-presentation-verification/geometry/range/pty_probe.py": "13e693f94bd127e9d37ba24a18ee4d965f0622d61bb0792ebe57730a3fad9e1e",
+          "specs/session-presentation-verification/integration/writer_targeted.py": "d4ad48b74baa0d0f7fd60c0d467087f84c7bb79bec2913171d5e2e9270c3fb3d",
+          "specs/session-presentation-verification/integration/writer_targeted_verify.py": "cad7947f90883e6743cb59d390b754aab77388932b55dc346ac1ee076d3c213c",
+          "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+          "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+          "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+          "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+          "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a",
+          "specs/session-presentation-verification/integration/writer_quiet.py": "a3911995cdde6b3dc1313a7294bdff81b86034a3b5bc6ec64b938d7af39c0082"
+        },
+        "memory_events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "baseline",
+      "writer_cpu": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 2,
+        "drains": [
+          {
+            "returned": true,
+            "elapsed_ns": 4270020747,
+            "sample_span_ns": 4271952399,
+            "sampling_excess_ns": 1931652,
+            "budget_at_entry_ms": 4999.729297996964,
+            "remaining_at_return_ms": 729.7085510217585,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 47324900
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1327867,
+                "runqueue_wait_ns": 0,
+                "timeslices": 65
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -99922,
+              "ended_offset_ns": -1470
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 148,
+                "system_ticks": 13,
+                "start_ticks": 47324900
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1618393761,
+                "runqueue_wait_ns": 2190475,
+                "timeslices": 18099
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 4270021755,
+              "ended_offset_ns": 4271852477
+            },
+            "cpu_ns": 1610000000,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 1617065894,
+              "runqueue_wait_ns": 2190475,
+              "timeslices": 18034,
+              "unavailable": null
+            },
+            "committed_at_entry": 2,
+            "committed_at_return": 2059,
+            "pending_at_entry": 2057,
+            "pending_at_return": 0,
+            "failed": false
+          },
+          {
+            "returned": true,
+            "elapsed_ns": 11930970,
+            "sample_span_ns": 12155681,
+            "sampling_excess_ns": 224711,
+            "budget_at_entry_ms": 1999.0936070098542,
+            "remaining_at_return_ms": 1987.1626370004378,
+            "entry": {
+              "counters": {
+                "user_ticks": 149,
+                "system_ticks": 13,
+                "start_ticks": 47324900
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1625021278,
+                "runqueue_wait_ns": 2193547,
+                "timeslices": 18391
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -96424,
+              "ended_offset_ns": -1459
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 149,
+                "system_ticks": 13,
+                "start_ticks": 47324900
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1633518659,
+                "runqueue_wait_ns": 2193547,
+                "timeslices": 18909
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 11931519,
+              "ended_offset_ns": 12059257
+            },
+            "cpu_ns": 0,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 8497381,
+              "runqueue_wait_ns": 0,
+              "timeslices": 518,
+              "unavailable": null
+            },
+            "committed_at_entry": 2064,
+            "committed_at_return": 2070,
+            "pending_at_entry": 6,
+            "pending_at_return": 0,
+            "failed": false
+          }
+        ]
+      },
+      "child_exit": {
+        "exit_code": 0,
+        "terminated_by_parent": false
+      },
+      "result": {
+        "passed": true,
+        "at": "2026-10-23T23:24:22.947585Z",
+        "effects": true,
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397",
+        "pinned_resize": true,
+        "late_hint_read": true,
+        "late_body_page": true,
+        "cases": [
+          {
+            "phase": "wheel",
+            "paints": 12,
+            "eligible": 12
+          },
+          {
+            "phase": "keyboard",
+            "paints": 21,
+            "eligible": 21
+          },
+          {
+            "phase": "stationary",
+            "paints": 11,
+            "eligible": 11
+          },
+          {
+            "phase": "moving",
+            "paints": 15,
+            "eligible": 15
+          }
+        ]
+      },
+      "command_metadata": {
+        "started_at": "2026-10-23T23:23:52.603941Z",
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "source_hashes": {
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+          "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+          "specs/session-presentation-verification/geometry/range/pty_probe.py": "13e693f94bd127e9d37ba24a18ee4d965f0622d61bb0792ebe57730a3fad9e1e",
+          "specs/session-presentation-verification/integration/writer_targeted.py": "d4ad48b74baa0d0f7fd60c0d467087f84c7bb79bec2913171d5e2e9270c3fb3d",
+          "specs/session-presentation-verification/integration/writer_targeted_verify.py": "cad7947f90883e6743cb59d390b754aab77388932b55dc346ac1ee076d3c213c",
+          "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+          "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+          "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+          "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+          "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a",
+          "specs/session-presentation-verification/integration/writer_quiet.py": "a3911995cdde6b3dc1313a7294bdff81b86034a3b5bc6ec64b938d7af39c0082"
+        },
+        "memory_events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "runs": [
+          {
+            "case": "quiet",
+            "returncode": 0
+          },
+          {
+            "case": "baseline",
+            "returncode": 0
+          }
+        ],
+        "ended_at": "2026-10-23T23:24:23.889628Z",
+        "source_hashes_after": {
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+          "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+          "specs/session-presentation-verification/geometry/range/pty_probe.py": "13e693f94bd127e9d37ba24a18ee4d965f0622d61bb0792ebe57730a3fad9e1e",
+          "specs/session-presentation-verification/integration/writer_targeted.py": "d4ad48b74baa0d0f7fd60c0d467087f84c7bb79bec2913171d5e2e9270c3fb3d",
+          "specs/session-presentation-verification/integration/writer_targeted_verify.py": "cad7947f90883e6743cb59d390b754aab77388932b55dc346ac1ee076d3c213c",
+          "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+          "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+          "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+          "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+          "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a",
+          "specs/session-presentation-verification/integration/writer_quiet.py": "a3911995cdde6b3dc1313a7294bdff81b86034a3b5bc6ec64b938d7af39c0082"
+        },
+        "memory_events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+      }
+    },
+    {
+      "order": "reverse-",
+      "mode": "baseline",
+      "writer_cpu": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 2,
+        "drains": [
+          {
+            "returned": false,
+            "elapsed_ns": 4999768988,
+            "sample_span_ns": 5000134383,
+            "sampling_excess_ns": 365395,
+            "budget_at_entry_ms": 4999.711280979682,
+            "remaining_at_return_ms": -0.057707016821950674,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 47329334
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 962122,
+                "runqueue_wait_ns": 0,
+                "timeslices": 73
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -195189,
+              "ended_offset_ns": -2371
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 174,
+                "system_ticks": 17,
+                "start_ticks": 47329334
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1920395468,
+                "runqueue_wait_ns": 4827251,
+                "timeslices": 20643
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 4999769625,
+              "ended_offset_ns": 4999939194
+            },
+            "cpu_ns": 1910000000,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 1919433346,
+              "runqueue_wait_ns": 4827251,
+              "timeslices": 20570,
+              "unavailable": null
+            },
+            "committed_at_entry": 1,
+            "committed_at_return": 2055,
+            "pending_at_entry": 2058,
+            "pending_at_return": 4,
+            "failed": false
+          },
+          {
+            "returned": true,
+            "elapsed_ns": 11035330,
+            "sample_span_ns": 11579974,
+            "sampling_excess_ns": 544644,
+            "budget_at_entry_ms": 1998.634631978348,
+            "remaining_at_return_ms": 1987.5993019668385,
+            "entry": {
+              "counters": {
+                "user_ticks": 174,
+                "system_ticks": 17,
+                "start_ticks": 47329334
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1921711891,
+                "runqueue_wait_ns": 4827251,
+                "timeslices": 20864
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -343090,
+              "ended_offset_ns": -1398
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 175,
+                "system_ticks": 17,
+                "start_ticks": 47329334
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1929884206,
+                "runqueue_wait_ns": 4832370,
+                "timeslices": 21206
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 11035980,
+              "ended_offset_ns": 11236884
+            },
+            "cpu_ns": 10000000,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 8172315,
+              "runqueue_wait_ns": 5119,
+              "timeslices": 342,
+              "unavailable": null
+            },
+            "committed_at_entry": 2059,
+            "committed_at_return": 2065,
+            "pending_at_entry": 6,
+            "pending_at_return": 0,
+            "failed": false
+          }
+        ]
+      },
+      "child_exit": {
+        "exit_code": 0,
+        "terminated_by_parent": false
+      },
+      "failure": {
+        "failed": true,
+        "size": [
+          160,
+          48
+        ],
+        "panel": [
+          160,
+          43
+        ],
+        "resize_delivery": null
+      },
+      "navigation_resize_source_checks": "not run",
+      "command_metadata": {
+        "started_at": "2026-10-23T23:24:52.342664Z",
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "source_hashes": {
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+          "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+          "specs/session-presentation-verification/geometry/range/pty_probe.py": "13e693f94bd127e9d37ba24a18ee4d965f0622d61bb0792ebe57730a3fad9e1e",
+          "specs/session-presentation-verification/integration/writer_targeted.py": "d4ad48b74baa0d0f7fd60c0d467087f84c7bb79bec2913171d5e2e9270c3fb3d",
+          "specs/session-presentation-verification/integration/writer_targeted_verify.py": "cad7947f90883e6743cb59d390b754aab77388932b55dc346ac1ee076d3c213c",
+          "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+          "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+          "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+          "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+          "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a",
+          "specs/session-presentation-verification/integration/writer_quiet.py": "a3911995cdde6b3dc1313a7294bdff81b86034a3b5bc6ec64b938d7af39c0082"
+        },
+        "memory_events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "runs": [
+          {
+            "case": "baseline",
+            "returncode": 1
+          },
+          {
+            "case": "quiet",
+            "returncode": 0
+          }
+        ],
+        "ended_at": "2026-10-23T23:25:17.727569Z",
+        "source_hashes_after": {
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+          "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+          "specs/session-presentation-verification/geometry/range/pty_probe.py": "13e693f94bd127e9d37ba24a18ee4d965f0622d61bb0792ebe57730a3fad9e1e",
+          "specs/session-presentation-verification/integration/writer_targeted.py": "d4ad48b74baa0d0f7fd60c0d467087f84c7bb79bec2913171d5e2e9270c3fb3d",
+          "specs/session-presentation-verification/integration/writer_targeted_verify.py": "cad7947f90883e6743cb59d390b754aab77388932b55dc346ac1ee076d3c213c",
+          "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+          "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+          "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+          "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+          "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a",
+          "specs/session-presentation-verification/integration/writer_quiet.py": "a3911995cdde6b3dc1313a7294bdff81b86034a3b5bc6ec64b938d7af39c0082"
+        },
+        "memory_events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+      }
+    },
+    {
+      "order": "reverse-",
+      "mode": "quiet",
+      "writer_cpu": {
+        "clock_ticks_per_second": 100,
+        "returned_drains": 2,
+        "drains": [
+          {
+            "returned": true,
+            "elapsed_ns": 4147806742,
+            "sample_span_ns": 4149102913,
+            "sampling_excess_ns": 1296171,
+            "budget_at_entry_ms": 4999.9020650284365,
+            "remaining_at_return_ms": 852.0953230326995,
+            "entry": {
+              "counters": {
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 47330308
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1558259,
+                "runqueue_wait_ns": 0,
+                "timeslices": 110
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -81476,
+              "ended_offset_ns": -1579
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 143,
+                "system_ticks": 14,
+                "start_ticks": 47330308
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1586291096,
+                "runqueue_wait_ns": 888210,
+                "timeslices": 16943
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 4147807721,
+              "ended_offset_ns": 4149021437
+            },
+            "cpu_ns": 1570000000,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 1584732837,
+              "runqueue_wait_ns": 888210,
+              "timeslices": 16833,
+              "unavailable": null
+            },
+            "committed_at_entry": 2,
+            "committed_at_return": 2059,
+            "pending_at_entry": 2057,
+            "pending_at_return": 0,
+            "failed": false
+          },
+          {
+            "returned": true,
+            "elapsed_ns": 15481712,
+            "sample_span_ns": 16064028,
+            "sampling_excess_ns": 582316,
+            "budget_at_entry_ms": 1998.451187973842,
+            "remaining_at_return_ms": 1982.9694760264829,
+            "entry": {
+              "counters": {
+                "user_ticks": 144,
+                "system_ticks": 14,
+                "start_ticks": 47330308
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1593248383,
+                "runqueue_wait_ns": 891360,
+                "timeslices": 17513
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": -328608,
+              "ended_offset_ns": -2475
+            },
+            "end": {
+              "counters": {
+                "user_ticks": 145,
+                "system_ticks": 15,
+                "start_ticks": 47330308
+              },
+              "unavailable": null,
+              "scheduler": {
+                "runtime_ns": 1605315293,
+                "runqueue_wait_ns": 891360,
+                "timeslices": 17802
+              },
+              "scheduler_unavailable": null,
+              "started_offset_ns": 15482615,
+              "ended_offset_ns": 15735420
+            },
+            "cpu_ns": 20000000,
+            "unavailable": null,
+            "scheduler_delta": {
+              "runtime_ns": 12066910,
+              "runqueue_wait_ns": 0,
+              "timeslices": 289,
+              "unavailable": null
+            },
+            "committed_at_entry": 2064,
+            "committed_at_return": 2070,
+            "pending_at_entry": 6,
+            "pending_at_return": 0,
+            "failed": false
+          }
+        ]
+      },
+      "child_exit": {
+        "exit_code": 0,
+        "terminated_by_parent": false
+      },
+      "result": {
+        "passed": true,
+        "at": "2026-10-23T23:25:16.726130Z",
+        "effects": true,
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "source_sha256": "7efd2aae5707dc95ec4440d970b5090ba5df5b0b1c1aa1a71e1b0e6629453397",
+        "pinned_resize": true,
+        "late_hint_read": true,
+        "late_body_page": true,
+        "cases": [
+          {
+            "phase": "wheel",
+            "paints": 13,
+            "eligible": 13
+          },
+          {
+            "phase": "keyboard",
+            "paints": 21,
+            "eligible": 21
+          },
+          {
+            "phase": "stationary",
+            "paints": 11,
+            "eligible": 11
+          },
+          {
+            "phase": "moving",
+            "paints": 14,
+            "eligible": 14
+          }
+        ]
+      },
+      "notifications": {
+        "suppressed": 2056,
+        "delegated": 1
+      },
+      "command_metadata": {
+        "started_at": "2026-10-23T23:24:52.342664Z",
+        "resources": {
+          "cpu.max": "200000 100000",
+          "memory.max": "6442450944",
+          "memory.swap.max": "0",
+          "nice": 15,
+          "io": "idle"
+        },
+        "source_hashes": {
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+          "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+          "specs/session-presentation-verification/geometry/range/pty_probe.py": "13e693f94bd127e9d37ba24a18ee4d965f0622d61bb0792ebe57730a3fad9e1e",
+          "specs/session-presentation-verification/integration/writer_targeted.py": "d4ad48b74baa0d0f7fd60c0d467087f84c7bb79bec2913171d5e2e9270c3fb3d",
+          "specs/session-presentation-verification/integration/writer_targeted_verify.py": "cad7947f90883e6743cb59d390b754aab77388932b55dc346ac1ee076d3c213c",
+          "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+          "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+          "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+          "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+          "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a",
+          "specs/session-presentation-verification/integration/writer_quiet.py": "a3911995cdde6b3dc1313a7294bdff81b86034a3b5bc6ec64b938d7af39c0082"
+        },
+        "memory_events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "runs": [
+          {
+            "case": "baseline",
+            "returncode": 1
+          },
+          {
+            "case": "quiet",
+            "returncode": 0
+          }
+        ],
+        "ended_at": "2026-10-23T23:25:17.727569Z",
+        "source_hashes_after": {
+          "hermes_cli/tui/services/transcript.py": "7dadac66b5dd2f570329998b938c8fb47735bae3cc706260dfdf46f0d4755c5b",
+          "hermes_state.py": "dbbe991c501ee8aa678ffc3a149b9127f40e92cfb3356051a2e313117fd51359",
+          "tests/tui/test_transcript_store.py": "d4bbc0ce0914d66a8eda662431f1d7bdb00f26aa73c3a6dd28d2d381e84e758f",
+          "tests/tui/test_transcript_geometry.py": "9377931aad111646ac57718c2ad813548bbab732c91260f868666d4ba0adde5d",
+          "specs/session-presentation-verification/geometry/range/pty_probe.py": "13e693f94bd127e9d37ba24a18ee4d965f0622d61bb0792ebe57730a3fad9e1e",
+          "specs/session-presentation-verification/integration/writer_targeted.py": "d4ad48b74baa0d0f7fd60c0d467087f84c7bb79bec2913171d5e2e9270c3fb3d",
+          "specs/session-presentation-verification/integration/writer_targeted_verify.py": "cad7947f90883e6743cb59d390b754aab77388932b55dc346ac1ee076d3c213c",
+          "specs/session-presentation-verification/integration/writer_cpu.py": "3c437ef080a0efdbc1c8825d4e93190eee55c607613c6f35cd395ade0eed9cfb",
+          "specs/session-presentation-verification/integration/writer_stack_bound.py": "08b64644bfa9deadc8ec4e7575eff0a6803db8477e2c4bbe29b84ae24d1b5205",
+          "specs/session-presentation-verification/integration/writer_blocking.py": "379a22ea0a7f021ef2bc535dbea1621b443b988ce46e26d49d85cb769a3a7859",
+          "specs/session-presentation-verification/integration/writer_replay.py": "e26f3368e85ed21585db6525362d56a2995dbc3962b30b1bc555716578fde2a6",
+          "specs/session-presentation-verification/integration/writer_timing.py": "635ee4eedd5b263bfe2f0af410231000604f4bdf20cc910531f81a91da35306a",
+          "specs/session-presentation-verification/integration/writer_quiet.py": "a3911995cdde6b3dc1313a7294bdff81b86034a3b5bc6ec64b938d7af39c0082"
+        },
+        "memory_events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+      }
+    }
+  ],
+  "notification_controls": 5,
+  "producer_capacity_verified": false,
+  "historical_cause_verified": false
+}
