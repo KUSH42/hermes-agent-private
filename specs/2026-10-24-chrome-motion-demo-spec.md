@@ -1,7 +1,7 @@
 # CHROME motion demo: specification index
 
 **Status:** APPROVED
-**Implementation:** partial (host CMD-T1 through CMD-T3 complete)
+**Implementation:** partial (host and report complete; thinking not started)
 **Acceptance:** partial
 **Date:** 2026-10-24
 **Branch base:** `dev`
@@ -308,3 +308,19 @@ because only specifications change. Skill updates are skipped because no
 API or TUI behavior is implemented. Project, feedback, user, and reference
 memory writes are skipped because the specs and git history retain these
 facts; no separate durable fact or correction needs a memory owner.
+
+## Implementation handover — 2026-10-24
+
+The user authorizes implementation after A7. Host CMD-T3 is committed as
+`453f0ce5c10`; CMR-T1 and CMD-T4 follow on `dev`. Their owning execution
+tables record the results without another task list. Host and report code
+and tests are complete. The final targeted set passes 164 tests, with no
+skips. [Final evidence](chrome-motion-demo-verification/cmd-t4/SUMMARY.md)
+records the 20 policy cases, synthetic V1–V6 checks, resource counts,
+failure recovery, and 37 real-terminal captures.
+
+Graphical-terminal glyph rendering remains unverified under CMD-3-AC3.
+The thinking child remains not started; its implementation order follows
+CMD-T4. The production policy repair drafts remain outside this work.
+No push is authorized or performed. The index retains APPROVED status and
+partial implementation/acceptance because its thinking child remains.

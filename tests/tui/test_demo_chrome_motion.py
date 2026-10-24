@@ -1,11 +1,15 @@
 """The CHROME preview must show production widgets without touching the user's profile."""
 import fcntl
 import hashlib
+import asyncio
+import json
 import os
 import pty
 import re
 import select
 import struct
+import shlex
+import shutil
 import subprocess
 import sys
 import termios
@@ -228,7 +232,8 @@ def _rules(css: str, selector: str) -> set[str]:
     return {part.strip() for part in body.split(";") if part.strip()}
 
 
-@pytest.mark.parametrize("selector", ["AssistantNameplate", "#input-row", "#spinner-overlay"])
+@pytest.mark.parametrize("selector", ["AssistantNameplate", "#input-row", "#spinner-overlay",
+                                     "#status-clipboard-warning", "#status-clipboard-warning.--active"])
 def test_cmd_chrome_arrangement_matches_production_css(selector):
     """The preview copies hermes.tcss layout rules; drift would misplace the spinner or show the nameplate."""
     production = (ROOT / "hermes_cli" / "tui" / "hermes.tcss").read_text(encoding="utf-8")
@@ -461,3 +466,387 @@ async def test_cmd_layout_and_controls_follow_scene_keys(chrome_profile):
             await pilot.press("f1")
             await pilot.pause()
             assert app.scene == demo.Phase.IDLE
+
+
+@pytest.mark.asyncio
+async def test_cmd_policy_failures_are_reported_without_bypass(chrome_profile, record_property):
+    """A policy failure must remain visible, and synthetic records must not fabricate compliance."""
+    async with mounted(demo.ChromeMotionDemo, source="accepted stream " * 100, tps=60) as (app, pilot):
+        report = app.policy_report
+        assert type(app.motion) is demo.MotionService
+        assert type(app._anim_clock) is demo.AnimationClock
+        matrix = []
+        for _, phase in app.SCENES:
+            app.select_scene(phase)
+            await pilot.pause(.2)
+            for budget, reduced in ((3, True), (3, False), (1, False), (1, True)):
+                app.commit("budget", str(budget))
+                app.motion.set_reduced_motion(reduced)
+                for _ in range(4):
+                    app.now += .5
+                    app._anim_clock.frame()
+                    report.sample()
+                report.end_case()
+                fields = {name: report.fields(name) for name in report.rows}
+                assert all(len(values) == 9 for values in fields.values())
+                assert app.motion._budget == budget and app.status_phase == phase
+                assert app.status_error == (app.ERROR_TEXT if phase == demo.Phase.ERROR else "")
+                assert fields["cad"][7] == "unv"
+                if phase == demo.Phase.STREAMING:
+                    # Policy denial cannot discard accepted text or change scene admission.
+                    app.step()
+                    assert app.accepted_raw > 0
+                    assert app.panes[0].buf
+                    ssh = fields["ssh"]
+                    assert ssh[1:5] == ("n/d", "UNGATED", "unv", "n/a")
+                    assert ssh[7:] == ("VIOL", "D-8")
+                    assert any(key[:2] == ("ssh", "V1") for key in report.violations)
+                matrix.append((phase.name, budget, reduced, fields))
+        record_property("policy_matrix", json.dumps(matrix))
+        record_property("violations", json.dumps([[list(key), value] for key, value in report.violations.items()]))
+        assert len(matrix) == 20
+        assert report.rows["np"]["seen"] and report.rows["spin"]["seen"]
+        assert all(len(row["samples"]) <= 4 for row in report.rows.values())
+        assert all("eligibility" in sample for row in report.rows.values() for sample in row["samples"])
+        assert all(len(row["samples"]) == 4 for row in report.rows.values())
+        app.motion.set_reduced_motion(False)
+        app.select_scene(demo.Phase.IDLE)
+        # Synthetic records use the production update function, isolated from mounted state.
+        synthetic = object.__new__(demo.PolicyReport)
+        synthetic.app, synthetic.sequence = app, 0
+        synthetic.rows, synthetic.violations = {}, {}
+
+        def feed(event, **fields):
+            record = synthetic.record(event, **fields)
+            synthetic.update(record)
+            return record
+
+        def query(caller, result=True, channel=demo.Channel.SHIMMER,
+                  owner_type="AssistantNameplate", zero=False, active=(), event="should_animate"):
+            return feed(event, caller=caller, owner_type=owner_type, result=result,
+                        channel=channel, tier=demo.Tier.EXPRESSIVE, zero=zero, active=active)
+
+        query("AssistantNameplate.on_mount")
+        feed("register", caller="AssistantNameplate.on_mount", owner_type="AssistantNameplate",
+             channel=demo.Channel.SHIMMER)
+        feed("subscribe", caller="AssistantNameplate.on_mount", callback="AssistantNameplate._advance",
+             owner_type="AssistantNameplate", sid=-1, kind="decoration")
+        assert not synthetic.violations
+        query("SpinnerService.tick_spinner", owner_type="SpinnerService")
+        query("SpinnerService.tick_spinner", owner_type="SpinnerService")
+        assert any(key[:2] == ("spin", "V2") for key in synthetic.violations)
+        query("AssistantNameplate._tick_active_idle", result=False, active=(demo.Channel.SHIMMER,))
+        assert any(key[:2] == ("np", "V3") for key in synthetic.violations)
+        query("AssistantNameplate.on_reduced_motion_changed", result=False, zero=True,
+              event="should_animate_widget")
+        assert any(key[:2] == ("np", "V4") for key in synthetic.violations)
+        feed("subscribe", caller="StatusBar._start_stream_anim", callback="StatusBar._stream_tick_cb",
+             owner_type="StatusBar", sid=-2, kind="decoration")
+        assert synthetic.fields("ssh")[1:5] == ("n/d", "UNGATED", "unv", "n/a")
+        assert any(key[:2] == ("ssh", "V1") for key in synthetic.violations)
+
+        # A denied repeat query updates the gate without starting another timer.
+        query("ThinkingWidget._sync_label_timer", owner_type="ThinkingWidget")
+        feed("subscribe", caller="ThinkingWidget._sync_label_timer", callback="ThinkingWidget._tick_label",
+             owner_type="ThinkingWidget", sid=-3, kind="decoration")
+        starts = synthetic.rows["think"]["starts"]
+        query("ThinkingWidget._sync_label_timer", result=False, owner_type="ThinkingWidget")
+        assert synthetic.rows["think"]["gate"] == "deny"
+        assert synthetic.rows["think"]["starts"] == starts
+        assert not any(key[:2] == ("think", "V1") for key in synthetic.violations)
+
+        # Sampling uses actual live eligibility, not an assumed hidden-owner denial.
+        area = app.query_one("#input-area")
+        handle = app._anim_clock.subscribe(1, lambda: None, owner=area)
+        synthetic.rows["np"]["ids"] = {handle._sub_id}
+        synthetic.rows["np"]["samples"].clear()
+        nameplate = app.query_one(demo.AssistantNameplate)
+        from rich.text import Text
+        original_render = nameplate.render
+        nameplate.render = lambda: Text("same", style="red")
+        app._anim_clock._metadata[handle._sub_id].eligible = True
+        synthetic.sample()
+        nameplate.render = lambda: Text("same", style="blue")
+        synthetic.sample()
+        assert any(key[:2] == ("np", "V5") for key in synthetic.violations)
+        v5 = next(key for key in synthetic.violations if key[:2] == ("np", "V5"))
+        last_v5 = synthetic.violations[v5][1]
+        query("AssistantNameplate._tick_active_idle", result=True)
+        nameplate.render = lambda: Text("same", style="green")
+        query("AssistantNameplate._tick_active_idle", result=False)
+        synthetic.sample()
+        assert synthetic.violations[v5][1] == last_v5
+        nameplate.render = original_render
+        app.action_hide_preview()
+        await pilot.pause()
+        app._anim_clock._metadata[handle._sub_id].eligible = True
+        synthetic.sample()
+        assert any(key[:2] == ("np", "V6") for key in synthetic.violations)
+        count = len(synthetic.violations)
+        synthetic.sample()
+        assert len(synthetic.violations) == count
+        handle.stop()
+        await pilot.press("h")
+        synthetic.end_case()
+        assert {(key[0], key[1]) for key in synthetic.violations} == {
+            ("spin", "V2"), ("np", "V3"), ("np", "V4"), ("ssh", "V1"),
+            ("think", "V2"), ("np", "V2"), ("np", "V5"), ("np", "V6")}
+        active = set(app.motion._active)
+        assert app.motion.should_animate(ch=demo.Channel.SPINNER, tier=demo.Tier.ESSENTIAL)
+        assert app.motion._active == active
+
+
+@pytest.mark.asyncio
+async def test_cmd_retirement_releases_owned_resources(chrome_profile, capsys, record_property, monkeypatch):
+    """Replacement must reject retained owners instead of hiding their resource leaks."""
+    app = demo.ChromeMotionDemo(["none"], "retirement text", 30)
+    async with app.run_test(size=(160, 48)) as pilot:
+        await pilot.pause()
+        baseline = await app.idle_counts()
+        assert baseline is not None
+        demo_baseline = app.demo_counts()
+        app.select_scene(demo.Phase.REASONING)
+        await pilot.pause(.1)
+        old_nameplate = app.query_one(demo.AssistantNameplate)
+        old_callbacks = [callback for _, callback in app._anim_clock._subscribers.values()
+                         if getattr(callback, "__self__", None) is old_nameplate]
+        assert old_callbacks
+        await pilot.press("p")
+        await pilot.pause()
+        assert app.query_one(demo.AssistantNameplate) is not old_nameplate
+        replacement_text = app.query_one(demo.AssistantNameplate).render().plain
+        for callback in old_callbacks:
+            callback()
+        assert app.query_one(demo.AssistantNameplate).render().plain == replacement_text
+        await pilot.press("h")
+        await pilot.pause()
+        app.policy_report.sample()
+        for sid, metadata in app._anim_clock._metadata.items():
+            if metadata.kind == "decoration":
+                name = next(name for name, row in app.policy_report.rows.items() if sid in row["ids"])
+                observed = any(key[:2] == (name, "V6") for key in app.policy_report.violations)
+                assert observed == metadata.eligible
+        await pilot.press("h")
+        await pilot.resize_terminal(80, 24)
+        original_select = app._select_scene
+        failed = False
+
+        def fail_once(phase):
+            nonlocal failed
+            if not failed:
+                failed = True
+                raise RuntimeError("synthetic retirement failure")
+            original_select(phase)
+
+        monkeypatch.setattr(app, "_select_scene", fail_once)
+        await pilot.press("f3")
+        assert "RuntimeError" in str(app.query_one("#chrome-failure").render())
+        await pilot.press("f2")
+        assert not str(app.query_one("#chrome-failure").render())
+        await pilot.press("u", "ctrl+a", "ctrl+k", "2", "enter", "escape")
+        assert app.motion._budget == 2
+        app.select_scene(demo.Phase.STREAMING)
+        await pilot.pause(.2)
+        assert app.required_ledger is not None
+        await pilot.press("f1")
+        assert await app.idle_counts() == baseline
+        assert app.demo_counts() == demo_baseline
+        record_property("demo_counts", json.dumps(demo_baseline))
+        await pilot.press("q")
+    app.print_quit_snapshot()
+    lines = capsys.readouterr().err.splitlines()
+    expected = {key: count for key, count in app.quit_snapshot.items() if count > app.mount_baseline[key]}
+    assert len(lines) == len(expected)
+    record_property("quit_snapshot", json.dumps([[list(key), count, app.mount_baseline[key]]
+                                                for key, count in app.quit_snapshot.items()]))
+    record_property("idle_counts", json.dumps([[list(key), count] for key, count in baseline.items()]))
+
+    app = demo.ChromeMotionDemo(["none"], "refused replacement", 30)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        owner = app.query_one("#input-area")
+        handle = app._anim_clock.subscribe(1, lambda: None, owner=owner)
+        await pilot.press("p")
+        await pilot.pause()
+        assert app._replacement_failed and not app.query("#chrome-widgets")
+        assert "retired owners" in str(app.query_one("#chrome-failure").render())
+        assert all(widget.disabled for widget in app.query("Input, Select, Checkbox, Slider"))
+        assert not app.check_action("nameplate_glitch", ())
+        assert handle._sub_id in app._anim_clock._metadata  # A real leak remains visible.
+        await pilot.press("q")
+    assert app.return_code == 0
+    app.print_quit_snapshot()
+    assert "Input /" in capsys.readouterr().err
+
+
+@pytest.mark.asyncio
+async def test_cmd_failure_is_visible_and_logged(chrome_profile, monkeypatch, caplog):
+    """A host error must preserve required labels and allow a later user scene to recover."""
+    async with mounted(demo.ChromeMotionDemo) as (app, pilot):
+        await pilot.resize_terminal(80, 24)
+        select_scene = app._select_scene
+        calls = []
+
+        def fail_once(phase):
+            calls.append(phase)
+            if len(calls) == 1:
+                raise RuntimeError("synthetic host failure")
+            select_scene(phase)
+
+        monkeypatch.setattr(app, "_select_scene", fail_once)
+        await pilot.press("f3")
+        await pilot.pause()
+        assert calls == [demo.Phase.TOOL_EXEC, demo.Phase.IDLE]
+        assert "RuntimeError" in str(app.query_one("#chrome-failure").render())
+        assert app.scene == demo.Phase.IDLE
+        assert any(record.exc_info for record in caplog.records if "preview host failed" in record.message)
+        await pilot.press("f2")
+        await pilot.pause()
+        assert app.scene == demo.Phase.REASONING
+        assert not str(app.query_one("#chrome-failure").render())
+        await pilot.press("u", "ctrl+a", "ctrl+k", "2", "enter", "escape")
+        assert app.motion._budget == 2
+
+        original_frame = app._host_frame
+
+        def fail_frame():
+            raise ValueError("synthetic repeated failure")
+
+        monkeypatch.setattr(app, "_host_frame", fail_frame)
+        app.frame()
+        app.frame()
+        assert app._failure_count >= 2 and not app._timers_owned
+        monkeypatch.setattr(app, "_host_frame", original_frame)
+        await pilot.press("f2")
+        await pilot.pause()
+        assert app._timers_owned and not app._failure_count and app.scene == demo.Phase.REASONING
+
+
+@pytest.mark.asyncio
+@pytest.mark.timeout(120)
+async def test_cmd_terminal_scene_matrix(chrome_profile, tmp_path, record_property):
+    """A real terminal must show phase handoffs and restore input settings on quit."""
+    if shutil.which("tmux") is None:
+        pytest.skip("tmux is not installed; CMD-3-AC3 remains unverified")
+    socket = str(tmp_path / "tmux.sock")
+    captures = {}
+
+    def tmux(*arguments):
+        result = subprocess.run(["tmux", "-S", socket, *arguments], capture_output=True,
+                                text=True, timeout=10)
+        assert result.returncode == 0, result.stderr
+        return result.stdout
+
+    def capture(label):
+        value = tmux("capture-pane", "-e", "-p", "-t", "preview")
+        captures[label] = value
+        return value
+
+    def plain(value):
+        return re.sub(r"\x1b\[[0-9;:]*m", "", value)
+
+    tmux("new-session", "-d", "-s", "preview", "-x", "80", "-y", "24",
+         "bash --noprofile --norc")
+    tmux("set-option", "-t", "preview", "remain-on-exit", "on")
+    before, after, exit_file = (tmp_path / name for name in ("before", "after", "exit"))
+    command = (f"stty -g > {shlex.quote(str(before))}; "
+               f"{shlex.quote(sys.executable)} {shlex.quote(str(ROOT / 'scripts/demo_stream_effects.py'))} "
+               f"--chrome --effects shimmer; demo_result=$?; stty -g > {shlex.quote(str(after))}; "
+               f"printf '%s' \"$demo_result\" > {shlex.quote(str(exit_file))}; exit")
+    tmux("send-keys", "-t", "preview", "-l", command)
+    tmux("send-keys", "-t", "preview", "Enter")
+    try:
+        deadline = time.monotonic() + 20
+        while "Motion policy" not in capture("startup") and time.monotonic() < deadline:
+            await asyncio.sleep(.1)
+        assert "Motion policy" in captures["startup"]
+        app = demo.ChromeMotionDemo(["shimmer"], demo.PRESETS["Uplink log"], 30)
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.pause()
+
+            async def key(value, label):
+                tmux("send-keys", "-t", "preview", value)
+                await pilot.press({"Escape": "escape", "Enter": "enter"}.get(value, value.lower()))
+                await asyncio.sleep(.5 if value == "Escape" else .7)
+                return capture(label)
+
+            for width, height in ((80, 24), (160, 48)):
+                tmux("resize-window", "-t", "preview", "-x", str(width), "-y", str(height))
+                await pilot.resize_terminal(width, height)
+                for step, (index, label) in enumerate(((1, "Idle"), (2, "Reasoning"), (3, "Tool"),
+                                                      (4, "Streaming"), (5, "Error"), (1, "Idle"))):
+                    rendered = await key(f"F{index}", f"{width}-{step}-{label}")
+                    await pilot.pause(.2)
+                    lines = plain(rendered).splitlines()
+                    input_y = app.query_one("#input-row").region.y
+                    status_y = app.query_one("#status-bar").region.y
+                    assert label in plain(rendered)
+                    nameplate = app.query_one(demo.AssistantNameplate)
+                    title_line = lines[app.query_one("#chrome-rule").region.y]
+                    # Production can hold its active label through the five-second minimum.
+                    assert any(label in title_line for label in (nameplate._target_name, nameplate._active_label))
+                    input_line = lines[input_y]
+                    frames = sum(input_line.count(frame) for frame in set(app._spinner_frames))
+                    if label in ("Reasoning", "Tool"):
+                        assert frames == 1
+                        assert ("thinking" if label == "Reasoning" else "tools") in lines[status_y]
+                        if label == "Tool":
+                            assert input_line.count(app.TOOL_LABEL) == 1
+                    else:
+                        assert frames == 0
+                        if label == "Idle":
+                            assert "Demo" in lines[status_y] and "Type here" in input_line
+                        if label == "Error":
+                            assert app.ERROR_TEXT in lines[status_y]
+                    if label == "Reasoning":
+                        await asyncio.sleep(1)
+                        later = capture(f"{width}-Reasoning-later")
+                        title_y = app.query_one("#chrome-rule").region.y
+                        assert rendered.splitlines()[title_y] != later.splitlines()[title_y]
+                await wait_for(pilot, lambda: app.query_one(demo.AssistantNameplate)._state == demo._NPState.IDLE, 10)
+                await asyncio.sleep(.5)
+                title_y = app.query_one("#chrome-rule").region.y
+                previous = capture(f"{width}-before-glitch").splitlines()[title_y]
+                tmux("send-keys", "-t", "preview", "n")
+                await pilot.press("n")
+                frames = []
+                for index in range(4):
+                    await asyncio.sleep(.05)
+                    frames.append(capture(f"{width}-glitch-{index}").splitlines()[title_y])
+                assert any(frame != previous for frame in frames)
+            # Resize both hosts in the same order before comparing the final policy case.
+            for width, height in ((80, 24), (160, 48)):
+                tmux("resize-window", "-t", "preview", "-x", str(width), "-y", str(height))
+                await pilot.resize_terminal(width, height)
+                await asyncio.sleep(.2)
+                capture(f"resize-{width}")
+            for index, value in enumerate(("F2", "m", "u", "1", "Enter", "Escape")):
+                await key(value, f"case-c-{index}")
+            assert app.motion._budget == 1 and app.motion._reduced_motion
+            await pilot.pause(.6)
+            rendered = capture("case-c-final")
+            assert "budget 1" in plain(rendered) and "reduced True" in plain(rendered)
+            sidebar = " ".join(line[:64].strip() for line in plain(rendered).splitlines())
+            expected = {name: app.policy_report.fields(name) for name in demo.PolicyReport.ROWS}
+            record_property("terminal_expected_policy", json.dumps(expected))
+            record_property("terminal_policy_sidebar", sidebar)
+            # The retained rows are shown with the same start/gate/reg/compliance/drift values.
+            for values in expected.values():
+                rendered_row = " ".join(values)
+                assert rendered_row in sidebar, (rendered_row, sidebar)
+            await key("i", "input-focus")
+            tmux("send-keys", "-t", "preview", "-l", "demo input")
+            await pilot.press(*"demo input")
+            await asyncio.sleep(.2)
+            row = plain(capture("typed-input")).splitlines()[app.query_one("#input-row").region.y]
+            assert "demo input" in row
+            await key("Escape", "input-escape")
+            await key("q", "quit")
+        deadline = time.monotonic() + 10
+        while not exit_file.exists() and time.monotonic() < deadline:
+            await asyncio.sleep(.1)
+        assert exit_file.read_text() == "0"
+        assert before.read_text() == after.read_text()
+    finally:
+        record_property("terminal_captures", json.dumps(captures))
+        tmux("kill-server")

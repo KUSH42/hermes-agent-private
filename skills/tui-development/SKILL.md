@@ -70,6 +70,19 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: CMR-T1 adds `PolicyReport` in the CHROME demo. Instance
+  wrappers preserve production types, arguments, and results; skip the
+  nested `should_animate` call inside `should_animate_widget`. Row starts
+  come from subscriptions, so repeated thinking label queries update the
+  gate without creating a start. Keep four samples per row with each
+  handle's eligibility; V5 compares samples within one denied interval.
+  CMD-T4 guards host entry points and checks removed owners before remount.
+  Set `_replacing` before awaiting removal: Footer binding checks can run
+  during that await. `App.action_quit` is asynchronous and must be awaited.
+  A standalone StatusBar needs the production clipboard-warning selectors,
+  or its child covers the bar's own render. Targeted CSS tests compare the
+  copied selectors against `hermes.tcss`. See the CMD-T4 evidence report.
+
 - 2026-10-24: CHROME demo CMD-T3 adds `chrome_widgets()` as the container
   factory and `compose_policy()` as the sidebar insertion point. The host
   sets `AUTO_FOCUS=None`; non-priority F1–F5 bindings still select scenes

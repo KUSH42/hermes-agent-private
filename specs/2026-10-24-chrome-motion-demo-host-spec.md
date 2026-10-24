@@ -1,7 +1,7 @@
 # CHROME motion demo: host and phase scenes
 
-**Status:** APPROVED
-**Implementation:** partial (CMD-T1 through CMD-T3 complete)
+**Status:** IMPLEMENTED
+**Implementation:** complete
 **Acceptance:** partial
 **Date:** 2026-10-24
 **Branch base:** `dev`
@@ -423,7 +423,7 @@ This child owns host execution. Drafting and approval authorize no code.
 | CMD-T1 | CMD-1-AC1/AC2 | SDE-T4; approval and implementation authority | Add the optional isolated host and controls. | complete | Four named tests verify actual owners, timing, arrangement, and profile isolation. | 2026-10-24: Three tests pass alone; the 154-test targeted set passes with a CSS copy check; see [CMD-T1 evidence](chrome-motion-demo-verification/cmd-t1/SUMMARY.md). Next: CMD-T2 scenes; the scene actions must hide the spinner overlay and restore the input placeholder at turn end, as `HermesApp.watch_agent_running` does. |
 | CMD-T2 | CMD-2-AC1/AC2 | CMD-T1 | Add phase scenes and production handoffs. | complete | Three scene tests pass with stale callbacks rejected. | 2026-10-24: Three tests pass alone; 5 of 5 mutations fail them; the targeted set passes, 157 tests, 0 skipped, after a fix to a race in the new glitch test; see [CMD-T2 evidence](chrome-motion-demo-verification/cmd-t2/SUMMARY.md). Next: CMD-T3. Dependency-map row 9 records the production `_HermesScreen` that CMD-T2 added. |
 | CMD-T3 | CMD-3-AC4 | CMD-T2; re-approval of the 2026-10-24 CMD-3 amendment; implementation authority | Add the layout, focus rules, scene and control keys, `#in-budget`, and `#policy-summary` placement. | complete | The CMD-3-AC4 test passes; the CMD-1 and CMD-2 tests pass again after the layout change. | 2026-10-24: CMD-3-AC4 passes alone at both sizes; the final five-file set passes 158 tests, 0 skipped. CMD-1/CMD-2 evidence is renewed. See [CMD-T3 evidence](chrome-motion-demo-verification/cmd-t3/SUMMARY.md). Next: CMR-T1, then CMD-T4. |
-| CMD-T4 | CMD-3-AC2 and CMD-3-AC3 | CMR-T1 in the [report child](2026-10-24-chrome-motion-demo-report-spec.md) | Add replacement, the hidden screen, the quit snapshot, and the failure guard; run the terminal procedure. | blocked | Three named tests pass, with every terminal case observed or marked unverified. | Record each resource result and the capture files. |
+| CMD-T4 | CMD-3-AC2 and CMD-3-AC3 | CMR-T1 in the [report child](2026-10-24-chrome-motion-demo-report-spec.md) | Add replacement, the hidden screen, the quit snapshot, and the failure guard; run the terminal procedure. | complete | Three named tests pass, with every terminal case observed or marked unverified. | 2026-10-24: Retirement, failure, and tmux tests pass alone and in the 164-test set. Resource counts, 37 captures, and the graphical check left unverified are in [CMD-T4 evidence](chrome-motion-demo-verification/cmd-t4/SUMMARY.md). |
 
 After authority, run the following set once before and once after the host
 change. The baseline runs before the task's tests exist. Run each new test alone between
@@ -446,8 +446,8 @@ Source inspection supplies problem locations only. It proves no acceptance.
 | CMD-2-AC1 | passed | Working tree on `97f70f9249f`; scenes in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set and `cmd-t2/observe_scenes.py` | Scene outputs, hook calls, disabled controls, and glitch calls; [CMD-T2 evidence](chrome-motion-demo-verification/cmd-t2/SUMMARY.md) | None for this criterion. Renewed by the 158-test CMD-T3 final set; see [CMD-T3 evidence](chrome-motion-demo-verification/cmd-t3/SUMMARY.md). |
 | CMD-2-AC2 | passed | Working tree on `97f70f9249f`; scenes in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set and `cmd-t2/observe_scenes.py` | Generations 1 to 4, rejected old callback, finite and continuous automatic Idle; [CMD-T2 evidence](chrome-motion-demo-verification/cmd-t2/SUMMARY.md) | None for this criterion. Renewed by the 158-test CMD-T3 final set; see [CMD-T3 evidence](chrome-motion-demo-verification/cmd-t3/SUMMARY.md). |
 | CMD-3-AC4 | passed | Working tree on `be3d425aaa1`; demo script and its test | Linux, Python 3.11.13, Textual 8.2.8; bounded serial run | Named test alone and five-file set | Both sizes and keys pass; [CMD-T3 evidence](chrome-motion-demo-verification/cmd-t3/SUMMARY.md) | No skipped check for this criterion. |
-| CMD-3-AC2 | unverified | No implementation | Not run | Retirement/failure matrix | No runtime evidence | Record baseline resource counts. |
-| CMD-3-AC3 | unverified | No implementation | Not run | Real-PTY scene matrix | No terminal evidence | Record both sizes and resize. |
+| CMD-3-AC2 | passed | Working tree on `453f0ce5c10`; demo and tests | Linux, Python 3.11.13, Textual 8.2.8; bounded serial run | Named retirement and failure tests; final set | Counts, refused replacement, traceback, recovery, and quit pass; [CMD-T4 evidence](chrome-motion-demo-verification/cmd-t4/SUMMARY.md) | No skipped check for this criterion. |
+| CMD-3-AC3 | unverified | Working tree on `453f0ce5c10`; demo and tests | tmux 3.4, xterm-256color, 80x24 and 160x48 | Named terminal test in dedicated socket | PTY scene, resize, policy comparison, typing, exit, and terminal settings pass; [CMD-T4 evidence](chrome-motion-demo-verification/cmd-t4/SUMMARY.md) | Graphical-terminal glyph rendering has not run. |
 
 ## Rollout and recovery
 
@@ -475,3 +475,12 @@ The 2026-10-24 CMD-3 amendment changes the CHROME layout, focus, and keys,
 so the CMD-1 and CMD-2 evidence rows are stale until CMD-T3 reruns their
 tests. The amendment also records dependency-map row 9 and the Idle start
 scene, which CMD-T2 already implements.
+
+## Implementation result — 2026-10-24
+
+CMD-T1 through CMD-T4 are complete on `dev`; the 164-test targeted set
+renews the previously passing criteria. CMD-3-AC3 retains an explicit
+unverified graphical-terminal check. The policy report child passes its
+own criterion. See [final evidence](chrome-motion-demo-verification/cmd-t4/SUMMARY.md)
+for commands, environment, observations, and checks not run. The thinking
+child remains separate work. No production motion repair is included.

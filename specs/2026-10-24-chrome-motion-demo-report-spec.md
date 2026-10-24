@@ -1,8 +1,8 @@
 # CHROME motion demo: policy report
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-24
 **Branch base:** `dev`
 **Source revision:** `34f02847fbb`
@@ -189,7 +189,7 @@ repaired widget to reproduce drift.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| CMR-T1 | CMR-1-AC1 | Host CMD-T3; approval of this child and the host amendment; implementation authority | Add the recorders, rows, fields, compliance rules, and row display. | pending | The named test passes alone and in the host's targeted set. | Record the case matrix per row. |
+| CMR-T1 | CMR-1-AC1 | Host CMD-T3; approval of this child and the host amendment; implementation authority | Add the recorders, rows, fields, compliance rules, and row display. | complete | The named test passes alone and in the host's targeted set. | 2026-10-24: The named test passes alone and in the 164-test targeted set. Twenty mounted cases, synthetic V1–V6, repeated thinking queries, and bounded samples pass; see [CMR-T1 evidence](chrome-motion-demo-verification/cmd-t4/SUMMARY.md). |
 
 Use the host's targeted test command, limits, and baseline rule.
 
@@ -197,7 +197,7 @@ Use the host's targeted test command, limits, and baseline rule.
 
 | Criterion | Result | Tested revision and changes | Environment | Command or procedure | Evidence and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| CMR-1-AC1 | unverified | No implementation | Not run | Case matrix | No runtime evidence | Run CMR-T1. |
+| CMR-1-AC1 | passed | Working tree on `453f0ce5c10`; demo and tests | Linux, Python 3.11.13, Textual 8.2.8; bounded serial run | Named policy test alone and final set | Twenty cases, accurate fields, eight production violations, and synthetic V1–V6 pass; [CMR-T1 evidence](chrome-motion-demo-verification/cmd-t4/SUMMARY.md) | Mounted thinking belongs to TMD-1-AC2; no thinking flag is added here. |
 
 ## Change control
 

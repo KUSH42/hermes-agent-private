@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import dataclasses
+import inspect
 import logging
 import math
 import os
@@ -37,6 +38,8 @@ import re
 import sys
 import tempfile
 import time
+from collections import Counter, deque
+from contextlib import contextmanager
 from pathlib import Path
 from types import MethodType
 
@@ -989,6 +992,265 @@ class StreamEffectsDemo(App):
         self.notify("Target YAML copied (OSC 52)")
 
 
+class PolicyReport:
+    """Bounded observations of production calls; CMR-1 owns the report rules."""
+
+    ROWS = ("np", "spin", "cad", "pulse", "ssh", "strm")
+    START_GATES = ("AssistantNameplate.on_mount", "AssistantNameplate.on_reduced_motion_changed",
+                   "PulseMixin._pulse_start", "StreamEffectsDemo.motion_allowed",
+                   "ThinkingWidget._resolve_mode", "ThinkingWidget._sync_label_timer")
+
+    def __init__(self, app) -> None:
+        self.app = app
+        self.sequence = 0
+        self.active = set()
+        self.rows = {}
+        self.violations = {}
+        self._nested_widget_gate = False
+        self._originals = []
+        for row in self.ROWS:
+            self.row(row)
+        for name in ("should_animate", "should_animate_widget", "register", "unregister"):
+            self._wrap(app.motion, name)
+        self._wrap(app._anim_clock, "subscribe")
+        self._wrap(app, "motion_allowed")
+
+    def row(self, name):
+        if name not in self.rows:
+            self.rows[name] = dict(channel=None, tier=None, gate="unv", starts=0,
+                                   ungated=False, start_gate=False, pending=None,
+                                   ids=set(), samples=deque(maxlen=4), drifts=set(),
+                                   seen=False, output="unv", gate_revision=0)
+        return self.rows[name]
+
+    @staticmethod
+    def caller():
+        frame = inspect.currentframe()
+        try:
+            while frame is not None:
+                name = frame.f_code.co_qualname
+                if (frame.f_code.co_filename != MotionService.should_animate.__code__.co_filename
+                        and not name.startswith("PolicyReport.")
+                        and not frame.f_code.co_name.startswith("<")):
+                    owner = frame.f_locals.get("self")
+                    return name, type(owner).__name__ if owner is not None else "none"
+                frame = frame.f_back
+        finally:
+            del frame
+        return "unknown", "none"
+
+    def _wrap(self, instance, name):
+        original = getattr(instance, name)
+        self._originals.append((instance, name, name in instance.__dict__, original))
+
+        def record(*args, **kwargs):
+            if name == "should_animate" and self._nested_widget_gate:
+                return original(*args, **kwargs)
+            caller, owner_type = self.caller()
+            active = tuple(sorted(self.app.motion._active))
+            before = self.sequence
+            zero = False
+            if name == "should_animate_widget":
+                widget = args[0] if args else kwargs["widget"]
+                zero = widget.region.area == 0
+                self._nested_widget_gate = True
+            try:
+                result = original(*args, **kwargs)
+            finally:
+                if name == "should_animate_widget":
+                    self._nested_widget_gate = False
+            fields = dict(caller=caller, owner_type=owner_type, active=active, zero=zero)
+            if name.startswith("should_animate"):
+                offset = 1 if name == "should_animate_widget" else 0
+                channel = args[offset] if len(args) > offset else kwargs["ch"]
+                tier = args[offset + 1] if len(args) > offset + 1 else kwargs["tier"]
+                fields.update(channel=channel, tier=tier, result=result)
+            elif name in ("register", "unregister"):
+                fields.update(channel=args[0] if args else kwargs["ch"])
+            elif name == "subscribe":
+                callback = args[1] if len(args) > 1 else kwargs["callback"]
+                owner = kwargs.get("owner") or getattr(callback, "__self__", None)
+                # The clock infers only widget owners, not service instances.
+                if "owner" not in kwargs and not hasattr(owner, "is_mounted"):
+                    owner = None
+                fields.update(sid=result._sub_id, callback=callback.__qualname__,
+                              owner_type=type(owner).__name__ if owner is not None else "none",
+                              kind=kwargs.get("kind", "decoration"))
+            else:
+                fields.update(result=result, called_gate=self.sequence != before)
+            self.update(self.record(name, **fields))
+            return result
+
+        setattr(instance, name, record)
+
+    def record(self, event, **fields):
+        self.sequence += 1
+        return dict(event=event, seq=self.sequence, time=self.app.clock(), scene=self.app.scene.name,
+                    reduced=self.app.motion._reduced_motion, budget=self.app.motion._budget,
+                    active=tuple(sorted(self.app.motion._active)), group_registered=self.app._registered) | fields
+
+    def classify(self, record):
+        caller, callback = record.get("caller", ""), record.get("callback", "")
+        owner = record.get("owner_type", "none")
+        if record["event"] == "unregister":
+            return {("AssistantNameplate", Channel.SHIMMER): "np",
+                    ("StatusBar", Channel.PULSE): "pulse",
+                    ("ChromeMotionDemo", Channel.CURSOR): "strm",
+                    ("StreamEffectsDemo", Channel.CURSOR): "strm"}.get(
+                        (owner, record.get("channel")), "unlisted:" + caller)
+        if caller == "SpinnerService.sync_frame_status":
+            return "cad"
+        if record["event"] == "subscribe":
+            if callback == "AssistantNameplate._advance":
+                return "np"
+            if callback == "PulseMixin._pulse_step" and owner == "StatusBar":
+                return "pulse"
+            if callback == "StatusBar._stream_tick_cb":
+                return "ssh"
+            if callback == "EffectPane.sample":
+                return "strm"
+            if owner == "ThinkingWidget":
+                return "think"
+            return "unlisted:" + callback
+        if caller.startswith("AssistantNameplate."):
+            return "np"
+        if caller == "SpinnerService.tick_spinner":
+            return "spin"
+        if caller == "PulseMixin._pulse_start" and owner == "StatusBar":
+            return "pulse"
+        if caller.startswith("StatusBar._start_stream_anim"):
+            return "ssh"
+        if caller.startswith("ThinkingWidget."):
+            return "think"
+        if record["event"] == "motion_allowed" or caller == "StreamEffectsDemo.motion_allowed":
+            return "strm"
+        return "unlisted:" + caller
+
+    def violation(self, name, rule, record, drift=None):
+        key = (name, rule, record["scene"], record["reduced"], record["budget"])
+        previous = self.violations.setdefault(key, [record["seq"], record["seq"]])
+        previous[1] = record["seq"]
+        if drift is not None:
+            self.row(name)["drifts"].add(drift)
+
+    def finish_query(self, name):
+        row = self.row(name)
+        pending, row["pending"] = row["pending"], None
+        if pending is not None:
+            self.violation(name, "V2", pending, "D-9")
+
+    def update(self, record):
+        """Use the same transition function for production and synthetic records."""
+        name = self.classify(record)
+        row = self.row(name)
+        event = record["event"]
+        self.active = set(record["active"])
+        if event.startswith("should_animate"):
+            self.finish_query(name)
+            gate = "allow" if record["result"] else "deny"
+            if row["gate"] != gate:
+                row["gate_revision"] += 1
+            row.update(channel=record["channel"], tier=record["tier"], seen=True,
+                       gate=gate)
+            row["start_gate"] = record["result"] and record["caller"] in self.START_GATES
+            if record["result"] and record["tier"] != Tier.ESSENTIAL:
+                row["pending"] = record
+            if (not record["result"] and not record["reduced"] and not record["zero"]
+                    and record["channel"] in record["active"]
+                    and len(record["active"]) - 1 < record["budget"]):
+                self.violation(name, "V3", record, "D-9")
+            if event == "should_animate_widget" and record["zero"] and name == "np" and not record["result"]:
+                self.violation(name, "V4", record, "D-9")
+        elif event == "register":
+            self.active.add(record["channel"])
+            pending = row["pending"]
+            if pending is not None and pending["channel"] == record["channel"]:
+                row["pending"] = None
+        elif event == "unregister":
+            self.active.discard(record["channel"])
+            self.finish_query(name)
+        elif event == "subscribe":
+            self.finish_query(name)
+            row["ids"].add(record["sid"])
+            row["starts"] += 1
+            gated = row["start_gate"] or (name == "strm" and record["group_registered"])
+            if not gated:
+                row["ungated"] = True
+                if name != "cad":
+                    self.violation(name, "V1", record, "D-8" if name == "ssh" else None)
+            row["start_gate"] = False
+        elif event == "motion_allowed":
+            if not record["result"] and not record["called_gate"]:
+                row["gate"] = "demo-deny"
+
+    def end_case(self):
+        for name in self.rows:
+            self.finish_query(name)
+
+    def sample(self):
+        clock = self.app._anim_clock
+        for name, row in self.rows.items():
+            row["ids"].intersection_update(clock._metadata)
+            ids = row["ids"]
+            if name == "spin":
+                ids = {sid for sid, callback in clock._sub_names.items()
+                       if callback == "SpinnerService.tick_spinner"}
+            row["live"] = len(ids)
+            eligible = any(clock._metadata[sid].eligible for sid in ids)
+            record = self.record("sample")
+            if isinstance(self.app.screen, HiddenPreview) and any(
+                    clock._metadata[sid].kind == "decoration" and clock._metadata[sid].eligible for sid in ids):
+                self.violation(name, "V6", record)
+            target = {"np": "#nameplate", "spin": "#spinner-overlay", "pulse": "#status-bar",
+                      "ssh": "#status-bar", "think": "ThinkingWidget"}.get(name)
+            rendered = None
+            if target and self.app.query(target):
+                rendered = self.app.query_one(target).render()
+            elif name == "strm" and getattr(self.app, "panes", None):
+                rendered = next((pane for pane in self.app.panes if pane.effect == self.app.target),
+                                self.app.panes[0]).body.content
+            plain = getattr(rendered, "plain", str(rendered)) if rendered is not None else ""
+            spans = tuple(str(span) for span in getattr(rendered, "spans", ()))
+            value = (plain, spans, str(getattr(rendered, "style", "")))
+            previous = row["samples"][-1] if row["samples"] else None
+            if (eligible and row["gate"] == "deny" and previous is not None
+                    and previous["scene"] == record["scene"] and previous["denied"]
+                    and previous["gate_revision"] == row["gate_revision"]
+                    and previous["value"][0] == plain and previous["value"][1:] != value[1:]):
+                self.violation(name, "V5", record)
+            row["samples"].append(dict(value=value, scene=record["scene"],
+                                       eligible=eligible, denied=row["gate"] == "deny",
+                                       gate_revision=row["gate_revision"],
+                                       eligibility=tuple((sid, clock._metadata[sid].eligible) for sid in sorted(ids))))
+            row["output"] = ("idle" if not ids else "unv" if len(row["samples"]) < 4 else
+                             "sta" if all(s["value"] == row["samples"][0]["value"]
+                                          for s in row["samples"]) else "chg")
+
+    def fields(self, name):
+        row = self.row(name)
+        channel = row["channel"]
+        violation = any(key[0] == name for key in self.violations)
+        return (name, "n/d" if channel is None else f"{channel.value}/{row['tier'].name.lower()}",
+                "UNGATED" if row["ungated"] else "gated" if row["starts"] else "unv",
+                row["gate"], "n/a" if channel is None else "yes" if channel in self.active else "no",
+                str(0 if name == "spin" else row.get("live", 0)), row["output"],
+                "unv" if name == "cad" else "VIOL" if violation else "obs" if row["seen"] else "unv",
+                ",".join(sorted(row["drifts"])) or "none")
+
+    def render(self):
+        # A retained report only: rendering calls no policy or widget method.
+        return "\n".join(" ".join(self.fields(name)) for name in self.rows)
+
+    def close(self):
+        self.end_case()
+        for instance, name, existed, original in reversed(self._originals):
+            if existed:
+                setattr(instance, name, original)
+            else:
+                delattr(instance, name)
+        self._originals.clear()
+
+
 class HiddenPreview(ModalScreen):
     """An opaque screen leaves production visibility policy in control."""
 
@@ -1031,6 +1293,7 @@ class ChromeMotionDemo(StreamEffectsDemo):
         Binding("m", "reduced_motion", "Reduced motion"),
         Binding("escape", "unfocus_preview", show=False),
         Binding("h", "hide_preview", "Hide preview"),
+        Binding("p", "replace_preview", "Replace preview"),
         *[Binding(f"f{index}", f"scene_key({index - 1})", name)
           for index, (name, _) in enumerate(SCENES, 1)],
     ]
@@ -1041,6 +1304,8 @@ class ChromeMotionDemo(StreamEffectsDemo):
     #input-row { height: auto; padding: 0 1; }
     #input-area { width: 1fr; height: 1; border: none; padding: 0; }
     #spinner-overlay { display: none; height: 1; width: auto; color: $text-muted; }
+    #status-clipboard-warning { color: $warning; background: transparent; display: none; }
+    #status-clipboard-warning.--active { display: block; }
     #chrome-time, #scene-note { height: 1; padding: 0 1; color: $text-muted; }
     #scene { width: 30; }
     #chrome-widgets { height: auto; }
@@ -1109,6 +1374,15 @@ class ChromeMotionDemo(StreamEffectsDemo):
         self._refresh_live_response_metrics = MethodType(HermesApp._refresh_live_response_metrics, self)
         # The production screen calls this after each layout.
         self._sync_frame_status = MethodType(HermesApp._sync_frame_status, self)
+        self.policy_report = PolicyReport(self)
+        self._report_frames = 0
+        self._failure_count = 0
+        self._replacement_failed = False
+        self._replacing = False
+        self._removed_widgets = []
+        self.mount_baseline = self.resource_counts()
+        self.idle_baseline = None
+        self.quit_snapshot = Counter()
 
     def get_default_screen(self) -> Screen:
         # Production layout notifications make decoration subscribed before layout eligible.
@@ -1125,6 +1399,7 @@ class ChromeMotionDemo(StreamEffectsDemo):
     def compose_policy(self) -> ComposeResult:
         yield Label("Motion policy", classes="section")
         yield self._row("budget", "Budget", str(self.motion._budget), "text")
+        yield Static("", id="policy-rows", markup=False)
 
     def chrome_widgets(self) -> Vertical:
         display = self._cfg.get("display", {})
@@ -1168,7 +1443,8 @@ class ChromeMotionDemo(StreamEffectsDemo):
         self.select_scene(self.SCENES[index][1])
 
     def action_hide_preview(self) -> None:
-        self.push_screen(HiddenPreview())
+        with self.host_guard():
+            self.push_screen(HiddenPreview())
 
     def on_mount(self) -> None:
         # Textual also runs StreamEffectsDemo.on_mount after this handler.
@@ -1177,16 +1453,37 @@ class ChromeMotionDemo(StreamEffectsDemo):
         self._svc_theme._refresh_branding()
         self._svc_spinner.sync_frame_status()
         self._sync_scene_controls()
+        self.run_worker(self._capture_idle_baseline(), name="demo-idle-baseline")
 
     def on_unmount(self) -> None:
         # Textual runs StreamEffectsDemo.on_unmount after this handler.
+        self.quit_snapshot = self.resource_counts()
+        self.policy_report.close()
         handles, self._frame_status_handles = self._frame_status_handles, []
         for handle in handles:
             handle.stop()
         self._svc_theme.teardown()
         self.hooks.shutdown()
 
+    def frame(self) -> None:
+        with self.host_guard():
+            self._host_frame()
+
+    def _host_frame(self) -> None:
+        super().frame()
+        if not self.is_running:
+            return
+        self._report_frames += 1
+        if self._report_frames % 15 == 0:
+            self.policy_report.sample()
+            self.query_one("#policy-rows", Static).update(self.policy_report.render())
+            self.query_one("#policy-summary", Static).update(
+                f"{self.scene.name} · reduced {self.motion._reduced_motion} · "
+                f"budget {self.motion._budget} · violations {len(self.policy_report.violations)}")
+
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
+        if self._replacement_failed or self._replacing:
+            return action == "quit"
         if action == "pause":
             return None  # Shown disabled; REALTIME_REASON explains why.
         if action in self._RESTARTING_ACTIONS and not self.stream_eligible:
@@ -1197,14 +1494,8 @@ class ChromeMotionDemo(StreamEffectsDemo):
 
     def commit(self, key: str, value: str, *, from_slider: bool = False) -> None:
         if key == "budget":
-            try:
-                budget = int(value)
-            except ValueError:
-                # Invalid user input changes no policy state; the notice explains the rejection.
-                self.notify("Budget must be an integer", severity="error")
-                return
-            self.motion.set_budget(budget)
-            self.query_one("#in-budget", Input).value = str(self.motion._budget)
+            with self.host_guard():
+                self._commit_budget(value)
             return
         if key == "input-area":
             return
@@ -1252,6 +1543,18 @@ class ChromeMotionDemo(StreamEffectsDemo):
 
     def select_scene(self, phase: Phase) -> None:
         """Apply an explicit scene; leaving Streaming retires the STREAM run first."""
+        if self._replacement_failed:
+            return
+        if self._failure_count:
+            if self._failure_count > 1:
+                self._start_driver()
+            self._failure_count = 0
+            self.query_one("#chrome-failure", Static).update("")
+        with self.host_guard():
+            self._select_scene(phase)
+
+    def _select_scene(self, phase: Phase) -> None:
+        self.policy_report.end_case()
         if phase == Phase.STREAMING:
             self._finish_idle = False
             self._set_host(phase)
@@ -1271,6 +1574,8 @@ class ChromeMotionDemo(StreamEffectsDemo):
                 pane.state, pane.reason, pane.dirty = "complete", "scene retired", True
             if pane.is_mounted:
                 pane.paint(self.now, self.accent, self.text_hex, True)
+        self.release_required()
+        self.required_ledger = self.required_source = self.required_workspace = None
 
     def _set_host(self, phase: Phase) -> None:
         """Set scene state in the order production watchers and hooks see it."""
@@ -1333,6 +1638,137 @@ class ChromeMotionDemo(StreamEffectsDemo):
         elif self.scene == Phase.REASONING:
             nameplate.glitch()
 
+    def _commit_budget(self, value: str) -> None:
+        try:
+            budget = int(value)
+        except ValueError:
+            # Invalid user input changes no policy state; the notice explains the rejection.
+            self.notify("Budget must be an integer", severity="error")
+            return
+        self.motion.set_budget(budget)
+        self.query_one("#in-budget", Input).value = str(self.motion._budget)
+
+    @contextmanager
+    def host_guard(self):
+        try:
+            yield
+        except Exception as error:
+            _log.exception("CHROME preview host failed")
+            self._failure_count += 1
+            self.query_one("#chrome-failure", Static).update(
+                f"Preview failed: {type(error).__name__}; see log for traceback.")
+            if self._failure_count == 1:
+                try:
+                    self._select_scene(Phase.IDLE)
+                except Exception:
+                    _log.exception("CHROME preview could not enter Idle after failure")
+                    self._failure_count += 1
+            if self._failure_count > 1:
+                self._stop_driver()
+
+    def _stop_driver(self):
+        for timer in self._timers_owned:
+            timer.stop()
+        self._timers_owned.clear()
+
+    def _start_driver(self):
+        self._last = time.monotonic()
+        self._timers_owned.append(self.set_interval(1 / FRAME_POLICY.hz, self.frame))
+
+    def resource_counts(self):
+        """Read owners without disposing handles or changing production accounting."""
+        counts = Counter()
+        for sid, metadata in self._anim_clock._metadata.items():
+            owner = metadata.owner() if metadata.owner is not None else None
+            counts[("handle", type(owner).__name__ if owner is not None else "none",
+                    self._anim_clock._sub_names[sid])] += 1
+        for transition, registrations in self.hooks._registrations.items():
+            for registration in registrations:
+                counts[("hook", transition, registration.name)] += 1
+        for channel in self.motion._active:
+            counts[("channel", channel.value)] += 1
+        return counts
+
+    def demo_counts(self):
+        return dict(driver=sum(timer._task is not None for timer in self._timers_owned),
+                    debounce=sum(timer._task is not None for timer in self._debounce.values()),
+                    required_bytes=self.required_ledger.payload_bytes if self.required_ledger is not None else 0,
+                    pane_bytes=sum(getattr(getattr(pane, "ledger", None), "payload_bytes", 0)
+                                   for pane in getattr(self, "panes", [])))
+
+    async def idle_counts(self):
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            if self._replacement_failed or not self.is_running:
+                return None
+            if self._replacing or not self.query("#nameplate"):
+                await asyncio.sleep(.05)
+                continue
+            nameplate = self.query_one("#nameplate", AssistantNameplate)
+            if (self.scene == Phase.IDLE and nameplate._timer is None
+                    and nameplate._idle_beat_type.name == "NONE"):
+                return self.resource_counts()
+            await asyncio.sleep(.05)
+        return None
+
+    async def _capture_idle_baseline(self):
+        with self.host_guard():
+            self.idle_baseline = await self.idle_counts()
+
+    async def action_replace_preview(self):
+        with self.host_guard():
+            self._replacing = True
+            try:
+                await self._replace_preview()
+            finally:
+                self._replacing = False
+
+    async def _replace_preview(self):
+        self._select_scene(Phase.IDLE)
+        container = self.query_one("#chrome-widgets", Vertical)
+        self._removed_widgets = [container, *container.query(Widget)]
+        await container.remove()
+        self._cached_input_area = self._cached_spinner_overlay = None
+        identities = {id(widget) for widget in self._removed_widgets}
+        leaks = Counter()
+        for sid, metadata in self._anim_clock._metadata.items():
+            owner = metadata.owner() if metadata.owner is not None else None
+            if owner is not None and id(owner) in identities:
+                leaks[(type(owner).__name__, self._anim_clock._sub_names[sid])] += 1
+        for transition, registrations in self.hooks._registrations.items():
+            for registration in registrations:
+                if registration._owner_id in identities:
+                    leaks[(transition, registration.name)] += 1
+        if leaks:
+            self._replacement_failed = True
+            self.query_one("#chrome-failure", Static).update(f"Preview failed: retired owners {dict(leaks)}")
+            for control in self.query("Input, Select, Checkbox, Slider"):
+                control.disabled = True
+            self.refresh_bindings()
+            return
+        self._removed_widgets.clear()
+        await self.query_one("#main").mount(self.chrome_widgets(), before="#chrome-time")
+        self._svc_theme._refresh_branding()
+        self._svc_spinner.sync_frame_status()
+        self.set_focus(None)
+
+    async def action_quit(self):
+        if not self._replacement_failed:
+            self._select_scene(Phase.IDLE)
+        self._stop_driver()
+        for timer in self._debounce.values():
+            timer.stop()
+        self._debounce.clear()
+        self.retire_stream()
+        self.release_required()
+        await App.action_quit(self)
+
+    def print_quit_snapshot(self):
+        for key, count in sorted(self.quit_snapshot.items()):
+            baseline = self.mount_baseline[key]
+            if count > baseline:
+                print(f"CHROME quit {' / '.join(key)}: {count}; mount baseline {baseline}", file=sys.stderr)
+
 
 def main(args: argparse.Namespace, parser: argparse.ArgumentParser, profile: ChromeProfile | None) -> None:
     try:
@@ -1342,7 +1778,10 @@ def main(args: argparse.Namespace, parser: argparse.ArgumentParser, profile: Chr
         if unknown or not effects:
             parser.error(f"unknown effects: {', '.join(unknown) or '(none)'}; valid: {', '.join(VALID_EFFECTS)}")
         text = args.text_file.read_text(encoding="utf-8") if args.text_file else PRESETS["Uplink log"]
-        (ChromeMotionDemo if args.chrome else StreamEffectsDemo)(effects, text, args.tps).run()
+        app = (ChromeMotionDemo if args.chrome else StreamEffectsDemo)(effects, text, args.tps)
+        app.run()
+        if args.chrome:
+            app.print_quit_snapshot()
     finally:
         if profile is not None:
             profile.close()

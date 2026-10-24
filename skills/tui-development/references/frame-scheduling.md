@@ -184,6 +184,20 @@ with partial implementation; C2 remains separate. See
 
 ## Changelog
 
+- 2026-10-24: CHROME `PolicyReport.update` owns row transitions and V1–V6;
+  synthetic records and live wrappers use the same method. Samples retain
+  per-subscription eligibility and a gate revision, which prevents a V5
+  comparison across an allowed interval. `fields`/`render` read retained
+  report state without invoking policy or widget methods. `end_case`
+  resolves pending registration obligations. `close` restores instance
+  methods before host disposal. Resource snapshots precede clock/hook
+  cleanup; replacement checks weak owner identities and hook `_owner_id`.
+  `demo_counts` records driver/debounce work and required/pane bytes.
+  Explicit scene retirement releases required reservations; automatic Idle
+  preserves the SDE run. The tmux test uses a dedicated socket, separate
+  key calls, ANSI captures, matched headless geometry, and `stty -g`.
+  Include a step number in capture labels: Idle occurs twice per size.
+
 - 2026-10-24: CMD-T3 places production CHROME widgets in `#chrome-widgets`
   and reserves `#policy-summary`/`#chrome-failure` in the main column.
   `on_resize` changes the sidebar width at the host spec's boundary.
