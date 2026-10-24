@@ -411,3 +411,53 @@ async def test_cmd_glitch_action_uses_nameplate_lifecycle(no_excluded_owners, ch
         assert app.check_action("nameplate_glitch", ()) is None
         await pilot.press("n")
         assert len(calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_cmd_layout_and_controls_follow_scene_keys(chrome_profile):
+    """The terminal procedure needs reachable controls and stable ordering at both widths."""
+    for size, width in (((160, 48), 64), ((100, 30), 36)):
+        app = demo.ChromeMotionDemo(["none"], "preview", 30)
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause()
+            assert app.focused is None
+            assert app.query_one("#sidebar").region.width == width
+            assert [child.id for child in app.query_one("#main").children] == [
+                "scene", "scene-note", "chrome-widgets", "chrome-time", "policy-summary",
+                "chrome-failure", "status", "grid"]
+            assert [child.id for child in app.query_one("#chrome-widgets").children] == [
+                "nameplate", "chrome-rule", "input-row", "status-bar"]
+            sidebar = app.query_one("#sidebar")
+            assert str(sidebar.children[0].render()) == "Motion policy"
+            assert sidebar.children[1].query_one("#in-budget")
+            assert not app.query_one("#in-budget").disabled
+            await pilot.press("i")
+            assert app.focused is app.query_one("#input-area")
+            await pilot.press("f2")
+            await pilot.pause()
+            assert app.scene == demo.Phase.REASONING
+            await pilot.press("escape", "m")
+            await pilot.pause()
+            assert app.motion._reduced_motion
+            await pilot.press("u", "ctrl+a", "ctrl+k", "2", "enter")
+            await pilot.pause()
+            assert app.motion._budget == 2
+            assert app.query_one("#in-budget", Input).value == "2"
+            notices = []
+            original = app.notify
+            app.notify = lambda message, **kw: notices.append(message)
+            await pilot.press("ctrl+a", "ctrl+k", "x", "enter")
+            await pilot.pause()
+            assert app.motion._budget == 2 and notices == ["Budget must be an integer"]
+            app.notify = original
+            await pilot.press("escape", "h")
+            await pilot.pause()
+            assert isinstance(app.screen, demo.HiddenPreview)
+            await pilot.press("f3")
+            assert app.scene == demo.Phase.REASONING
+            await pilot.press("h")
+            await pilot.pause()
+            assert app.focused is None
+            await pilot.press("f1")
+            await pilot.pause()
+            assert app.scene == demo.Phase.IDLE

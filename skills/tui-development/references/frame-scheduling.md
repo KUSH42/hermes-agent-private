@@ -184,6 +184,14 @@ with partial implementation; C2 remains separate. See
 
 ## Changelog
 
+- 2026-10-24: CMD-T3 places production CHROME widgets in `#chrome-widgets`
+  and reserves `#policy-summary`/`#chrome-failure` in the main column.
+  `on_resize` changes the sidebar width at the host spec's boundary.
+  Budget submit and blur use `MotionService.set_budget`; the input displays
+  the resulting `_budget`. No preview-local bounds or motion gate exists.
+  The hidden modal blocks non-priority scene bindings while production
+  `_HermesScreen` suspend/resume updates clock eligibility.
+
 - 2026-10-24: `StreamEffectsDemo.rebuild` publishes new panes before its
   `call_after_refresh(restart)` callback runs. `is_mounted` can become true
   while each pane's input and reservation remain `None`. `_run_ready` gates

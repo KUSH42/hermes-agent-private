@@ -1,8 +1,8 @@
 # CHROME motion demo: specification index
 
 **Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Implementation:** partial (host CMD-T1 through CMD-T3 complete)
+**Acceptance:** partial
 **Date:** 2026-10-24
 **Branch base:** `dev`
 **Source revision:** `d70e3c229a27bf32fd2313358315730871fb3d3e`

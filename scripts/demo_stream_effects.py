@@ -98,7 +98,7 @@ from textual.binding import Binding
 from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
 from textual.message import Message
 from textual.reactive import reactive
-from textual.screen import Screen
+from textual.screen import ModalScreen, Screen
 from textual.widget import Widget
 from textual.widgets import Checkbox, Footer, Input, Label, Select, Static
 
@@ -574,6 +574,7 @@ class StreamEffectsDemo(App):
 
     def compose(self) -> ComposeResult:
         with VerticalScroll(id="sidebar"):
+            yield from self.compose_policy()
             yield Label("Effects", classes="section")
             for name in VALID_EFFECTS:
                 yield Checkbox(name, name in self.enabled, id=f"cb-{name}")
@@ -619,6 +620,9 @@ class StreamEffectsDemo(App):
             yield Static("", id="status")
             yield Grid(id="grid")
         yield Footer()
+
+    def compose_policy(self) -> ComposeResult:
+        return iter(())
 
     def compose_chrome(self) -> ComposeResult:
         """Widgets above the STREAM status line; only CHROME mode adds any."""
@@ -985,6 +989,21 @@ class StreamEffectsDemo(App):
         self.notify("Target YAML copied (OSC 52)")
 
 
+class HiddenPreview(ModalScreen):
+    """An opaque screen leaves production visibility policy in control."""
+
+    DEFAULT_CSS = "HiddenPreview { background: $background; align: center middle; }"
+    BINDINGS = [Binding("h", "restore", "Restore preview")]
+    AUTO_FOCUS = None
+
+    def compose(self) -> ComposeResult:
+        yield Static("Preview hidden; press h to restore")
+
+    def action_restore(self) -> None:
+        self.app.pop_screen()
+        self.app.set_focus(None)
+
+
 class ChromeMotionDemo(StreamEffectsDemo):
     """STREAM panes beside production CHROME widgets on one app, policy, and clock.
 
@@ -1001,10 +1020,20 @@ class ChromeMotionDemo(StreamEffectsDemo):
     ERROR_TEXT = "Demo error: synthetic failure"
     IDLE_BEAT_NOTE = "Idle beats are an optional production effect (motion design-voice drift)."
     # Controls that rebuild or restart no STREAM run stay enabled in every scene.
-    _SCENE_FREE = frozenset({"reduced-motion", "loop", "in-accent", "in-text", "in-scale", "sl-scale"})
+    _SCENE_FREE = frozenset({"in-budget", "reduced-motion", "loop", "in-accent", "in-text", "in-scale", "sl-scale"})
     _RESTARTING_ACTIONS = frozenset({"restart", "burst", "all", "glitch", "solo"})
 
-    BINDINGS = [Binding("n", "nameplate_glitch", "Nameplate glitch")]
+    AUTO_FOCUS = None
+    BINDINGS = [
+        Binding("n", "nameplate_glitch", "Nameplate glitch"),
+        Binding("i", "focus_preview", "Input"),
+        Binding("u", "focus_budget", "Budget"),
+        Binding("m", "reduced_motion", "Reduced motion"),
+        Binding("escape", "unfocus_preview", show=False),
+        Binding("h", "hide_preview", "Hide preview"),
+        *[Binding(f"f{index}", f"scene_key({index - 1})", name)
+          for index, (name, _) in enumerate(SCENES, 1)],
+    ]
 
     CSS = StreamEffectsDemo.CSS + """
     /* Arrangement of hermes.tcss #input-row, #spinner-overlay, and AssistantNameplate. */
@@ -1014,6 +1043,9 @@ class ChromeMotionDemo(StreamEffectsDemo):
     #spinner-overlay { display: none; height: 1; width: auto; color: $text-muted; }
     #chrome-time, #scene-note { height: 1; padding: 0 1; color: $text-muted; }
     #scene { width: 30; }
+    #chrome-widgets { height: auto; }
+    #policy-summary, #chrome-failure { height: auto; padding: 0 1; }
+    Screen.narrow #sidebar { width: 36; }
     """
 
     agent_running = reactive(False)
@@ -1090,23 +1122,53 @@ class ChromeMotionDemo(StreamEffectsDemo):
             self._css_variables_cache = {**super().get_css_variables(), **manager.css_variables}
         return self._css_variables_cache
 
-    def compose_chrome(self) -> ComposeResult:
+    def compose_policy(self) -> ComposeResult:
+        yield Label("Motion policy", classes="section")
+        yield self._row("budget", "Budget", str(self.motion._budget), "text")
+
+    def chrome_widgets(self) -> Vertical:
         display = self._cfg.get("display", {})
-        # The constructor default applies when the profile does not set nameplate_glitch.
+        # Production owns the constructor default when no override exists.
         glitch = {"glitch_enabled": bool(display["nameplate_glitch"])} if "nameplate_glitch" in display else {}
-        yield AssistantNameplate(id="nameplate", effects_enabled=bool(display.get("nameplate_effects", True)),
-                                 **glitch)
+        area = Input(placeholder=self.IDLE_PLACEHOLDER, id="input-area")
+        area._idle_placeholder = self.IDLE_PLACEHOLDER
+        return Vertical(
+            AssistantNameplate(id="nameplate", effects_enabled=bool(display.get("nameplate_effects", True)),
+                               **glitch),
+            TitledRule(id="chrome-rule"),
+            Horizontal(area, Static("", id="spinner-overlay"), id="input-row"),
+            StatusBar(id="status-bar"), id="chrome-widgets")
+
+    def compose_chrome(self) -> ComposeResult:
         yield Select([(name, phase) for name, phase in self.SCENES], value=Phase.IDLE,
                      allow_blank=False, id="scene")
         yield Static(self.IDLE_BEAT_NOTE, id="scene-note")
-        yield TitledRule(id="chrome-rule")
-        with Horizontal(id="input-row"):
-            area = Input(placeholder=self.IDLE_PLACEHOLDER, id="input-area")
-            area._idle_placeholder = self.IDLE_PLACEHOLDER
-            yield area
-            yield Static("", id="spinner-overlay")
-        yield StatusBar(id="status-bar")
+        yield self.chrome_widgets()
         yield Static(f"Pause and clock scale are off: {self.REALTIME_REASON}", id="chrome-time")
+        yield Static("", id="policy-summary")
+        yield Static("", id="chrome-failure")
+
+    def on_resize(self, event: events.Resize) -> None:
+        self.default_screen.set_class(event.size.width < 120, "narrow")
+
+    def action_focus_preview(self) -> None:
+        self.query_one("#input-area", Input).focus()
+
+    def action_focus_budget(self) -> None:
+        self.query_one("#in-budget", Input).focus()
+
+    def action_unfocus_preview(self) -> None:
+        if self.focused in (self.query_one("#input-area"), self.query_one("#in-budget")):
+            self.set_focus(None)
+
+    def action_reduced_motion(self) -> None:
+        self.query_one("#reduced-motion", Checkbox).toggle()
+
+    def action_scene_key(self, index: int) -> None:
+        self.select_scene(self.SCENES[index][1])
+
+    def action_hide_preview(self) -> None:
+        self.push_screen(HiddenPreview())
 
     def on_mount(self) -> None:
         # Textual also runs StreamEffectsDemo.on_mount after this handler.
@@ -1134,6 +1196,18 @@ class ChromeMotionDemo(StreamEffectsDemo):
         return super().check_action(action, parameters)
 
     def commit(self, key: str, value: str, *, from_slider: bool = False) -> None:
+        if key == "budget":
+            try:
+                budget = int(value)
+            except ValueError:
+                # Invalid user input changes no policy state; the notice explains the rejection.
+                self.notify("Budget must be an integer", severity="error")
+                return
+            self.motion.set_budget(budget)
+            self.query_one("#in-budget", Input).value = str(self.motion._budget)
+            return
+        if key == "input-area":
+            return
         if key == "scale":
             self.notify(self.REALTIME_REASON, severity="warning")
             return

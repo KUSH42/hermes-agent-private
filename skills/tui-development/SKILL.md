@@ -70,6 +70,15 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: CHROME demo CMD-T3 adds `chrome_widgets()` as the container
+  factory and `compose_policy()` as the sidebar insertion point. The host
+  sets `AUTO_FOCUS=None`; non-priority F1–F5 bindings still select scenes
+  from a focused Input. `HiddenPreview` is an opaque ModalScreen with its
+  own `h` binding. Input `ctrl+a` moves to the start; use `ctrl+k` after it
+  to replace a value in pilot tests. Check `region.width` for total sidebar
+  width; `size.width` excludes border and padding. Policy recording and
+  guarded retirement remain separate CMR-T1/CMD-T4 tasks.
+
 - 2026-10-24: Animation regression tests must follow lazy SDF baker creation
   on the first frame request. Skin loading warns on shorthand hex colors and
   preserves the raw value. STARTED thinking labels use the resolved effect;
