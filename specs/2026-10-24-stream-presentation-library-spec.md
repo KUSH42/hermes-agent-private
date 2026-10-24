@@ -12,7 +12,7 @@ M-1 through M-3, M-6, M-8, and M-9;
 **Addresses:** SPL-1, SPL-2; shared behavior for the stream-effects demo
 **Test files:** `tests/tui/test_stream_presentation.py` (new),
 `tests/tui/test_transcript_panel_integration.py`
-**Estimated tests:** 8 new functions
+**Estimated tests:** 10 new functions
 
 ## Summary
 
@@ -78,7 +78,8 @@ window controller. Importing it reads no configuration and starts no timers.
 
 Accept resolved effect configuration, resolved pacing rate, cursor enablement,
 an app with its shared `AnimationClock`, the mounted owner, an injected
-monotonic clock, and an `on_reveal` callback. The callback receives the
+monotonic clock, and host callbacks `before_reveal`, `on_reveal`, and
+`on_failure`. The reveal callback receives the
 ordered tuple of released `PresentationCluster` objects. It updates the
 host's byte watermark and visible-unit references, then requests host paint.
 The coordinator registers the released styled text with the effect before
@@ -98,13 +99,13 @@ The following API is the proposed boundary. Names are internal Python APIs.
 | `feed(units)` | Accept finalized `PresentationCluster` objects in source order. Queue each once. Use the existing atomic pacer path when pacing is enabled; otherwise reveal immediately. Preserve control-only ranges and their preceding reveal boundary as the archive does today. |
 | `pending_count` | Report pending cluster count, including control-only ranges, for the existing host burst check. This count is not a byte count. |
 | `advance(now)` | Delegate effect sampling; return visible change. Never read wall-clock time. |
-| `needs_frame` | Report pending reveal, renderer demand, or an enabled cursor on an open source. A false visible-change return does not end demand. |
+| `needs_frame` | Report pending reveal, renderer demand, or cursor eligibility under `append_cursor`. A false visible-change return does not end demand. |
 | `continuous` | Expose the renderer's existing `continuous_tui` value. |
 | `set_open(value)` | Control cursor eligibility only. Closing the cursor does not discard pending reveal or stop an expressly retained continuous preview. |
 | `begin_finish(now)` | Forward `begin_finish_tui(now)` after the last unit is revealed. Preserve renderer frame demand throughout SER-4's gradient fade. Never start finish on an arrival gap. |
-| `render(buf, accent, text)` | Return the renderer's sampled Rich text, without cursor insertion. Preserve the renderer's pure-render contract. |
+| `render(buf, accent, text)` | Accept decoded visible text, without ANSI controls or a cursor. Return the renderer's sampled Rich text with its retained source styles, without cursor insertion. Preserve the renderer's pure-render contract. |
 | `append_cursor(content)` | Return cursor-decorated content only when pacing and cursor are enabled and the source is open. Reuse the existing `▌` and Rich `blink` style. Never change a source offset. |
-| `drop_prefix(count)` | Delegate retirement of already painted source to the renderer. Keep remaining reveal order and phase. |
+| `drop_prefix(count)` | Count decoded Python characters, as Rich `Text` does, rather than raw bytes or graphemes. Delegate retirement of already painted source to the renderer. Keep remaining reveal order and phase. |
 | `close()` | Invalidate delivery, stop the pacer, discard its queue and pending references, clear effect state, and suppress the cursor. Repeated calls have no further effect. |
 
 Expose no pacer or renderer private fields to either adapter. Add only the
@@ -113,12 +114,25 @@ timer. Hosts sample effects through their existing shared-clock callback;
 the pacer retains its own subscription to that same clock.
 
 Each host checks motion policy before feeding or advancing optional work.
+Before every immediate or paced release, call `before_reveal()`. This host
+callback checks current identity, policy, and ownership before effect
+registration, visible-unit transfer, or watermark changes. On denial, the
+host promotes canonical accepted content through its existing path and
+returns false. The coordinator closes and returns without reveal or effect
+registration. On success, the callback returns true; recheck retirement
+before registering effects and calling `on_reveal`. This gate covers pacer
+callbacks that run independently of host feed and effect sampling.
+
 The host owns the single CURSOR registration. Closing a coordinator never
 unregisters another source. Generation retirement invalidates queued callbacks
 before releasing their handles. If the host closes during `on_reveal`, the
 coordinator performs no later mutation or repaint for that retired source.
-Unexpected callback errors retain traceback logging and release optional
-work through the host failure path; do not discard errors silently.
+On the first exception from `before_reveal` or `on_reveal`, log the traceback,
+close the coordinator, then notify `on_failure(error)` exactly once. The host
+failure callback promotes accepted canonical content and releases its source
+reservations and optional group through existing cleanup paths. This path
+must not depend on `CharacterPacer`'s three-failure stop. If the failure
+callback raises, log its traceback and re-raise; the coordinator stays closed.
 
 | Condition | Required result |
 | --- | --- |
@@ -149,15 +163,24 @@ cursor and close the source. Require one presentation-only cursor at most,
 with no raw offset changes. Record headless checks here; actual cursor blink
 remains part of the demo child's terminal criterion. Call `begin_finish`
 after gradient reveal and require SER-4 frame demand through its fade.
+With pacing disabled, cursor configured, source open, effect `none`, and
+no pending units, require false frame demand, cursor-free output, and no
+optional subscription.
 
 SPL-1-AC3: Queue text, then close, replace, and unmount the owner. Deliver an
 already queued pacer callback in each case. Require no retired callback,
 pending unit, subscription leak, or reference retained by the coordinator.
 Repeat close and close from `on_reveal`. Verify a mounted owner uses the
 shared clock without a fallback timer. Record the targeted test command and
-resource/subscription counts here.
+resource/subscription counts here. Deny motion between feed and the next
+pacer callback. Require canonical promotion before any effect registration
+or decorated paint, with no remaining optional subscription. Raise from
+`on_reveal` after effect registration. Require exactly one failure notification,
+canonical accepted content, no later reveal, and baseline reservations and
+subscriptions. Also exercise failure in `before_reveal` and `on_failure`;
+require traceback logs and a closed coordinator in each case.
 
-### Tests (5)
+### Tests (7)
 
 Add these functions in `tests/tui/test_stream_presentation.py`:
 
@@ -167,6 +190,10 @@ Add these functions in `tests/tui/test_stream_presentation.py`:
 - `test_spl_paint_observes_registered_effect_state` — prevents stale paint.
 - `test_spl_cursor_never_changes_source_offsets` — protects canonical content.
 - `test_spl_retirement_rejects_stale_delivery` — prevents stale text and leaks.
+- `test_spl_policy_denial_precedes_paced_release` — prevents optional work
+  after policy or ownership changes between feed and delivery.
+- `test_spl_first_callback_failure_promotes_canonical_text` — prevents lost
+  content and retained subscriptions after a host callback fails.
 
 ## SPL-2 — Migrate the archive adapter without changing capture
 
@@ -193,6 +220,10 @@ In the reveal callback, move released units to the source's visible queue,
 advance `revealed` using their existing `end_byte`, and wake eligible views.
 Retire painted prefixes through `drop_prefix`. Preserve archive-specific
 leading/trailing newline trimming before calling `append_cursor`.
+Build `render`'s `buf` by joining retained visible units' `text.plain` in
+source order. For retired units, pass `sum(len(unit.text) for unit in retired)`
+to `drop_prefix`. Keep the raw `end_byte` watermark independent of these
+decoded-character counts. Add no retained text copy or renderer-private read.
 
 On source completion, flush, cancellation, policy denial, resource refusal,
 or scroll-away, retain SEA-1's immediate canonical promotion. Do not wait
@@ -207,7 +238,10 @@ newlines and parser commits while pacing is slower than admission. Compare
 raw copy, receipts, archive ranges, and visible promotion with pacing off.
 Require the same accepted source and source order, no duplicated preview,
 and no capture or receipt dependency on reveal. Verify painted prefix
-retirement preserves the remaining effect phase and source styles.
+retirement preserves the remaining effect phase and source styles. Retire
+a prefix with ANSI controls and a multi-codepoint grapheme; assert the exact
+remaining decoded text and spans at the same sampled phase. Raw byte and
+grapheme counts must fail this assertion.
 Record the targeted integration command and environment here.
 
 SPL-2-AC2: Through mounted archive entry points, overlap two sources, then
@@ -229,12 +263,15 @@ Add these functions to `tests/tui/test_transcript_panel_integration.py`:
 ## Implementation order
 
 This table owns library execution. The demo child depends on SPL-T2.
-Drafting starts no review or implementation. Before implementation, approve
-the ownership amendment and this spec, then obtain implementation authority.
+The user requests the library-first review loop on 2026-10-24, including
+the planned demo behavior. Review authorizes no implementation. Before
+implementation, approve the ownership amendment and this spec, then obtain
+implementation authority.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SPL-T1 | SPL-1-AC1 through SPL-1-AC3 | STE-GF-T1; approval and implementation authority | Extract the coordinator and its five focused tests. | pending | Public API tests pass; SEP-1 and SER-3 contracts remain unchanged; gradient completion forwards SER-4. | Review the proposed boundary first. |
+| SPL-R1 | SPL-1 and SPL-2; demo SDE-1 through SDE-3 compatibility | None | Review and fix the library contract against its owners and planned demo callers. | complete | Fresh reviewers return findings only; resolve findings within the project pass limit and check document consistency. | Pass 3 returns zero findings; see the review record below. Concept amendment approval remains separate. |
+| SPL-T1 | SPL-1-AC1 through SPL-1-AC3 | SPL-R1, STE-GF-T1; approval and implementation authority | Extract the coordinator and its seven focused tests. | pending | Public API tests pass; SEP-1 and SER-3 contracts remain unchanged; gradient completion forwards SER-4. | Review the proposed boundary first. |
 | SPL-T2 | SPL-2-AC1, SPL-2-AC2 | SPL-T1 | Migrate the archive adapter and add its three regression tests. | pending | Mounted archive tests pass without changed source, capture, or resource semantics. | Record baseline before extraction and final results after migration. |
 
 Use the following targeted set once before and once after the change. Omit
@@ -251,7 +288,7 @@ scripts/run_tests.sh tests/tui/test_stream_presentation.py tests/tui/test_charac
 
 Source inspection establishes the current ownership, not proposed acceptance.
 All five criteria remain unverified. Runtime checks are excluded from this
-drafting task; document checks do not change acceptance.
+document-only review; document checks do not change acceptance.
 
 | Criterion | Result | Tested revision and changes | Environment | Procedure | Evidence and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -271,13 +308,66 @@ independently reversible.
 
 ## Open decisions
 
-The internal module boundary is a recommendation pending review. The motion
-concept owner amendment requires explicit approval. A separate published
-library is excluded from this draft. Existing defaults and fallback differences
-remain unchanged; any cleanup needs a separate decision and owner.
+The library review ends with zero findings. The motion concept owner
+amendment still requires explicit approval, so this spec remains DRAFT.
+The proposed amendment names `stream_presentation.py` and `StreamPresentation`
+under STREAM for shared reveal/effect/cursor coordination. Archive admission,
+policy registration, and existing M-2, M-3, M-6, and M-8 owners stay unchanged.
+A separate published library is excluded. Existing defaults and fallback
+differences remain unchanged; cleanup needs a separate decision and owner.
 
 ## Change control
 
 Review findings and implementation evidence update this spec. Approval does
 not authorize implementation. Relevant implementation changes invalidate
 the corresponding criterion evidence until its checks run again.
+
+## Review record
+
+The 2026-10-24 request starts a library-first review loop against base
+`deafaf3dc59`. Each pass uses a fresh reviewer without conversation history.
+Reviewers return findings only. The current session fixes HIGH, then MEDIUM,
+then LOW findings. The initial allowance is ten passes across this scope.
+
+The review includes the demo's planned input, pacing, cursor, virtual clock,
+completion, continuous preview, and export contracts. SER-4 remains the
+gradient fade owner. The demo and rendering drafts are read-only dependencies
+in this loop. No concept, production code, or test edits are authorized.
+All runtime criteria remain unverified. Baseline, focused, final pytest,
+and real-terminal checks are excluded from this document-only review.
+
+| Pass | Reviewed revision | Findings and disposition | Library line count | Next action |
+| --- | --- | --- | --- | --- |
+| 1 | `deafaf3dc59`, contract before review tracking | 1 HIGH, 2 MEDIUM, 0 LOW; all fixed, none rejected | 283 reviewed; 340 after fixes | Fresh pass 2 checks the revised contract and planned demo compatibility. |
+| 2 | `deafaf3dc59` plus pass 1 library fixes and tracking | 1 HIGH, 0 MEDIUM, 0 LOW; fixed, none rejected | 340 reviewed; 348 after fixes | Fresh pass 3 checks cursor demand and the shared contracts. |
+| 3 | `deafaf3dc59` plus pass 2 library fixes and tracking | 0 HIGH, 0 MEDIUM, 0 LOW; no fixes | 348 reviewed | Loop ends; concept amendment approval remains separate. |
+
+Pass 1 fixes add a host pre-release policy gate, define decoded geometry
+for render and prefix retirement, and provide first-failure host notification.
+The tests cover denial between admission and pacing, ANSI/grapheme prefix
+retirement, and callback failure cleanup. No concept or dependency changes.
+
+Pass 2 makes cursor frame demand reference `append_cursor` eligibility.
+The cursor test also checks pacing disabled with cursor configuration still
+enabled, so an open source cannot retain idle work without a visible cursor.
+
+The finding counts fall from 3 to 1 to 0; no split or further pass is needed.
+The library covers planned demo behavior without taking ownership of demo
+controls, arrival scheduling, pause/scale, completion policy, loop holds,
+configuration export, or terminal acceptance. The demo and SER-4 still need
+their own reviews. Passing library review does not approve those drafts.
+
+Document verification at `2026-10-24T04:00:51Z` uses Python 3.13.11 on Linux
+against `deafaf3dc59` plus the library review diff. A `pathlib`/`re` check
+resolves seven local Markdown links, matches all five criterion/evidence
+pairs, counts ten unique test names, and checks three unique task-ID cells.
+The check confirms DRAFT, not-started implementation, and unverified
+acceptance. `git diff --check --` for this spec passes. Final tracking edits
+change no reviewed behavior. Runtime baseline, individual, final pytest, and
+terminal checks are skipped because this task changes only the spec.
+
+Pre-commit hygiene: skill updates are skipped because this review implements
+no API or TUI behavior. Project memory is skipped because the spec and git
+history retain all decisions. Feedback, user, and reference memory updates
+are skipped because the review adds no lasting correction, preference, or
+external pointer. No dependency, concept, code, or test file changes.
