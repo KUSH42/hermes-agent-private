@@ -54,6 +54,8 @@ each run. This authorization supersedes earlier per-attempt WR-009 approval
 boundaries for this goal. It preserves fixed deadlines, resource limits,
 failure records, and the Runpod exclusion. The global rule remains unchanged.
 The waiver does not establish acceptance or erase earlier failed evidence.
+On 2026-10-24, the user also permits reads beyond 25 files for this
+rendering continuation: "Allow reads needed for this rendering continuation."
 
 ## Existing owners and dependencies
 
@@ -855,4 +857,29 @@ does not establish runtime or recorder causation. No assertion is removed.
 
 | Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SPR-T6-I29-PAYLOAD | TG-AC4; TPC-1 paint eligibility | SPR-T6-I28-RECORDER | Compare delivered display payloads, compositor geometry, and scroll state at one boundary | pending | A bounded control distinguishes an ignored display call, a valid paint of preceding geometry, and a completed scroll-layout paint without changing existing assertions | Start from the matching snapshots in `integration/i28-native.json`. Identify the displayed coordinate owner before another runtime change. The two pre-existing reasoning failures remain separate gaps. |
+| SPR-T6-I29-PAYLOAD | TG-AC4; TPC-1 paint eligibility | SPR-T6-I28-RECORDER | Compare delivered display payloads, compositor geometry, and scroll state at one boundary | complete | A bounded control distinguishes an ignored display call, a valid paint of preceding geometry, and a completed scroll-layout paint without changing existing assertions | Start from the matching snapshots in `integration/i28-native.json`. Identify the displayed coordinate owner before another runtime change. The two pre-existing reasoning failures remain separate gaps. |
+
+
+I29's bounded control distinguishes ignored calls, delivered preceding geometry,
+and completed scroll layout. Two observed 80×24 effects-on native cases pass;
+57 and 41 complete watched-marker writes match recorder rows. One earlier
+case fails its wheel assertion without the observer; another fails setup.
+The [payload record](session-presentation-verification/integration/i29-payload.json)
+retains all attempts. No acceptance assertion changes. Cached full geometry
+can be invalidated while the visible map omits off-screen controls.
+`Compositor.find_widget` can then arrange through `full_map` when the recorder
+reads those controls' `region` properties.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I30-OBSERVER | TPC-1 observer fidelity; TG-AC4 evidence | SPR-T6-I29-PAYLOAD | Remove layout-triggering reads of off-screen debug geometry from frame recording | complete | A mounted regression fails before repair and passes after it; serial frame renewal preserves every eligible-row assertion; native observation retains actual payloads | Baseline: 57 passed, three failed. The new regression records one arrangement before repair and none after repair; focused renewal passes. Read only existing maps for the four debug widgets and record unavailable geometry explicitly. Final frame renewal: 57 passed, four pre-existing failures, zero skips. The additional code-row failure also appears in I28 baseline. A 160×48 effects-on attempt fails setup before recorder installation; its retry passes with 84 payload/recorder marker checks and no contradictions. Setup takes 4.622 s. Both children exit zero; the first parent remains failed. [Evidence](session-presentation-verification/integration/i30-observer.json). Series acceptance remains partial. |
+
+
+On 2026-10-24, the user asks to fix code-row failures next. Writer setup
+improves in earlier matrices but remains unresolved: I29 and I30 each retain
+a failed five-second setup attempt. A successful retry does not clear those
+failures. The two reasoning gaps remain separate.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I31-CODE | SR-AC3 source fidelity; TPC-AC3 per-paint rows | SPR-T6-I30-OBSERVER | Diagnose and repair duplicate or missing code rows across a growing revision | in-progress | Reproduce `test_existing_code_rows_survive_each_revision_paint[True-size0-assistant]` with frame traces, repair its owning source transition, and preserve every existing assertion | I30 final records `print(101)` twice in frame 5, at rows 7 and 9. I28 baseline also fails this case. Trace archive and preview ownership before choosing runtime code. Treat I30 final as the current frame-file baseline; no runtime source changed after that run. |

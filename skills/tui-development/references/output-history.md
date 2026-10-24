@@ -933,6 +933,22 @@ without tracing. See the [retention report](../../../specs/session-presentation-
 
 ## Changelog
 
+- 2026-10-24: Textual `Widget.watch_scroll_y` queues a scroll refresh. Until
+  layout consumes that request, a valid `LayoutUpdate` can still contain the
+  preceding geometry. The I29 control verifies ignored null/batch calls,
+  preceding geometry, and completed scroll layout through `App._display`
+  driver writes. Observe the supplied payload without rendering it again.
+  Cached `_visible_map` excludes off-screen page controls; retain cached
+  `_full_map` separately with `_full_map_invalidated`. Reading `full_map`
+  or a missing widget's `region` can trigger arrangement during observation.
+  `marker_rows` covers complete synthetic ASCII markers in cursor-addressed
+  runs, including color escapes; it is not a terminal emulator.
+  I30 removes `.region` reads for the recorder's four debug widgets. Use
+  the valid full map, otherwise the existing visible map; record absent
+  geometry as `None`. The mounted regression removes those widgets from
+  the visible map and spies on `_arrange_root`, preserving the invalidated
+  state. Every eligible-row assertion retains its existing behavior.
+
 - 2026-10-24: `FrameRecorder.display` captures payload and batch eligibility
   before calling Textual's original `_display`. Null payloads and active
   batches produce no frame, event, or paint signal. Valid updates retain

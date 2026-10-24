@@ -1,0 +1,3160 @@
+{
+  "control": {
+    "passed": true,
+    "resources": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+    "cases": [
+      {
+        "name": "ignored-null",
+        "scroll": 0.0,
+        "source_y": 0,
+        "marker_rows": {},
+        "driver_writes": 0
+      },
+      {
+        "name": "ignored-batch",
+        "scroll": 0.0,
+        "source_y": 0,
+        "marker_rows": {},
+        "driver_writes": 0
+      },
+      {
+        "name": "initial",
+        "scroll": 0.0,
+        "source_y": 0,
+        "marker_rows": {
+          "print(0)": [
+            0
+          ],
+          "print(1)": [
+            1
+          ],
+          "print(2)": [
+            2
+          ],
+          "print(3)": [
+            3
+          ],
+          "print(4)": [
+            4
+          ],
+          "print(5)": [
+            5
+          ],
+          "print(6)": [
+            6
+          ],
+          "print(7)": [
+            7
+          ],
+          "print(8)": [
+            8
+          ],
+          "print(9)": [
+            9
+          ],
+          "print(10)": [
+            10
+          ],
+          "print(11)": [
+            11
+          ],
+          "print(12)": [
+            12
+          ],
+          "print(13)": [
+            13
+          ],
+          "print(14)": [
+            14
+          ],
+          "print(15)": [
+            15
+          ],
+          "print(16)": [
+            16
+          ],
+          "print(17)": [
+            17
+          ],
+          "print(18)": [
+            18
+          ],
+          "print(19)": [
+            19
+          ],
+          "print(20)": [
+            20
+          ],
+          "print(21)": [
+            21
+          ],
+          "print(22)": [
+            22
+          ],
+          "print(23)": [
+            23
+          ]
+        },
+        "driver_writes": 1
+      },
+      {
+        "name": "preceding-geometry",
+        "scroll": 6,
+        "source_y": 0,
+        "marker_rows": {
+          "print(0)": [
+            0
+          ],
+          "print(1)": [
+            1
+          ],
+          "print(2)": [
+            2
+          ],
+          "print(3)": [
+            3
+          ],
+          "print(4)": [
+            4
+          ],
+          "print(5)": [
+            5
+          ],
+          "print(6)": [
+            6
+          ],
+          "print(7)": [
+            7
+          ],
+          "print(8)": [
+            8
+          ],
+          "print(9)": [
+            9
+          ],
+          "print(10)": [
+            10
+          ],
+          "print(11)": [
+            11
+          ],
+          "print(12)": [
+            12
+          ],
+          "print(13)": [
+            13
+          ],
+          "print(14)": [
+            14
+          ],
+          "print(15)": [
+            15
+          ],
+          "print(16)": [
+            16
+          ],
+          "print(17)": [
+            17
+          ],
+          "print(18)": [
+            18
+          ],
+          "print(19)": [
+            19
+          ],
+          "print(20)": [
+            20
+          ],
+          "print(21)": [
+            21
+          ],
+          "print(22)": [
+            22
+          ],
+          "print(23)": [
+            23
+          ]
+        },
+        "driver_writes": 1
+      },
+      {
+        "name": "completed-scroll-layout",
+        "scroll": 6,
+        "source_y": -6,
+        "marker_rows": {
+          "print(6)": [
+            0
+          ],
+          "print(7)": [
+            1
+          ],
+          "print(8)": [
+            2
+          ],
+          "print(9)": [
+            3
+          ],
+          "print(10)": [
+            4
+          ],
+          "print(11)": [
+            5
+          ],
+          "print(12)": [
+            6
+          ],
+          "print(13)": [
+            7
+          ],
+          "print(14)": [
+            8
+          ],
+          "print(15)": [
+            9
+          ],
+          "print(16)": [
+            10
+          ],
+          "print(17)": [
+            11
+          ],
+          "print(18)": [
+            12
+          ],
+          "print(19)": [
+            13
+          ],
+          "print(20)": [
+            14
+          ],
+          "print(21)": [
+            15
+          ],
+          "print(22)": [
+            16
+          ],
+          "print(23)": [
+            17
+          ],
+          "print(24)": [
+            18
+          ],
+          "print(25)": [
+            19
+          ],
+          "print(26)": [
+            20
+          ],
+          "print(27)": [
+            21
+          ],
+          "print(28)": [
+            22
+          ],
+          "print(29)": [
+            23
+          ]
+        },
+        "driver_writes": 1
+      }
+    ]
+  },
+  "native": {
+    "case": "80x24-1",
+    "passed": true,
+    "payload_calls": 418,
+    "frames": 188,
+    "marker_checks": 57,
+    "contradictions": [],
+    "checks": [
+      {
+        "frame": 0,
+        "phase": "wheel",
+        "marker": "print(209)",
+        "payload_rows": [
+          9
+        ],
+        "recorder_rows": [
+          9
+        ],
+        "scroll": 787.0,
+        "user_rows": 0,
+        "geometry": []
+      },
+      {
+        "frame": 1,
+        "phase": "wheel",
+        "marker": "print(209)",
+        "payload_rows": [
+          9
+        ],
+        "recorder_rows": [
+          9
+        ],
+        "scroll": 787.0,
+        "user_rows": 0,
+        "geometry": []
+      },
+      {
+        "frame": 3,
+        "phase": "wheel",
+        "marker": "print(209)",
+        "payload_rows": [
+          6
+        ],
+        "recorder_rows": [
+          6
+        ],
+        "scroll": 790.0,
+        "user_rows": 3.0,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -790,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 4,
+        "phase": "wheel",
+        "marker": "print(209)",
+        "payload_rows": [
+          6
+        ],
+        "recorder_rows": [
+          6
+        ],
+        "scroll": 790.0,
+        "user_rows": 3.0,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -790,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 5,
+        "phase": "wheel",
+        "marker": "print(209)",
+        "payload_rows": [
+          6
+        ],
+        "recorder_rows": [
+          6
+        ],
+        "scroll": 800.0,
+        "user_rows": 3.0,
+        "geometry": []
+      },
+      {
+        "frame": 6,
+        "phase": "wheel",
+        "marker": "print(209)",
+        "payload_rows": [
+          6
+        ],
+        "recorder_rows": [
+          6
+        ],
+        "scroll": 800.0,
+        "user_rows": 3.0,
+        "geometry": []
+      },
+      {
+        "frame": 11,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          6
+        ],
+        "recorder_rows": [
+          6
+        ],
+        "scroll": 800.0,
+        "user_rows": 3.0,
+        "geometry": []
+      },
+      {
+        "frame": 12,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          6
+        ],
+        "recorder_rows": [
+          6
+        ],
+        "scroll": 800.0,
+        "user_rows": 3.0,
+        "geometry": []
+      },
+      {
+        "frame": 13,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 801,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 13,
+        "phase": "keyboard",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 801,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 14,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 801,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 14,
+        "phase": "keyboard",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 801,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 15,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 901.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 15,
+        "phase": "keyboard",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 901.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 16,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 901.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 16,
+        "phase": "keyboard",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 901.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 17,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 901.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 17,
+        "phase": "keyboard",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 901.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 18,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 901.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 18,
+        "phase": "keyboard",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 901.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 19,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 901.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 19,
+        "phase": "keyboard",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 901.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 20,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 901.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 20,
+        "phase": "keyboard",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 901.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 27,
+        "phase": "stationary",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 1001.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 27,
+        "phase": "stationary",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 1001.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 27,
+        "phase": "stationary",
+        "marker": "print(213)",
+        "payload_rows": [
+          9
+        ],
+        "recorder_rows": [
+          9
+        ],
+        "scroll": 1001.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 28,
+        "phase": "stationary",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 1001.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 28,
+        "phase": "stationary",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 1001.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 28,
+        "phase": "stationary",
+        "marker": "print(213)",
+        "payload_rows": [
+          9
+        ],
+        "recorder_rows": [
+          9
+        ],
+        "scroll": 1001.0,
+        "user_rows": 4.0,
+        "geometry": []
+      },
+      {
+        "frame": 36,
+        "phase": "moving",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 1001.0,
+        "user_rows": 4.0,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1001,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 36,
+        "phase": "moving",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 1001.0,
+        "user_rows": 4.0,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1001,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 36,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          9
+        ],
+        "recorder_rows": [
+          9
+        ],
+        "scroll": 1001.0,
+        "user_rows": 4.0,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1001,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 37,
+        "phase": "moving",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 1001.0,
+        "user_rows": 4.0,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1001,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 37,
+        "phase": "moving",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 1001.0,
+        "user_rows": 4.0,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1001,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 37,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          9
+        ],
+        "recorder_rows": [
+          9
+        ],
+        "scroll": 1001.0,
+        "user_rows": 4.0,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1001,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 40,
+        "phase": "moving",
+        "marker": "print(209)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1005.8876687116392,
+        "user_rows": 8.887668711639208,
+        "geometry": []
+      },
+      {
+        "frame": 40,
+        "phase": "moving",
+        "marker": "print(212)",
+        "payload_rows": [
+          3
+        ],
+        "recorder_rows": [
+          3
+        ],
+        "scroll": 1005.8876687116392,
+        "user_rows": 8.887668711639208,
+        "geometry": []
+      },
+      {
+        "frame": 40,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          4
+        ],
+        "recorder_rows": [
+          4
+        ],
+        "scroll": 1005.8876687116392,
+        "user_rows": 8.887668711639208,
+        "geometry": []
+      },
+      {
+        "frame": 41,
+        "phase": "moving",
+        "marker": "print(212)",
+        "payload_rows": [
+          1
+        ],
+        "recorder_rows": [
+          1
+        ],
+        "scroll": 1008.0184828212803,
+        "user_rows": 11.018482821280259,
+        "geometry": []
+      },
+      {
+        "frame": 41,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          2
+        ],
+        "recorder_rows": [
+          2
+        ],
+        "scroll": 1008.0184828212803,
+        "user_rows": 11.018482821280259,
+        "geometry": []
+      },
+      {
+        "frame": 42,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1010.3883843895198,
+        "user_rows": 13.388384389519842,
+        "geometry": []
+      },
+      {
+        "frame": 43,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1110.0,
+        "user_rows": 13.388384389519842,
+        "geometry": []
+      },
+      {
+        "frame": 44,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1110.0,
+        "user_rows": 13.388384389519842,
+        "geometry": []
+      },
+      {
+        "frame": 49,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1110.0,
+        "user_rows": 13.388384389519842,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              301,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1110,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 50,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1110.0,
+        "user_rows": 13.388384389519842,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              301,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1110,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 51,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1110.0,
+        "user_rows": 13.388384389519842,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              301,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1110,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 53,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1110.0,
+        "user_rows": 13.388384389519842,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              301,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1110,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 55,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1110.0,
+        "user_rows": 13.388384389519842,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              301,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1110,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 56,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1110.0,
+        "user_rows": 13.388384389519842,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              301,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1110,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 58,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1110.0,
+        "user_rows": 13.388384389519842,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              301,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1110,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 59,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1110.0,
+        "user_rows": 13.388384389519842,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              301,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1110,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 61,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1110.0,
+        "user_rows": 13.388384389519842,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              301,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1110,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 62,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1110.0,
+        "user_rows": 13.388384389519842,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              301,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1110,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 64,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1110.0,
+        "user_rows": 13.388384389519842,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              301,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1110,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 66,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1110.0,
+        "user_rows": 13.388384389519842,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              301,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1110,
+              21,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 67,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          0
+        ],
+        "recorder_rows": [
+          0
+        ],
+        "scroll": 1110.0,
+        "user_rows": 13.388384389519842,
+        "geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              301,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1110,
+              21,
+              3
+            ]
+          }
+        ]
+      }
+    ],
+    "writer": {
+      "clock_ticks_per_second": 100,
+      "returned_drains": 2,
+      "drains": [
+        {
+          "returned": true,
+          "elapsed_ns": 3953179547,
+          "sample_span_ns": 3954606420,
+          "sampling_excess_ns": 1426873,
+          "budget_at_entry_ms": 4999.778192956001,
+          "remaining_at_return_ms": 1046.598645974882,
+          "entry": {
+            "counters": {
+              "user_ticks": 0,
+              "system_ticks": 0,
+              "start_ticks": 47643278
+            },
+            "unavailable": null,
+            "scheduler": {
+              "runtime_ns": 7344964,
+              "runqueue_wait_ns": 21970,
+              "timeslices": 1050
+            },
+            "scheduler_unavailable": null,
+            "started_offset_ns": -177425,
+            "ended_offset_ns": -2224
+          },
+          "end": {
+            "counters": {
+              "user_ticks": 147,
+              "system_ticks": 14,
+              "start_ticks": 47643278
+            },
+            "unavailable": null,
+            "scheduler": {
+              "runtime_ns": 1617839779,
+              "runqueue_wait_ns": 1109678,
+              "timeslices": 19572
+            },
+            "scheduler_unavailable": null,
+            "started_offset_ns": 3953180215,
+            "ended_offset_ns": 3954428995
+          },
+          "cpu_ns": 1610000000,
+          "unavailable": null,
+          "scheduler_delta": {
+            "runtime_ns": 1610494815,
+            "runqueue_wait_ns": 1087708,
+            "timeslices": 18522,
+            "unavailable": null
+          },
+          "committed_at_entry": 7,
+          "committed_at_return": 2059,
+          "pending_at_entry": 2052,
+          "pending_at_return": 0,
+          "failed": false
+        },
+        {
+          "returned": true,
+          "elapsed_ns": 22343717,
+          "sample_span_ns": 23147373,
+          "sampling_excess_ns": 803656,
+          "budget_at_entry_ms": 1998.1858679675497,
+          "remaining_at_return_ms": 1975.84215097595,
+          "entry": {
+            "counters": {
+              "user_ticks": 148,
+              "system_ticks": 14,
+              "start_ticks": 47643278
+            },
+            "unavailable": null,
+            "scheduler": {
+              "runtime_ns": 1627038297,
+              "runqueue_wait_ns": 1109678,
+              "timeslices": 20352
+            },
+            "scheduler_unavailable": null,
+            "started_offset_ns": -368154,
+            "ended_offset_ns": -2492
+          },
+          "end": {
+            "counters": {
+              "user_ticks": 149,
+              "system_ticks": 14,
+              "start_ticks": 47643278
+            },
+            "unavailable": null,
+            "scheduler": {
+              "runtime_ns": 1642391167,
+              "runqueue_wait_ns": 1109678,
+              "timeslices": 21170
+            },
+            "scheduler_unavailable": null,
+            "started_offset_ns": 22344958,
+            "ended_offset_ns": 22779219
+          },
+          "cpu_ns": 10000000,
+          "unavailable": null,
+          "scheduler_delta": {
+            "runtime_ns": 15352870,
+            "runqueue_wait_ns": 0,
+            "timeslices": 818,
+            "unavailable": null
+          },
+          "committed_at_entry": 2064,
+          "committed_at_return": 2070,
+          "pending_at_entry": 6,
+          "pending_at_return": 0,
+          "failed": false
+        }
+      ]
+    },
+    "child_exit": {
+      "exit_code": 0,
+      "terminated_by_parent": false
+    }
+  },
+  "attempts": [
+    {
+      "path": "/tmp/hermes-spr-i29-native",
+      "result": "wheel row mismatch; observer environment not forwarded"
+    },
+    {
+      "path": "/tmp/hermes-spr-i29-payload-native",
+      "result": "five-second setup deadline fails before observer installation"
+    },
+    {
+      "path": "/tmp/hermes-spr-i29-payload-native-retry",
+      "result": "passes with observer enabled"
+    },
+    {
+      "path": "/tmp/hermes-spr-i29-payload-geometry",
+      "result": "passes with cached full-map observation"
+    }
+  ],
+  "limitations": [
+    "Synthetic payload control proves preceding geometry can produce a valid delivered update.",
+    "Passing native retry does not explain the timing of historical failures.",
+    "Marker extraction covers cursor-addressed synthetic ASCII runs, not complete terminal emulation.",
+    "Driver write acceptance is not a physical terminal paint receipt. Observer overhead is not bounded by these cases."
+  ],
+  "final_control": {
+    "passed": true,
+    "resources": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+    "marker_extraction_controls": [
+      "SGR-split marker remains visible",
+      "cursor-split marker remains unclassified"
+    ],
+    "cleanup_control": "passes: closing recorder restores original display delegate"
+  },
+  "final_native": {
+    "passed": true,
+    "case": "80x24-1",
+    "payload_calls": 410,
+    "frames": 184,
+    "marker_checks": 41,
+    "contradictions": [],
+    "checks": [
+      {
+        "frame": 0,
+        "phase": "wheel",
+        "marker": "print(209)",
+        "payload_rows": [
+          9
+        ],
+        "recorder_rows": [
+          9
+        ],
+        "scroll": 784.0,
+        "user_rows": 0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              413,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -684,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 1,
+        "phase": "wheel",
+        "marker": "print(209)",
+        "payload_rows": [
+          9
+        ],
+        "recorder_rows": [
+          9
+        ],
+        "scroll": 784.0,
+        "user_rows": 0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              313,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -784,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 2,
+        "phase": "wheel",
+        "marker": "print(209)",
+        "payload_rows": [
+          6
+        ],
+        "recorder_rows": [
+          6
+        ],
+        "scroll": 787.0,
+        "user_rows": 3.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -787,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": false
+      },
+      {
+        "frame": 3,
+        "phase": "wheel",
+        "marker": "print(209)",
+        "payload_rows": [
+          6
+        ],
+        "recorder_rows": [
+          6
+        ],
+        "scroll": 787.0,
+        "user_rows": 3.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -787,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": false
+      },
+      {
+        "frame": 4,
+        "phase": "wheel",
+        "marker": "print(209)",
+        "payload_rows": [
+          6
+        ],
+        "recorder_rows": [
+          6
+        ],
+        "scroll": 797.0,
+        "user_rows": 3.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              320,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -787,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 5,
+        "phase": "wheel",
+        "marker": "print(209)",
+        "payload_rows": [
+          6
+        ],
+        "recorder_rows": [
+          6
+        ],
+        "scroll": 797.0,
+        "user_rows": 3.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -797,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 10,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          6
+        ],
+        "recorder_rows": [
+          6
+        ],
+        "scroll": 797.0,
+        "user_rows": 3.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -797,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 11,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          6
+        ],
+        "recorder_rows": [
+          6
+        ],
+        "scroll": 797.0,
+        "user_rows": 3.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -797,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 12,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 798,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -798,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 12,
+        "phase": "keyboard",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 798,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -798,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 13,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 798,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -798,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 13,
+        "phase": "keyboard",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 798,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -798,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 14,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 898.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              410,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -798,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 14,
+        "phase": "keyboard",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 898.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              410,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -798,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 15,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 898.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -898,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 15,
+        "phase": "keyboard",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 898.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -898,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 17,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 898.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -898,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 17,
+        "phase": "keyboard",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 898.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -898,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 18,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 898.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -898,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 18,
+        "phase": "keyboard",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 898.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -898,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 19,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 898.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -898,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 19,
+        "phase": "keyboard",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 898.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -898,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 20,
+        "phase": "keyboard",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 898.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -898,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 20,
+        "phase": "keyboard",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 898.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -898,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 26,
+        "phase": "stationary",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 998.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              410,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -898,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 26,
+        "phase": "stationary",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 998.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              410,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -898,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 26,
+        "phase": "stationary",
+        "marker": "print(213)",
+        "payload_rows": [
+          9
+        ],
+        "recorder_rows": [
+          9
+        ],
+        "scroll": 998.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              410,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -898,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 27,
+        "phase": "stationary",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 998.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -998,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 27,
+        "phase": "stationary",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 998.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -998,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 27,
+        "phase": "stationary",
+        "marker": "print(213)",
+        "payload_rows": [
+          9
+        ],
+        "recorder_rows": [
+          9
+        ],
+        "scroll": 998.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -998,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 32,
+        "phase": "stationary",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 998.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -998,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": false
+      },
+      {
+        "frame": 32,
+        "phase": "stationary",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 998.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -998,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": false
+      },
+      {
+        "frame": 32,
+        "phase": "stationary",
+        "marker": "print(213)",
+        "payload_rows": [
+          9
+        ],
+        "recorder_rows": [
+          9
+        ],
+        "scroll": 998.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -998,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": false
+      },
+      {
+        "frame": 33,
+        "phase": "stationary",
+        "marker": "print(209)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 998.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -998,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": false
+      },
+      {
+        "frame": 33,
+        "phase": "stationary",
+        "marker": "print(212)",
+        "payload_rows": [
+          8
+        ],
+        "recorder_rows": [
+          8
+        ],
+        "scroll": 998.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -998,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": false
+      },
+      {
+        "frame": 33,
+        "phase": "stationary",
+        "marker": "print(213)",
+        "payload_rows": [
+          9
+        ],
+        "recorder_rows": [
+          9
+        ],
+        "scroll": 998.0,
+        "user_rows": 4.0,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -998,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": false
+      },
+      {
+        "frame": 40,
+        "phase": "moving",
+        "marker": "print(209)",
+        "payload_rows": [
+          1
+        ],
+        "recorder_rows": [
+          1
+        ],
+        "scroll": 1001.9733222129378,
+        "user_rows": 7.973322212937774,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -998,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 40,
+        "phase": "moving",
+        "marker": "print(212)",
+        "payload_rows": [
+          4
+        ],
+        "recorder_rows": [
+          4
+        ],
+        "scroll": 1001.9733222129378,
+        "user_rows": 7.973322212937774,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -998,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 40,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          5
+        ],
+        "recorder_rows": [
+          5
+        ],
+        "scroll": 1001.9733222129378,
+        "user_rows": 7.973322212937774,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              310,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -998,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 42,
+        "phase": "moving",
+        "marker": "print(212)",
+        "payload_rows": [
+          1
+        ],
+        "recorder_rows": [
+          1
+        ],
+        "scroll": 1005.0125551581535,
+        "user_rows": 11.012555158153532,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              306,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1002,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      },
+      {
+        "frame": 42,
+        "phase": "moving",
+        "marker": "print(213)",
+        "payload_rows": [
+          2
+        ],
+        "recorder_rows": [
+          2
+        ],
+        "scroll": 1005.0125551581535,
+        "user_rows": 11.012555158153532,
+        "cached_full_geometry": [
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              306,
+              19,
+              3
+            ]
+          },
+          {
+            "kind": "PageControl",
+            "region": [
+              0,
+              -1002,
+              21,
+              3
+            ]
+          }
+        ],
+        "full_map_invalidated": true
+      }
+    ],
+    "resources": {
+      "cpu.max": "200000 100000",
+      "memory.max": "6442450944",
+      "memory.swap.max": "0",
+      "nice": 15,
+      "io": "idle"
+    },
+    "child_exit": {
+      "exit_code": 0,
+      "terminated_by_parent": false
+    },
+    "writer": {
+      "clock_ticks_per_second": 100,
+      "returned_drains": 2,
+      "drains": [
+        {
+          "returned": true,
+          "elapsed_ns": 3796693488,
+          "sample_span_ns": 3798077422,
+          "sampling_excess_ns": 1383934,
+          "budget_at_entry_ms": 4998.825212998781,
+          "remaining_at_return_ms": 1202.1317249746062,
+          "entry": {
+            "counters": {
+              "user_ticks": 0,
+              "system_ticks": 0,
+              "start_ticks": 47656269
+            },
+            "unavailable": null,
+            "scheduler": {
+              "runtime_ns": 6615064,
+              "runqueue_wait_ns": 4386,
+              "timeslices": 681
+            },
+            "scheduler_unavailable": null,
+            "started_offset_ns": -572891,
+            "ended_offset_ns": -2469
+          },
+          "end": {
+            "counters": {
+              "user_ticks": 152,
+              "system_ticks": 17,
+              "start_ticks": 47656269
+            },
+            "unavailable": null,
+            "scheduler": {
+              "runtime_ns": 1703530601,
+              "runqueue_wait_ns": 2272248,
+              "timeslices": 21124
+            },
+            "scheduler_unavailable": null,
+            "started_offset_ns": 3796694643,
+            "ended_offset_ns": 3797504531
+          },
+          "cpu_ns": 1690000000,
+          "unavailable": null,
+          "scheduler_delta": {
+            "runtime_ns": 1696915537,
+            "runqueue_wait_ns": 2267862,
+            "timeslices": 20443,
+            "unavailable": null
+          },
+          "committed_at_entry": 10,
+          "committed_at_return": 2059,
+          "pending_at_entry": 2049,
+          "pending_at_return": 0,
+          "failed": false
+        },
+        {
+          "returned": true,
+          "elapsed_ns": 16447773,
+          "sample_span_ns": 16835200,
+          "sampling_excess_ns": 387427,
+          "budget_at_entry_ms": 1998.5460129682906,
+          "remaining_at_return_ms": 1982.0982399978675,
+          "entry": {
+            "counters": {
+              "user_ticks": 153,
+              "system_ticks": 17,
+              "start_ticks": 47656269
+            },
+            "unavailable": null,
+            "scheduler": {
+              "runtime_ns": 1713245582,
+              "runqueue_wait_ns": 2294141,
+              "timeslices": 22086
+            },
+            "scheduler_unavailable": null,
+            "started_offset_ns": -224057,
+            "ended_offset_ns": -1721
+          },
+          "end": {
+            "counters": {
+              "user_ticks": 155,
+              "system_ticks": 17,
+              "start_ticks": 47656269
+            },
+            "unavailable": null,
+            "scheduler": {
+              "runtime_ns": 1726565049,
+              "runqueue_wait_ns": 2309828,
+              "timeslices": 22390
+            },
+            "scheduler_unavailable": null,
+            "started_offset_ns": 16448471,
+            "ended_offset_ns": 16611143
+          },
+          "cpu_ns": 20000000,
+          "unavailable": null,
+          "scheduler_delta": {
+            "runtime_ns": 13319467,
+            "runqueue_wait_ns": 15687,
+            "timeslices": 304,
+            "unavailable": null
+          },
+          "committed_at_entry": 2064,
+          "committed_at_return": 2070,
+          "pending_at_entry": 6,
+          "pending_at_return": 0,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "recorded_at": "2026-10-24T00:19:35.743423Z"
+}

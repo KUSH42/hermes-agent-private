@@ -2822,3 +2822,64 @@ TUI suite is excluded by project workflow. Runpod and provider work do not
 repeat. Raw failures remain under `/tmp/hermes-spr-i27-native-*` and
 `/tmp/hermes-spr-i28-native-*`; frame baseline, red, focused, and renewal
 records remain in `integration/i28-*`.
+
+## Display payload boundaries, 2026-10-24
+
+I29 compares accepted driver writes with recorded rows. The bounded control
+uses Textual `App._display`: null and batched calls produce no writes;
+a valid update retains the preceding source rows after `scroll_y` changes;
+a scroll layout moves those rows by six. The control also covers color
+escapes, cursor-split markers, and recorder-close cleanup. The first control
+incorrectly compares every byte, including a changed scrollbar; its raw
+records remain in `/tmp/hermes-spr-i29-control`. The corrected controls pass.
+
+The first native attempt loses its observer environment at child creation
+and fails a wheel assertion: `print(209)` expects row 6 but records row 9.
+The second attempt retains the setting but fails the unchanged five-second
+setup deadline before observer installation. The two following observed
+80×24 effects-on cases pass. They produce 57 and 41 complete watched-marker
+checks, with no difference between payload and recorder rows. Their setup
+drains take 3.953 s and 3.797 s; both children exit zero without termination.
+All attempts remain in `/tmp/hermes-spr-i29-*`.
+
+The [payload record](i29-payload.json) owns sanitized results and resource
+settings. CPU is limited to two CPUs, memory to 6 GiB, and additional swap
+to zero; Nice is 15 and I/O priority is idle. Limits are checked before
+running native cases and the final bounded controls. Driver acceptance is
+not a physical terminal paint receipt. Marker extraction covers complete
+synthetic ASCII markers in cursor-addressed runs; absence does not prove
+missing screen content. Observer overhead and historical failure timing
+remain unverified. The two pre-existing reasoning gaps remain open.
+
+Textual `Widget.watch_scroll_y` queues refresh work. Existing compositor
+geometry owns a supplied payload; current scroll state can precede that
+geometry. `Compositor.find_widget` can also arrange through lazy `full_map`
+when a requested widget is absent from the visible map. I30 checks whether
+the recorder's four off-screen debug-region reads cause that side effect.
+No runtime behavior, valid-update assertion, or acceptance rule changes.
+
+## Off-screen debug observation, 2026-10-24
+
+I30 proves a recorder side effect: reading an off-screen debug control's
+`region` calls Textual `_arrange_root`. The new mounted regression fails
+with one arrangement, then passes with none after the repair. Debug geometry
+now reads existing maps; unavailable regions are null. This bounded repair
+does not establish that every recorder read is free of side effects.
+
+Frame baseline: 57 passed, three failed in 194.39 s. Final: 57 passed, four
+failed in 208.98 s, with zero skips. Two reasoning cases and the reduced-motion
+rapid-resize case fail in both runs. The additional effects-on assistant
+code-row failure also appears in I28 baseline. Final frame 5 shows
+`print(101)` at rows 7 and 9. No valid-update assertion changes. The user
+asks to fix code-row failures next; SPR-T6-I31-CODE owns that continuation.
+
+The 160×48 effects-on native attempt fails the five-second writer setup
+check before recorder installation. Its retry passes with 84 complete
+watched-marker payload checks and no recorder-row contradictions. Setup
+takes 4.622 s. Both children exit zero without parent termination; the
+first parent retains failure. The [observer record](i30-observer.json)
+retains commands, limits, source hashes at collection, results, and both
+attempts. Raw native records remain in `/tmp/hermes-spr-i30-native*`.
+Writer setup remains unresolved; these checks do not renew the full matrix
+or complete series acceptance. The full TUI suite is excluded by repository
+instructions; this change runs its frame-owner file before and after repair.

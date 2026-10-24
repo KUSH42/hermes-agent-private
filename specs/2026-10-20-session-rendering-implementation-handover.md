@@ -58,10 +58,37 @@ runtime scheduling versus recorder timing remains unverified. The recorder
 eligibility repair alone does not remove the mismatch. Raw renewal cases
 remain under `/tmp/hermes-spr-i28-native-*`.
 
-Next task: SPR-T6-I29-PAYLOAD in the index. Compare delivered display
-payloads, compositor geometry, and scroll state at one boundary before
-changing runtime behavior or acceptance. Preserve both failed matrices,
-all valid-update assertions, and the two separate reasoning gaps.
+I29 proves that accepted Textual payloads can retain preceding geometry
+while current scroll state has already advanced. Null and batched controls
+write nothing; a completed scroll layout moves source rows by six. Two
+observed 80×24 effects-on native cases pass with 57 and 41 matching watched
+marker writes. An unobserved attempt fails a wheel assertion; another
+attempt fails setup before observer installation. The payload observer
+retains actual driver writes without rendering the payload again. Driver
+acceptance does not prove physical terminal paint. The sanitized record is
+`integration/i29-payload.json`.
+
+I30 repairs a second recorder side effect. Reading off-screen debug-widget
+regions can trigger lazy compositor arrangement. The mounted regression
+observes one arrangement before repair and none after it. The recorder now
+uses existing maps and records unavailable debug geometry as null. Existing
+row assertions remain unchanged. Baseline: 57 passed, three failed. Renewal:
+57 passed, four failed, zero skipped. All four failures predate this repair:
+two reasoning gaps, the code-row case also failed in I28 baseline, and the
+resize case failed in I30 baseline. A 160×48 effects-on attempt fails setup;
+its retry passes with 84 matching payload/recorder checks and a 4.622 s
+setup drain. Both children exit zero; the failed parent remains failed.
+Evidence: `integration/i30-observer.json` and `i30-{baseline,red,focused,final}/`.
+Writer setup and series acceptance remain unresolved.
+
+Next task: SPR-T6-I31-CODE in the index. The user asks to fix code-row
+failures next. I30 final is the current frame-file baseline. Its effects-on
+100×40 assistant case records `print(101)` twice in frame 5, at rows 7 and 9.
+Trace archive and preview ownership before runtime edits. Preserve all
+assertions, failed evidence, and the separate reasoning and setup gaps.
+The first focused code-row run passes; the next fails with duplicate rows
+7 and 9 in frame 8. Its frame and event traces remain in
+`/tmp/hermes-spr-code-row-retry/`; commands live in `integration/i31-code-*`.
 
 The TUI skill and evidence report now record reusable details. Eight
 forwarding controls, Ruff, whitespace, and skill-link checks pass. Memory

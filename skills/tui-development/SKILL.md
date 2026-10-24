@@ -70,6 +70,15 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: An accepted Textual display payload can retain preceding scroll
+  geometry after `scroll_y` changes. Observe actual driver writes before
+  recomputing compositor strips. `Compositor.full_map` can trigger layout;
+  diagnostic snapshots use cached maps and record their invalidation state.
+  `FrameRecorder` records unavailable off-screen debug regions as `None`;
+  its mounted regression forbids arrangement during that observation.
+  See `display_payload.py` and its bounded control in the session integration
+  verification directory.
+
 - 2026-10-24: `FrameRecorder.display` excludes null payloads and active
   batches before recording a frame, while delegating every call to Textual.
   `ArchiveWriter._submit_waiters` preserves capacity notifications for blocked

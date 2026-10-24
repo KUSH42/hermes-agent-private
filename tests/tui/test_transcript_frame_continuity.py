@@ -227,7 +227,12 @@ class FrameRecorder:
                                 source_ranges=segment.get("source_ranges", ()),
                                 present=sum(marker[0] in value for value in frame["rows"]) == 1))
         frame["event_sequence"] = len(self.events)
-        frame["geometry"] = [dict(kind=type(w).__name__, region=list(w.region))
+        compositor = ctx.app.screen._compositor
+        geometry = (compositor._visible_map if compositor._full_map_invalidated
+                    else compositor._full_map)
+        frame["geometry"] = [dict(kind=type(w).__name__,
+                                  region=list(geometry[w].region)
+                                  if geometry is not None and w in geometry else None)
                              for w in (window.top, window.bottom, window.earlier, window.later)]
         frame["markers"] = [dict(marker=value["marker"], expected_row=value["row"],
             rows=[i for i, row in enumerate(frame["rows"]) if value["marker"] in row])
@@ -294,6 +299,31 @@ def marker_frames(ctx, marker, start):
     assert frames, "The probe must observe actual paints"
     return [(frame["frame"], [i for i, row in enumerate(frame["rows"]) if marker in row])
             for frame in frames]
+
+
+@pytest.mark.asyncio
+async def test_recorder_does_not_arrange_offscreen_debug_geometry(tmp_path, monkeypatch):
+    """Observing a paint must not run layout to locate off-screen debug widgets."""
+    async with mounted(tmp_path, monkeypatch, name="display-geometry-observation") as ctx:
+        compositor = ctx.app.screen._compositor
+        update = compositor.render_update(full=True)
+        assert update is not None
+        controls = (ctx.window.top, ctx.window.bottom, ctx.window.earlier, ctx.window.later)
+        visible = {widget: geometry for widget, geometry in compositor._full_map.items()
+                   if widget not in controls}
+        with ExitStack() as hooks:
+            hooks.enter_context(patch.object(compositor, "_full_map", dict(compositor._full_map)))
+            hooks.enter_context(patch.object(compositor, "_full_map_invalidated", True))
+            hooks.enter_context(patch.object(compositor, "_visible_map", visible))
+            hooks.enter_context(patch.object(compositor, "_visible_widgets", None))
+            arrange = hooks.enter_context(patch.object(compositor, "_arrange_root",
+                                                       wraps=compositor._arrange_root))
+            count = len(ctx.recorder.frames)
+            ctx.app._display(ctx.app.screen, update)
+            assert len(ctx.recorder.frames) == count + 1
+            assert arrange.call_count == 0
+            assert compositor._full_map_invalidated
+            assert all(value["region"] is None for value in ctx.recorder.frames[-1]["geometry"])
 
 
 @pytest.mark.asyncio

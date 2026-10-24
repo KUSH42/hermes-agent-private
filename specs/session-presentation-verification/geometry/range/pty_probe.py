@@ -134,6 +134,9 @@ def child(out, effects, observe_writer=False, observe_costs=False, observe_cpu=F
                 panel.focus(scroll_visible=False)
                 await asyncio.sleep(.1)
                 recorder = FrameRecorder(ctx, 'terminal')
+                if os.environ.get('SPR_DISPLAY_PAYLOADS') == '1':
+                    from display_payload import observe_display_payloads
+                    recorder.hooks.enter_context(observe_display_payloads(recorder))
                 write = window.service.store.write_geometry_hints
                 def held(changes):
                     entered.set()
@@ -290,7 +293,7 @@ def parent(out, selected=None, observe_writer=False, observe_costs=False, observ
             pid, master = pty.fork()
             if pid == 0:
                 fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', height, width, 0, 0))
-                env = {key: os.environ[key] for key in ('PATH', 'HOME', 'LANG', 'LC_ALL') if key in os.environ}
+                env = {key: os.environ[key] for key in ('PATH', 'HOME', 'LANG', 'LC_ALL', 'SPR_DISPLAY_PAYLOADS') if key in os.environ}
                 env.update(TERM='xterm-256color', HERMES_HOME=str(case / 'home'),
                            HERMES_TYPEWRITER='0', HERMES_REDUCED_MOTION='0' if effects else '1')
                 os.execve(sys.executable, [sys.executable, str(Path(__file__).resolve()),
