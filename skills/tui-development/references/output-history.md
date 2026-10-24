@@ -933,6 +933,17 @@ without tracing. See the [retention report](../../../specs/session-presentation-
 
 ## Changelog
 
+- 2026-10-24: `FrameRecorder.display` captures payload and batch eligibility
+  before calling Textual's original `_display`. Null payloads and active
+  batches produce no frame, event, or paint signal. Valid updates retain
+  every source-row assertion. A passing renewal does not explain a historical
+  row mismatch without matching evidence from that attempt.
+- 2026-10-24: `ArchiveWriter` counts blocked `submit` callers under its
+  condition through `try`/`finally`. Successful partial commits notify only
+  when submitters wait; an empty queue always notifies drainers. Preserve
+  error, retry, admission, stopping, receipt, and deadline behavior. Test
+  capacity release while a later write remains blocked, not only after drain.
+
 - 2026-10-24: Add optional first-drain attachment, exact deadline forwarding,
   CPU-nesting and no-drain controls, and attachment-failure cleanup after
   condition release. Preserve fixture timing uncertainty and trace coverage.

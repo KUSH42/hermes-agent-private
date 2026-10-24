@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import cProfile
 from contextlib import nullcontext
 import fcntl
 import hashlib
@@ -31,6 +32,7 @@ from writer_observer import observe_writer_failures
 from writer_costs import observe_writer_costs
 from writer_cpu import observe_writer_cpu, validate_cpu_mode
 from writer_targeted import observe_writer_targeted, validate_targeted_mode
+from writer_quiet import quiet_partial_notifications
 from tests.tui.test_transcript_geometry import seed_range_archive, settle_slots, drain_hints, queue_range_correction
 from tests.tui.test_transcript_store import make_store
 from tests.tui.test_transcript_rollout import make_app, ready
@@ -62,7 +64,7 @@ def reap_child(pid, pump, grace):
     return dict(exit_code=os.waitstatus_to_exitcode(status), terminated_by_parent=terminated)
 
 
-def child(out, effects, observe_writer=False, observe_costs=False, observe_cpu=False, *, observe_stacks=False):
+def child(out, effects, observe_writer=False, observe_costs=False, observe_cpu=False, *, observe_stacks=False, profile_setup=False, quiet_partial=False):
     validate_cpu_mode(observe_writer, observe_costs, observe_cpu)
     validate_targeted_mode(observe_stacks, observe_cpu)
     resources, _boundary = limits()
@@ -108,7 +110,17 @@ def child(out, effects, observe_writer=False, observe_costs=False, observe_cpu=F
                 await produce(ctx, app.write_output, source_text)
                 assert await asyncio.to_thread(app._stream_ingress.drain, time.monotonic() + 5)
                 assert await asyncio.to_thread(app._stream_ingress.wait_projection, time.monotonic() + 5)
-                assert await asyncio.to_thread(window.service.writer.drain, time.monotonic() + 5)
+                profiler = cProfile.Profile(timer=time.thread_time_ns, timeunit=1e-9) if profile_setup else None
+                if profiler is not None:
+                    profiler.enable()
+                try:
+                    with (quiet_partial_notifications(window.service.writer, out / 'notify-control.json')
+                          if quiet_partial else nullcontext()):
+                        assert await asyncio.to_thread(window.service.writer.drain, time.monotonic() + 5)
+                finally:
+                    if profiler is not None:
+                        profiler.disable()
+                        profiler.dump_stats(str(out / 'setup.prof'))
                 if window.service._ui_tail is not None:
                     await window.service._ui_tail
                 await settle_slots(window)
@@ -263,7 +275,7 @@ def child(out, effects, observe_writer=False, observe_costs=False, observe_cpu=F
             db.close()
 
 
-def parent(out, selected=None, observe_writer=False, observe_costs=False, observe_cpu=False, *, observe_stacks=False):
+def parent(out, selected=None, observe_writer=False, observe_costs=False, observe_cpu=False, *, observe_stacks=False, profile_setup=False, quiet_partial=False):
     validate_cpu_mode(observe_writer, observe_costs, observe_cpu)
     validate_targeted_mode(observe_stacks, observe_cpu)
     limits()
@@ -286,7 +298,9 @@ def parent(out, selected=None, observe_writer=False, observe_costs=False, observ
                           *(['--observe-writer'] if observe_writer else []),
                           *(['--observe-writer-costs'] if observe_costs else []),
                           *(['--observe-writer-cpu'] if observe_cpu else []),
-                          *(['--observe-writer-stacks'] if observe_stacks else [])], env)
+                          *(['--observe-writer-stacks'] if observe_stacks else []),
+                          *(['--profile-setup'] if profile_setup else []),
+                          *(['--quiet-partial-notify'] if quiet_partial else [])], env)
             raw = bytearray()
             def pump():
                 if select.select([master], [], [], .02)[0]:
@@ -350,9 +364,13 @@ if __name__ == '__main__':
     if sys.argv[1] == '--child':
         child(Path(sys.argv[2]), bool(int(sys.argv[3])), '--observe-writer' in sys.argv[4:],
               '--observe-writer-costs' in sys.argv[4:], '--observe-writer-cpu' in sys.argv[4:],
-              observe_stacks='--observe-writer-stacks' in sys.argv[4:])
+              observe_stacks='--observe-writer-stacks' in sys.argv[4:],
+              **({'profile_setup': True} if '--profile-setup' in sys.argv[4:] else {}),
+              **({'quiet_partial': True} if '--quiet-partial-notify' in sys.argv[4:] else {}))
     else:
         parent(Path(sys.argv[1]).resolve(), sys.argv[2] if len(sys.argv) > 2 else None,
                '--observe-writer' in sys.argv[3:], '--observe-writer-costs' in sys.argv[3:],
                '--observe-writer-cpu' in sys.argv[3:],
-               observe_stacks='--observe-writer-stacks' in sys.argv[3:])
+               observe_stacks='--observe-writer-stacks' in sys.argv[3:],
+               **({'profile_setup': True} if '--profile-setup' in sys.argv[3:] else {}),
+               **({'quiet_partial': True} if '--quiet-partial-notify' in sys.argv[3:] else {}))

@@ -174,26 +174,31 @@ def forwarding_controls():
     def execve(_program, arguments, _environment):
         assert arguments.count('--observe-writer-stacks') == 1
         assert arguments.count('--observe-writer-cpu') == 1
+        assert arguments.count('--profile-setup') == int(profile)
         raise Forwarded()
 
-    with tempfile.TemporaryDirectory() as directory, patch.object(module, 'limits'), (
-            patch.object(module.pty, 'fork', return_value=(0, 0))), (
-            patch.object(module.fcntl, 'ioctl')), patch.object(module.os, 'execve', execve):
-        try:
-            module.parent(Path(directory) / 'case', '160x48-1', observe_cpu=True, observe_stacks=True)
-        except Forwarded:
-            checks.append('parent-exec')  # Expected intercepted exec; no PTY child starts.
-        else:
-            raise AssertionError('Stack flag not forwarded')
+    for profile in (False, True):
+        with tempfile.TemporaryDirectory() as directory, patch.object(module, 'limits'), (
+                patch.object(module.pty, 'fork', return_value=(0, 0))), (
+                patch.object(module.fcntl, 'ioctl')), patch.object(module.os, 'execve', execve):
+            try:
+                module.parent(Path(directory) / 'case', '160x48-1', observe_cpu=True,
+                              observe_stacks=True, profile_setup=profile)
+            except Forwarded:
+                checks.append('parent-exec-profile' if profile else 'parent-exec')  # Expected intercepted exec; no PTY child starts.
+            else:
+                raise AssertionError('Observer flags not forwarded')
     entry = ast.Module(body=[ast.parse(path.read_text()).body[-1]], type_ignores=[])
     for arguments, target in ((['--child', 'synthetic-output', '1'], 'child'),
                               (['synthetic-output', '160x48-1'], 'parent')):
-        with patch.object(sys, 'argv', [str(path), *arguments,
-                          '--observe-writer-cpu', '--observe-writer-stacks']), patch.object(module, target) as called:
-            exec(compile(entry, str(path), 'exec'), dict(vars(module), __name__='__main__'))
-            assert called.call_args.kwargs == dict(observe_stacks=True)
-            assert called.call_args.args[-3:] == (False, False, True)
-            checks.append(target + '-cli')
+        for profile in (False, True):
+            with patch.object(sys, 'argv', [str(path), *arguments,
+                              '--observe-writer-cpu', '--observe-writer-stacks',
+                              *(['--profile-setup'] if profile else [])]), patch.object(module, target) as called:
+                exec(compile(entry, str(path), 'exec'), dict(vars(module), __name__='__main__'))
+                assert called.call_args.kwargs == dict(observe_stacks=True, **({'profile_setup': True} if profile else {}))
+                assert called.call_args.args[-3:] == (False, False, True)
+                checks.append(target + ('-cli-profile' if profile else '-cli'))
     for target, arguments in ((module.parent, (Path('synthetic-output'),)),
                               (module.child, (Path('synthetic-output'), True))):
         try:

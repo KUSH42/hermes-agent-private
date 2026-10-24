@@ -1,5 +1,76 @@
 # Session rendering implementation handover
 
+## Resume checkpoint, 2026-10-24
+
+The continuation starts from pushed revision `40021825488` on `dev`,
+tracking `private/dev`. The recorder and writer repair commit owns this
+checkpoint; use `git log -1` for its revision. No push is requested. The goal
+remains active. The index owns the
+[goal-scoped verification waiver](2026-10-20-session-presentation-index.md#goal-verification-authorization);
+fixed deadlines, resource limits, and the Runpod exclusion remain in force.
+No task process remains active at this checkpoint.
+
+I25 adds opt-in main-thread CPU profiling to the native harness. I26's two
+comparison orders favor suppressing partial writer condition notifications.
+Their sanitized records are `integration/writer-setup-profile.json` and
+`integration/writer-notification-comparison.json` under the verification
+directory. The experimental `writer_quiet.py` is diagnostic only; it does
+not prove producer-capacity safety.
+
+I27's production change in `services/transcript.py` adds `_submit_waiters`.
+After a successful commit, the writer notifies waiters only when the queue
+empties or submitters wait.
+Retry, failure, stopping, deadlines, and receipts retain their existing
+behavior. Two new capture regressions first produce one failure and one
+pass, then both pass after repair. The owner baseline has 132 passed and
+32 skipped; renewal has 134 passed and the same skips, with no failures or
+errors. All skips are opt-in latency/allocation benchmarks. Evidence lives
+in `integration/i27-baseline/`, `i27-focused/`, and `i27-final/`.
+
+All four I27 native setup drains meet five seconds: 3.646 s, 3.501 s,
+3.218 s, and 4.861 s. Three complete cases pass. The 160×48 effects-on case
+fails a moving-drag row assertion: frame 55 expects `print(225)` at row 15
+but records row 21. The next frame records row 15. An isolated old-source
+case and a repaired-source retry both pass. This mismatch remains
+unexplained; do not label the original matrix passed. Raw cases remain in
+`/tmp/hermes-spr-i27-native-*`, `/tmp/hermes-spr-i27-old-native`, and
+`/tmp/hermes-spr-i27-retry`.
+
+I28 repairs an independent recorder defect: `FrameRecorder.display` records
+calls that Textual ignores for a null payload or active batch. The recorder
+now captures eligibility before delegating every call. Its new regression
+fails before repair and passes after repair. Valid-update assertions remain
+unchanged. Baseline: 55 passed, four failed; renewal: 58 passed, two failed,
+no skips. Both remaining failures predate the repair. The reasoning-growth
+case logs a missing live-anchor move target at `window.py:1680`; the
+reasoning-region case finds no child IDs before its frame checks. Their full
+causes remain unverified. Evidence: `integration/i28-baseline/`, `i28-red/`,
+`i28-focused/`, and `i28-final/`.
+
+The renewed native matrix passes three cases and fails the 80×24 effects-on
+moving-drag assertion. All four setup drains meet five seconds: 3.607 s,
+4.156 s, 3.464 s, and 4.274 s. All children exit zero without termination;
+the failed parent retains status 1. The sanitized `integration/i28-native.json`
+records this matrix and compares I27 frame 55 with I28 frame 41. Both pair
+newer scroll state with preceding compositor geometry. Their next frames
+show the expected row after geometry advances. This narrows the diagnosis;
+runtime scheduling versus recorder timing remains unverified. The recorder
+eligibility repair alone does not remove the mismatch. Raw renewal cases
+remain under `/tmp/hermes-spr-i28-native-*`.
+
+Next task: SPR-T6-I29-PAYLOAD in the index. Compare delivered display
+payloads, compositor geometry, and scroll state at one boundary before
+changing runtime behavior or acceptance. Preserve both failed matrices,
+all valid-update assertions, and the two separate reasoning gaps.
+
+The TUI skill and evidence report now record reusable details. Eight
+forwarding controls, Ruff, whitespace, and skill-link checks pass. Memory
+updates are skipped: this checkpoint, source, and tracked evidence own the
+new facts; no separate preference or correction needs storage.
+Do not repeat provider or Runpod work to resume this checkpoint.
+
+## Earlier implementation record
+
 Rendering, complete reasoning copy, persisted geometry hints, and range
 geometry are implemented and accepted. SPR-T4 completes on 2026-10-21:
 a fresh 16-run sample passes the amended TG-AC4 rule, and the owner

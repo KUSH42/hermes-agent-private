@@ -178,8 +178,11 @@ class FrameRecorder:
         assert required <= kinds, (phase, required - kinds)
         assert all(a["monotonic"] <= b["monotonic"] for a, b in zip(events, events[1:]))
 
-    def display(self, *args, **kwargs):
-        self.original(*args, **kwargs)
+    def display(self, screen, renderable):
+        eligible = renderable is not None and not self.ctx.app._batch_count
+        self.original(screen, renderable)
+        if not eligible:
+            return
         ctx = self.ctx
         panel, window = ctx.app._output_panel, ctx.window
         frame = dict(
@@ -291,6 +294,24 @@ def marker_frames(ctx, marker, start):
     assert frames, "The probe must observe actual paints"
     return [(frame["frame"], [i for i, row in enumerate(frame["rows"]) if marker in row])
             for frame in frames]
+
+
+@pytest.mark.asyncio
+async def test_recorder_ignores_null_and_batched_display_attempts(tmp_path, monkeypatch):
+    """Ignored display calls must not fabricate frames or false source-row failures."""
+    async with mounted(tmp_path, monkeypatch, name="display-eligibility") as ctx:
+        update = ctx.app.screen._compositor.render_update(full=True)
+        assert update is not None
+        count = len(ctx.recorder.frames)
+        ctx.app._display(ctx.app.screen, None)
+        assert len(ctx.recorder.frames) == count
+        with ctx.app.batch_update():
+            count = len(ctx.recorder.frames)
+            ctx.app._display(ctx.app.screen, update)
+            assert len(ctx.recorder.frames) == count
+        count = len(ctx.recorder.frames)
+        ctx.app._display(ctx.app.screen, update)
+        assert len(ctx.recorder.frames) == count + 1
 
 
 @pytest.mark.asyncio

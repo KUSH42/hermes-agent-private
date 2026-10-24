@@ -70,6 +70,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: `FrameRecorder.display` excludes null payloads and active
+  batches before recording a frame, while delegating every call to Textual.
+  `ArchiveWriter._submit_waiters` preserves capacity notifications for blocked
+  producers while quiet partial commits avoid waking drainers. See
+  [output history](references/output-history.md#changelog).
+
 - 2026-10-24: `observe_writer_targeted(..., attach_on_drain=True)` captures
   the first selected drain within its existing deadline. Stop a writer after
   failed attachment only after releasing its condition and restoring patches.

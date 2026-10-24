@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 import threading
 import time
@@ -11,7 +12,7 @@ from unittest.mock import Mock
 import pytest
 
 from hermes_cli.tui.services.transcript import TranscriptService, ArchiveWriter
-from hermes_cli.tui.transcript.policy import POLICY
+from hermes_cli.tui.transcript.policy import POLICY, operation_size
 from hermes_cli.tui.transcript.store import TranscriptStore
 from tests.tui.test_transcript_store import make_store, batch
 
@@ -44,6 +45,119 @@ def finish(db, service):
     service.writer.finish(time.monotonic() + 5)
     service.closed = True
     db.close()
+
+
+def test_partial_commits_do_not_wake_drainers_without_blocked_producers(tmp_path, monkeypatch):
+    """Drainers need the empty queue, so partial commits must not create repeated wakeups."""
+    db, store = make_store(tmp_path)
+    entered, release, waiting = threading.Event(), threading.Event(), threading.Event()
+    original_append = store.append_batch
+
+    def append(capture, operation, records):
+        if operation == 1:
+            entered.set()
+            assert release.wait(5)
+        return original_append(capture, operation, records)
+
+    monkeypatch.setattr(store, "append_batch", append)
+    writer = ArchiveWriter(store, "synthetic-capture")
+    original_notify, original_wait = writer.condition.notify_all, writer.condition.wait
+    notifications = []
+
+    def notify():
+        if threading.current_thread() is writer.thread:
+            notifications.append(len(writer.pending))
+        return original_notify()
+
+    def wait(timeout=None):
+        if threading.current_thread() is not writer.thread:
+            waiting.set()
+        return original_wait(timeout)
+
+    monkeypatch.setattr(writer.condition, "notify_all", notify)
+    monkeypatch.setattr(writer.condition, "wait", wait)
+    executor = ThreadPoolExecutor(max_workers=1)
+    try:
+        receipts = [writer.submit([dict(record="entry", entry_id=f"notify-{i}", kind="prose")])
+                    for i in range(3)]
+        assert entered.wait(5)
+        drained = executor.submit(writer.drain, time.monotonic() + 5)
+        assert waiting.wait(5)
+        release.set()
+        assert drained.result(timeout=5)
+        assert all(receipt.result(timeout=5) for receipt in receipts)
+        assert notifications == [0]
+    finally:
+        release.set()
+        assert writer.finish(time.monotonic() + 5)
+        executor.shutdown(wait=True)
+        db.close()
+
+
+def test_blocked_producer_gets_capacity_notification_before_queue_empties(tmp_path, monkeypatch):
+    """A partial durable commit must release producer capacity while later writes remain queued."""
+    db, store = make_store(tmp_path)
+    first, second = threading.Event(), threading.Event()
+    release_first, release_second = threading.Event(), threading.Event()
+    blocked, capacity = threading.Event(), threading.Event()
+    original_append = store.append_batch
+
+    def append(capture, operation, records):
+        if operation == 1:
+            first.set()
+            assert release_first.wait(5)
+        elif operation == 2:
+            second.set()
+            assert release_second.wait(5)
+        return original_append(capture, operation, records)
+
+    monkeypatch.setattr(store, "append_batch", append)
+    writer = ArchiveWriter(store, "synthetic-capture")
+    records = [[dict(record="entry", entry_id=f"capacity-{i}", kind="prose")] for i in range(3)]
+    sizes = [operation_size(store.session_id, "synthetic-capture", i + 1, row)
+             for i, row in enumerate(records)]
+    writer.policy = replace(writer.policy, writer_batch_bytes=max(sizes),
+                            writer_queue_bytes=sum(sizes[:2]))
+    original_notify, original_wait = writer.condition.notify_all, writer.condition.wait
+    producer = []
+
+    def notify():
+        if threading.current_thread() is writer.thread and writer.pending and blocked.is_set():
+            capacity.set()
+        return original_notify()
+
+    def wait(timeout=None):
+        if threading.get_ident() in producer:
+            blocked.set()
+        return original_wait(timeout)
+
+    def submit():
+        producer.append(threading.get_ident())
+        return writer.submit(records[2])
+
+    monkeypatch.setattr(writer.condition, "notify_all", notify)
+    monkeypatch.setattr(writer.condition, "wait", wait)
+    executor = ThreadPoolExecutor(max_workers=1)
+    try:
+        receipts = [writer.submit(row) for row in records[:2]]
+        assert first.wait(5)
+        submitted = executor.submit(submit)
+        assert blocked.wait(5)
+        release_first.set()
+        assert capacity.wait(5)
+        assert second.wait(5)
+        third = submitted.result(timeout=5)
+        assert not third.done()
+        with writer.condition:
+            assert writer.pending and writer.pending_bytes <= writer.policy.writer_queue_bytes
+        release_second.set()
+        assert all(receipt.result(timeout=5) for receipt in (*receipts, third))
+    finally:
+        release_first.set()
+        release_second.set()
+        assert writer.finish(time.monotonic() + 5)
+        executor.shutdown(wait=True)
+        db.close()
 
 
 def test_display_pressure_cannot_drop_admitted_source(tmp_path):

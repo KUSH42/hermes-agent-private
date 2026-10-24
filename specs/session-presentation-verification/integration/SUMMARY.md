@@ -2769,3 +2769,56 @@ Earlier external performance gates and historical diagnoses retain their
 owners. The next diagnostic work must narrow attribution from retained
 evidence before proposing another runtime attempt. Further native
 repetition requires new authorization; this continuation starts none.
+## Writer notifications and recorder renewal, 2026-10-24
+
+The writer owner renewal passes 134 tests with 32 opt-in benchmark skips.
+The recorder repair passes its focused regression. Frame renewal reports
+58 passed and two pre-existing failures. Native renewal passes three cases
+and fails one moving-drag assertion. Series acceptance remains partial.
+
+The [setup profile](writer-setup-profile.json) and
+[notification comparison](writer-notification-comparison.json) retain I25
+and I26 measurements. Main-thread profiling excludes worker execution.
+Experimental notification suppression does not prove producer-capacity
+safety. I27 instead counts blocked submitters under the writer condition.
+Successful partial commits notify those producers; an empty queue notifies
+drainers. Error, retry, stopping, receipt, and deadline behavior stay intact.
+The two capture regressions cover both notification cases. Their owner
+baseline reports 132 passed and the same 32 skips.
+
+TPC-1 distinguishes display attempts from completed paints. Textual ignores
+null payloads and active batches. `FrameRecorder.display` now captures that
+eligibility before delegating every call and records only eligible updates.
+The new regression fails before repair and passes after repair. Existing
+valid-update assertions remain intact. Baseline frame tests report 55 passed
+and four failed; renewal reports 58 passed and two failed, with no skips.
+Two baseline frame assertions pass in renewal. The remaining reasoning-growth
+failure logs `WidgetError` at `transcript/window.py:1680`, where the move
+target is absent. The reasoning-region test finds no child IDs before its
+frame checks. Both failures predate this repair; their full causes remain
+unverified, and their assertions remain unchanged.
+
+The [native renewal record](i28-native.json) retains source hashes, resource
+limits, writer costs, frame results, forwarding controls, and the snapshot
+comparison. The four setup drains take 3.607 s, 4.156 s, 3.464 s, and 4.274 s.
+All meet five seconds. The 80×24 effects-on case fails at frame 41:
+`print(213)` appears at row 6 instead of row 0. All four children exit zero
+without forced termination; the failed parent's status remains 1.
+
+The historical I27 frame 55 and renewed I28 frame 41 pair newer scroll state
+with preceding compositor geometry. Their next frames show the expected row
+after geometry advances. This narrows the diagnosis but does not distinguish
+runtime scheduling from recorder timing. The eligibility repair alone does
+not remove the mismatch. Preserve both failed matrices and all assertions.
+Next compare delivered display payloads with compositor geometry and scroll
+state at the same boundary before changing runtime behavior or acceptance.
+
+Verification uses serial targeted files through `rendering/run.py` and the
+native `geometry/range/pty_probe.py` with `--observe-writer-cpu`. The systemd
+boundary verifies two CPUs, 6 GiB memory, zero added swap, Nice 15, and idle
+I/O. Source hashes remain stable; memory-limit events remain zero. Eight
+forwarding controls, Ruff, whitespace, and skill-link checks pass. The full
+TUI suite is excluded by project workflow. Runpod and provider work do not
+repeat. Raw failures remain under `/tmp/hermes-spr-i27-native-*` and
+`/tmp/hermes-spr-i28-native-*`; frame baseline, red, focused, and renewal
+records remain in `integration/i28-*`.

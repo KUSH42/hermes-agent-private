@@ -793,9 +793,66 @@ exception, and shutdown contracts. The goal verification waiver applies.
 
 The first-drain trace now covers the correct interval but remains a capped
 sample. Before choosing a runtime repair, identify which main-thread work
-competes with the writer during setup. The existing notification callback
-already coalesces updates; no notification change is justified by counts alone.
+competes with the writer during setup. The existing display callback already
+coalesces updates; condition notifications require separate evidence.
 
 | Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SPR-T6-I25-PROFILE | SPR-T6-I6 diagnostic boundary | SPR-T6-I24-NATIVE | Profile main-thread CPU only during the original setup drain in the synthetic native case | pending | Retain function counts and thread-CPU costs with the unchanged deadline, writer CPU counters, actual outcome, and clean shutdown | Use an opt-in standalone diagnostic. Keep raw profiles local; normalize paths in retained aggregates. Profiling overhead prevents latency acceptance or historical-cause claims. |
+| SPR-T6-I25-PROFILE | SPR-T6-I6 diagnostic boundary | SPR-T6-I24-NATIVE | Profile main-thread CPU only during the original setup drain in the synthetic native case | complete | Eight forwarding checks pass. The profile retains 6,095,405 calls and 3,823.189 ms of main-thread CPU; the unchanged setup assertion fails with 1,206 operations pending, followed by clean child exit | [Profile record](session-presentation-verification/integration/writer-setup-profile.json). Layout and compositor work dominate the sampled main-thread paths. Raw profiles stay local and worker execution is absent from the profile. This is not latency acceptance or historical-cause proof. |
+
+## Partial-commit notification experiment
+
+The profiled setup spends most main-thread work in required geometry and
+paint paths. TPC-1 still requires those checkpoints. A narrower candidate
+is `ArchiveWriter._run` waking drain waiters after every partial commit,
+although `drain` returns only when the queue empties. This experiment
+suppresses those partial writer notifications only in the synthetic setup.
+It does not establish safe producer backpressure or authorize a production
+change. Preserve failure, stopping, and final-empty notifications.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I26-NOTIFY | SPR-T6-I6 diagnostic boundary | SPR-T6-I25-PROFILE | Measure a synthetic setup with partial commit notifications suppressed | complete | Five notification controls pass. Forward comparison: quiet 3.819 s, baseline 4.270 s. Reverse comparison: baseline fails at five seconds with four pending, quiet passes at 4.148 s. All actual child exits are zero without termination | [Comparison record](session-presentation-verification/integration/writer-notification-comparison.json). Quiet cases suppress 2,050 and 2,056 notifications. Producer-capacity safety remains unverified for the diagnostic; I27 preserves that contract in production. |
+
+## Writer condition notification repair
+
+Two comparison orders favor suppressing partial-commit wakeups: 3.819 s
+versus 4.270 s, then 4.148 s versus a failed five-second baseline with four
+operations pending. The diagnostic does not preserve producer-capacity
+notifications and must not become the production implementation. Preserve
+that behavior with a count of submitters waiting on the writer condition.
+Notify after a partial commit when submitters wait; otherwise notify when
+the queue empties. Admission, durable receipts, deadlines, retry, failure,
+and stopping behavior retain their existing owners in `ArchiveWriter`.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I27-BASE | SPR-T6 writer integration; existing capture/resource contracts | SPR-T6-I26-NOTIFY | Run serial owner baseline before production changes | complete | Three serial files report 132 passed, zero failures/errors, and 32 skipped | All skips are opt-in local latency and retained-allocation acceptance cases. Targeted TUI files follow project workflow; the full default selection is excluded. |
+| SPR-T6-I27-REPAIR | SPR-T6 writer integration | SPR-T6-I27-BASE | Avoid partial-commit notifications without blocked submitters | complete | The regression first fails on notifications at queue sizes 2, 1, and 0. After repair, both focused regressions pass: only the empty queue notifies drainers without blocked submitters; a blocked producer gets a partial-commit capacity notification | `ArchiveWriter._submit_waiters` counts blocked submitters under the condition and balances through `finally`. Retry, failure, stopping, admission, receipts, and all other notifications remain unchanged. |
+| SPR-T6-I27-VERIFY | SPR-T6 writer integration | SPR-T6-I27-REPAIR | Run focused regressions, serial owner renewal, and native verification | in-progress | Owner renewal reports 134 passed, zero failures/errors, and 32 opt-in skips. All four native setup drains meet five seconds; three cases pass fully | The 160×48 effects-on case fails one moving-drag row assertion. Old-source and repaired-source isolated cases pass. Keep that failure and producer-capacity coverage; I28 investigates recorder eligibility before further native acceptance. Experimental suppression is disabled in runtime verification. |
+
+## Display recorder eligibility repair
+
+I27's first native matrix passes all four setup drains. One moving-drag
+assertion fails on a saved frame; the old writer and repaired writer both
+pass isolated follow-up cases. That historical mismatch remains unexplained.
+Independent source inspection finds that `FrameRecorder.display` records
+calls that Textual `App._display` ignores for a null payload or active batch.
+Those calls cannot prove a completed display update. Preserve every assertion
+for eligible updates and keep the original failed evidence.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I28-RECORDER | TG-AC4 verification; TPC-1 paint eligibility | SPR-T6-I27-VERIFY | Exclude null-payload and batched display attempts from frame records | complete | Baseline: 55 passed, four failed. The new regression fails before repair and passes after repair. Renewal: 58 passed, two pre-existing failures; no skips. The recorder delegates every call | Evidence: `integration/i28-baseline/`, `i28-red/`, and `i28-focused/` under the verification directory. Frame renewal is retained in `i28-final/`. Two baseline frame assertions pass in renewal. The reasoning-growth case logs a missing live-anchor move target at `window.py:1680`; the reasoning-region case has no child IDs before its frame checks. These pre-existing gaps remain open. Native renewal passes three cases and fails the 80×24 effects-on moving-drag assertion. All four setup drains meet five seconds. The [renewal record](session-presentation-verification/integration/i28-native.json) retains matching old/new scroll-versus-geometry snapshot patterns; runtime scheduling versus recorder timing remains unverified. Keep both failed matrices and valid-update assertions. |
+
+
+The recorder repair is complete; owner and native acceptance remain partial.
+The [renewal report](session-presentation-verification/integration/SUMMARY.md#writer-notifications-and-recorder-renewal-2026-10-24)
+retains both failed matrices and the two pre-existing reasoning failures.
+I27 frame 55 and I28 frame 41 pair newer scroll state with preceding
+compositor geometry; the next frames show the expected rows. This pattern
+does not establish runtime or recorder causation. No assertion is removed.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I29-PAYLOAD | TG-AC4; TPC-1 paint eligibility | SPR-T6-I28-RECORDER | Compare delivered display payloads, compositor geometry, and scroll state at one boundary | pending | A bounded control distinguishes an ignored display call, a valid paint of preceding geometry, and a completed scroll-layout paint without changing existing assertions | Start from the matching snapshots in `integration/i28-native.json`. Identify the displayed coordinate owner before another runtime change. The two pre-existing reasoning failures remain separate gaps. |

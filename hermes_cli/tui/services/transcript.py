@@ -56,6 +56,7 @@ class ArchiveWriter:
         self.condition = threading.Condition()
         self.pending: deque[tuple[int, list[dict], int, Future]] = deque()
         self.pending_bytes = 0
+        self._submit_waiters = 0
         self.operation = 0
         self.failed = False
         self.gap = False
@@ -75,7 +76,11 @@ class ArchiveWriter:
             while self.failed or self.pending_bytes + size > self.policy.writer_queue_bytes:
                 if self.stopping or (not self.accepting and not internal):
                     raise CaptureStopped("Capture admission stopped")
-                self.condition.wait(0.05)
+                self._submit_waiters += 1
+                try:
+                    self.condition.wait(0.05)
+                finally:
+                    self._submit_waiters -= 1
             if self.stopping or (not self.accepting and not internal):
                 raise CaptureStopped("Capture admission stopped")
             self.operation += 1
@@ -150,7 +155,8 @@ class ArchiveWriter:
                     self.pending.popleft()
                     self.pending_bytes -= size
                     self.committed_operation = operation
-                    self.condition.notify_all()
+                    if not self.pending or self._submit_waiters:
+                        self.condition.notify_all()
                 if self.gap:
                     self.store.close_capture(self.capture_id, 'gap')
                 future.set_result(receipt)
