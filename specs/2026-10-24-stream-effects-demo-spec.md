@@ -29,6 +29,13 @@ owns demo input, controls, lifecycle, export, and terminal acceptance.
 It adds no model/provider connection, archive, history window, Markdown
 renderer, tool block, skin picker, or scroll-smoothing engine.
 
+The [CHROME demo index](2026-10-24-chrome-motion-demo-spec.md) links separate
+drafts for optional nameplate/spinner/status and thinking previews in this
+same demo app. CMD-1 owns the opt-in mode's real-time control exception;
+SDE-1's virtual-time pause/scale contract applies without CHROME enabled.
+SDE-2/SDE-3 retain STREAM completion and export in both modes. CHROME review,
+host dependencies, and acceptance remain separate from this child's review.
+
 "Smooth streaming" here means buffered reveal using the existing
 `CharacterPacer` and `AnimationClock`, with SEP-1's bounded catch-up.
 The demo must label its output as a text-presentation preview. It must not

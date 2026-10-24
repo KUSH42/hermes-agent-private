@@ -1,0 +1,217 @@
+# CHROME motion demo: thinking preview
+
+**Status:** DRAFT
+**Implementation:** not started
+**Acceptance:** unverified
+**Date:** 2026-10-24
+**Branch base:** `dev`
+**Source revision:** `d70e3c229a27bf32fd2313358315730871fb3d3e`
+**Concept owners:** [Motion](../docs/motion-concept.md), CHROME owners,
+M-1 through M-3, M-5, M-7, and M-9;
+[thinking chroma](../docs/spec_thinking_chroma_gradient.md), TW-CHROMA-1
+through TW-CHROMA-5 and the shipped-behavior note
+**Addresses:** TMD-1, TMD-2
+**Test file:** `tests/tui/test_demo_thinking_motion.py` (new)
+**Estimated tests:** 6 new functions
+
+## Summary
+
+Extend the optional CHROME demo with the production thinking widget.
+Show its mode resolution, animated surface, label, and chroma beside the
+host's existing indicators. Verify activation and retirement independently
+of the nameplate/spinner/status host.
+
+## Scope and owners
+
+This child belongs to the [CHROME index](2026-10-24-chrome-motion-demo-spec.md)
+and depends on the [host](2026-10-24-chrome-motion-demo-host-spec.md), CMD-T3.
+Change the same demo script and this child's test file after approval.
+The host owns profile isolation, real-time controls, phase scenes, policy
+service, shared clock, and teardown. Reference CMD-1/CMD-2/CMD-3 instead of
+copying those contracts. The STREAM demo retains source/reveal ownership.
+
+Use `ThinkingWidget` and its existing `ThinkingMode`, engine resolution,
+label effects, timer management, and configured progression. The chroma
+document retains interpolation and skin-token ownership. Its shipped-behavior
+note describes a per-character sine sweep; do not implement the earlier
+row-only proposal from that document. No concept amendment is proposed.
+
+Exclude new thinking modes, effect algorithms, timing defaults, intensity
+policy, skin controls, provider reasoning, tool blocks, and library changes.
+This preview verifies resolved production examples, not every overlay engine
+or every label effect. It makes no transcript or performance parity claim.
+
+## TMD-1 — Activate the real thinking surface safely
+
+### Problem
+
+`ThinkingWidget.activate` (`widgets/thinking.py:801–806`) accepts mode,
+engine, and effect inputs. Its resolver (`:619–634`) returns explicit mode
+before checking policy or width. Passing a selected mode directly can
+therefore bypass the production automatic LINE fallback. A copied animation
+pane would also miss production label progression and skin resolution.
+
+### Fix
+
+Add `--chrome-thinking`, which implies the host's `--chrome` mode. Without
+it, mount no thinking widget or thinking timers. With it, mount one real
+`ThinkingWidget` in the CHROME preview. Use the host's isolated production
+configuration and theme, not a second color renderer or theme manager.
+
+Provide Auto and the current `ThinkingMode` enum values as mode choices.
+Build the list from that owner; do not copy an enum or dimension table.
+Show requested mode and actual resolved mode separately. Start in Auto.
+Use `activate(mode=None)` for Auto so production width and policy resolution
+apply. Keep default engine/effect selection with the production resolver;
+record their resolved identities for evidence without changing private state.
+
+For an explicit mode, query the same TTE/AMBIENT policy as the production
+resolver before calling `activate(mode=selected_mode)`. If denied, use the
+production automatic path and show the requested/resolved difference.
+OFF always stays inactive. Explicit modes preview their existing layout;
+Auto alone claims production width resolution. Add no registration or
+fake gate on behalf of the thinking widget. Resolve TMD-O1 before approval.
+
+Activate only in the host's Reasoning scene. In the other scenes, retire
+the widget through TMD-2. The widget can coexist with nameplate and spinner
+because that combination exposes actual competition; do not invent another
+liveness animation. Required phase text remains owned by the host.
+
+The production widget owns STARTED/WORKING and long-wait progression.
+Do not add demo-local copies of those deadlines or fast-forward its clock.
+Tests can set existing options in the isolated profile to exercise a phase
+within a bounded run; evidence records those explicit fixture overrides.
+Terminal observations use the production values resolved for that run.
+
+### Acceptance criteria
+
+TMD-1-AC1: Through parser and mounted controls, launch both flag states.
+With the thinking flag, enter Reasoning and exercise Auto plus every current
+mode enum value. Require one production widget, the owner's layout and
+resolved engine/effect, visible source label progression, and no extra
+clock driver. OFF stays inactive. Without the flag, require no thinking
+instance or subscription. Record requested/resolved modes and fixture values
+in this child's evidence table with revision and Python/Textual versions.
+
+TMD-1-AC2: In Auto, resize across the production resolver's width boundaries.
+Derive boundary fixtures from the owner rather than adding another product
+limit. Then deny TTE/AMBIENT through reduced motion and budget pressure;
+repeat with an explicit non-LINE selection. Require the real static fallback,
+readable phase text, and no decorative work after denial. Record each
+requested/resolved result. A production gate or static-label failure is
+failed evidence and a TMD-O1 blocker.
+
+### Tests (3)
+
+- `test_tmd_optional_widget_uses_production_modes` — prevents a copied preview.
+- `test_tmd_auto_mode_uses_production_width_resolution` — prevents layout drift.
+- `test_tmd_explicit_selection_cannot_bypass_policy` — protects static fallback.
+
+## TMD-2 — Retire thinking without delayed stale paint
+
+### Problem
+
+`ThinkingWidget.deactivate` (`widgets/thinking.py:950–960`) stops managed
+work and schedules delayed hiding. `_do_hide` (`:962–992`) removes children
+and reserves a row until output starts or its existing fallback expires.
+`clear_reserve` (`:1002–1012`) is the production output handoff. Merely
+hiding a demo container can retain that work or let an old hide callback
+affect a new preview.
+
+### Fix
+
+On leaving Reasoning, call `deactivate()`. At the first displayed STREAM
+unit, call `clear_reserve()` through the demo's existing reveal callback.
+If no source starts, retain the widget's existing fallback timing. Do not
+duplicate its durations or claim that a style change stops its timers.
+
+Before mode replacement, reduced-motion/budget re-evaluation, screen
+retirement, or quit, deactivate and await removal of the old widget before
+mounting its replacement. Use production unmount cleanup to cancel delayed
+hides and reserve timers. Advance the host's preview identity before removal
+so queued demo callbacks cannot address the replacement. Do not mutate
+private widget timer fields or clear the app's scheduler/channel sets.
+
+After a policy change, rebuild the active Reasoning preview through TMD-1's
+normal gate and resolver. Restore a permitted explicit choice only for the
+new widget. Keep phase text visible throughout replacement. A failed
+activation logs its traceback, retires the failed widget, and leaves a
+static failure notice and working host controls.
+
+### Acceptance criteria
+
+TMD-2-AC1: Through mounted scene and mode controls, activate Reasoning, leave
+for Streaming, reveal the first unit, then return to Reasoning before the
+previous hide/reserve callbacks would finish. Repeat with a mode replacement,
+policy change, hidden-screen retirement, injected activation failure, and
+quit. Require no old-widget paint, one live replacement at most, correct
+reserve release, traceback evidence on failure, and baseline owned resource
+counts after final retirement. Record widget identities, callbacks, and
+handle counts here. Use real lifecycle entry points, not private tick calls.
+
+TMD-2-AC2: In a real PTY, extend CMD-3-AC3 with Reasoning at 80x24 and
+160x48, Auto resolution, one permitted animated mode, reduced motion, mode
+replacement, Streaming handoff, and quit. Observe the actual braille surface,
+progressing label, and skin-derived chroma. Require readable static fallback,
+no stale thinking row after handoff, no duplicate widget, and restored input.
+Record OS, terminal, dimensions, resolved settings, revision, commands, and
+recordings here. Color movement and terminal cleanup remain unverified until
+observed; headless samples do not replace this criterion.
+
+### Tests (3)
+
+- `test_tmd_replacement_retires_delayed_callbacks` — prevents stale hiding.
+- `test_tmd_stream_handoff_releases_reserve` — prevents a stranded empty row.
+- `test_tmd_terminal_chroma_and_handoff` — owns the opt-in real-PTY procedure.
+
+## Implementation order
+
+This child owns thinking execution. It can be removed without removing CMD.
+
+| Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| TMD-T1 | TMD-1-AC1/AC2 | CMD-T3; TMD-O1 resolved; approval and implementation authority | Add the optional production thinking preview and gated mode choices. | pending | Three named mode/policy tests pass without another frame driver. | Resolve the fallback contract, then record baseline. |
+| TMD-T2 | TMD-2-AC1/AC2 | TMD-T1 | Add retirement/handoff and terminal evidence. | pending | Three named checks pass; all terminal cases are observed. | Record delayed-callback and resource evidence. |
+
+After authority, run this set once before and once after the change; omit
+the new file from baseline. Between those passes, run each new test alone.
+Apply repository resource limits and serial execution. Keep the host tests
+in the final set because both children change the same demo script.
+
+```bash
+scripts/run_tests.sh tests/tui/test_demo_thinking_motion.py tests/tui/test_demo_chrome_motion.py tests/tui/test_thinking_widget_activate.py tests/tui/test_thinking_widget_v2.py tests/tui/test_thinking_chroma_gradient.py -q
+```
+
+## Verification evidence
+
+Source inspection supplies the lifecycle risk, not acceptance evidence.
+
+| Criterion | Result | Tested revision and changes | Environment | Command or procedure | Evidence and observed result | Skipped checks and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| TMD-1-AC1 | unverified | No implementation | Not run | Mounted mode matrix | No runtime evidence | Verify the real optional widget. |
+| TMD-1-AC2 | unverified | No implementation | Not run | Width/policy matrix | Source shows explicit-mode bypass | Resolve TMD-O1 and verify fallback. |
+| TMD-2-AC1 | unverified | No implementation | Not run | Retirement and source handoff | No runtime evidence | Observe callbacks and owned resources. |
+| TMD-2-AC2 | unverified | No implementation | Not run | Real-PTY chroma/handoff matrix | No terminal evidence | Record visible motion and cleanup. |
+
+## Rollout and recovery
+
+This adds no deployment or durable-data migration. Keep thinking behind its
+own flag. If it regresses host behavior, remove the thinking integration
+while retaining CMD and ordinary STREAM mode. Production thinking code and
+the presentation library remain unchanged by this child.
+
+## Open decisions
+
+TMD-O1: Before approval, verify policy transitions and static-label behavior
+with the exact host dependencies resolved under CMD-O2. The source permits
+explicit mode to bypass its internal gate; this draft proposes the host
+pre-check and automatic fallback above. Confirm it covers mid-run denial,
+width changes, and all retained timers. If production cleanup or fallback
+needs repair, name a separate production owner and dependency; do not mask
+it with a copied thinking implementation. CMD-O1 also remains a dependency.
+
+## Change control
+
+Keep DRAFT until the blocker and focused review are resolved. The chroma
+owner and motion concept remain unchanged. Behavior changes invalidate
+affected evidence. Drafting starts no review loop and authorizes no code.

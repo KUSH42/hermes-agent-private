@@ -66,14 +66,18 @@ catalog's `specs/` scope. Refresh paths and headers under
 
 This group is a partial catalog. Location alone proves no lifecycle state.
 
-Incremental addition on 2026-10-24: the stream-presentation library and
-stream-effects demo children are DRAFT. Their linked criteria remain
-unverified. This addition changes no other catalog status claim.
+Incremental demo update on 2026-10-24: the stream-presentation library is
+APPROVED; the STREAM demo and three CHROME documents are DRAFT. Their linked
+runtime criteria remain unverified. This update changes no other catalog
+status claim.
 
 | Source file | First source status header |
 | --- | --- |
 | [Shared stream presentation library](../specs/2026-10-24-stream-presentation-library-spec.md) | APPROVED |
 | [Stream-effects demo presentation](../specs/2026-10-24-stream-effects-demo-spec.md) | DRAFT |
+| [CHROME motion demo index](../specs/2026-10-24-chrome-motion-demo-spec.md) | DRAFT |
+| [CHROME motion demo host](../specs/2026-10-24-chrome-motion-demo-host-spec.md) | DRAFT |
+| [Thinking motion demo](../specs/2026-10-24-thinking-motion-demo-spec.md) | DRAFT |
 | [2026-10-18-native-tools-index.md](../specs/2026-10-18-native-tools-index.md) | DRAFT |
 | [2026-10-18-native-tools-registry-spec.md](../specs/2026-10-18-native-tools-registry-spec.md) | IMPLEMENTED |
 | [2026-10-18-native-tools-registry-repair-spec.md](../specs/2026-10-18-native-tools-registry-repair-spec.md) | IMPLEMENTED |

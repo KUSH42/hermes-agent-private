@@ -85,6 +85,13 @@ this index adds no duplicate implementation tasks.
 | --- | --- | --- |
 | [Shared presentation library](2026-10-24-stream-presentation-library-spec.md) | SPL-1/SPL-2; internal coordination and production archive adapter | Review the proposed ownership amendment before approval |
 | [Demo presentation](2026-10-24-stream-effects-demo-spec.md) | SDE-1 through SDE-3; controls, completion, export, and terminal demonstration | Library SPL-T2; existing STE-SH-T1 for corrected shimmer acceptance |
+| [CHROME demo index](2026-10-24-chrome-motion-demo-spec.md) | CMD-1 through CMD-3 and TMD-1/TMD-2; optional production CHROME previews | SDE-T4; child approval blockers; host before thinking |
+
+The 2026-10-24 CHROME drafting request adds two children under that index.
+The host owns nameplate/spinner/status scenes; thinking owns its separate
+activation and retirement. Their execution tables remain in those children.
+The approved library boundary stays unchanged. All CHROME criteria remain
+unverified; policy drift and host integration block approval.
 
 The rendering child retains the shimmer arrival fix and its tasks below.
 The demo child owns completion integration. Rendering SER-4 owns the
