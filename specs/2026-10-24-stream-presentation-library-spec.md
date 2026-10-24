@@ -272,6 +272,7 @@ and this spec are approved; SER-4 remains a separate dependency.
 | --- | --- | --- | --- | --- | --- | --- |
 | SPL-R1 | SPL-1 and SPL-2; demo SDE-1 through SDE-3 compatibility | None | Review and fix the library contract against its owners and planned demo callers. | complete | Fresh reviewers return findings only; resolve findings within the project pass limit and check document consistency. | Pass 3 returns zero findings; see the review record below. The user approves the concept owner extension on 2026-10-24. |
 | SPL-C1 | Shared contract owner extension | SPL-R1; user authorization on 2026-10-24 | Name the coordinator in motion concept STREAM owners and close the library approval gate. | complete | Check owner links, unchanged M-2/M-3/M-6/M-8 clauses, lifecycle headers, and catalog status. | Motion v0.7; all nine invariant clauses unchanged. Document checks pass; see the owner extension record. No fresh concept review or code change. |
+| SPL-C2 | Shared contract owner extension | SPL-C1; focused review request on 2026-10-24 | Review the v0.7 extension and library boundary; fix review findings. | complete | Check host ownership against SPL-1/SPL-2, SEA-1, and demo SDE-1/SDE-2; preserve all nine motion invariants. | One LOW scope ambiguity fixed; see the focused review record below. No runtime acceptance claim. |
 | SPL-T1 | SPL-1-AC1 through SPL-1-AC3 | SPL-R1, SPL-C1, STE-GF-T1; explicit implementation authority | Extract the coordinator and its seven focused tests. | pending | Public API tests pass; SEP-1 and SER-3 contracts remain unchanged; gradient completion forwards SER-4. | Await STE-GF-T1 and explicit implementation authority. |
 | SPL-T2 | SPL-2-AC1, SPL-2-AC2 | SPL-T1 | Migrate the archive adapter and add its three regression tests. | pending | Mounted archive tests pass without changed source, capture, or resource semantics. | Record baseline before extraction and final results after migration. |
 
@@ -379,8 +380,8 @@ library boundary. This approval closes the owner gate and makes the library
 APPROVED. Implementation remains not started; all acceptance remains
 unverified. The demo and SER-4 retain their separate review requirements.
 
-The concept extension has no fresh review. A focused review of the extension
-and library boundary is recommended. This request starts no review loop.
+At extension time, the concept lacked a fresh review. A focused review of the
+extension and library boundary was recommended. That request started no review loop.
 The existing three-pass library review remains valid because the extension
 changes no library requirement or existing motion invariant.
 
@@ -397,3 +398,34 @@ Runtime baseline, individual tests, final tests, and terminal checks are
 skipped for this document-only extension. Skill updates are skipped because
 no API or TUI behavior is implemented. Memory updates are skipped because
 the concept, spec, and git history contain the decisions and evidence.
+
+### Focused concept review (2026-10-24)
+
+The user requests one focused review, then instructs the session to fix its
+remarks. This pass reviews motion v0.7 at `aa88b1b6c1d`: the STREAM owner
+row, shared coordinator extension, archive group boundary, and changelog.
+It checks compatibility with M-1 through M-9, SPL-1/SPL-2, SEA-1, and demo
+SDE-1/SDE-2. It starts no review loop and reviews no other motion amendment.
+
+Findings: 0 HIGH, 0 MEDIUM, 1 LOW. The LOW finding concerns
+`docs/motion-concept.md:91`: "other CURSOR callers only query policy" does
+not state the application boundary. Demo SDE-1 defines a separate demo-owned
+policy service and registration. The fix scopes the archive rule to the
+Hermes app's policy service and cites SDE-1 for the separate demo group.
+No finding is rejected; no finding remains unresolved. The correction
+changes no library requirement, motion invariant, or approval state.
+The concept has 206 lines before the fix and 210 lines after the fix.
+
+Document verification on 2026-10-24 uses Python 3.13.11 on Linux against
+`aa88b1b6c1d` plus this review diff. The first check stopped because its task
+count assertion expected six IDs; inspection found five unique IDs. After
+correcting that expectation, the final check verifies all nine invariant clauses
+are unchanged, ten local links and anchors resolve, five criteria retain
+unverified evidence, ten test names remain, and five task IDs are unique.
+`git diff --check` passes for both changed documents.
+
+Runtime baseline, individual tests, final tests, and terminal checks are
+skipped because this review changes only documentation. All five library
+acceptance criteria remain unverified. Skill updates are skipped because
+no API or TUI behavior is implemented. Memory updates are skipped because
+the documents and git history retain the finding, decision, and evidence.

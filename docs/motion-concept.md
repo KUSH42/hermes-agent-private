@@ -87,8 +87,10 @@ watermarks, resource reservations, view eligibility, and durable capture under
 [SEA-1](../specs/2026-10-16-stream-effects-archive-spec.md#sea-1--animate-archive-presentation-without-pacing-capture).
 The [demo spec](../specs/2026-10-24-stream-effects-demo-spec.md) owns its
 controls, arrival scheduling, completion policy, export, and acceptance.
+Its SDE-1 owns a separate demo app policy service and motion group; the demo
+does not share the Hermes archive registration.
 
-**STREAM archive presentation group.** The transcript window controller owns one optional motion group for its live tail: pacing, cursor blink, and effect decoration share one `Channel.CURSOR` / `Tier.EXPRESSIVE` registration under M-2. Only that controller registers or releases it; other CURSOR callers only query policy. Presentation reads text that `TranscriptService` has already admitted, behind a presentation watermark, and gates paint on the mounted view revision. Required capture, archive writes, and projection stay outside the group. Policy denial promotes text without motion. Owner: `specs/2026-10-16-stream-effects-archive-spec.md` SEA-1.
+**STREAM archive presentation group.** The transcript window controller owns one optional motion group for its live tail: pacing, cursor blink, and effect decoration share one `Channel.CURSOR` / `Tier.EXPRESSIVE` registration under M-2. Within the Hermes app's policy service, only that controller registers or releases it; other CURSOR callers only query policy. Presentation reads text that `TranscriptService` has already admitted, behind a presentation watermark, and gates paint on the mounted view revision. Required capture, archive writes, and projection stay outside the group. Policy denial promotes text without motion. Owner: `specs/2026-10-16-stream-effects-archive-spec.md` SEA-1.
 
 **BLOCK is owned by `docs/concept.md`** ("Motion channel", `MOTION_FREEZE_THRESHOLD_S = 1.5`, 600 ms settled state, skeleton pulse, SK-1 reduced-motion skip). This document does not restate those clauses. A change to BLOCK motion is a `docs/concept.md` change.
 
@@ -193,9 +195,11 @@ Ideas that have not been specified yet are collected in `/home/xush/.hermes/tui-
 - **0.7 (2026-10-24)** — user-approved STREAM owner extension names the planned
   `StreamPresentation` coordinator and its library spec. Host policy and
   archive duties retain their owners. Existing M-2, M-3, M-6, and M-8 clauses
-  keep their meaning. The library's three-pass review covers this boundary;
-  the concept extension has no fresh review. Status stays `DRAFT (REVIEWED)`
-  for the previously reviewed scope. This amendment authorizes no code.
+  keep their meaning. A focused review on 2026-10-24 finds one LOW scope
+  ambiguity and clarifies the separate archive and demo policy services.
+  The library spec's owner extension record holds the review evidence.
+  Status stays `DRAFT (REVIEWED)`; this review covers only the v0.7 extension
+  and library boundary. This amendment authorizes no code.
 
 - **0.6 (2026-10-20)** — user-approved new clause M-9 (layout on geometry events, paint every frame, no batch hold or work unit longer than one frame), proposed 2026-10-19 in `specs/2026-10-18-transcript-query-scaling-spec.md` (THQ-D15). D-11 records the reconcile pass end as a current violation. Not reviewed; status stays `DRAFT (REVIEWED)` for 0.5 content. User-approved correction 2026-10-20: M-9 rule 4 cites THQ-D6 for the accepted frame gap and no longer copies its value.
 
