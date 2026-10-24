@@ -222,12 +222,9 @@ class StreamEffectRenderer:
             self._sample_record(record, now)
             changed |= before != (record.age, record.glyph)
         self._records[:] = [record for record in self._records if record.age < record.steps]
-        if self._source and self._kind in _CONTINUOUS_EFFECTS:
+        if self._source and self._kind == "breathe":
             elapsed = max(0.0, now - self._origin)
-            phase = ((math.sin(2 * math.pi * elapsed / self._period) + 1) / 2
-                     if self._kind == "breathe" else
-                     (elapsed * STREAM_EFFECT_POLICY.nominal_hz * _SHIMMER_ADVANCE_PER_TICK)
-                     % (max(len(self._source), 20) + 2 * self._window) - self._window)
+            phase = (math.sin(2 * math.pi * elapsed / self._period) + 1) / 2
             changed |= phase != self._phase
             self._phase = phase
         self._sample = now
@@ -543,7 +540,7 @@ _SHIMMER_ADVANCE_PER_TICK: float = 1.2  # chars/tick; at 12 Hz → ~2s cycle (30
 
 
 class ShimmerEffect(StreamEffectRenderer):
-    """Bright wave sweeps across text — static label animation in the demo."""
+    """Advance a bright wave across text without rewinding on arrivals."""
 
     active = True
     needs_clock = True
@@ -553,6 +550,38 @@ class ShimmerEffect(StreamEffectRenderer):
         self._pos: float = -8.0
         self._window: int = 8
         self._buf_len: int = 0  # tracks streaming text length for wrap reset
+        self._phase = -float(self._window)
+        self._sweep_time = self._sample
+        self._sweep_position = self._phase
+
+    def advance_tui(self, now: float) -> bool:
+        before = self._phase
+        elapsed = max(0.0, now - self._sweep_time)
+        if elapsed:
+            travel = elapsed * STREAM_EFFECT_POLICY.nominal_hz * _SHIMMER_ADVANCE_PER_TICK
+            width = max(len(self._source), 20) + 2 * self._window
+            self._phase = (self._sweep_position + self._window + travel) % width - self._window
+        self._sample = now
+        return bool(self._source) and self._phase != before
+
+    def register_token_tui(self, token: str | Text) -> None:
+        self.advance_tui(self._clock())
+        self._sweep_time, self._sweep_position = self._sample, self._phase
+        super().register_token_tui(token)
+
+    def clear_tui(self, *, preserve_phase: bool = False) -> None:
+        if preserve_phase:
+            self.advance_tui(self._clock())
+        super().clear_tui(preserve_phase=preserve_phase)
+        if not preserve_phase:
+            self._phase = -float(self._window)
+        self._sweep_time, self._sweep_position = self._sample, self._phase
+
+    def drop_prefix_tui(self, count: int) -> None:
+        if count > 0:
+            self.advance_tui(self._clock())
+            self._sweep_time, self._sweep_position = self._sample, self._phase
+        super().drop_prefix_tui(count)
 
     def _register_terminal(self, token: str, raw_buf: str) -> None:
         self._pos += 1.5

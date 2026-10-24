@@ -184,6 +184,13 @@ with partial implementation; C2 remains separate. See
 
 ## Changelog
 
+- 2026-10-24: Shimmer anchors elapsed travel at source mutations, not each
+  frame. Sample against the preceding source length before append, prefix
+  removal, or phase-preserving clear. Fixed anchors prevent frame-schedule
+  rounding from choosing opposite sides of a wrap. Its reset phase starts at
+  the left margin, so the first paint can have no effect spans; test later
+  movement and retained demand instead of requiring initial decoration.
+
 - 2026-10-20: Textual 8.2.8 `Timer._run` with `skip=True` can choose a
   deadline two periods after a late callback. The screen timer then sleeps
   about 33 ms even when dirty messages arrive immediately after a no-op update.

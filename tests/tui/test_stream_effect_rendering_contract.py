@@ -7,6 +7,7 @@ from rich.cells import cell_len
 from rich.console import Console
 from rich.text import Text
 
+from hermes_cli import stream_effects as se_mod
 from hermes_cli.stream_effects import (
     _CONTINUOUS_EFFECTS, _FINITE_EFFECTS, STREAM_EFFECT_POLICY, VALID_EFFECTS,
     make_stream_effect,
@@ -518,3 +519,97 @@ async def test_ser_thinking_owner_releases_label_subscriptions(kind, monkeypatch
         assert owner._label_timer is None
         owner.deactivate()
         assert owner._label_timer is None or not owner._label_timer.eligible
+
+
+def test_ser_shimmer_arrivals_preserve_forward_motion():
+    """Appending source must preserve the current wave and existing text styles."""
+    clock = Clock()
+    effect = make_stream_effect({'enabled': 'shimmer'}, clock=clock)
+    effect.register_token_tui(Text('A' * 20, style='bold'))
+    for instant, token, position in [(4.0, '', 13.6), (4.01, 'B', 13.744),
+                                     (4.08, 'CD', 14.752)]:
+        clock.now = instant
+        effect.advance_tui(instant)
+        before = effect.render_tui(effect._source.plain, '#abcdef', '#123456')
+        count = len(before)
+        effect.register_token_tui(token)
+        after = effect.render_tui(effect._source.plain, '#abcdef', '#123456')
+        console = Console(color_system='truecolor')
+        assert style_runs(before, console) == style_runs(after, console)[:count]
+        assert effect._phase == pytest.approx(position, abs=1e-9)
+        assert effect.needs_frame_tui()
+    assert effect._source.plain == 'A' * 20 + 'BCD'
+    saved = snapshot(effect, effect._source.plain)
+    assert not effect.advance_tui(clock.now)
+    assert snapshot(effect, effect._source.plain) == saved
+
+
+def test_ser_shimmer_wrap_follows_extended_text():
+    """Source growth must extend the current sweep and retain missed-cycle travel."""
+    def replay(samples):
+        clock = Clock()
+        effect = make_stream_effect({'enabled': 'shimmer'}, clock=clock)
+        effect.register_token_tui('A' * 20)
+        for instant, token in [(4.01, 'B'), (4.08, 'CD')]:
+            clock.now = instant
+            effect.register_token_tui(token)
+        for instant in samples:
+            clock.now = instant
+            effect.advance_tui(instant)
+        return effect
+
+    assert replay([5.2])._phase == pytest.approx(30.88, abs=1e-9)
+    assert replay([5.25])._phase == pytest.approx(-7.4, abs=1e-9)
+    direct = replay([100.0])
+    sampled = replay([5.2, 5.25, 10, 20, 50, 100])
+    assert sampled._phase == pytest.approx(direct._phase, abs=1e-9)
+    assert snapshot(sampled, sampled._source.plain) == snapshot(direct, direct._source.plain)
+
+
+@pytest.mark.parametrize('schedule', ['regular', 'irregular', 'arrivals'])
+def test_ser_shimmer_arrival_history_survives_frame_jitter(schedule):
+    """Frame sampling must not change arrival, wrap, clear, or prefix semantics."""
+    def replay(kind):
+        clock = Clock()
+        effect = make_stream_effect({'enabled': 'shimmer'}, clock=clock)
+        events = [(0.5, 'append', 'A' * 20), (2.5, 'append', 'B'),
+                  (4.08, 'append', ''), (5.0, 'drop', 18),
+                  (6.0, 'preserve', 'XYZ'), (6.0, 'append', 'Q'),
+                  (6.1, 'append', ''), (7.0, 'reset', 'DONE')]
+        frames = ([i / 30 for i in range(241)] if kind == 'regular' else
+                  [0.03, 1.1, 2.2, 4.0, 4.99, 5.4, 6.08, 7.2] if kind == 'irregular' else [])
+        observed = []
+        for instant, action, value in events:
+            for frame in frames:
+                if clock.now < frame < instant:
+                    clock.now = frame
+                    effect.advance_tui(frame)
+            clock.now = instant
+            if action == 'drop':
+                effect.drop_prefix_tui(value)
+            elif action in ('preserve', 'reset'):
+                effect.clear_tui(preserve_phase=action == 'preserve')
+                assert not effect.needs_frame_tui()
+                effect.register_token_tui(value)
+            else:
+                effect.register_token_tui(value)
+            observed.append((effect._phase, snapshot(effect, effect._source.plain)))
+        clock.now = 8
+        effect.advance_tui(8)
+        observed.append((effect._phase, snapshot(effect, effect._source.plain)))
+        effect.settle_tui()
+        assert effect.needs_frame_tui()
+        effect.clear_tui()
+        assert not effect.needs_frame_tui()
+        return observed
+
+    for (position, rendered), (expected, output) in zip(replay(schedule), replay('arrivals')):
+        assert position == pytest.approx(expected, abs=1e-9)
+        assert rendered == output
+    clock = Clock()
+    effect = make_stream_effect({'enabled': 'shimmer'}, clock=clock)
+    effect.register_token_tui('A' * 20)
+    clock.now = (20 + 2 * effect._window) / (
+        STREAM_EFFECT_POLICY.nominal_hz * se_mod._SHIMMER_ADVANCE_PER_TICK)
+    effect.register_token_tui('B')
+    assert effect._phase == pytest.approx(-effect._window, abs=1e-9)

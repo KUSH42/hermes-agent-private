@@ -139,7 +139,10 @@ def test_spl_paint_observes_registered_effect_state(kind, monkeypatch):
         content = host.presentation.render(plain, "#abcdef", "#123456")
         painted.append(content)
         assert len(content) == len(plain)
-        if kind != "none":
+        if kind == "shimmer":
+            # The approved sweep starts outside the text at its left margin.
+            assert not content.spans
+        elif kind != "none":
             assert content.spans
 
     host = Host(paced=False, kind=kind, on_reveal=paint)
@@ -153,6 +156,10 @@ def test_spl_paint_observes_registered_effect_state(kind, monkeypatch):
         host.presentation.advance(0)
         assert not host.presentation.advance(0)
         assert host.presentation.needs_frame
+    if kind == "shimmer":
+        host.now = 1.0
+        assert host.presentation.advance(host.now)
+        assert host.presentation.render(painted[-1].plain, "#abcdef", "#123456").spans
     if kind == "gradient_tail":
         host.presentation.begin_finish(0)
         assert host.presentation.needs_frame

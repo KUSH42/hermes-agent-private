@@ -70,6 +70,13 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: Shimmer anchors elapsed travel at source mutations, not each
+  frame. Sample against the preceding source length before append, prefix
+  removal, or phase-preserving clear. Fixed anchors prevent frame-schedule
+  rounding from choosing opposite sides of a wrap. Its reset phase starts at
+  the left margin, so the first paint can have no effect spans; test later
+  movement and retained demand instead of requiring initial decoration.
+
 - 2026-10-24: `StreamPresentation` owns the pending cluster queue, atomic
   pacer delivery, effect registration before host paint, and cursor decoration.
   Hosts supply resolved settings and `before_reveal`, `on_reveal`, and

@@ -1,0 +1,116 @@
+{
+  "base_revision": "64efa2dd1f0",
+  "source_blobs": {
+    "hermes_cli/stream_effects.py": "6c842c0c4f3026cc113d4b78889d674a01da19c0",
+    "tests/tui/test_stream_effect_rendering_contract.py": "cb9f18a629aa88c3bfe03d8da83172d74cbd244a",
+    "tests/tui/test_stream_presentation.py": "f17f90312381d52a61ee74a466af130f1d52c5d2",
+    "scripts/demo_stream_effects.py": "1baa86c1981a0b067fbd0b9de92d94b9b6a55e46"
+  },
+  "environment": {
+    "os": "Linux",
+    "python": "3.11.13",
+    "textual": "8.2.8"
+  },
+  "limits": {
+    "cpu.max": "100000 100000",
+    "memory.max": 4294967296,
+    "memory.swap.max": 0,
+    "nice": 19,
+    "io_class": "idle",
+    "xdist_workers": 0
+  },
+  "baseline_passed": 359,
+  "renewed_passed": 364,
+  "runs": {
+    "renewed-test_character_pacer": {
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "renewed-test_se_stream_effects_wire": {
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "renewed-test_stream_effect_config": {
+      "tests": 29,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "renewed-test_stream_effect_rendering_contract": {
+      "tests": 147,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "renewed-test_stream_effects": {
+      "tests": 66,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "renewed-test_stream_presentation": {
+      "tests": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "renewed-test_thinking_widget_anim": {
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "renewed-test_thinking_widget_v2": {
+      "tests": 45,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "test_se_stream_effects_wire": {
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "test_stream_effect_config": {
+      "tests": 29,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "test_stream_effect_rendering_contract": {
+      "tests": 147,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "test_stream_effects": {
+      "tests": 66,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "test_stream_presentation": {
+      "tests": 25,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "test_thinking_widget_anim": {
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "test_thinking_widget_v2": {
+      "tests": 45,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  }
+}
