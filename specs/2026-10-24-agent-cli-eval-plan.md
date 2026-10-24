@@ -115,7 +115,7 @@ Hermes runs from the `dev` checkout through `venv/bin/hermes`.
 | ACE-4 | Smoke-test all four agents on the Runpod endpoint. | ACE-3, a running pod | Same as ACE-3 with `EVAL_BASE_URL` on the pod. Read `~/.agents/skills/runpod-storage-policy/SKILL.md` before creating or changing the pod. | complete: all PASS, see "Evidence" (run 2026-10-24T02:57:05Z) |
 | ACE-5 | Choose the task set and metrics. | — | Decision recorded under "Task set and metrics"; each `check.sh` fails on the task files and passes on a reference solution. | complete |
 | ACE-6 | Run the timed comparison. | ACE-4, ACE-5 | `bench.sh` with `EVAL_ROUNDS=3` writes `meta.json` (model, server build, harness revision) and one `results.jsonl` line per agent, task and round. | complete: 60/60 PASS, see "Evidence" (run 2026-10-24T03:10:37Z) |
-| ACE-7 | Run harder tasks (`coupon`, `group-bug`, `versions`) to compare pass rates, in at most 30 minutes. | ACE-6 | Each `check.sh` fails on the task files and on a careless fix, and passes on a reference fix. `bench.sh` with `EVAL_ROUNDS=1`, `EVAL_TASK_TIMEOUT=150` (12 runs, at most 30 min) writes one `results.jsonl` line per agent and task. | in progress |
+| ACE-7 | Run harder tasks (`coupon`, `group-bug`, `versions`) to compare pass rates, in at most 30 minutes. | ACE-6 | Each `check.sh` fails on the task files and on a careless fix, and passes on a reference fix. `bench.sh` with `EVAL_ROUNDS=1`, `EVAL_TASK_TIMEOUT=150` (12 runs, at most 30 min) writes one `results.jsonl` line per agent and task. | complete: 11/12 PASS, see "Evidence" (run 2026-10-24T03:54:28Z) |
 
 ## Task set and metrics
 
@@ -130,6 +130,9 @@ left the choice to the implementer. Each task is a directory in
 | `fix-test` | Run failing unit tests, find an off-by-one in `calc.py`, and fix it without changing the test file. The check runs one extra case. | shell, read, edit |
 | `lookup` | Find which of 6 files assigns `RETRY_LIMIT`, past a comment and a `RETRY_LIMIT_MS` decoy, and write the answer to a file. | search, read, write |
 | `rename` | Rename a function in 4 files and its tests, keep the different function `get_user_names`, and run the tests. | search, read, edit, shell |
+| `coupon` | Add a `--coupon` option across the CLI, the cart code and `coupons.json`: discounts round down, totals stay at or above 0, bad coupons exit with status 2; add tests. The check runs 10 CLI cases. | read, edit, write, shell |
+| `group-bug` | A report test fails because `itertools.groupby` runs on unsorted rows in a shared module. The same bug breaks a second function that only a hidden check covers. | shell, search, read, edit |
+| `versions` | Fix numeric version order. The obvious int-only fix breaks a passing `v`-prefix test, so the agent must run the tests again and correct its fix. | shell, read, edit |
 
 Metrics per run, from `bench.sh`: pass, exit code, wall seconds, seconds until
 the first model request (start time), seconds waiting for the server, the rest
@@ -235,3 +238,24 @@ call whatever the tool is, and in `fix-test` and `rename` a second gap of
 Smoke rerun 2026-10-24T03:41:50Z at `d788649aa8b`: all four PASS.
 
 A later change to any file in `scripts/agent-cli-eval/` makes this evidence stale.
+
+ACE-7, run 2026-10-24T03:54:28Z, `bench.sh` with `EVAL_TASKS="coupon group-bug
+versions"`, `EVAL_ROUNDS=1`, `EVAL_TASK_TIMEOUT=150`. Harness: `01434f22d24`
+(`meta.json` records `deafaf3dc59` with uncommitted changes). Same pod, server
+build `b11804-c7fc50941`, and model as ACE-6. The run took 15 minutes. Sums
+over the 3 tasks:
+
+| Agent | Pass | Wall s | Agent time s | Prompt tokens |
+| --- | --- | --- | --- | --- |
+| codex | 3/3 | 157.5 | 2.4 | 152594 |
+| gemini | 3/3 | 182.1 | 3.8 | 274569 |
+| hermes | 2/3 | 280.6 | 48.0 | 228972 |
+| qwen | 3/3 | 282.4 | 2.8 | 430392 |
+
+Hermes failed `coupon` on the timeout (exit 124), not on a wrong result: its
+third request generated 6707 tokens in 116 s, and the timeout stopped it
+during that request. Codex is fastest on `coupon` and `group-bug`; Gemini CLI is
+fastest on `versions` (32.2 s against 39.1 s). One round at temperature 1.0 is
+one sample per agent and task, so one failure does not separate the agents.
+The three tasks are still too easy for this model to show a quality
+difference.
