@@ -68,6 +68,32 @@ Call `finish()` when arrivals end, before waiting for queued reveal. This
 releases the provisional final grapheme and any final control-only range.
 Never split or reassemble ANSI with a demo-local parser.
 
+The immutable selected source and an accepted raw-character prefix watermark
+own required content. Accept each complete scheduled arrival before optional
+assembly; the watermark includes a chunk whose optional assembly later fails.
+Use a dedicated required-content ledger with the existing production defaults
+for source, canonical workspace, and decoder headroom; optional panes retain
+their separate bounded ledgers. Before accepting a source replacement, validate
+the complete source through `StreamPresentationInput` with that required
+workspace reserved. Release validation units and close its input. If source
+reservation or validation refuses capacity, reject the replacement visibly
+before acceptance and retain the previous source. Keep required workspace
+reserved so optional work cannot consume canonical reconstruction capacity.
+Optional decoder or presentation refusal must not discard accepted source.
+Close the affected input and coordinator, release their optional reservations,
+and rebuild the accepted prefix with a fresh `StreamPresentationInput` in the
+reserved required workspace. Feed the raw prefix, collect returned units, call
+`finish()`, join their styled text, then close the input and release temporary
+units. The validated source and reserved headroom make this independent of
+optional capacity refusal. Preserve final newlines and suppress incomplete
+controls exactly as this owner does. This fallback owns no parser or effect.
+Later arrivals
+advance the same watermark and repaint the canonical accepted prefix without
+restarting optional work. Normal completion builds canonical output from
+retained units; refusal uses the authoritative raw prefix because a failed
+`feed()` can have consumed units it never returned. Control the fixture's ANSI
+input and require exact source styles through refusal and later arrivals.
+
 Initialize typewriter settings through the same `_typewriter_*` readers
 that production uses. Keep effect normalization through SEC-1's owner.
 Add local controls for `terminal.typewriter.enabled`, `speed`,
@@ -107,8 +133,13 @@ characters. All comparison panes receive the same source chunks and times.
 
 Use one demo-owned `MotionService` CURSOR registration across all panes.
 Route the reduced-motion control through `set_reduced_motion`; do not read
-reduced-motion environment variables separately. Before optional work, use
-M-2's gate. On denial, reveal accepted text immediately without decoration
+reduced-motion environment variables separately. For initial admission, query M-2's `CURSOR`/`EXPRESSIVE` gate before
+registering. Once this demo owns the registration, retain that admission
+instead of re-querying against its own budget entry. Follow the archive
+adapter's `ArchivePresentation._allowed` rule: check reduced motion and
+mounted visibility before every feed, reveal, and sample; retained ownership
+satisfies the budget admission check. Release ownership on completion or
+retirement. New runs query admission again. On denial, reveal accepted text immediately without decoration
 or cursor, stop optional subscriptions, and release the group. Turning motion
 back on affects a new run; it never replays the promoted run. The arrival
 scheduler remains active because source delivery is required work.
@@ -134,8 +165,16 @@ paused-time catch-up. Vary scale and require all deadlines to use virtual
 time. Record exact clock schedules and observed output here.
 
 SDE-1-AC3: Through demo controls, deny motion with pending text and then
-re-enable it. Require immediate canonical presentation, no cursor or effect
-demand, one registration at most across panes, and no replay on re-enable.
+re-enable it. At budget one, pace multiple panes before denial; require continued reveal
+and exactly one registration. Then deny through reduced motion. Require
+immediate canonical presentation, no cursor or effect demand, one registration
+at most across panes, and no replay on re-enable. Force an optional decoder
+capacity failure after that chunk has emitted units internally, then admit
+another chunk. Require exact styled canonical output for the complete accepted
+prefix and later arrival, with released optional reservations. Include an
+accepted prefix ending in a newline, refusal during split SGR/OSC controls,
+and subsequent control continuation; preserve line boundaries and styles
+without visible escape fragments.
 Rebuild, restart, and quit repeatedly. Require closed inputs, retired
 callbacks, stopped timers, and baseline ledger/group counts. Record counts
 and failures here.
@@ -168,8 +207,8 @@ repaint, leaving the last highlight visible while reporting `settled`.
 Use the lifecycle table below as this child's sole completion policy.
 "Canonical" means decoded source text with its source styles, including
 ANSI styles, without effect spans or the cursor. The text color remains the
-base foreground. Build the canonical result from the input units already
-retained by the demo. Never blank the pane to remove decoration.
+base foreground. Build normal canonical output from retained input units;
+SDE-1 owns canonical reconstruction after optional capacity refusal. Never blank the pane to remove decoration.
 
 Keep the coordinator's effect active while reveal is pending. For `flash`,
 paint the last released unit with its effect for the current frame, then
@@ -312,7 +351,7 @@ its existing STE-SH tasks in the original series plan.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SDE-T1 | SDE-1-AC1 through SDE-1-AC3 | SPL-T2; approval and implementation authority | Connect production input/reveal, clock, policy, and controls. | pending | Four mounted tests prove rates, input completeness, pause, and cleanup. | Review this spec and library boundary first. |
+| SDE-T1 | SDE-1-AC1 through SDE-1-AC3 | SPL-T2; approval and implementation authority | Connect production input/reveal, clock, policy, and controls. | in-progress | Four mounted tests prove rates, input completeness, pause, and cleanup. | Review this spec and library boundary first. |
 | SDE-T2 | SDE-2-AC1 through SDE-2-AC3 | SDE-T1, STE-GF-T1 | Add gradient finish-phase integration, final canonical repaint, and explicit continuous-preview lifecycle. | pending | Four lifecycle tests satisfy the completion table, including intermediate fade frames. | Baseline current completion before changes. |
 | SDE-T3 | SDE-3-AC1 | SDE-T1 | Export resolved typewriter settings and document controls. | pending | Export and invalid-input tests pass through production readers. | Record isolated configuration and overrides. |
 | SDE-T4 | SDE-3-AC2; integration of all child criteria | SDE-T2, SDE-T3; STE-SH-T1 for corrected shimmer | Run targeted final verification and the terminal matrix. | pending | Named tests and observed terminal cases pass, with every gap explicit. | Record revision, environment, settings, and evidence. |
@@ -330,15 +369,16 @@ scripts/run_tests.sh tests/tui/test_demo_stream_effects.py -q
 
 ## Implementation preparation — 2026-10-24
 
-The user requests a single review of this prerequisite before implementation.
+The user first requests a single review, then explicitly requests a review
+loop until zero issues before implementation on 2026-10-24.
 CHROME host task CMD-T1 remains blocked on SDE-T4. Review changes only this
 specification and its tracking records; runtime acceptance remains unverified.
 
 | Task ID | Owner | Depends on | Bounded change | State | Verification | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SDE-R1 | SDE-1 through SDE-3 and shared integration contracts | User request on 2026-10-24 | Review once with a fresh reviewer; fix findings in severity order. | complete | Record findings and document checks; approve only with zero unresolved issues. | One fresh pass finds 1 HIGH and 1 MEDIUM issue. Both fixed below; no unresolved finding. |
+| SDE-R1 | SDE-1 through SDE-3 and shared integration contracts | User request on 2026-10-24 | Review once with a fresh reviewer; fix findings in severity order. | complete | Fix all findings; apply the user's no-HIGH/MEDIUM stop instruction after pass 5. | Pass 5 finds 0 HIGH, 0 MEDIUM, and 1 LOW issue. Remove the duplicated finding count; approve with no unresolved issue. No pass 6. |
 
-### Single review result
+### Review loop record
 
 At `e08a94363b6`, the fresh reviewer finds one HIGH rate mismatch and one
 MEDIUM scheduling ambiguity. The fixes define production integer rate
@@ -346,8 +386,27 @@ resolution and move required admission before the shared frame call.
 SDE-3-AC1 covers fractional inputs; SDE-1-AC1 covers deferred projections.
 Source checks confirm the archive adapter uses `int(round(1 / delay))`
 and the clock runs projection work before decoration. Both findings are
-fixed; none is rejected. This single review starts no further review loop.
-The spec is APPROVED; implementation and runtime acceptance remain pending.
+fixed; none is rejected. The user then requests a loop. Pass 2 finds one HIGH partial-feed capacity
+gap and one MEDIUM self-budget denial. SDE-1 now owns the raw accepted prefix,
+canonical fallback after partial failure, and existing-owner admission rules.
+SDE-1-AC3 verifies subsequent arrivals and budget-one multi-pane pacing.
+No finding is rejected. Pass 1 has 2 issues; pass 2 has 2 issues. Both passes
+cover the same bounded demo owner; splitting would separate its admission
+from required-content fallback. Keep that boundary together. The spec stays
+DRAFT for pass 4. Pass 3 finds one HIGH fallback decoder mismatch: Rich's
+shortcut drops a final newline and exposes an incomplete CSI prefix. The fix
+uses the production assembler for validated required-content reconstruction,
+with reserved headroom independent of optional pane ledgers. SDE-1-AC3 adds
+split-control continuation and newline refusal cases. No finding is rejected.
+The issue count falls from 2 to 1; the existing scope remains reviewable.
+Pass 4 finds one LOW stale tracking entry. SDE-R1 now records the current
+pass. No finding is rejected. The issue count remains 1 and concerns only
+tracking; no scope split resolves that stale reference. Pass 5 checks the
+current contract. Pass 5 finds 0 HIGH, 0 MEDIUM, and 1 LOW issue: a duplicated
+finding count is stale. Remove that count instead of maintaining another
+copy. The user directs approval after fixing LOW issues when no HIGH or
+MEDIUM issue remains and prohibits pass 6. All findings are fixed; none is
+rejected. The spec is APPROVED. Runtime acceptance remains unverified.
 
 ## Verification evidence
 
@@ -395,12 +454,13 @@ The proposed reading of "do not finish properly" is retained highlighting
 after the source finishes. SDE-2 defines canonical final output for that case.
 The user corrects the initial one-repaint gradient proposal on 2026-10-24.
 Gradient completion now references SER-4's multi-frame fade; flash retains
-next-frame canonical completion. The single review confirms the duration owner and the continuous-preview
-restart contract.
+next-frame canonical completion. The review confirms the duration owner and the continuous-preview restart
+contract; later passes verify the revised fallback and admission boundary.
 
 The shared-library owner amendment requires approval under the library spec.
-No concept document changes during drafting. The single review resolves both findings and approves this child.
-The user requests implementation after approval on 2026-10-24.
+No concept document changes during drafting. The user requests a review loop and implementation after approval on
+2026-10-24. The review findings are resolved; the user authorizes approval after pass 5
+without another pass when no HIGH or MEDIUM issue remains.
 
 ## Change control
 
