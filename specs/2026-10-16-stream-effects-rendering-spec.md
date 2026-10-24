@@ -1,16 +1,18 @@
 # Streaming effects: bounded rendering, geometry, and time
 
 **Status:** DRAFT
-**Implementation:** complete
-**Acceptance:** partial
+**Implementation:** partial
+**Acceptance:** failed
 **Date:** 2026-10-16
+**Amended:** 2026-10-24
+**Amendment base:** `dev` at `d788649aa8bb276244f07ea3fdd400c4965731a8`
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `5a098579d6c`
 **Concept owners:** `docs/streaming-concept.md`, I-1 and I-2;
 `docs/motion-concept.md`, M-1 through M-3, M-6 through M-8 (DRAFT v0.2)
 **Addresses:** audit F5, F6, F7
-**Test file:** `tests/tui/test_stream_effect_rendering_contract.py` (proposed)
-**Estimated tests:** 12
+**Test file:** `tests/tui/test_stream_effect_rendering_contract.py`
+**Estimated tests:** 15
 
 ## Summary
 
@@ -27,6 +29,12 @@ adapter. Keep classic terminal output compatible and test it separately.
 The [config spec](2026-10-16-stream-effects-config-spec.md) owns parameter
 values. This spec owns their time interpretation and rendering policy.
 The [index](2026-10-16-streaming-text-effects-plan.md) owns execution.
+
+The 2026-10-24 amendment covers shimmer position during appended input.
+It follows `docs/motion-concept.md` M-6 and M-8: decoration preserves
+source text, advances with elapsed time, and renders sampled state without
+mutation. No concept change is required. Demo restart policy, new effect
+parameters, and classic ANSI behavior remain outside this amendment.
 
 ## SER-1 — Compact settled state and style runs
 
@@ -238,6 +246,13 @@ Generator at line 790 can return False before a later stagger deadline.
 LiveLine's `_se_tick` at `widgets/renderers.py:777` conflates change with
 future work. Thinking-label adapters also use `tick_tui` results.
 
+At amendment base `d788649aa8bb`, shimmer at
+`hermes_cli/stream_effects.py:228-229` takes total elapsed travel modulo the
+current source length plus its margins. Appending text changes that divisor
+and moves the wave backward. An injected-clock reproduction with 20 ASCII
+characters moves from position `13.600` at 4.00 s to `12.744` after one
+character arrives at 4.01 s. Two more characters at 4.08 s produce `11.752`.
+
 ### Fix
 
 Add `advance_tui(now)` and `needs_frame_tui()` to `StreamEffectRenderer`.
@@ -278,6 +293,52 @@ If a frame is late, compute the current stage directly; do not replay ticks.
 Use the shared clock cadence, avoiding the drifting 12-Hz interval chain.
 Request a refresh only when content or sampled appearance changes.
 
+#### Shimmer continuity during appended input
+
+Between source changes, advance shimmer by elapsed time at the existing
+rate from `STREAM_EFFECT_POLICY.nominal_hz` and
+`_SHIMMER_ADVANCE_PER_TICK`. Keep the current `_window`, minimum sweep
+length, and source-index units. Define the left boundary as `-_window` and
+the right boundary as `max(len(_source), 20) + _window`, matching the existing
+sweep range. Start a fresh sweep at the left boundary at its reset origin.
+
+Before `register_token_tui` appends text, advance the existing wave to the
+arrival timestamp using the preceding source length. Then append without
+changing that position. New text extends the current right boundary; it
+does not recompute completed cycles. A repeated sample at the arrival
+timestamp adds no motion. Empty tokens add no motion beyond elapsed travel.
+For an initially empty source, account for elapsed time from the reset
+origin using the minimum sweep length before the first append.
+
+Wrap when forward travel reaches the current right boundary. Continue at
+the left boundary with the remaining elapsed travel. Compute missed cycles
+directly rather than replaying frames. An arrival exactly at a wrap time
+follows the wrap under the preceding length, then extends the next sweep.
+With the same reset, policy, arrival timestamps, and token sequence, equal
+sample times produce equal positions and styles regardless of frame samples.
+`render_tui` remains a pure read of sampled state.
+
+Keep the existing `clear_tui(preserve_phase=True)` and `drop_prefix_tui`
+contracts. Before either changes source length, account for elapsed travel
+under the preceding length. Preserve the sampled position across the source
+change; ordinary `clear_tui()` resets the origin and sweep. If a preserved
+position lies beyond a shorter source's right boundary, keep it at that
+timestamp and normalize into the new sweep range on the next positive
+elapsed advance, retaining residual travel. No frame demand exists while
+the source is empty. `settle_tui()` retains continuous motion.
+
+The following fixture uses the existing default rate and window. It starts
+with 20 ASCII characters registered at 0 s and appends one character at
+4.01 s and two characters at 4.08 s. Compare positions within `1e-9`.
+
+| Sample time | Input action | Expected position | Reason |
+| --- | --- | --- | --- |
+| 4.00 s | None | 13.600 | Preserve the existing fixed-length sweep. |
+| 4.01 s | Append one character | 13.744 | Arrival adds no backward jump. |
+| 4.08 s | Append two characters | 14.752 | Arrival preserves forward motion. |
+| 5.20 s | None | 30.880 | The extended sweep has not wrapped. |
+| 5.25 s | None | -7.400 | Wrap after the extended right boundary. |
+
 Update LiveLine, thinking labels, and SEA's adapter to use both answers.
 On reduced motion, hidden-owner suspension, or policy denial, stop
 decorative callbacks and show canonical text. On re-entry, finite effects
@@ -308,19 +369,60 @@ Assert repeated compatibility ticks at fixed time do not age effects and
 to baseline. Record headless
 results; SEA-3 owns live CPU and input-latency evidence.
 
-### Tests (4)
+SER-3-AC3: Through `make_stream_effect`, `register_token_tui`,
+`advance_tui`, and `render_tui`, replay the amendment fixture with an
+injected clock. Assert the arrival positions in the table, unchanged styles
+on existing text when sampling before and after each append at the same
+timestamp, exact source text, and continued frame demand. Include an empty
+token at a fixed time. Fail on any position error above `1e-9`, source
+change, arrival-induced style change, or lost frame demand. Verification:
+`test_ser_shimmer_arrivals_preserve_forward_motion` in the contract file;
+record results in `stream-effects-verification/rendering.md`.
 
-These tests separate scheduling liveness from a changed frame.
+SER-3-AC4: Replay the same fixture through the public effect API. Assert
+both wrap positions in the table. Compare a direct late sample after several
+cycles with intermediate samples over the same input history. Fail on early
+wrap, lost residual travel, or different final positions or styles.
+Verification: `test_ser_shimmer_wrap_follows_extended_text` in the contract
+file; record results in `stream-effects-verification/rendering.md`.
+
+SER-3-AC5: Replay identical timestamped arrivals with regular 30-Hz,
+irregular, and arrival-only advances plus common final samples. Compare
+positions within `1e-9` and exact rendered text and styles. Cover equal-time
+arrivals at a wrap, an initially empty source, empty tokens, phase-preserving
+clear with shorter replacement text, ordinary clear, and prefix removal.
+Keep the existing pure-render and consumer lifecycle tests passing.
+Verification: `test_ser_shimmer_arrival_history_survives_frame_jitter` in
+the contract file; record each schedule and result in
+`stream-effects-verification/rendering.md`. Headless checks prove sampled
+continuity; real-terminal appearance remains unverified until a shimmer-only
+demo check records terminal type, size, OS, arrival settings, and visible
+motion through growth and a wrap. Disable the demo's automatic restart for
+that check. This check makes no SEA-3 performance acceptance claim.
+
+### Tests (7)
+
+These tests separate scheduling liveness from a changed frame and preserve
+shimmer continuity when the source grows.
 
 - `test_ser_idle_arrival_has_bounded_relative_reveal` — covers Cascade and Generator.
 - `test_ser_equal_elapsed_time_survives_jitter` — prevents frame-count drift.
 - `test_ser_pending_generator_survives_unchanged_advance` — prevents premature retirement.
 - `test_ser_consumers_follow_frame_demand_and_motion_policy` — checks both
   mounted consumers, changed labels, compatibility ticks, and lifecycle counts.
+- `test_ser_shimmer_arrivals_preserve_forward_motion` — prevents incoming
+  characters from moving the wave backward or restyling existing text.
+- `test_ser_shimmer_wrap_follows_extended_text` — prevents a wrap at the old
+  boundary and preserves elapsed travel after a late frame.
+- `test_ser_shimmer_arrival_history_survives_frame_jitter` — keeps token
+  arrival and lifecycle boundaries independent of frame sampling.
 
 ## Implementation order
 
 Use [STE-T4 and STE-T6](2026-10-16-streaming-text-effects-plan.md#execution-plan).
+The amendment uses STE-SH-D1, STE-SH-R1, and STE-SH-T1 in that same plan;
+the child keeps no second task list. Review and explicit implementation
+authorization precede renderer or test changes.
 Establish SER-2 and SER-3 behavior before optimizing SER-1. Run this bounded
 baseline and final set; add the proposed file after creating it. Run each
 changed test individually between passes. Before adding the file, exclude
@@ -346,6 +448,29 @@ The audit probe is baseline evidence, not acceptance of this draft.
 | SER-2-AC1 | unverified | STE-T4 diff from `99d80d78f1d` | Mounted Textual and Rich | Contract tests, individually and bounded | [Rendering evidence](stream-effects-verification/rendering.md): 13 effects pass headless geometry and fragmented-input checks | Nier evidence is stale after the 2026-10-16 SER-2 amendment; SED-T3 re-runs the SER-2 contract tests for Nier. Real terminal appearance remains SEA-3 |
 | SER-3-AC1 | passed | Same STE-T4 diff | Injected monotonic time | Arrival, jitter, and future-work tests | [Rendering evidence](stream-effects-verification/rendering.md): regular and jittered schedules agree; pending Generator work survives | SEA-3 owns real timing |
 | SER-3-AC2 | passed | Same STE-T4 diff | Mounted LiveLine, label, and ThinkingWidget | Five-effect mounted checks and focused existing test corrections | [Rendering evidence](stream-effects-verification/rendering.md): tested label and effect handles retire | Default full suite excluded; bounded run retains four baseline IDs and four corrected failures |
+| SER-3-AC3 | failed | Baseline `d788649aa8bb`; spec and plan changes only | Python 3.11.13; injected clock | Run the baseline reproduction below | Baseline positions are 13.600, 12.744, and 11.752 at 4.00, 4.01, and 4.08 s; arrivals move the wave backward | Correction and named regression test are not implemented. |
+| SER-3-AC4 | unverified | Same amendment base | Not run | Replay extended-wrap and late-frame checks | No acceptance evidence yet | Implement and verify after approval and implementation authorization. |
+| SER-3-AC5 | unverified | Same amendment base | Not run | Compare timestamped schedules and lifecycle cases; inspect the demo | No acceptance evidence yet | Headless schedules and real-terminal appearance remain unverified. |
+
+The 2026-10-24 baseline reproduction runs from the repository root with the
+existing virtual environment. Its printed positions diagnose the failure;
+it does not assert acceptance or exercise the full input matrix.
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 venv/bin/python - <<'PY'
+from hermes_cli.stream_effects import make_stream_effect
+
+now = [0.0]
+effect = make_stream_effect({'enabled': 'shimmer'}, clock=lambda: now[0])
+effect.register_token_tui('A' * 20)
+for instant, token in ((4.00, ''), (4.01, 'A'), (4.08, 'AA')):
+    now[0] = instant
+    if token:
+        effect.register_token_tui(token)
+    effect.advance_tui(instant)
+    print(f'{instant:.2f}s: {effect._phase:.3f}')
+PY
+```
 
 ## Rollout and recovery
 
@@ -364,6 +489,14 @@ input owner in the STREAM owner table.
 On 2026-10-16 the user approved the SER-2 amendment from SED-3: Nier may
 use non-ASCII one-cell replacements. That behavior change returns this spec
 to `DRAFT` for SER-2 only; SER-1 and SER-3 evidence stays valid.
+
+On 2026-10-24 the user authorizes drafting the shimmer continuity amendment.
+SER-3-AC3 through SER-3-AC5 add requirements; implementation is pending.
+Existing SER-3 evidence covers its original criteria only and cannot prove
+the new requirements. Renew SER-3-AC1 and SER-3-AC2 after renderer changes.
+The header remains `DRAFT`; `Implementation` is `partial`, and `Acceptance`
+is `failed` because the recorded baseline fails SER-3-AC3. This amendment
+does not authorize implementation or approve the earlier SER-2 amendment.
 
 Deferred to SEA-3: whether Zalgo uses color-only styling. The SEA-3 real
 terminal matrix decides it per supported terminal, as SER-2 states.

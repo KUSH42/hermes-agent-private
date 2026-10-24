@@ -24,7 +24,7 @@ two independent subsystems and approximately 35 tests.
 | --- | --- | --- | ---: |
 | [Archive presentation](2026-10-16-stream-effects-archive-spec.md) | F1, F3 | SEA-1, SEA-2, SEA-3 | 10 |
 | [Character pacing](2026-10-16-stream-effects-pacing-spec.md) | F4 | SEP-1 | 6 |
-| [Effect rendering](2026-10-16-stream-effects-rendering-spec.md) | F5, F6, F7 | SER-1, SER-2, SER-3 | 12 |
+| [Effect rendering](2026-10-16-stream-effects-rendering-spec.md) | F5, F6, F7 | SER-1, SER-2, SER-3 | 15 |
 | [Configuration](2026-10-16-stream-effects-config-spec.md) | F8, F9 | SEC-1, SEC-2 | 9 |
 | [TTE lifecycle](2026-10-16-stream-effects-tte-spec.md) | F2 | SET-1, SET-2 | 8 |
 | [Nameplate frames](2026-10-16-stream-effects-nameplate-spec.md) | F10 | SEN-1 | 4 |
@@ -87,6 +87,12 @@ follows STE-R1 directly: the bounded cache retains existing renderer behavior
 and has no production dependency on STE-T4. On 2026-10-16 the user requests continuation through the remaining plan
 and handover. STE-T4 through STE-T6 and STE-T8 are now authorized.
 
+On 2026-10-24 the user authorizes the shimmer continuity spec amendment.
+STE-SH-D1 records that document work. STE-SH-R1 and STE-SH-T1 remain pending;
+the new request starts no review loop and authorizes no implementation.
+The [SER-3 amendment](2026-10-16-stream-effects-rendering-spec.md#shimmer-continuity-during-appended-input)
+owns behavior, acceptance, and evidence. No concept amendment is required.
+
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | STE-D1 | Audit F1–F10; child map above | None | Draft the index and six children. | complete | Each finding has one owner and named acceptance checks. | Source trace at `5a098579d6c`; unrelated checkout changes remain outside this task. |
@@ -104,8 +110,25 @@ and handover. STE-T4 through STE-T6 and STE-T8 are now authorized.
 | STE-T6 | SER-1-AC1, SER-1-AC2 | STE-T4 | Compact settled state and style runs. | complete | Run SER benchmarks against a same-host baseline. | [Rendering evidence](stream-effects-verification/rendering.md#ste-t6-compaction): 51 new cases pass; bounded run 523 passed / 4 baseline failures. Paired benchmark: 34/34 targets pass against `5a098579d6c`; against STE-T5 the 8 unstyled settled ratios are at parity (baseline conflict recorded). |
 | STE-T7 | SEN-1-AC1, SEN-1-AC2 | STE-R1 | Prepare one nameplate frame for all visible title rules. | complete | Run SEN checks; frame construction and cache bounds pass. | [SEN evidence](stream-effects-verification/nameplate.md): both criteria pass; four mounted tests and all 18 benchmark cells pass. One construction per revision; 90% reduction at ten consumers. Traversal stays unchanged. |
 | STE-T8 | SEA-3-AC1; all child evidence tables | STE-T2, STE-T5, STE-T6, STE-T7 | Run combined terminal acceptance and reconcile every criterion. | blocked | Run SEA-3 terminal matrix; all criteria have passing evidence. | [live-terminal.md](stream-effects-verification/live-terminal.md): run 1 is invalid (pane left scrolled up; BSpace ordering race lost probes). The revised harness adds synthetic tool output, source/copy and geometry checks, the pre-change `bd3df504454` comparison, xterm on Xvfb, render/pacer/source-to-display timing, and a summarizer. Run 2 is invalid (host out of memory from leaked hermes processes; finding 6). Run 3 is invalid (badge check passed while the pane stayed anchored); the harness now judges the rejoin by `scroll_state` (`9f85ce5b929`). Blocked: findings 5 and 7 fail lifecycle assertions in control runs, so SEA-3 cannot pass until they are fixed. Next: user decision to run the 14 h matrix now or after fixes; then summarize, classify control misses, reconcile criteria. |
+| STE-SH-D1 | SER-3-AC3 through SER-3-AC5 | None | Draft the shimmer continuity amendment and record its baseline. | complete | Check local links, criterion/evidence coverage, task references, and `git diff --check`; reproduce the arrival jump with an injected clock. | Amendment base: `dev` at `d788649aa8bb`. Python 3.11.13 document checks pass for 34 local link paths, criterion/evidence pairs, and task references. The child's baseline reproduction confirms backward jumps. Whitespace checks pass. Runtime correction, review, and terminal appearance remain pending. |
+| STE-SH-R1 | SER-3-AC3 through SER-3-AC5 | STE-SH-D1 | Review the amendment's arrival, wrap, and lifecycle rules. | pending | An authorized review resolves every finding before approval. | Next: user requests review; no review pass or loop starts during drafting. |
+| STE-SH-T1 | SER-3-AC3 through SER-3-AC5; renew SER-3-AC1 and SER-3-AC2 | STE-SH-R1 | Correct shimmer progression and add the three named regression tests. | pending | Run the child's bounded baseline and final commands, each new test individually, and the shimmer-only terminal procedure; record all skips and baseline failures. | Next: explicit implementation authorization after amendment approval. Keep demo restart policy outside this change. |
 
 ## Recommended implementation order
+
+STE-SH-D1 verification on 2026-10-24 covers only the child amendment and
+these tracking changes at the recorded amendment base. The child contains
+the exact injected-clock reproduction and its observed failure. Python
+`pathlib` and `re` checks resolve all 34 local link paths across both files,
+check one definition and evidence row for each new criterion, and check the
+three task rows and named regression tests. `git diff --check` passes.
+These checks prove document consistency, not runtime acceptance. Baseline,
+individual, and final pytest runs are skipped because this task changes no
+application code or tests. Runtime and terminal checks belong to STE-SH-T1.
+The spec and plan contain the reusable facts and decisions; skill, project
+memory, feedback, user, and reference memory updates are skipped because
+there is no additional durable information to record. No implementation
+occurs, so the TUI implementation skill-update requirement does not apply.
 
 STE-T1 and STE-T3 are complete. SET and SEN are approved; the current
 request authorizes STE-T2 and STE-T7. Run their bounded baseline together,
