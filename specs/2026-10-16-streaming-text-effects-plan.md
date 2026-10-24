@@ -96,8 +96,8 @@ unverified; policy drift and host integration block approval.
 The rendering child retains the shimmer arrival fix and its tasks below.
 The demo child owns completion integration. Rendering SER-4 owns the
 multi-frame gradient fade requested by the user on 2026-10-24; SEC-1 retains
-parameter values. The existing `settle_frames` applicability extension is
-a DRAFT proposal, not an implemented schema change.
+parameter values. SER-4's `settle_frames` applicability extension is approved
+after its 2026-10-24 review loop; the schema change remains unimplemented.
 Drafting starts no review loop or implementation. A separate published
 package remains outside these drafts.
 
@@ -155,7 +155,7 @@ owns behavior, acceptance, and evidence. No concept amendment is required.
 | STE-SH-D1 | SER-3-AC3 through SER-3-AC5 | None | Draft the shimmer continuity amendment and record its baseline. | complete | Check local links, criterion/evidence coverage, task references, and `git diff --check`; reproduce the arrival jump with an injected clock. | Amendment base: `dev` at `d788649aa8bb`. Python 3.11.13 document checks pass for 34 local link paths, criterion/evidence pairs, and task references. The child's baseline reproduction confirms backward jumps. Whitespace checks pass. Runtime correction, review, and terminal appearance remain pending. |
 | STE-SH-R1 | SER-3-AC3 through SER-3-AC5 | STE-SH-D1 | Review the amendment's arrival, wrap, and lifecycle rules. | pending | An authorized review resolves every finding before approval. | Next: user requests review; no review pass or loop starts during drafting. |
 | STE-SH-T1 | SER-3-AC3 through SER-3-AC5; renew SER-3-AC1 and SER-3-AC2 | STE-SH-R1 | Correct shimmer progression and add the three named regression tests. | pending | Run the child's bounded baseline and final commands, each new test individually, and the shimmer-only terminal procedure; record all skips and baseline failures. | Next: explicit implementation authorization after amendment approval. Keep demo restart policy outside this change. |
-| STE-GF-R1 | SER-4-AC1, SER-4-AC2 | None | Review the proposed gradient finish API and parameter applicability. | pending | Resolve findings and confirm duration behavior before approval. | Draft only; no review pass starts. |
+| STE-GF-R1 | SER-4-AC1, SER-4-AC2 | None | Review the proposed gradient finish API and parameter applicability. | complete | Fresh reviewers return findings only; fix HIGH, MEDIUM, then LOW findings within ten passes. Require zero remaining findings for SER-4 approval. | [Review record](2026-10-16-stream-effects-rendering-spec.md#ser-4-review-loop-2026-10-24): pass 1 finds 1 HIGH and 3 MEDIUM issues, all fixed; pass 2 finds zero issues. SER-4 alone is APPROVED; implementation remains pending. |
 | STE-GF-T1 | SER-4-AC1, SER-4-AC2; renew affected SER-3 and SEC-1 evidence | STE-GF-R1; explicit implementation authority | Add elapsed-time gradient completion, extend schema applicability, and add three renderer/config regressions. | pending | Run the renderer child's bounded checks and real config entry points; require intermediate styles, exact endpoint, and released demand. | Keep archive immediate promotion unchanged. |
 
 ## Recommended implementation order

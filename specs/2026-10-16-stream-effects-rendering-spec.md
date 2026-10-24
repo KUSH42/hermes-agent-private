@@ -1,6 +1,7 @@
 # Streaming effects: bounded rendering, geometry, and time
 
 **Status:** DRAFT
+**SER-4 status:** APPROVED
 **Implementation:** partial
 **Acceptance:** failed
 **Date:** 2026-10-16
@@ -292,7 +293,8 @@ policy owner. Idle time before arrival never advances new text.
 
 Breathe samples its configured period during advance and requests frames
 while its active owner has text. Shimmer behaves similarly. Flash and
-GradientTail update on input and request no periodic effect subscription.
+GradientTail update on input and request no periodic effect subscription
+before explicit finish. SER-4 owns GradientTail's frame demand during finish.
 For finite effects, stop decoration only when `needs_frame_tui()` is False.
 If a frame is late, compute the current stage directly; do not replay ticks.
 Use the shared clock cadence, avoiding the drifting 12-Hz interval chain.
@@ -362,7 +364,8 @@ in `stream-effects-verification/rendering.md`.
 
 SER-3-AC2: Through mounted LiveLine and thinking-label owners, exercise
 Breathe, Shimmer, Flash, and GradientTail. Breathe changes without unrelated
-paints; input-only effects add no periodic decoration subscription. Reduced
+paints; input-only effects add no periodic decoration subscription before
+explicit finish. SER-4 separately verifies GradientTail's finishing demand. Reduced
 motion, hidden ownership, turn completion, and unmount leave required text
 visible and release decorative subscriptions. Resume uses current elapsed
 state. Change a thinking label during and after its initial reveal; assert
@@ -447,12 +450,14 @@ Extend the applicability of the existing SEC-1 `settle_frames` parameter to
 `gradient_tail`. This amendment proposes that applicability change only;
 [SEC-1](2026-10-16-stream-effects-config-spec.md#sec-1--normalize-all-supported-parameters-once)
 remains the sole owner of its type, bounds, internal key, and default.
-For applicability only, this DRAFT amendment proposes superseding SEC-1's
-glow-only table entry. Update that owner table when the amendment is approved;
-do not treat the old IMPLEMENTED header as approval of this new behavior.
-The schema, normalization tests, demo field labels, and YAML export must
-reflect the added applicability together. Existing `glow_settle` behavior
-remains unchanged. Do not add another duration setting or copied default.
+For applicability only, this approved amendment supersedes SEC-1's glow-only
+table entry. STE-GF-T1 updates that table with the schema; this spec-only
+review leaves the implemented SEC-1 snapshot unchanged. The old IMPLEMENTED
+header does not prove implementation of this new behavior.
+The schema and normalization tests must reflect the added applicability.
+The demo child owns its field labels and YAML export and depends on this
+renderer change. Existing `glow_settle` behavior remains unchanged. Do not
+add another duration setting or copied default.
 
 Compute finish duration from that normalized count using SER-3's existing
 nominal-frequency conversion and maximum-duration policy. At finish start,
@@ -473,9 +478,14 @@ replaying earlier frames. `render_tui()` remains pure.
 
 On new nonempty input, cancel the prior finish phase and resume ordinary
 arrival-driven gradient styling. A subsequent finish call starts a new
-deadline. Empty input does not cancel or restart completion. Ordinary clear
-resets completion; prefix retirement preserves its deadline and remaining
-tail's source-relative positions. `settle_tui()` during an active finish
+deadline. Empty input does not cancel or restart completion. Both
+`clear_tui()` and `clear_tui(preserve_phase=True)` discard completion state
+because they discard its source. The latter retains only the existing
+continuous-effect phase contract. Prefix retirement preserves the finish
+deadline and each surviving character's finish-start gradient weight;
+never recompute that weight against the shortened source. At an unchanged
+sample and palette, surviving characters keep identical foregrounds.
+`settle_tui()` during an active finish
 phase completes it immediately. Before `begin_finish_tui`, its existing
 input-only behavior remains unchanged. Non-gradient effects retain their
 existing behavior; the new finish entry point does not add motion to them.
@@ -483,6 +493,10 @@ existing behavior; the new finish entry point does not add motion to them.
 The archive keeps SEA-1's immediate promotion on completion, so this API
 does not delay capture or archive completion. The demo opts into the fade.
 Policy denial bypasses optional fade and promotes canonical text immediately.
+
+If no decorated source remains, finishing completes immediately and reports
+false frame demand. This includes an initially empty source, `length=0`,
+and prefix retirement that removes the entire decorated tail.
 
 ### Acceptance criteria
 
@@ -500,7 +514,12 @@ SER-4-AC2: Through the same public API, compare regular and irregular
 samples at identical final timestamps, including a callback after the entire
 duration. Require identical source/spans at equal times, pure repeated
 render, and no tick replay. Exercise duplicate finish, empty/nonempty input,
-prefix retirement, clear, forced settle, and palette edits. Verify no
+prefix retirement, both clear forms, forced settle, and palette edits.
+Partially retire the tail at a fixed sample and palette; require identical
+surviving foregrounds and the original finish deadline. Exercise both clear
+forms during and after finish; require discarded completion and no demand.
+Finish an empty source, set `length=0`, and retire the entire decorated tail;
+require immediate completion and no frame demand in each case. Verify no
 unexpected restart or source loss. Test parameter forwarding through the
 actual reader, factory, and constructor, with SEC-1's valid and invalid
 cases. Record results and renew affected SER-3 and SEC-1 evidence.
@@ -585,10 +604,11 @@ animation-worker adapters as a performance workaround.
 
 ## Open decisions
 
-SER-4 proposes a multi-frame gradient completion phase after the user's
-2026-10-24 correction. Its use of the existing `settle_frames` parameter
-requires review. The completion API remains DRAFT and unimplemented.
-It does not change SEA-1's immediate canonical promotion.
+SER-4 is approved after the 2026-10-24 review loop, including its use of
+the existing `settle_frames` parameter. Its completion API remains
+unimplemented and its two acceptance criteria remain unverified.
+SEA-1 keeps immediate canonical promotion. The approval does not extend to
+the unrelated SER-2 or shimmer amendments.
 
 The user approved the active-state and two-second duration policies,
 Nier's width-safe alphabet, and the Zalgo fallback rule on 2026-10-16.
@@ -615,3 +635,43 @@ SER-1 parameter values depend on SEC-1, which group B review owns.
 
 Follow the [index change control](2026-10-16-streaming-text-effects-plan.md#hygiene-and-change-control).
 Other children cite this API and policy rather than redefining them.
+
+## SER-4 review loop (2026-10-24)
+
+The user requests the SER-4 review loop before the library implementation.
+This loop covers gradient completion and its configuration and caller
+boundaries. It does not approve the unrelated SER-2 or shimmer amendments.
+The document header stays DRAFT while those amendments remain unapproved.
+All SER-4 runtime acceptance remains unverified; implementation is pending.
+
+The review checks `docs/motion-concept.md` M-1 through M-3 and M-6 through
+M-8, plus `docs/streaming-concept.md` I-1. The existing owners cover this
+change; no concept amendment is required. SEC-1 retains parameter values;
+SER-4 owns the proposed gradient applicability extension. The demo child
+owns its labels and export; their implementation does not block the renderer
+or library extraction. STE-GF-R1 in the index owns progress and dependencies.
+
+| Pass | Findings | Resolution | Spec lines before / after |
+| --- | --- | --- | --- |
+| 1 | 1 HIGH, 3 MEDIUM, 0 LOW | Limit the no-periodic-frame rule to pre-finish presentation; reset completion on both clear forms; preserve surviving finish-start gradient weights; complete immediately without decorated source. No finding rejected. | 617 / 659 |
+| 2 | 0 HIGH, 0 MEDIUM, 0 LOW | Fresh review validates all fixes against the named owners; SER-4 receives scoped approval. No finding rejected. | 659 / 677 |
+
+The parent also clarifies demo labels and export as child-owned follow-up
+work. This removes an accidental dependency cycle without changing their
+requirements. Findings fall from four to zero; no split or further pass is
+required. The loop changes no concept, code, tests, or dependency.
+
+Document verification at `2026-10-24T04:32:32Z` uses Python 3.13.11 on Linux
+against `99de78465b6` plus this review diff. Local-link, criterion/evidence,
+unique task-ID, scoped approval, and whitespace checks pass. The final
+checks cover 38 local link paths and the new review-record anchor. Final
+lifecycle and evidence edits change no reviewed rendering requirement.
+
+Runtime baseline, individual tests, final tests, and terminal checks are
+skipped for this document-only loop. Both SER-4 criteria stay unverified.
+Skill updates are skipped because the review implements no TUI behavior.
+Project, feedback, user, and reference memory updates are skipped because
+the versioned documents retain all findings and decisions; the review adds
+no lasting correction or fact absent from source and history. No applicable
+Markdown formatter is identified. STE-GF-T1 remains the next implementation
+task; the library extraction still depends on it.
