@@ -13,11 +13,14 @@
 #   EVAL_STATE       state root (default ${XDG_STATE_HOME:-$HOME/.local/state}/agent-cli-eval)
 #   EVAL_PROXY_PORT  port of the local relay (default 8788); the gemini proxy uses the next port
 #   EVAL_USAGE_LOG   token usage log, one JSON line per request (default $EVAL_STATE/<agent>/usage.jsonl)
+#   EVAL_REQUEST_LOG request body log, one JSON line per request (default $EVAL_STATE/<agent>/requests.jsonl);
+#                    it holds full prompts, including local paths, so keep it out of the repository
 #
 # Every agent reaches the server through backend_relay.py, which logs the token
 # usage of each request. Each run rewrites the agent's config from these values.
-# Sessions and logs stay in $EVAL_STATE/<agent>. The user's own ~/.codex, ~/.gemini, ~/.qwen and
-# ~/.hermes are never read or written.
+# Sessions and logs stay in $EVAL_STATE/<agent>. HOME is $EVAL_STATE/<agent>/home,
+# so no agent reads the user's own ~/.codex, ~/.gemini, ~/.qwen, ~/.hermes or
+# ~/.agents/skills.
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -31,7 +34,7 @@ context=${EVAL_CONTEXT:-131072}
 state=${EVAL_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/agent-cli-eval}/$agent
 bin=$here/node_modules/.bin
 port=${EVAL_PROXY_PORT:-8788}
-mkdir -p "$state"
+mkdir -p "$state/home"
 
 # Start a local proxy script on a port, stop it when this script exits, and wait until it listens.
 proxies=""
@@ -47,12 +50,17 @@ start_proxy() {
   exit 1
 }
 
+# Codex and Qwen Code load skills from the user's home (~/.agents/skills) whatever
+# CODEX_HOME or QWEN_HOME says; an empty home keeps every agent on its shipped setup.
+export HOME=$state/home
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
 # Keep the user's real provider keys away from the evaluation endpoint.
 unset OPENAI_API_KEY OPENROUTER_API_KEY ANTHROPIC_API_KEY GEMINI_API_KEY GOOGLE_API_KEY \
   GOOGLE_CLOUD_PROJECT GOOGLE_GENAI_USE_VERTEXAI GOOGLE_APPLICATION_CREDENTIALS
 
 [[ $base_url == */v1 ]] || { echo "EVAL_BASE_URL must end in /v1" >&2; exit 1; }
-start_proxy "$port" backend_relay.py --backend "${base_url%/v1}" --usage-log "${EVAL_USAGE_LOG:-$state/usage.jsonl}"
+start_proxy "$port" backend_relay.py --backend "${base_url%/v1}" --usage-log "${EVAL_USAGE_LOG:-$state/usage.jsonl}" \
+  --request-log "${EVAL_REQUEST_LOG:-$state/requests.jsonl}"
 relay=http://127.0.0.1:$port/v1
 
 case $agent in

@@ -36,8 +36,10 @@ Hermes runs from the `dev` checkout through `venv/bin/hermes`.
 ## Isolation and privacy
 
 - Each agent uses its own home under `$EVAL_STATE/<agent>` (`CODEX_HOME`,
-  `GEMINI_CLI_HOME`, `QWEN_HOME`, `HERMES_HOME`). The user's real homes are not
-  read or written.
+  `GEMINI_CLI_HOME`, `QWEN_HOME`, `HERMES_HOME`), and `HOME` is
+  `$EVAL_STATE/<agent>/home`. Without the `HOME` change, Codex 0.162.1 and Qwen
+  Code 0.25.1 listed the user's skills from `~/.agents/skills` in their prompts
+  (47 and 58 skills), whatever `CODEX_HOME` or `QWEN_HOME` said.
 - `run.sh` unsets the user's provider keys, so only `EVAL_API_KEY` reaches the
   evaluation endpoint.
 - Defaults found in the shipped bundles, turned off by `run.sh`:
@@ -91,8 +93,15 @@ Hermes runs from the `dev` checkout through `venv/bin/hermes`.
 - Hermes refuses a context window below 64,000 tokens. `EVAL_CONTEXT` must be at
   least 64000, and the server must serve that context.
 - All results depend on one model and one server build; record both per run.
-- The pod server's default temperature is 1.0. An agent that sends no
-  temperature gets that default; which agents send one is not yet checked.
+- Sampling differs. Only Gemini CLI sends sampling values (temperature 1,
+  top_p 0.95, top_k 64). Codex, Qwen Code, and Hermes send none and get the
+  server defaults (pod temperature 1.0). Qwen Code sends `max_tokens` 64000.
+- llama.cpp b11804 drops Responses tools of type `namespace` without an error.
+  Codex sends its sub-agent tools (`multi_agent_v1`, 2093 tokens) in one, so
+  the model never sees them. Checked by equal `input_tokens` with and without
+  that tool.
+- The Hermes tool set depends on the environment: with the empty `HOME`, the 10
+  browser tools are absent (21 tools instead of 31).
 
 ## Tasks
 
@@ -101,7 +110,7 @@ Hermes runs from the `dev` checkout through `venv/bin/hermes`.
 | ACE-1 | Install the three npm CLIs from the lockfile. | — | `node_modules/.bin/{codex,gemini,qwen} --version` print the pinned versions. | complete |
 | ACE-2 | Write the launcher and the Gemini proxy. | ACE-1 | Syntax checks pass; offline mapping check of the proxy. | complete |
 | ACE-3 | Smoke-test all four agents on the local llama-server. | ACE-2 | `smoke.sh` prints PASS for each agent; no connection other than the endpoint. | complete: all PASS; Hermes GitHub connections remain (see "Isolation and privacy") |
-| ACE-4 | Smoke-test all four agents on the Runpod endpoint. | ACE-3, a running pod | Same as ACE-3 with `EVAL_BASE_URL` on the pod. Read `~/.agents/skills/runpod-storage-policy/SKILL.md` before creating or changing the pod. | complete: all PASS, see "Evidence" |
+| ACE-4 | Smoke-test all four agents on the Runpod endpoint. | ACE-3, a running pod | Same as ACE-3 with `EVAL_BASE_URL` on the pod. Read `~/.agents/skills/runpod-storage-policy/SKILL.md` before creating or changing the pod. | complete: all PASS, see "Evidence" (run 2026-10-24T02:57:05Z) |
 | ACE-5 | Choose the task set and metrics. | — | User decision recorded here. Proposed metrics: time to first token, wall time per task, task success, TUI CPU while streaming, size of the fixed prompt per request. | blocked: user decision |
 | ACE-6 | Run the timed comparison. | ACE-4, ACE-5 | Results file per agent and run, with model, server build, and harness revision. | pending |
 
@@ -137,23 +146,37 @@ the relay) also passed for all four agents and showed the SSH connection.
 
 A later change to any file in `scripts/agent-cli-eval/` makes this evidence stale.
 
-ACE-4, run 2026-10-24T02:33:23Z, same harness with the relay user-agent fix.
-Pod `3xhqvhd09tjj0s` (network volume attached), llama.cpp b11804-c7fc50941,
-model alias `qwen3.8-27b` (Q6_K), server context 196608, `EVAL_CONTEXT=196608`,
-API key required. The first attempt at 02:32:43Z failed for all four agents:
-Cloudflare in front of the Runpod proxy answers 403 to the user agent
-`Python-urllib/3.11`. `backend_relay.py` now sends `agent-cli-eval-relay`.
+ACE-4, run 2026-10-24T02:57:05Z, with the empty `HOME` and stdin from
+`/dev/null` (Codex `exec` waits for stdin when it is open). Pod `3xhqvhd09tjj0s`
+(network volume attached), llama.cpp b11804-c7fc50941, model alias
+`qwen3.8-27b` (Q6_K), server context 196608, `EVAL_CONTEXT=196608`, API key
+required. Cloudflare in front of the Runpod proxy answers 403 to the user agent
+`Python-urllib/3.11`, so `backend_relay.py` sends `agent-cli-eval-relay`.
 
 | Agent | Result | Seconds | Requests | prompt_first | prompt_max | prompt_sum | cached_sum | completion_sum |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| codex | PASS | 11 | 3 | 10110 | 10316 | 30634 | 20411 | 141 |
-| gemini | PASS | 16 | 2 | 11578 | 11745 | 23323 | 11574 | 398 |
-| qwen | PASS | 19 | 3 | 20088 | 20289 | 46623 | 19572 | 280 |
-| hermes | PASS | 23 | 2 | 17178 | 17303 | 34481 | 17174 | 158 |
+| codex | PASS | 10 | 2 | 6804 | 7021 | 13825 | 7082 | 195 |
+| gemini | PASS | 13 | 2 | 11578 | 11745 | 23323 | 11574 | 292 |
+| qwen | PASS | 22 | 4 | 15515 | 15720 | 44190 | 26719 | 485 |
+| hermes | PASS | 23 | 2 | 15801 | 15962 | 31763 | 15797 | 186 |
 
-Connections outside 127.0.0.1: only the pod proxy addresses (104.18.6.228,
-104.18.7.228, 2606:4700::6812:6e4, 2606:4700::6812:7e4) and DNS. The IPv6
-entries are UDP `connect()` calls that glibc makes to sort DNS results. Hermes
-made no GitHub connection in this run. The update check was inside its 6-hour
-cache; why the `api.github.com` call did not occur is not known. One smoke task per agent is wiring evidence, not timing
-data.
+Connections outside 127.0.0.1 in the passing pod runs: only the pod proxy
+addresses (104.18.6.228, 104.18.7.228, 2606:4700::6812:6e4,
+2606:4700::6812:7e4) and DNS. The IPv6 entries are UDP `connect()` calls that
+glibc makes to sort DNS results. One smoke task per agent is wiring evidence,
+not timing data.
+
+Request comparison, same run, from `compare_requests.py --tokenize` (token
+counts from the pod's `/tokenize`; "Other" is chat-template overhead, and a
+negative value means the server dropped part of the request):
+
+| Agent | API | System | Tools | Tool JSON | First user message | Other | Server prompt |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| codex | responses | 4286 | 8 | 4065 | 514 | -2061 | 6804 |
+| gemini | chat | 6730 | 15 | 4352 | 284 | 212 | 11578 |
+| hermes | chat | 4098 | 21 | 11468 | 24 | 211 | 15801 |
+| qwen | chat | 7617 | 10 | 4759 | 2922 | 217 | 15515 |
+
+Largest Hermes tools by JSON tokens: `cronjob` 1691, `delegate_task` 1559,
+`terminal` 1074, `session_search` 1009, `skill_manage` 887. Qwen Code puts its
+15 bundled skills in the first user message.

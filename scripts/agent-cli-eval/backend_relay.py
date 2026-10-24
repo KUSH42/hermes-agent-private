@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Relay agent requests to the model server and log the token usage of each request.
+"""Relay agent requests to the model server and log each request and its token usage.
 
-Every agent in the comparison reaches the server through this relay, so the usage
-log has the same form for all of them. Each POST adds one JSON line to
---usage-log with the prompt, completion and cached token counts the server
-reported. A count is null when the response carries none.
+Every agent in the comparison reaches the server through this relay, so the logs
+have the same form for all of them. Each POST adds one JSON line to --usage-log
+with the prompt, completion and cached token counts the server reported. A count
+is null when the response carries none. With --request-log, each POST also adds
+one JSON line with the request body as the client sent it.
 
 The relay also fixes one Codex incompatibility. Codex sends its base instructions
 and its skills and permissions text as separate developer messages. llama.cpp
@@ -81,21 +82,23 @@ class Handler(BaseHTTPRequestHandler):
     backend = ""
     timeout = 600.0
     usage_log = None
-    usage_lock = threading.Lock()
+    request_log = None
+    log_lock = threading.Lock()
 
     def log_message(self, fmt, *args):
         _log.info("%s %s", self.address_string(), fmt % args)
 
-    def _log_usage(self, status, counts):
+    def _append(self, log, record):
         record = {"time": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
-                  "path": self.path, "status": status}
-        record.update(counts or {"prompt_tokens": None, "completion_tokens": None, "cached_tokens": None})
-        with self.usage_lock:
-            self.usage_log.write(json.dumps(record) + "\n")
-            self.usage_log.flush()
+                  "path": self.path, **record}
+        with self.log_lock:
+            log.write(json.dumps(record, ensure_ascii=False) + "\n")
+            log.flush()
 
     def _forward(self):
         data = self.rfile.read(int(self.headers.get("Content-Length", 0) or 0))
+        if data and self.command == "POST" and self.request_log:
+            self._append(self.request_log, {"body": json.loads(data)})
         if data and self.path.split("?", 1)[0].endswith("/responses"):
             data = json.dumps(merge_leading_developer(json.loads(data))).encode()
         headers = {k: v for k, v in self.headers.items() if k.lower() in ("content-type", "accept", "authorization")}
@@ -131,7 +134,8 @@ class Handler(BaseHTTPRequestHandler):
             except (json.JSONDecodeError, AttributeError):
                 _log.warning("cannot read usage from response to %s", self.path, exc_info=True)
         if self.command == "POST":
-            self._log_usage(resp.status, counts)
+            self._append(self.usage_log, {"status": resp.status, **(
+                counts or {"prompt_tokens": None, "completion_tokens": None, "cached_tokens": None})})
 
     do_GET = do_POST = _forward
 
@@ -140,6 +144,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--backend", required=True, help="server root of the OpenAI-style URL, for example http://127.0.0.1:8080")
     parser.add_argument("--usage-log", required=True, help="JSON Lines file that receives one record per POST")
+    parser.add_argument("--request-log", help="JSON Lines file that receives the body of each POST")
     parser.add_argument("--port", type=int, default=8788)
     parser.add_argument("--timeout", type=float, default=600.0, help="backend request timeout in seconds")
     args = parser.parse_args()
@@ -147,6 +152,8 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%Y-%m-%dT%H:%M:%SZ")
     Handler.backend, Handler.timeout = args.backend.rstrip("/"), args.timeout
     Handler.usage_log = open(args.usage_log, "a", encoding="utf-8")
+    if args.request_log:
+        Handler.request_log = open(args.request_log, "a", encoding="utf-8")
     ThreadingHTTPServer(("127.0.0.1", args.port), Handler).serve_forever()
 
 

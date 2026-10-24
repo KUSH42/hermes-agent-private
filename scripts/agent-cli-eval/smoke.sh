@@ -4,7 +4,7 @@
 #
 # Usage: smoke.sh [agent...]   (default: codex gemini qwen hermes)
 # Uses the same environment as run.sh. Needs strace and jq. Results go to
-# $EVAL_STATE/smoke/<UTC time>/<agent>.{out,connect,usage.jsonl,status}.
+# $EVAL_STATE/smoke/<UTC time>/<agent>.{out,connect,usage.jsonl,requests.jsonl,status}.
 # The tokens line sums the per-request usage log: prompt_first is the prompt of
 # the first request, prompt_max the largest prompt (peak context use).
 set -uo pipefail
@@ -28,8 +28,8 @@ for agent in "${agents[@]}"; do
   *) echo "unknown agent: $agent" >&2; continue ;;
   esac
   start=$(date +%s)
-  (cd "$work" && EVAL_USAGE_LOG=$root/$agent.usage.jsonl timeout "${EVAL_SMOKE_TIMEOUT:-900}" strace -f -qq -e trace=connect -e signal=none \
-    -o "$root/$agent.strace" "$here/run.sh" "$agent" "${args[@]}") >"$root/$agent.out" 2>&1
+  (cd "$work" && EVAL_USAGE_LOG=$root/$agent.usage.jsonl EVAL_REQUEST_LOG=$root/$agent.requests.jsonl timeout "${EVAL_SMOKE_TIMEOUT:-900}" strace -f -qq -e trace=connect -e signal=none \
+    -o "$root/$agent.strace" "$here/run.sh" "$agent" "${args[@]}") </dev/null >"$root/$agent.out" 2>&1
   code=$?
   # Unique IPv4/IPv6 destinations; the local Unix sockets are not network egress.
   sed -nE 's/.*sin6?_port=htons\(([0-9]+)\).*(inet_addr\(|AF_INET6, )"([^"]+)".*/\3:\1/p' "$root/$agent.strace" \
