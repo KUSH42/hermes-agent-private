@@ -294,16 +294,23 @@ exists. It keeps strong references to the removed widgets, awaits removal
 of `#chrome-widgets`, and sets `_cached_input_area` and
 `_cached_spinner_overlay` to `None`. If a clock handle or hook registration
 still names a removed widget, by identity or by `id()`, `p` reports that
-owner and count, shows the failure notice, mounts no replacement, and
-disables the scene keys and selector until quit. Otherwise it drops the
+owner and count, shows the failure notice, and mounts no replacement.
+After a refused `p`, every key and control except `q` and `ctrl+q` is
+disabled until quit; `check_action` returns False for them without
+querying removed widgets, and `action_quit` skips its Idle selection.
+Otherwise it drops the
 references, mounts a new container before `#chrome-time`, and calls
 `ThemeService._refresh_branding` and `sync_frame_status`.
 
 `h` hides the preview. It does not retire the STREAM run. It retires the
 thinking widget through TMD-2 when one exists, then pushes a demo-owned
-`ModalScreen` with an opaque `$background` that binds only `h` and shows
-"Preview hidden; press h to restore". App bindings, including F1 to F5,
-do not run while it shows. `h` on that screen pops it. After restore,
+`ModalScreen` with an opaque `$background` that adds only an `h` binding
+to the inherited `Screen` bindings and shows "Preview hidden; press h to
+restore". Non-priority app bindings, including F1 to F5, do not run while
+it shows; priority `ctrl+q` still quits through `action_quit`. Host
+actions, including the automatic Idle, resolve widgets on the default
+screen (`get_screen("_default")`), so a failure notice shown while hidden
+appears after restore. `h` on that screen pops it. After restore,
 thinking stays retired until the next Reasoning selection. `_HermesScreen`
 suspend and resume call `visibility_changed()` (`frame_screen.py:40–48`);
 CMR-1 rule V6 reports eligibility while hidden.
@@ -345,10 +352,14 @@ Reasoning while `#input-area` has focus, `m` toggling reduced motion,
 with an unchanged budget for `x`.
 
 CMD-3-AC2: Run these steps in order: Idle baseline; `p`; `h` twice;
-resize from 160x48 to 80x24; one failure injected into `select_scene`;
+resize from 160x48 to 80x24; F3 with one failure injected into
+`select_scene`;
 F2; commit 2 in `#in-budget`; F1 and an Idle count; quit. Require that no
 callback from a retired widget paints into its replacement, that the log
-holds the exception traceback, that F2 selects Reasoning, that the budget
+holds the exception traceback, that the `#chrome-failure` notice shows
+after the injected failure and is absent after F2, that during `h` the
+report's V6 result matches the recorded handle eligibility, that F2
+selects Reasoning, that the budget
 shows 2, and that demo-owned Idle counts equal the Idle baseline. Record
 the quit snapshot and the mount baseline; require one stderr line for each
 snapshot count above the mount baseline and none otherwise. Record owned
@@ -357,8 +368,10 @@ handles, hooks, channels, and the procedure.
 CMD-3-AC3: In a real pseudo-terminal (PTY) inside tmux on a dedicated
 socket, run the CMD-2 scene sequence with F1 to F5 at 80x24 and 160x48,
 and resize between them. Send each key with its own `send-keys` call, and
-wait 0.5 seconds after Escape. Capture the pane with `capture-pane -e`
-after each step. Require:
+wait 0.5 seconds after Escape. Run the case (c) keys last at 160x48,
+before the `i` typing and quit steps. Capture the pane with
+`capture-pane -e` after each step. The `#input-row` line is the row that a
+headless mount at the same size gives `#input-row`. Require:
 
 - the scene label, the nameplate title, and the status bar's `Demo` model
   label (Idle), phase word (Reasoning, Tool), or error text (Error) appear
@@ -366,14 +379,14 @@ after each step. Require:
 - in Reasoning and Tool, the `#input-row` line shows one spinner overlay,
   and in Tool it contains `demo_tool` once;
 - in Streaming, Idle, and Error, the `#input-row` line shows no spinner
-  frame, and in Idle it shows the input placeholder;
+  frame, and in Idle it shows the visible prefix of the input placeholder;
 - the title row's style sequences differ between two captures 1 second
   apart in Reasoning;
-- in Idle, one of four captures at 50 ms intervals after `n` differs from
-  the capture before `n`;
+- in Idle, the title row of one of four captures at 50 ms intervals after
+  `n` differs from the title row of the capture before `n`;
 - at 160x48, after `m`, `u`, `1`, Enter, and Escape in Reasoning, the
-  report rows show the same start gate, gate, compliance, and drift values
-  as CMR-1-AC1 case (c) in Reasoning;
+  report rows equal those of a headless mount at 160x48 driven by the same
+  key sequence;
 - text typed after `i` appears in the input row;
 - after Escape and `q`, the demo exits zero and `stty -g` output equals its
   value before launch.
@@ -428,6 +441,7 @@ Source inspection supplies problem locations only. It proves no acceptance.
 | CMD-1-AC2 | passed | Working tree on `f7f9cfb7431`; host in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set | PTY launcher with synthetic external profile and sentinel credential; [CMD-T1 evidence](chrome-motion-demo-verification/cmd-t1/SUMMARY.md) | None for this criterion. Stale until CMD-T3 reruns this criterion's tests after the CMD-3 layout change. |
 | CMD-2-AC1 | passed | Working tree on `97f70f9249f`; scenes in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set and `cmd-t2/observe_scenes.py` | Scene outputs, hook calls, disabled controls, and glitch calls; [CMD-T2 evidence](chrome-motion-demo-verification/cmd-t2/SUMMARY.md) | None for this criterion. Stale until CMD-T3 reruns this criterion's tests after the CMD-3 layout change. |
 | CMD-2-AC2 | passed | Working tree on `97f70f9249f`; scenes in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set and `cmd-t2/observe_scenes.py` | Generations 1 to 4, rejected old callback, finite and continuous automatic Idle; [CMD-T2 evidence](chrome-motion-demo-verification/cmd-t2/SUMMARY.md) | None for this criterion. Stale until CMD-T3 reruns this criterion's tests after the CMD-3 layout change. |
+| CMD-3-AC4 | unverified | No implementation | Not run | Layout and key matrix | No runtime evidence | Run CMD-T3. |
 | CMD-3-AC2 | unverified | No implementation | Not run | Retirement/failure matrix | No runtime evidence | Record baseline resource counts. |
 | CMD-3-AC3 | unverified | No implementation | Not run | Real-PTY scene matrix | No terminal evidence | Record both sizes and resize. |
 

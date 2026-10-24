@@ -27,8 +27,8 @@ no review loop and authorizes no implementation.
 
 | Child | Scope and requirement owner | Dependency | Estimated test functions |
 | --- | --- | --- | ---: |
-| [CHROME host](2026-10-24-chrome-motion-demo-host-spec.md) | CMD-1 through CMD-3; opt-in mode, phase scenes, policy controls, isolation, retirement, and terminal checks | SDE-T4; observational scope and host dependency map | 10 |
-| [Policy report](2026-10-24-chrome-motion-demo-report-spec.md) | CMR-1; report rows, recorders, compliance rules, and display | CMD-T2; host observational scope | 1 |
+| [CHROME host](2026-10-24-chrome-motion-demo-host-spec.md) | CMD-1 through CMD-3; opt-in mode, phase scenes, policy controls, isolation, retirement, and terminal checks | SDE-T4; observational scope and host dependency map | 11 |
+| [Policy report](2026-10-24-chrome-motion-demo-report-spec.md) | CMR-1; report rows, recorders, compliance rules, and display | CMD-T3; host observational scope | 1 |
 | [Thinking preview](2026-10-24-thinking-motion-demo-spec.md) | TMD-1/TMD-2; production widget, modes, chroma, and retirement | CMD-T4; observational mode and replacement contracts | 6 |
 
 ## Shared owners and boundaries
@@ -269,10 +269,11 @@ APPROVED.
 
 | Review task | Owner | Dependency | Scope | State | Verification | Evidence and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| CMD-R3 | Host CMD-3 amendment | User approval on 2026-10-24 | Review and correct the amendment within the pass limit. | in progress | A fresh reviewer finds zero issues of every severity. | Stopped after pass A3, the last pass the user requested. A3 found at least as many issues as A1, so a later pass reviews only the A3 fix diff plus shared contracts and stops at no HIGH or MEDIUM finding. |
+| CMD-R3 | Host CMD-3 amendment | User approval on 2026-10-24 | Review and correct the amendment within the pass limit. | in progress | A fresh reviewer finds zero issues of every severity. | A3 found at least as many issues as A1, so later passes review only the last fix diff plus shared contracts and stop at no HIGH or MEDIUM finding. Next: pass A5 on the A4 fix diff. |
 
-| Pass | HIGH | MEDIUM | LOW | Disposition | Lines after fixes: host |
+| Pass | HIGH | MEDIUM | LOW | Disposition | Lines after fixes: host / report |
 | --- | ---: | ---: | ---: | --- | --- |
 | A1 | 6 | 12 | 5 | Fixed all 23; none rejected. HIGH fixes: guard keeps CMD-2 eligibility; rows assigned by callback name and per-channel registration; nameplate rows merged with ungated `_set_timer_rate` start; TMD-1 owns a thinking row; `h` and `p` state their STREAM and thinking retirement, and TMD-2 cites them; work evidence defined per row. Thinking child changes one sentence. | 504 |
 | A2 | 10 | 13 | 7 | Fixed all 30; none rejected. Findings rose from 23 and centred on the report rules, so the report moved to the new [policy report child](2026-10-24-chrome-motion-demo-report-spec.md) (CMR-1). HIGH fixes: start gating by sequence instead of caller frames; records join rows by caller and callback; V1 to V6 rules with drift IDs; separate start-gate field; per-row samples; unmount snapshot before dispose; read-only owner counts; thinking row in CMR-1; modal hidden screen. | host 433, report 174 |
 | A3 | 6 | 17 | 5 | Fixed all 28; none rejected. HIGH fixes: report states that `ReducedMotionChanged` reaches no widget; quit leaks compare against the mount baseline; V5 needs a live eligible handle; short forms fit the 36-column sidebar; CMD-T3 now holds layout and controls before CMR-T1, and CMD-T4 holds retirement and terminal checks; title motion compares styles and samples the glitch window. Thinking child and index follow the task split. | host 459, report 195 |
+| A4 | 5 | 9 | 4 | Fixed all 18; none rejected. Narrowed to the A3 fix diff and shared contracts. HIGH fixes: status cadences join `cad` by the `sync_frame_status` caller; the `tick_spinner` cadence handle is the live handle of `spin`; the report child depends on CMD-T3; tmux case (c) compares with a headless mount driven by the same keys; a refused `p` disables every key except quit. | host 473, report 199 |

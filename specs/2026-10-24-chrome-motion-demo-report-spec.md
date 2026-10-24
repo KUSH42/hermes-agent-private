@@ -58,6 +58,7 @@ production types.
 | `should_animate`, `should_animate_widget` | channel, tier, result, caller, caller `self` type, sorted `_active` before the call, zero-area flag (`should_animate_widget` only) |
 | `register`, `unregister` | channel, caller, caller `self` type |
 | `AnimationClock.subscribe` | sub id, callback qualified name, owner type, kind |
+| demo `motion_allowed` | result, whether it called a gate |
 
 Every record also holds a sequence number, the clock time, the scene, the
 reduced-motion setting, and the effective budget. The caller is the nearest
@@ -75,8 +76,9 @@ function.
 
 Each row is one unit of work. A gate or `register` record joins a row by
 its caller; an `unregister` record joins by channel and caller `self`
-type; a `subscribe` record joins by callback and owner type. Status
-cadence handles join by identity in `_frame_status_handles`. Start gates
+type; a `subscribe` record joins by callback and owner type, except that
+a `subscribe` record whose caller is `SpinnerService.sync_frame_status`
+joins `cad`. Start gates
 precede a start; tick queries run on each tick. Lines refer to
 `34f02847fbb`.
 
@@ -88,10 +90,11 @@ precede a start; tick queries run on each tick. Lines refer to
 | Status pulse (`pulse`) | `PulseMixin._pulse_start` (`animation.py:878–899`) with `self` a `StatusBar`: `PULSE`/`EXPRESSIVE` `should_animate_widget`, then `register` | none | callback `PulseMixin._pulse_step`, owner type `StatusBar` | status-bar text and spans |
 | Status streaming shimmer (`ssh`) | `StatusBar._start_stream_anim` (`status_bar.py:793–806`): no gate (D-8) | none | callback `StatusBar._stream_tick_cb` | status-bar text and spans |
 | STREAM group (`strm`) | demo `motion_allowed` (`scripts/demo_stream_effects.py:652–660`): `CURSOR`/`EXPRESSIVE` gate, then `register`, once per group registration | none | callback `EffectPane.sample` | target pane text and spans |
-| Thinking (`think`, only with `--chrome-thinking`) | `ThinkingWidget.activate` (`widgets/thinking.py:801`): Auto queries `TTE`/`AMBIENT` in `_resolve_mode` (`thinking.py:619–627`) and does not `register`; an explicit mode skips the query (TMD-1) | none | owner type `ThinkingWidget` | thinking widget render text and spans |
+| Thinking (`think`, only with `--chrome-thinking`) | `ThinkingWidget.activate` (`widgets/thinking.py:801`): Auto queries `TTE`/`AMBIENT` in `_resolve_mode` (`thinking.py:619–627`) and does not `register`; an explicit mode skips the query (TMD-1) | `_sync_label_timer` (`thinking.py:1174–1186`): `SHIMMER`/`EXPRESSIVE`, no `register` | owner type `ThinkingWidget` | thinking widget render text and spans |
 
 `TitledRule(id="chrome-rule")` has `show_state=False`, so its pulse path
-(`widgets/renderers.py:1101–1109`) does not run. A record or handle that
+(`widgets/renderers.py:1101–1109`) does not run; its unmount
+`unregister(PULSE)` (`animation.py:917–919`) joins `unlisted`. A record or handle that
 matches no row joins an `unlisted` row named by its caller or callback.
 
 `MotionService.set_reduced_motion` posts `ReducedMotionChanged` to the app
@@ -104,24 +107,25 @@ is source inference until CMR-T1 runs.
 
 #### Fields
 
-Each row shows these fields in this order. With the SDE sidebar, a row
-takes at most two lines; with the 36-column sidebar, it takes at most three
-lines of 33 cells and uses the short forms in brackets.
+Each row shows the values of these fields in this order, without field
+labels. With the SDE sidebar, a row takes at most two lines; with the
+36-column sidebar, it takes at most three lines of the sidebar content
+width (31 cells with the scrollbar) and uses the short forms in brackets.
 
 | Field | Values |
 | --- | --- |
 | row | row name (short form) |
 | channel | channel/tier from its records, or `not declared` (`n/d`) |
 | start gate | `all gated` (`gated`), `ungated start` (`UNGATED`), or `unverified` (`unv`) before a start |
-| gate | latest start-gate or tick-query result: `allowed` (`allow`), `denied` (`deny`), `demo denied` (`demo-deny`) when `motion_allowed` returns False without a gate call, or `unverified` (`unv`) |
+| gate | latest start-gate or tick-query result: `allowed` (`allow`), `denied` (`deny`), `demo denied` (`demo-deny`) from a `motion_allowed` record with result False and no gate call, or `unverified` (`unv`) |
 | reg | `yes` when the row's channel is in `_active`, `no` otherwise, `n/a` without a declared channel; registration is per channel (M-2, D-2) |
 | handles | count of the row's live sub ids |
 | output | `changing` (`chg`) when the last four samples are not all equal, `static` (`sta`) when equal, `no work` (`idle`) without a live handle, `unverified` (`unv`) before four samples |
 | compliance | `observed` (`obs`), `violation` (`VIOL`), or `unverified` (`unv`) |
-| drift | D-2, D-8, D-9, or `none recorded` (`none`), for each distinct violation |
+| drift | the row's distinct drift IDs in ID order, or `none recorded` (`none`) |
 
-A row without handles of its own (`spin`) samples while the status
-cadences run. The host samples every 15 frames on the shared clock and
+For `spin`, the live `SpinnerService.tick_spinner` cadence handle is its
+live handle for sampling, `output`, and V5; its `handles` field stays 0. The host samples every 15 frames on the shared clock and
 records each live handle's `eligible` value with the sample. A start
 record is gated when the row has an allowed start-gate record after its
 previous start record. A STREAM start is also gated while the group's
