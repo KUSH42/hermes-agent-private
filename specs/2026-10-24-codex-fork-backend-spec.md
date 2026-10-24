@@ -1,6 +1,6 @@
 # Codex fork — Self-hosted backend compatibility Spec
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-24

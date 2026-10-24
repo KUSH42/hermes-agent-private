@@ -1,6 +1,6 @@
 # Codex fork — index
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-24
@@ -160,12 +160,35 @@ workflow syntax and permissions API document the required file location
 and repository switch; CXF-R5 cites those sources. The revised procedure
 requires no inherited workflow registration before enablement.
 
-All four findings have edits. The edits have not received a fresh review;
-the specs remain DRAFT. Implementation and acceptance fields are unchanged.
+At the end of pass 2, all four findings had edits awaiting fresh review.
+The specs remained DRAFT. Implementation and acceptance fields were unchanged.
 Final lengths: index 178, repository 489, backend 316 lines (983 total).
 Verification in this checkout covers relative file links and whitespace.
 Code tests, builds, benchmarks, GitHub execution, and public naming checks
 are not run. Skill and memory changes are skipped under spec-only scope.
+
+## Review pass 3 — 2026-10-24
+
+The user requested a review loop after pass 2. This continuation allows at
+most five additional passes; pass 3 uses one. A fresh reviewer without the
+prior conversation checked the three specs and shared contracts at
+`973cc71d425`: index 178, repository 489, backend 316 lines (983 total).
+
+Result: 0 HIGH, 0 MEDIUM, and 0 LOW findings. No findings were rejected.
+The loop stops at zero findings. All three specs are APPROVED;
+implementation remains not started and acceptance remains unverified.
+Approval authorizes no implementation or push.
+
+Verification uses relative-file-link checks and `git diff --check` in the
+Hermes checkout on `dev`. All seven relative file links resolve and
+whitespace checks pass. The status and review-record edits change no
+behavior requirements. Code tests, builds, benchmarks, GitHub settings and
+execution checks, runtime behavior, and public naming clearance are not
+verified by this loop. Each child's evidence table retains its unverified
+acceptance criteria. Skill and memory edits are skipped under spec-only
+scope; unrelated catalog changes remain outside this review.
+
+Final lengths: index 201, repository 489, backend 316 lines (1006 total).
 
 ## Out of scope
 
