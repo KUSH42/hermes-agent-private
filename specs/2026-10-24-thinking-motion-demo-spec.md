@@ -24,7 +24,7 @@ of the nameplate/spinner/status host.
 ## Scope and owners
 
 This child belongs to the [CHROME index](2026-10-24-chrome-motion-demo-spec.md)
-and depends on the [host](2026-10-24-chrome-motion-demo-host-spec.md), CMD-T3.
+and depends on the [host](2026-10-24-chrome-motion-demo-host-spec.md), CMD-T4.
 Change the same demo script and this child's test file after approval.
 The host owns profile isolation, real-time controls, phase scenes, policy
 service, shared clock, and teardown. Reference CMD-1/CMD-2/CMD-3 instead of
@@ -68,7 +68,7 @@ record their resolved identities for evidence without changing private state.
 For an explicit mode, call `activate(mode=selected_mode)` directly. Observe
 the same TTE/AMBIENT policy as the production resolver without substituting
 a host gate. Report an explicit-mode bypass as a production violation under
-CMD-3, rather than silently forcing Auto. OFF always stays inactive.
+CMR-1 in the [report child](2026-10-24-chrome-motion-demo-report-spec.md), rather than silently forcing Auto. OFF always stays inactive.
 Explicit modes retain their selected layout; Auto claims production width
 resolution only at activation. On a terminal-width change in Auto, replace
 the widget through TMD-2 and call `activate(mode=None)` again. Do not copy
@@ -105,7 +105,7 @@ limit. Then deny TTE/AMBIENT through reduced motion and budget pressure;
 repeat with an explicit non-LINE selection. Require host-driven Auto
 replacement and production resolution from `activate(None)`. Observe actual
 fallback, label readability, and retained work; report any production gate
-or static-label failure under CMD-3. Keep host phase text readable. Explicit
+or static-label failure under CMR-1. Keep host phase text readable. Explicit
 selection must reach production unchanged and expose any bypass. A hidden
 failure or false compliance report fails this criterion; a faithfully
 reported production defect does not. Record each requested/resolved result.
@@ -153,7 +153,7 @@ retirement. Do not duplicate its timing constants.
 Before every later activation, including rapid Reasoning re-entry, await
 removal of the old widget even if its fade or reserve is still pending.
 Mode replacement, Auto width change, reduced-motion/budget re-evaluation,
-screen retirement, and quit follow the same deactivation rule and await
+the host's `h` and `p` actions (CMD-3), and quit follow the same deactivation rule and await
 removal before any replacement mounts. Use production unmount cleanup to
 cancel delayed hides and reserve timers. Advance a separate thinking-preview
 identity before removal so queued thinking callbacks cannot address the replacement.
@@ -218,7 +218,7 @@ This child owns thinking execution. It can be removed without removing CMD.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TMD-T1 | TMD-1-AC1/AC2 | CMD-T3; approval and implementation authority | Add the optional production thinking preview and observed mode choices. | pending | Three named mode/policy tests pass without another frame driver. | Record baseline and the requested/resolved observations. |
+| TMD-T1 | TMD-1-AC1/AC2 | CMD-T4; approval and implementation authority | Add the optional production thinking preview and observed mode choices. | pending | Three named mode/policy tests pass without another frame driver. | Record baseline and the requested/resolved observations. |
 | TMD-T2 | TMD-2-AC1/AC2 | TMD-T1 | Add retirement/handoff and terminal evidence. | pending | Three named checks pass; all terminal cases are observed. | Record delayed-callback and resource evidence. |
 
 After authority, run this set once before and once after the change; omit

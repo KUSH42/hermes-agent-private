@@ -1,6 +1,6 @@
 # CHROME motion demo: specification index
 
-**Status:** APPROVED
+**Status:** DRAFT (CMD-R3 review, 2026-10-24)
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-24
@@ -27,8 +27,9 @@ no review loop and authorizes no implementation.
 
 | Child | Scope and requirement owner | Dependency | Estimated test functions |
 | --- | --- | --- | ---: |
-| [CHROME host](2026-10-24-chrome-motion-demo-host-spec.md) | CMD-1 through CMD-3; opt-in mode, phase scenes, policy, isolation, and terminal checks | SDE-T4; observational scope and host dependency map | 10 |
-| [Thinking preview](2026-10-24-thinking-motion-demo-spec.md) | TMD-1/TMD-2; production widget, modes, chroma, and retirement | CMD-T3; observational mode and replacement contracts | 6 |
+| [CHROME host](2026-10-24-chrome-motion-demo-host-spec.md) | CMD-1 through CMD-3; opt-in mode, phase scenes, policy controls, isolation, retirement, and terminal checks | SDE-T4; observational scope and host dependency map | 10 |
+| [Policy report](2026-10-24-chrome-motion-demo-report-spec.md) | CMR-1; report rows, recorders, compliance rules, and display | CMD-T2; host observational scope | 1 |
+| [Thinking preview](2026-10-24-thinking-motion-demo-spec.md) | TMD-1/TMD-2; production widget, modes, chroma, and retirement | CMD-T4; observational mode and replacement contracts | 6 |
 
 ## Shared owners and boundaries
 
@@ -55,13 +56,14 @@ draft; the existing SDE/SPL criteria still use representative finite effects.
 
 Complete focused review of both children before approving the index.
 After approval and explicit implementation authority, complete SDE-T4,
-then CMD-T1 through CMD-T3. Add TMD-T1/TMD-T2 after CMD-T3. Each child owns
+then CMD-T1 through CMD-T3, CMR-T1, and CMD-T4. Add TMD-T1/TMD-T2 after
+CMD-T4. Each child owns
 its execution table; this index duplicates no task list.
 
 ## Open findings and verification
 
 The user selects observational scope on 2026-10-24: show and report
-production policy failures. CMD-3 owns reporting; the host dependency map
+production policy failures. CMR-1 in the report child owns reporting; the host dependency map
 resolves CMD-O2. TMD-1/TMD-2 define mode observations and replacement.
 The [policy repair follow-up](2026-10-24-chrome-motion-policy-repair-spec.md)
 owns separately proposed production work. Those DRAFT repairs do not block
@@ -245,3 +247,32 @@ change; production, tests, concepts, repair drafts, and skills have no diff.
 
 Continuation accounting: thirteen unique files read and three written.
 Extra reads verify shared contracts and production lifecycle paths.
+
+## CMD-3 amendment review — 2026-10-24
+
+Before CMD-T3, the user approves a CMD-3 amendment and a review loop on it.
+The amendment returns the host child to DRAFT. The host defines the budget
+input, layout and keys, preview replacement, the hidden screen, the failure
+guard, and the tmux procedure. It also adds dependency-map row 9
+(`_HermesScreen`) and the Idle start scene from CMD-T2 evidence. After pass
+A2, the report rows, recorders, and compliance rules belong to the new
+report child (CMR-1), which is in review scope. This index and the
+thinking child change only if a finding requires it.
+
+This is a new review request, so the initial limit of ten passes applies;
+passes are numbered A1 onward. Each pass uses a fresh reviewer without
+inherited context and reviews the amended CMD-3, row 9, the CMD-2 start
+scene, the report child, and the contracts they share with CMD-1, CMD-2,
+and the thinking child. Fix HIGH before MEDIUM before LOW. No
+implementation is authorized until the host and report children are
+APPROVED.
+
+| Review task | Owner | Dependency | Scope | State | Verification | Evidence and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| CMD-R3 | Host CMD-3 amendment | User approval on 2026-10-24 | Review and correct the amendment within the pass limit. | in progress | A fresh reviewer finds zero issues of every severity. | Stopped after pass A3, the last pass the user requested. A3 found at least as many issues as A1, so a later pass reviews only the A3 fix diff plus shared contracts and stops at no HIGH or MEDIUM finding. |
+
+| Pass | HIGH | MEDIUM | LOW | Disposition | Lines after fixes: host |
+| --- | ---: | ---: | ---: | --- | --- |
+| A1 | 6 | 12 | 5 | Fixed all 23; none rejected. HIGH fixes: guard keeps CMD-2 eligibility; rows assigned by callback name and per-channel registration; nameplate rows merged with ungated `_set_timer_rate` start; TMD-1 owns a thinking row; `h` and `p` state their STREAM and thinking retirement, and TMD-2 cites them; work evidence defined per row. Thinking child changes one sentence. | 504 |
+| A2 | 10 | 13 | 7 | Fixed all 30; none rejected. Findings rose from 23 and centred on the report rules, so the report moved to the new [policy report child](2026-10-24-chrome-motion-demo-report-spec.md) (CMR-1). HIGH fixes: start gating by sequence instead of caller frames; records join rows by caller and callback; V1 to V6 rules with drift IDs; separate start-gate field; per-row samples; unmount snapshot before dispose; read-only owner counts; thinking row in CMR-1; modal hidden screen. | host 433, report 174 |
+| A3 | 6 | 17 | 5 | Fixed all 28; none rejected. HIGH fixes: report states that `ReducedMotionChanged` reaches no widget; quit leaks compare against the mount baseline; V5 needs a live eligible handle; short forms fit the 36-column sidebar; CMD-T3 now holds layout and controls before CMR-T1, and CMD-T4 holds retirement and terminal checks; title motion compares styles and samples the glitch window. Thinking child and index follow the task split. | host 459, report 195 |

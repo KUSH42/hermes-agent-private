@@ -1,16 +1,16 @@
 # CHROME motion demo: host and phase scenes
 
-**Status:** APPROVED
-**Implementation:** in progress (CMD-T1 and CMD-T2 complete)
+**Status:** DRAFT (CMD-3 amendment under review, 2026-10-24)
+**Implementation:** partial (CMD-T1 and CMD-T2 complete)
 **Acceptance:** unverified
 **Date:** 2026-10-24
 **Branch base:** `dev`
-**Source revision:** `d70e3c229a27bf32fd2313358315730871fb3d3e`
+**Source revision:** `d70e3c229a27bf32fd2313358315730871fb3d3e` (CMD-3 cites `34f02847fbb`)
 **Concept owners:** [Motion](../docs/motion-concept.md), CHROME owners,
 design voice, M-1 through M-5, M-7, and M-9
 **Addresses:** CMD-1, CMD-2, CMD-3
-**Test file:** `tests/tui/test_demo_chrome_motion.py` (new)
-**Estimated tests:** 10 new functions
+**Test file:** `tests/tui/test_demo_chrome_motion.py`
+**Estimated tests:** 11 new functions
 
 ## Summary
 
@@ -109,6 +109,7 @@ configuration readers, frame sets, and widget initialization.
 | 6. Status diagnostics / `SpinnerService` | Set `_event_loop_probe`, `_worker_watcher`, `_frame_probe`, `_spinner_perf_alarm`, and `_duration_perf_alarm` to `None`; keep `fps_hud_visible` false. Supply an empty demo-owned `asyncio.Queue` as `_output_queue` for the queue probe. Bind the production `HermesApp._refresh_live_response_metrics` method with `_response_metrics_active=False`; its early return avoids `OutputPanel` access (`app.py:2058–2061`). Importing the class is allowed; constructing it is prohibited. | No diagnostics worker, IO producer, or response-metrics session starts. The actual status callbacks run against inert host state; no no-op replacement service counts as production behavior. |
 | 7. Status / `StatusBar.on_mount` | Declare the reactive fields its watches name (`status_bar.py:715–746`), plus `status_cwd` and `status_attachment_count_hidden`. Use demo fixture values: empty strings for text, zero for counts/progress, false for booleans, and one for `session_count`; set `status_model` to `Demo`. `status_phase` starts at `Phase.IDLE`. Provide `_cfg` from the isolated profile and `_animations_enabled=True`. | These are synthetic fixture values, not copied product defaults. Do not install HermesApp's agent/watchers services. Widgets watch demo reactives directly. Nameplate transitions, error hooks, and frame-status synchronization use CMD-2's explicit host actions. |
 | 8. Nameplate/title and optional thinking | Construct production widgets with production configuration readers/constructor defaults; enable only the stated preview options. Keep the nameplate hidden and link the visible auto-title rule through normal mounting. TMD owns thinking activation and replacement. | Mount/removal are geometry events under M-9. CMD-2 owns scene-triggered STREAM retirement and automatic Idle preservation. On host retirement, stop demo arrivals and invalidate the STREAM identity before awaiting child removal. Thinking-only removal uses TMD-2's separate identity and preserves the active STREAM run and pending arrivals. Retain real registration state for leak reporting; never erase a production leak to pass acceptance. |
+| 9. Screen / `frame_screen._HermesScreen` (`frame_screen.py:26–48`) | Return `_HermesScreen(id="_default")` from `get_default_screen`. Bind the production `HermesApp._sync_frame_status` method to the host; the screen calls it after each layout, together with `AnimationClock.visibility_changed()`. Its suspend and resume handlers also call `visibility_changed()`. | Without these layout notifications, a decoration subscription created before the first layout (the nameplate's) stays ineligible until another owner reports visibility (CMD-T2 evidence). The screen holds no retained work of its own. |
 
 The map resolves CMD-O2 at the design level. CMD-1-AC1 verifies it at runtime;
 an unexpected required field is a failed host check, not permission to start
@@ -132,12 +133,14 @@ in demo output/evidence, and removed temporary files. Verify representative
 configuration readers resolve that temporary profile. Record the isolated
 launch procedure and filesystem assertions here; use no real credential.
 
-### Tests (3)
+### Tests (4)
 
 - `test_cmd_real_widgets_share_one_clock` — prevents a copied preview engine.
 - `test_cmd_realtime_mode_preserves_stream_only_pause_controls` — prevents
   partial pause and changed ordinary STREAM behavior.
 - `test_cmd_profile_isolation_preserves_external_files` — prevents user writes.
+- `test_cmd_chrome_arrangement_matches_production_css` — prevents a misplaced
+  spinner or a visible nameplate.
 
 ## CMD-2 — Show coordinated phase transitions
 
@@ -160,6 +163,8 @@ Do not infer scene completion from decorative renderer demand.
 
 Use this table as the demo's scene contract. "Running" means
 `agent_running`; `command_running` stays false. Labels are synthetic.
+CHROME starts in Idle with no STREAM run; the STREAM panes stay empty until
+the user selects Streaming.
 
 | Scene | Host state and source action | Production presentation |
 | --- | --- | --- |
@@ -234,79 +239,163 @@ owns proposed production repairs independently of demo acceptance.
 
 ### Fix
 
-Expose the existing demo reduced-motion control and a budget control that
-calls `MotionService.set_budget`; use its defined range without copying it.
-Show selected scene, motion setting, and observed channel registrations.
-Call `set_reduced_motion` for changes. Use real policy outcomes and report
-failed gates visibly; never patch `should_animate` or relabel a channel.
-For each surface, display its real channel/tier, start-gate call, current
-gate result, observed registration, and whether sampled output changes.
-When production declares no channel or tier, show `not declared`; when it
-starts without a gate call, show `not called`. Never infer a channel/tier
-or call a substitute gate. Keep subscription and output observations even
-when admission metadata is absent. A missing start gate is an M-2 violation,
-including the status streaming subscription under D-8.
-Gate results are `allowed`, `denied`, or `unverified`; use `unverified` when
-no declared channel/tier supports a query. Compliance results are `observed`,
-`violation`, or `unverified`. Compare actual start/registration behavior
-with M-1/M-2, not only a later gate query: a registered channel can deny
-itself under D-9. Sample real output and retained handles on the shared
-clock; rendering reads the retained report only. Missing observations stay
-unverified. Record each violation's surface, scene, policy settings, and
-motion-concept drift ID where known. A production failure passes demo
-acceptance only when the preview reports it accurately. A hidden,
-fabricated, or incorrectly passing report fails demo acceptance.
+The [policy report child](2026-10-24-chrome-motion-demo-report-spec.md)
+owns the report rows, recorders, compliance rules, row display, and
+CMR-1-AC1 (formerly CMD-3-AC1). This section owns the controls, layout,
+retirement, failure, and terminal checks. Citations in this section refer
+to `34f02847fbb`.
+
+#### Layout and controls
+
+The main column holds, in order: `#scene`, `#scene-note`,
+`#chrome-widgets`, `#chrome-time`, `#policy-summary`, `#chrome-failure`,
+`#status`, and `#grid`. `#chrome-widgets` holds the nameplate,
+`#chrome-rule`, the thinking widget when TMD-1 mounts one, `#input-row`,
+and `#status-bar`, in that order. The sidebar starts with a "Motion
+policy" section that holds `#in-budget` and the report rows. When the
+terminal is narrower than 120 columns, the sidebar is 36 columns wide;
+otherwise it keeps the SDE width.
+
+CHROME mode sets `AUTO_FOCUS = None`, so no widget has focus at start or
+after a screen resumes. `i` focuses `#input-area` and `u` focuses
+`#in-budget`; Escape in either input removes focus, so letter keys reach
+the app bindings. `m` toggles `#reduced-motion`. F1 to F5 are non-priority
+app bindings that call `select_scene` for Idle, Reasoning, Tool, Streaming,
+and Error, also while an input has focus.
+
+Keep the `#reduced-motion` checkbox; it calls
+`MotionService.set_reduced_motion`. On submit or blur, `#in-budget` passes
+its parsed integer to `MotionService.set_budget` and shows the resulting
+`motion._budget` as the effective budget. `set_budget` owns the range; add
+no slider or copied bounds. A value that is not an integer shows a notice
+and changes nothing. Both controls are in `_SCENE_FREE`.
+
+#### Retirement
 
 Required text, phase/error labels, and STREAM admission remain live while
-decoration is denied. On scene replacement, hidden-screen retirement, or
-quit, stop demo-owned work and use production widget/service cleanup.
-Restore the input placeholder and terminal input. Release all demo-owned
-subscriptions and hooks. Report production-owned registration or handle
-leaks with their owner and before/after counts. Never clear shared sets to
-conceal a leak. Await removal before mounting replacement widgets. If a
-production callback survives removal, stop that preview and report it;
-never let it address a replacement. Unexpected host failures log a
-traceback, show a
-static failure notice, and retire the affected preview before another run.
+decoration is denied. Demo-owned work is the frame driver and debounce
+timers, STREAM subscriptions and reservations, the `CURSOR` registration,
+the recorders, and hooks that the demo registers. Production-owned work is
+every other clock handle, `_active` entry, and hook registration.
+
+Read counts read-only. Count clock handles once each, by owner type from
+`_metadata[sid].owner()` (`none` when absent) and callback name from
+`_sub_names`; `_frame_status_handles` entries are clock handles. Count
+hooks by transition and registration name from `_registrations`, with
+`_owner_id`; count `_active` by channel. An Idle count is taken when the
+nameplate `_timer` is `None` and no idle beat is active, waiting at most 10
+seconds; otherwise it is `unverified`. The mount baseline is the count
+before any child mounts. The Idle baseline is the first Idle count after
+mount.
+
+`p` replaces the preview. It selects Idle, which retires the STREAM run
+under CMD-2, and removes the thinking widget through TMD-2 when one
+exists. It keeps strong references to the removed widgets, awaits removal
+of `#chrome-widgets`, and sets `_cached_input_area` and
+`_cached_spinner_overlay` to `None`. If a clock handle or hook registration
+still names a removed widget, by identity or by `id()`, `p` reports that
+owner and count, shows the failure notice, mounts no replacement, and
+disables the scene keys and selector until quit. Otherwise it drops the
+references, mounts a new container before `#chrome-time`, and calls
+`ThemeService._refresh_branding` and `sync_frame_status`.
+
+`h` hides the preview. It does not retire the STREAM run. It retires the
+thinking widget through TMD-2 when one exists, then pushes a demo-owned
+`ModalScreen` with an opaque `$background` that binds only `h` and shows
+"Preview hidden; press h to restore". App bindings, including F1 to F5,
+do not run while it shows. `h` on that screen pops it. After restore,
+thinking stays retired until the next Reasoning selection. `_HermesScreen`
+suspend and resume call `visibility_changed()` (`frame_screen.py:40–48`);
+CMR-1 rule V6 reports eligibility while hidden.
+
+`ChromeMotionDemo.action_quit` selects Idle through the unguarded Idle
+path, stops demo-owned work, and then calls `App.action_quit`. At the start
+of `ChromeMotionDemo.on_unmount`, after Textual unmounts the children and
+before dependency-map row 5 stops `_frame_status_handles`,
+`_anim_clock.dispose()`, and `hooks.shutdown()`, the demo takes the quit
+snapshot without the wait rule. After the app exits, `main` prints one
+stderr line for each snapshot count above the mount baseline: owner type
+and callback name for a handle, transition and registration name for a
+hook, or channel for `_active`, each with both counts. Restore the input
+placeholder and terminal input. Never clear shared sets or stop production
+handles to conceal a leak.
+
+#### Failure
+
+A guard wraps each demo-owned host entry point: `frame`, `select_scene`,
+`p`, `h`, and the budget commit. `i`, `u`, `m`, and `n` call one production
+or Textual method each and stay unguarded. On an exception, the guard
+calls `_log.exception`, shows a static `#chrome-failure` notice ("Preview
+failed: <exception type>; see log for traceback."), and calls the
+unguarded Idle path once. The guard disables no control; CMD-2 eligibility
+applies in Idle. The notice stays until the next scene selection by the
+user. If the Idle path raises, or a second failure occurs before that
+selection, the guard logs it, stops the frame driver, and keeps the
+notice; the next user scene selection restarts the driver and clears the
+notice. Tests inject a failure by making a demo-owned method raise once;
+the demo has no failure-injection option.
 
 ### Acceptance criteria
 
-CMD-3-AC1: In each CMD-2 scene, toggle reduced motion during active work,
-then restore it. Exercise the policy owner's minimum budget with competing
-CHROME/STREAM work. Require accurate host phase/error labels and accepted
-STREAM text. Record real motion, gate queries, registrations, and retained
-work separately. Require each observed M-1/M-2 violation to appear visibly
-and in evidence, including D-8/D-9 when reproduced. A failed production
-policy guarantee is a reported observation, not a demo-approval blocker.
-For status streaming without declared admission metadata, require
-`not declared` channel/tier, `not called` start gate, an `unverified` gate
-result, and a visible M-2/D-8 violation. Retain the actual subscription
-and sampled-output observations in the same report.
-An omitted or false report fails this criterion; an unmeasured case remains
-unverified. Do not require an already repaired widget to reproduce drift.
+CMD-3-AC4: Mount at 160x48 and 100x30. Require the stated main-column and
+`#chrome-widgets` order, sidebar width 36 at 100 columns and the SDE width
+at 160, no focused widget at start and after `h` twice, F2 selecting
+Reasoning while `#input-area` has focus, `m` toggling reduced motion,
+`2` committed in `#in-budget` showing effective budget 2, and a notice
+with an unchanged budget for `x`.
 
-CMD-3-AC2: Replace the preview, hide its screen, restore it, resize, inject
-one host callback failure, and quit. Require retired callbacks to make no
-paint into replacement widgets, exception traceback evidence, and
-demo-owned counts returning to baseline. Record production-owned counts
-separately; require visible leak reports if those counts do not return.
-Check controls remain usable after the recoverable host failure. Record
-owned handles, hooks, channels, and the error procedure.
+CMD-3-AC2: Run these steps in order: Idle baseline; `p`; `h` twice;
+resize from 160x48 to 80x24; one failure injected into `select_scene`;
+F2; commit 2 in `#in-budget`; F1 and an Idle count; quit. Require that no
+callback from a retired widget paints into its replacement, that the log
+holds the exception traceback, that F2 selects Reasoning, that the budget
+shows 2, and that demo-owned Idle counts equal the Idle baseline. Record
+the quit snapshot and the mount baseline; require one stderr line for each
+snapshot count above the mount baseline and none otherwise. Record owned
+handles, hooks, channels, and the procedure.
 
-CMD-3-AC3: In a real pseudo-terminal (PTY), run the CMD-2 scene sequence
-at 80x24 and 160x48, then resize between them. Observe nameplate movement,
-spinner/status handoff, reduced-motion observations and host labels, glitch, focused input
-editing, and quit. Record OS, terminal, Textual version, revision, settings,
-commands, and recordings. Require readable text, no duplicate spinner,
-no stale overlay, and restored terminal input. Mark every unobserved case
-unverified. This establishes appearance, not production performance.
+CMD-3-AC3: In a real pseudo-terminal (PTY) inside tmux on a dedicated
+socket, run the CMD-2 scene sequence with F1 to F5 at 80x24 and 160x48,
+and resize between them. Send each key with its own `send-keys` call, and
+wait 0.5 seconds after Escape. Capture the pane with `capture-pane -e`
+after each step. Require:
+
+- the scene label, the nameplate title, and the status bar's `Demo` model
+  label (Idle), phase word (Reasoning, Tool), or error text (Error) appear
+  untruncated;
+- in Reasoning and Tool, the `#input-row` line shows one spinner overlay,
+  and in Tool it contains `demo_tool` once;
+- in Streaming, Idle, and Error, the `#input-row` line shows no spinner
+  frame, and in Idle it shows the input placeholder;
+- the title row's style sequences differ between two captures 1 second
+  apart in Reasoning;
+- in Idle, one of four captures at 50 ms intervals after `n` differs from
+  the capture before `n`;
+- at 160x48, after `m`, `u`, `1`, Enter, and Escape in Reasoning, the
+  report rows show the same start gate, gate, compliance, and drift values
+  as CMR-1-AC1 case (c) in Reasoning;
+- text typed after `i` appears in the input row;
+- after Escape and `q`, the demo exits zero and `stty -g` output equals its
+  value before launch.
+
+Spinner frames are the set that a headless mount of the same profile
+selects. Record OS, tmux and Textual versions, revision, settings,
+commands, and the capture files. Visual glyph rendering in a graphical
+terminal is a manual check; mark it unverified if it does not run. This
+establishes appearance, not production performance.
 
 ### Tests (4)
 
-- `test_cmd_policy_failures_are_reported_without_bypass` — prevents false compliance claims.
-- `test_cmd_retirement_releases_owned_resources` — prevents idle work leaks.
-- `test_cmd_failure_is_visible_and_logged` — prevents a silent dead preview.
-- `test_cmd_terminal_scene_matrix` — owns the opt-in real-PTY procedure.
+- `test_cmd_layout_and_controls_follow_scene_keys` — prevents controls that
+  the terminal procedure cannot reach; covers CMD-3-AC4.
+- `test_cmd_retirement_releases_owned_resources` — prevents idle work leaks;
+  covers the replacement, hidden-screen, resize, count, and quit steps of
+  CMD-3-AC2.
+- `test_cmd_failure_is_visible_and_logged` — prevents a silent dead preview;
+  covers the failure, F2, and budget steps of CMD-3-AC2.
+- `test_cmd_terminal_scene_matrix` — owns the tmux procedure of CMD-3-AC3.
+  If `tmux` is not installed, the test skips with that reason and
+  CMD-3-AC3 stays unverified.
 
 ## Implementation order
 
@@ -314,12 +403,13 @@ This child owns host execution. Drafting and approval authorize no code.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| CMD-T1 | CMD-1-AC1/AC2 | SDE-T4; approval and implementation authority | Add the optional isolated host and controls. | complete | Three named tests verify actual owners, timing, and profile isolation. | 2026-10-24: Three tests pass alone; the 154-test targeted set passes with a CSS copy check; see [CMD-T1 evidence](chrome-motion-demo-verification/cmd-t1/SUMMARY.md). Next: CMD-T2 scenes; the scene actions must hide the spinner overlay and restore the input placeholder at turn end, as `HermesApp.watch_agent_running` does. |
-| CMD-T2 | CMD-2-AC1/AC2 | CMD-T1 | Add phase scenes and production handoffs. | complete | Three scene tests pass with stale callbacks rejected. | 2026-10-24: Three tests pass alone; 5 of 5 mutations fail them; the targeted set passes, 157 tests, 0 skipped, after a fix to a race in the new glitch test; see [CMD-T2 evidence](chrome-motion-demo-verification/cmd-t2/SUMMARY.md). Next: CMD-T3. The host now uses the production `_HermesScreen`, which the dependency map does not list; the map needs an update. |
-| CMD-T3 | CMD-3-AC1 through CMD-3-AC3 | CMD-T2 | Verify policy, cleanup, failure, and terminal cases. | pending | Four checks pass, with every terminal case observed. | Record each resource and policy result. |
+| CMD-T1 | CMD-1-AC1/AC2 | SDE-T4; approval and implementation authority | Add the optional isolated host and controls. | complete | Four named tests verify actual owners, timing, arrangement, and profile isolation. | 2026-10-24: Three tests pass alone; the 154-test targeted set passes with a CSS copy check; see [CMD-T1 evidence](chrome-motion-demo-verification/cmd-t1/SUMMARY.md). Next: CMD-T2 scenes; the scene actions must hide the spinner overlay and restore the input placeholder at turn end, as `HermesApp.watch_agent_running` does. |
+| CMD-T2 | CMD-2-AC1/AC2 | CMD-T1 | Add phase scenes and production handoffs. | complete | Three scene tests pass with stale callbacks rejected. | 2026-10-24: Three tests pass alone; 5 of 5 mutations fail them; the targeted set passes, 157 tests, 0 skipped, after a fix to a race in the new glitch test; see [CMD-T2 evidence](chrome-motion-demo-verification/cmd-t2/SUMMARY.md). Next: CMD-T3. Dependency-map row 9 records the production `_HermesScreen` that CMD-T2 added. |
+| CMD-T3 | CMD-3-AC4 | CMD-T2; re-approval of the 2026-10-24 CMD-3 amendment; implementation authority | Add the layout, focus rules, scene and control keys, `#in-budget`, and `#policy-summary` placement. | blocked | The CMD-3-AC4 test passes; the CMD-1 and CMD-2 tests pass again after the layout change. | Blocked on the amendment review (index CMD-R3). |
+| CMD-T4 | CMD-3-AC2 and CMD-3-AC3 | CMR-T1 in the [report child](2026-10-24-chrome-motion-demo-report-spec.md) | Add replacement, the hidden screen, the quit snapshot, and the failure guard; run the terminal procedure. | blocked | Three named tests pass, with every terminal case observed or marked unverified. | Record each resource result and the capture files. |
 
 After authority, run the following set once before and once after the host
-change; omit the new file from baseline. Run each new test alone between
+change. The baseline runs before the task's tests exist. Run each new test alone between
 those passes. Follow repository CPU, memory, swap, and serial-run limits.
 Do not run the whole TUI directory. Select additional owners only if code
 changes expand beyond this script; such repairs require their own scope.
@@ -334,11 +424,10 @@ Source inspection supplies problem locations only. It proves no acceptance.
 
 | Criterion | Result | Tested revision and changes | Environment | Command or procedure | Evidence and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| CMD-1-AC1 | passed | Working tree on `f7f9cfb7431`; host in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set | Mounted launch, shared clock, disabled pause/scale, and construction guards; [CMD-T1 evidence](chrome-motion-demo-verification/cmd-t1/SUMMARY.md) | CMD-T2 made the startup row of the CMD-T1 subscription table stale: CHROME now starts in Idle with no STREAM run. The three CMD-1 tests passed again in CMD-T2 run 2. |
-| CMD-1-AC2 | passed | Working tree on `f7f9cfb7431`; host in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set | PTY launcher with synthetic external profile and sentinel credential; [CMD-T1 evidence](chrome-motion-demo-verification/cmd-t1/SUMMARY.md) | None for this criterion. |
-| CMD-2-AC1 | passed | Working tree on `97f70f9249f`; scenes in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set and `cmd-t2/observe_scenes.py` | Scene outputs, hook calls, disabled controls, and glitch calls; [CMD-T2 evidence](chrome-motion-demo-verification/cmd-t2/SUMMARY.md) | None for this criterion. |
-| CMD-2-AC2 | passed | Working tree on `97f70f9249f`; scenes in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set and `cmd-t2/observe_scenes.py` | Generations 1 to 4, rejected old callback, finite and continuous automatic Idle; [CMD-T2 evidence](chrome-motion-demo-verification/cmd-t2/SUMMARY.md) | None for this criterion. |
-| CMD-3-AC1 | unverified | No implementation | Not run | Reduced-motion/budget matrix | Known drift, not runtime evidence | Observe and report each policy outcome. |
+| CMD-1-AC1 | passed | Working tree on `f7f9cfb7431`; host in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set | Mounted launch, shared clock, disabled pause/scale, and construction guards; [CMD-T1 evidence](chrome-motion-demo-verification/cmd-t1/SUMMARY.md) | CMD-T2 made the startup row of the CMD-T1 subscription table stale: CHROME now starts in Idle with no STREAM run. The four CMD-1 test functions, including the arrangement test, passed again in CMD-T2 run 2. Stale until CMD-T3 reruns this criterion's tests after the CMD-3 layout change. |
+| CMD-1-AC2 | passed | Working tree on `f7f9cfb7431`; host in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set | PTY launcher with synthetic external profile and sentinel credential; [CMD-T1 evidence](chrome-motion-demo-verification/cmd-t1/SUMMARY.md) | None for this criterion. Stale until CMD-T3 reruns this criterion's tests after the CMD-3 layout change. |
+| CMD-2-AC1 | passed | Working tree on `97f70f9249f`; scenes in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set and `cmd-t2/observe_scenes.py` | Scene outputs, hook calls, disabled controls, and glitch calls; [CMD-T2 evidence](chrome-motion-demo-verification/cmd-t2/SUMMARY.md) | None for this criterion. Stale until CMD-T3 reruns this criterion's tests after the CMD-3 layout change. |
+| CMD-2-AC2 | passed | Working tree on `97f70f9249f`; scenes in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set and `cmd-t2/observe_scenes.py` | Generations 1 to 4, rejected old callback, finite and continuous automatic Idle; [CMD-T2 evidence](chrome-motion-demo-verification/cmd-t2/SUMMARY.md) | None for this criterion. Stale until CMD-T3 reruns this criterion's tests after the CMD-3 layout change. |
 | CMD-3-AC2 | unverified | No implementation | Not run | Retirement/failure matrix | No runtime evidence | Record baseline resource counts. |
 | CMD-3-AC3 | unverified | No implementation | Not run | Real-PTY scene matrix | No terminal evidence | Record both sizes and resize. |
 
@@ -363,3 +452,8 @@ Keep this child DRAFT until its focused review has zero unresolved findings.
 Do not change concepts or production code during spec work. Behavior changes
 invalidate affected criterion evidence. Approval and explicit implementation
 authority remain separate. The thinking child can be removed independently.
+
+The 2026-10-24 CMD-3 amendment changes the CHROME layout, focus, and keys,
+so the CMD-1 and CMD-2 evidence rows are stale until CMD-T3 reruns their
+tests. The amendment also records dependency-map row 9 and the Idle start
+scene, which CMD-T2 already implements.
