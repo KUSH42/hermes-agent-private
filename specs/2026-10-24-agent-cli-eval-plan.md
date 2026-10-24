@@ -1,7 +1,7 @@
 # Agent CLI comparison — execution plan
 
 **Status:** DRAFT
-**Implementation:** partial (setup only)
+**Implementation:** complete (ACE-1 to ACE-7)
 **Acceptance:** unverified
 **Date:** 2026-10-24
 **Branch base:** `dev`
@@ -22,6 +22,21 @@ and metrics"); `agent_args.sh` owns the headless arguments of each agent;
 `backend_relay.py` owns the token usage log and the Codex request fix described
 under "Known confounds". All four agents reach the server through
 `backend_relay.py`; Gemini CLI reaches it through `gemini_openai_proxy.py`.
+
+## Decision
+
+Decision, 2026-10-24: build the high-performance agent CLI on Codex. The user
+asked "can we agree that codex probably wins overall?" and answered "yes" to
+recording it. Basis: ACE-6 and ACE-7 under "Evidence". Codex is fastest
+overall in both runs, uses the fewest prompt tokens, the least CPU, and the
+least memory, and passed 18 of 18 runs. Gemini CLI is second. Hermes is
+rejected as the base: the user called it "still very buggy and unfinished",
+and it adds 11-20 s of its own time per task.
+
+Not decided: fork depth (config plus a patch branch, or a deep fork), the
+upstream merge policy, and which Hermes features to rebuild. The evidence does
+not compare quality, because all agents passed all tasks except one Hermes
+timeout. Fork work needs its own spec.
 
 ## Pinned versions
 
