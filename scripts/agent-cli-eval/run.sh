@@ -11,10 +11,12 @@
 #   EVAL_API_KEY     bearer token for the server; unset sends no real key
 #   EVAL_CONTEXT     context window in tokens (default 131072)
 #   EVAL_STATE       state root (default ${XDG_STATE_HOME:-$HOME/.local/state}/agent-cli-eval)
-#   EVAL_PROXY_PORT  local proxy port for gemini and codex (default 8788)
+#   EVAL_PROXY_PORT  port of the local relay (default 8788); the gemini proxy uses the next port
+#   EVAL_USAGE_LOG   token usage log, one JSON line per request (default $EVAL_STATE/<agent>/usage.jsonl)
 #
-# Each run rewrites the agent's config from these values. Sessions and logs stay
-# in $EVAL_STATE/<agent>. The user's own ~/.codex, ~/.gemini, ~/.qwen and
+# Every agent reaches the server through backend_relay.py, which logs the token
+# usage of each request. Each run rewrites the agent's config from these values.
+# Sessions and logs stay in $EVAL_STATE/<agent>. The user's own ~/.codex, ~/.gemini, ~/.qwen and
 # ~/.hermes are never read or written.
 set -euo pipefail
 
@@ -31,22 +33,27 @@ bin=$here/node_modules/.bin
 port=${EVAL_PROXY_PORT:-8788}
 mkdir -p "$state"
 
-# Start a local proxy script, stop it when this script exits, and wait until it listens.
+# Start a local proxy script on a port, stop it when this script exits, and wait until it listens.
+proxies=""
+trap 'kill $proxies 2>/dev/null || true' EXIT
 start_proxy() {
-  python3 -I "$here/$1" "${@:2}" --port "$port" 2>>"$state/proxy.log" &
-  proxy=$!
-  trap 'kill $proxy 2>/dev/null || true' EXIT
+  python3 -I "$here/$2" "${@:3}" --port "$1" 2>>"$state/proxy.log" &
+  proxies+=" $!"
   for _ in $(seq 50); do
-    (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null && return
+    (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null && return
     sleep 0.1
   done
-  echo "proxy $1 did not start; see $state/proxy.log" >&2
+  echo "proxy $2 did not start; see $state/proxy.log" >&2
   exit 1
 }
 
 # Keep the user's real provider keys away from the evaluation endpoint.
 unset OPENAI_API_KEY OPENROUTER_API_KEY ANTHROPIC_API_KEY GEMINI_API_KEY GOOGLE_API_KEY \
   GOOGLE_CLOUD_PROJECT GOOGLE_GENAI_USE_VERTEXAI GOOGLE_APPLICATION_CREDENTIALS
+
+[[ $base_url == */v1 ]] || { echo "EVAL_BASE_URL must end in /v1" >&2; exit 1; }
+start_proxy "$port" backend_relay.py --backend "${base_url%/v1}" --usage-log "${EVAL_USAGE_LOG:-$state/usage.jsonl}"
+relay=http://127.0.0.1:$port/v1
 
 case $agent in
 codex)
@@ -77,13 +84,11 @@ metrics_exporter = "none"
 
 [model_providers.eval]
 name = "eval"
-base_url = "http://127.0.0.1:$port/v1"
+base_url = "$relay"
 wire_api = "responses"
 stream_idle_timeout_ms = 600000
 $env_key
 EOF
-  [[ $base_url == */v1 ]] || { echo "EVAL_BASE_URL must end in /v1 for codex" >&2; exit 1; }
-  start_proxy codex_responses_proxy.py --backend "${base_url%/v1}"
   CODEX_HOME=$state "$bin/codex" "$@"
   ;;
 gemini)
@@ -98,9 +103,9 @@ gemini)
   "model": { "name": "$EVAL_MODEL" }
 }
 EOF
-  start_proxy gemini_openai_proxy.py --backend "$base_url" --model "$EVAL_MODEL"
+  start_proxy $((port + 1)) gemini_openai_proxy.py --backend "$relay" --model "$EVAL_MODEL"
   # The proxy ignores this key; Gemini CLI needs a non-empty value to use API-key auth.
-  GEMINI_CLI_HOME=$state GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:$port GEMINI_API_KEY=eval-proxy \
+  GEMINI_CLI_HOME=$state GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:$((port + 1)) GEMINI_API_KEY=eval-proxy \
     "$bin/gemini" -m "$EVAL_MODEL" "$@"
   ;;
 qwen)
@@ -116,14 +121,14 @@ qwen)
 EOF
   # Qwen Code needs a non-empty key; llama.cpp ignores it when started without --api-key.
   # QWEN_CODE_MODELS_DEV=off stops the model-catalog fetch from https://models.dev/api.json.
-  QWEN_CODE_MODELS_DEV=off QWEN_HOME=$state OPENAI_BASE_URL=$base_url OPENAI_MODEL=$EVAL_MODEL OPENAI_API_KEY=${EVAL_API_KEY:-no-key} \
-    exec "$bin/qwen" "$@"
+  QWEN_CODE_MODELS_DEV=off QWEN_HOME=$state OPENAI_BASE_URL=$relay OPENAI_MODEL=$EVAL_MODEL OPENAI_API_KEY=${EVAL_API_KEY:-no-key} \
+    "$bin/qwen" "$@"
   ;;
 hermes)
   cat >"$state/config.yaml" <<EOF
 model:
   default: $EVAL_MODEL
-  base_url: $base_url
+  base_url: $relay
   provider: custom
   context_length: $context
 providers:
@@ -131,7 +136,7 @@ providers:
     request_timeout_seconds: 600
 EOF
   [[ -n ${EVAL_API_KEY:-} ]] && export OPENAI_API_KEY=$EVAL_API_KEY
-  HERMES_HOME=$state exec "$repo/venv/bin/hermes" "$@"
+  HERMES_HOME=$state "$repo/venv/bin/hermes" "$@"
   ;;
 *)
   echo "unknown agent: $agent (expected codex, gemini, qwen or hermes)" >&2

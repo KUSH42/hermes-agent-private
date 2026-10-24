@@ -17,7 +17,9 @@ selects no fork and changes no Hermes code.
 The harness lives in `scripts/agent-cli-eval/`. `run.sh` owns the per-agent
 configuration and usage text; `smoke.sh` owns the wiring check;
 `gemini_openai_proxy.py` owns the Gemini-to-OpenAI translation;
-`codex_responses_proxy.py` owns the Codex request fix described under "Known confounds".
+`backend_relay.py` owns the token usage log and the Codex request fix described
+under "Known confounds". All four agents reach the server through
+`backend_relay.py`; Gemini CLI reaches it through `gemini_openai_proxy.py`.
 
 ## Pinned versions
 
@@ -77,6 +79,15 @@ Hermes runs from the `dev` checkout through `venv/bin/hermes`.
   message, and the Qwen chat template rejects the second with HTTP 500
   ("System message must be at the beginning."). `codex_responses_proxy.py`
   joins the leading developer messages into one; it changes nothing else.
+- Hermes sees the relay at `127.0.0.1`, so it applies its local-endpoint rules
+  even when the server is a pod (`is_local_endpoint()` in
+  `agent/model_metadata.py`): a longer stream read timeout and no stale-stream
+  detector (`agent/chat_completion_helpers.py`). The other agents get fixed
+  long timeouts from `run.sh`.
+- Token counts come from the server. A streamed chat request without
+  `stream_options.include_usage` gets only llama.cpp `timings`; the relay reads
+  `prompt_n + cache_n` as prompt tokens. A server other than llama.cpp may send
+  neither, and the record then has null counts.
 - Hermes refuses a context window below 64,000 tokens. `EVAL_CONTEXT` must be at
   least 64000, and the server must serve that context.
 - All results depend on one model and one server build; record both per run.
@@ -94,20 +105,32 @@ Hermes runs from the `dev` checkout through `venv/bin/hermes`.
 
 ## Evidence
 
+`backend_relay.py` writes one JSON line per POST to `EVAL_USAGE_LOG`, default
+`$EVAL_STATE/<agent>/usage.jsonl`, with `time`, `path`, `status`,
+`prompt_tokens`, `completion_tokens`, and `cached_tokens`. `smoke.sh` keeps a
+log per agent and run and prints its sums.
+
 Results of `smoke.sh` go to `$EVAL_STATE/smoke/<UTC time>/`; that directory is
 outside the repository.
 
-ACE-3, run 2026-10-24T02:04:55Z, harness revision: uncommitted working tree
-before the first commit of `scripts/agent-cli-eval/`. Server: local llama.cpp
+ACE-3, run 2026-10-24T02:17:40Z, harness revision: working tree on top of
+`d2b6cfe7b7b`, with `backend_relay.py`. Server: local llama.cpp
 b10867-f3f1a8f27 at `http://127.0.0.1:8080/v1`, model alias `qwen3.8-27b`,
 `EVAL_CONTEXT=131072`. The local GPU was slow and the sampling temperature was
-not checked, so the times are not comparison data.
+not checked, so the times are not comparison data. The token counts do not
+depend on GPU speed; `prompt_first` is the size of each agent's fixed prompt
+(instructions and tool definitions) plus the task.
 
-| Agent | Result | Seconds | Connections (count destination) |
-| --- | --- | --- | --- |
-| codex | PASS | 72 | 2 127.0.0.1:8080, 4 127.0.0.1:8788 |
-| gemini | PASS | 103 | 2 127.0.0.1:8080, 4 127.0.0.1:8788 |
-| hermes | PASS | 114 | 13 127.0.0.1:8080, 2 127.0.0.53:53, 1 140.82.114.4:22, 1 140.82.114.6:443 |
-| qwen | PASS | 157 | 3 127.0.0.1:8080 |
+| Agent | Result | Seconds | Requests | prompt_first | prompt_max | prompt_sum | cached_sum | completion_sum |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| codex | PASS | 128 | 2 | 9169 | 9569 | 18738 | 9512 | 403 |
+| gemini | PASS | 212 | 3 | 11725 | 12145 | 35813 | 23660 | 680 |
+| qwen | PASS | 155 | 3 | 20235 | 20480 | 47092 | 25104 | 328 |
+| hermes | PASS | 120 | 2 | 17119 | 17276 | 34395 | 17115 | 235 |
+
+Connections outside 127.0.0.1: Hermes only, 1 to 140.82.114.6:443
+(`api.github.com`) and DNS. The Hermes update check did not run, because the
+run 3 result was still in its 6-hour cache. Run 3 (2026-10-24T02:04:55Z, before
+the relay) also passed for all four agents and showed the SSH connection.
 
 A later change to any file in `scripts/agent-cli-eval/` makes this evidence stale.
