@@ -1,7 +1,8 @@
 # Streaming effects: bounded rendering, geometry, and time
 
 **Status:** DRAFT
-**SER-4 status:** APPROVED
+**SER-4 status:** IMPLEMENTED
+**SER-4 acceptance:** passed
 **Implementation:** partial
 **Acceptance:** failed
 **Date:** 2026-10-16
@@ -572,8 +573,8 @@ The audit probe is baseline evidence, not acceptance of this draft.
 | SER-3-AC3 | failed | Baseline `d788649aa8bb`; spec and plan changes only | Python 3.11.13; injected clock | Run the baseline reproduction below | Baseline positions are 13.600, 12.744, and 11.752 at 4.00, 4.01, and 4.08 s; arrivals move the wave backward | Correction and named regression test are not implemented. |
 | SER-3-AC4 | unverified | Same amendment base | Not run | Replay extended-wrap and late-frame checks | No acceptance evidence yet | Implement and verify after approval and implementation authorization. |
 | SER-3-AC5 | unverified | Same amendment base | Not run | Compare timestamped schedules and lifecycle cases; inspect the demo | No acceptance evidence yet | Headless schedules and real-terminal appearance remain unverified. |
-| SER-4-AC1 | unverified | Draft against `cd516847074`; code unchanged | Not run | Sample gradient completion at five elapsed times | Current renderer has no finish API; retained spans are baseline evidence in the demo child | Implement fade after approval, then record intermediate and endpoint styles. |
-| SER-4-AC2 | unverified | Same draft base | Not run | Jitter, lifecycle, palette, and real config entry points | No acceptance evidence | Run named tests and renew affected SER-3/SEC-1 evidence. |
+| SER-4-AC1 | passed | `a6afdd70d1f` plus SER-4 implementation | Python 3.11.13; Textual 8.2.8; Linux | `test_ser_gradient_finish_fades_through_intermediate_styles`, individually and in the bounded set | Three cases cover 0, 12, and 120 frames; positive durations sample 0/25/50/75/100%, preserve source attributes, and restore canonical styles with no decoration | Demo terminal acceptance remains child-owned. |
+| SER-4-AC2 | passed | Same implementation diff | Same environment; injected monotonic time | The other two named SER-4 functions; SEC-1 parameter regression; bounded rendering/config/consumer checks | Lifecycle and nine duration cases pass. Duplicate finish, empty input/source, both clear forms, partial/full prefix retirement, zero length, late frames, palette changes, and non-gradient compatibility pass | No shimmer correction or terminal appearance claim. |
 
 The 2026-10-24 baseline reproduction runs from the repository root with the
 existing virtual environment. Its printed positions diagnose the failure;
@@ -604,9 +605,9 @@ animation-worker adapters as a performance workaround.
 
 ## Open decisions
 
-SER-4 is approved after the 2026-10-24 review loop, including its use of
-the existing `settle_frames` parameter. Its completion API remains
-unimplemented and its two acceptance criteria remain unverified.
+SER-4 is implemented after the 2026-10-24 review loop, including its use of
+the existing `settle_frames` parameter. Both acceptance criteria pass the
+injected-clock and configuration checks recorded below.
 SEA-1 keeps immediate canonical promotion. The approval does not extend to
 the unrelated SER-2 or shimmer amendments.
 
@@ -675,3 +676,35 @@ the versioned documents retain all findings and decisions; the review adds
 no lasting correction or fact absent from source and history. No applicable
 Markdown formatter is identified. STE-GF-T1 remains the next implementation
 task; the library extraction still depends on it.
+
+## SER-4 implementation evidence (2026-10-24)
+
+The user authorizes implementation after the scoped review. GradientTail
+implements `begin_finish_tui(now)`; the base entry point preserves other
+effects. SEC-1 now includes gradient completion in `settle_frames` consumers.
+Archive completion still promotes accepted content immediately.
+
+The serial baseline passes 429 tests across the union of renderer and library
+targets. Focused SER-4 functions pass 3, 1, and 9 cases. The changed SEC-1
+forwarding function passes 11 parameter cases. The final renderer/config/
+consumer targets pass 322 tests; pacing and archive results are recorded in
+the library spec. The elapsed-time and mounted-consumer functions renew
+SER-3-AC1/AC2 headless evidence; all 29 configuration cases renew SEC-1.
+Local logs and JUnit reports are under
+`specs/stream-presentation-library-verification/`.
+
+Runs use one xdist worker and serial file execution, a one-CPU cgroup quota,
+4 GiB memory limit, zero swap allowance, Nice 15, and IOWeight 10. The
+preflight reads verify the cgroup limits. Existing test timeouts stay at
+30 seconds. The default full suite is excluded under the repository's
+targeted TUI policy. Terminal checks belong to the demo and are not run.
+
+The first fade fixture lost its final newline through `Text.from_ansi`.
+After removing that mismatch, the exact span assertion exposed equivalent
+canonical span segmentation. The corrected assertion checks every resolved
+source style and rejects all effect-only styles. Focused checks then pass.
+The earlier failed runs remain in the local evidence directory.
+
+The existing silent catch in `stream_effects.py::_get_accent_hex` remains
+unchanged; classic terminal color lookup is outside this amendment.
+Unrelated SER-2 and shimmer approval states and evidence remain unchanged.

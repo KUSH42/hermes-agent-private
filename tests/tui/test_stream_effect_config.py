@@ -52,7 +52,7 @@ def test_bundled_sisyphus_effect_loads_without_yaml_warning(caplog):
 # SEC's acceptance table is independent of the schema under test.
 _SEC_PARAMETERS = {
     "length": (("gradient_tail",), "_length", 16, 0, 256),
-    "settle_frames": (("glow_settle",), "_settle_frames", 12, 0, 120),
+    "settle_frames": (("glow_settle", "gradient_tail"), "_settle_frames", 12, 0, 120),
     "scramble_frames": (("decrypt", "nier"), "_scramble_frames", 24, 0, 120),
     "period": (("breathe",), "_period", 0.75, 1 / 60, 60.0),
     "morph_steps": (("glitch_morph",), "_morph_steps", 20, 0, 120),

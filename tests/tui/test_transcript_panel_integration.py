@@ -43,6 +43,188 @@ async def produce(ctx, callback, *args, **kwargs):
     await asyncio.to_thread(producer_call_from_thread, ctx.app, callback, *args, **kwargs)
 
 
+def _spl_configure(ctx, monkeypatch, *, paced=True, kind="gradient_tail"):
+    """Resolve test settings through the same readers used by the archive adapter."""
+    monkeypatch.setattr("hermes_cli.tui.widgets.utils._typewriter_enabled", lambda: paced)
+    monkeypatch.setattr("hermes_cli.tui.widgets.utils._typewriter_delay_s", lambda: 1.0)
+    monkeypatch.setattr("hermes_cli.tui.widgets.utils._typewriter_cursor_enabled", lambda: False)
+    monkeypatch.setattr("hermes_cli.tui.widgets.utils._typewriter_burst_threshold", lambda: 4096)
+    monkeypatch.setattr("hermes_cli.tui.widgets._stream_effect._stream_effect_cfg",
+                        lambda: {"stream_effect": kind})
+    ctx.app.motion.set_budget(10)
+    ctx.app.motion.set_reduced_motion(False)
+    if ctx.window.presentation is not None:
+        ctx.window.presentation.close()
+    ctx.window.presentation = None
+    archive = ctx.window._presentation()
+    clock = [0.0]
+    archive.clock = lambda: clock[0]
+    return archive, clock
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("paced", [False, True])
+async def test_spl_archive_capture_does_not_wait_for_shared_reveal(ctx, monkeypatch, paced):
+    """Slow optional reveal must not delay source capture, receipts, copy, or completion."""
+    from hermes_cli.tui.transcript.snapshot import CopySnapshot, snapshot_text
+
+    archive, _clock = _spl_configure(ctx, monkeypatch, paced=paced)
+    pieces = ["Synthetic first paragraph\n\n", "\x1b[31me", "\u0301 styled second paragraph",
+              "\x1b[0m with a pending final line"]
+    for piece in pieces:
+        await produce(ctx, ctx.app.write_output, piece)
+        await settle(ctx)
+    raw = "".join(pieces)
+    source_id = ctx.service._assistant_source
+    source = archive.sources[source_id]
+    assert source.end == len(raw.encode("utf-8"))
+    if paced:
+        assert source.presentation.pending_count and source.revealed < source.end
+    if source.receipt is not None:
+        assert source.receipt.done() and source.receipt.exception() is None
+    stored = ctx.service.store.read_source(source_id, 0, 65536)
+    assert "".join(record["text"] for record in stored.records) == raw
+    frozen = CopySnapshot.freeze(ctx.service, turn_id=ctx.turn, source_copy=True, raw=True)
+    before = "".join([part async for part in snapshot_text(ctx.service, frozen)])
+    await produce(ctx, ctx.app.flush_output)
+    await settle(ctx)
+    assert source.promoted and source.revealed == source.end
+    assert not source.presentation.needs_frame and source.charge.released
+    assert tail_text(ctx) == ""
+    frozen = CopySnapshot.freeze(ctx.service, turn_id=ctx.turn, source_copy=True, raw=True)
+    after = "".join([part async for part in snapshot_text(ctx.service, frozen)])
+    assert before == after
+    assert "".join(record["text"] for record in ctx.service.store.read_source(source_id, 0, 65536).records) == raw
+    assert sum("Synthetic first paragraph" in text for text in texts(ctx)) == 1
+    assert not archive.registered and archive.subscription is None
+
+
+@pytest.mark.asyncio
+async def test_spl_archive_painted_prefix_does_not_replay(ctx, monkeypatch):
+    """A painted ANSI/grapheme prefix must retire decoded characters without shifting the remaining effect."""
+    from hermes_cli.tui.transcript.presentation import _RETAINED_FACTOR
+
+    archive, _clock = _spl_configure(ctx, monkeypatch, paced=False, kind="glow_settle")
+    raw = "\x1b[31me\u0301ABCD \x1b[34mTAILabcdef"
+    await produce(ctx, ctx.app.write_output, raw)
+    await settle(ctx)
+    source = archive.sources[ctx.service._assistant_source]
+    visible = list(source.visible)
+    plain = "".join(unit.text.plain for unit in visible)
+    source.presentation.advance(.25)
+    before = source.presentation.render(plain, "#abcdef", "#123456")
+    retired = visible[:2]
+    count = sum(len(unit.text) for unit in retired)
+    assert count != len(retired)
+    assert count != sum(len(unit.raw.encode("utf-8")) for unit in retired)
+    charged = source.charge.payload_bytes
+    archive.painted([{"source_id": source.source_id, "end_byte": retired[-1].end_byte}])
+    remaining = "".join(unit.text.plain for unit in source.visible)
+    after = source.presentation.render(remaining, "#abcdef", "#123456")
+    expected = before[count:]
+    assert remaining == plain[count:] and after.plain == expected.plain
+    assert after.spans == expected.spans
+    assert source.charge.payload_bytes == charged - sum(
+        len(unit.raw.encode("utf-8")) * _RETAINED_FACTOR for unit in retired)
+    assert archive.previews("#abcdef", "#123456")[0][1].plain == remaining
+    await produce(ctx, ctx.app.flush_output)
+    await settle(ctx)
+    assert source.promoted and source.charge.released and tail_text(ctx) == ""
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("event", ["completion", "flush", "cancellation", "scroll", "reduced",
+                                  "capacity", "replacement", "unmount", "callback_failure"])
+async def test_spl_archive_retirement_preserves_canonical_content(ctx, monkeypatch, event, caplog):
+    """Overlapping sources must promote accepted content and release their shared optional group."""
+    from hermes_cli.tui.services.motion import Channel
+
+    archive, clock = _spl_configure(ctx, monkeypatch)
+    created = []
+
+    def capture():
+        for index in range(2):
+            raw = f"Synthetic overlapping source {index} with queued text"
+            entry = ctx.service.reserve_entry("prose")
+            source_id = ctx.service.reserve_source(entry, "assistant")
+            ctx.service.append_source(source_id, raw)
+            ctx.service.project(entry, raw, source_id=source_id, end=len(raw.encode("utf-8")))
+            ctx.service._display_sources.append(source_id)
+            created.append((source_id, raw))
+
+    await produce(ctx, capture)
+    await settle(ctx)
+    snapshots = {source_id: ("assistant", 0, raw, None, True, False, index)
+                 for index, (source_id, raw) in enumerate(created)}
+    with patch.object(ctx.app.motion, "register", wraps=ctx.app.motion.register) as register:
+        ctx.window.set_live_tail(snapshots)
+        assert sum(call.args == (Channel.CURSOR,) for call in register.call_args_list) == 1
+    sources = [archive.sources[source_id] for source_id, _raw in created]
+    assert all(source.presentation.pending_count for source in sources)
+    assert archive.registered and archive.subscription is not None
+    queued = [callback for _divisor, callback in ctx.app._anim_clock._subscribers.values()
+              if "CharacterPacer" in getattr(callback, "__qualname__", "")]
+    assert len(queued) == 2
+    if event in {"completion", "flush", "cancellation"}:
+        # Each producer exit publishes the same closed-source archive boundary.
+        ctx.window.set_live_tail({source_id: ("assistant", len(raw.encode("utf-8")), "", None,
+                                              False, False, index)
+                                  for index, (source_id, raw) in enumerate(created)})
+    elif event == "scroll":
+        ctx.app._output_panel._user_scrolled_up = True
+        archive.tick()
+        ctx.app._output_panel._user_scrolled_up = False
+    elif event == "reduced":
+        ctx.app.motion.set_reduced_motion(True)
+        for callback in queued:
+            callback()
+    elif event == "capacity":
+        for index, (source_id, raw) in enumerate(created):
+            raw += "x"
+
+            def extend(source_id=source_id, raw=raw):
+                ctx.service.append_source(source_id, "x")
+                ctx.service.project(ctx.service._sources[source_id]["entry_id"], raw,
+                                    source_id=source_id, end=len(raw.encode("utf-8")), replace=True)
+
+            await produce(ctx, extend)
+            await settle(ctx)
+            created[index] = (source_id, raw)
+            filler = ctx.window.ledger.reserve("synthetic-capacity-pressure", ctx.window.ledger.available_bytes)
+            try:
+                ctx.window.set_live_tail({source_id: ("assistant", 0, raw, None, True, False, 0)})
+            finally:
+                filler.release()
+    elif event == "replacement":
+        monkeypatch.setattr(ctx.service, "turn_id", "synthetic-replacement")
+        assert ctx.window._presentation() is not archive
+        monkeypatch.setattr(ctx.service, "turn_id", ctx.turn)
+    elif event == "unmount":
+        await ctx.app._output_panel.remove()
+    else:
+        def fail(source, units):
+            raise RuntimeError("synthetic archive reveal failure")
+
+        monkeypatch.setattr(archive, "_reveal", fail)
+        clock[0] = 1
+        for callback in queued:
+            callback()
+        assert any(record.exc_info and "host callback failed" in record.message for record in caplog.records)
+    for callback in queued:
+        callback()
+    assert all(source.promoted and source.revealed == source.end for source in sources)
+    assert all(source.charge.released and not source.visible and not source.presentation.needs_frame
+               for source in sources)
+    assert not archive.registered and archive.subscription is None
+    assert Channel.CURSOR not in ctx.app.motion._active
+    for source_id, raw in created:
+        page = ctx.service.store.read_source(source_id, 0, 65536)
+        assert "".join(record["text"] for record in page.records) == raw
+        await produce(ctx, ctx.service.close_source, source_id)
+    if event != "unmount":
+        await settle(ctx)
+
+
 @pytest_asyncio.fixture
 async def ctx(tmp_path, monkeypatch):
     monkeypatch.setenv('HERMES_REDUCED_MOTION', '1')

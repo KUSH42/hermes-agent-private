@@ -271,6 +271,14 @@ continuous effects retain frame demand until their owner clears them.
 `STREAM_EFFECT_POLICY` owns nominal step frequency, deadline cap, and the
 active-cluster bound. Classic ANSI methods remain separate.
 
+`StreamPresentation` is the shared host API for finalized units, sampled
+effects, and cursor decoration. The library spec's SPL-1/SPL-2 own that
+boundary; hosts retain policy and capture. SER-4 in the rendering spec owns
+`begin_finish_tui(now)` and GradientTail completion. Forward finish through
+the coordinator after reveal drains; archive completion still promotes
+immediately. See `specs/2026-10-24-stream-presentation-library-spec.md` and
+`specs/2026-10-16-stream-effects-rendering-spec.md` for the exact contracts.
+
 `ansi.py:StreamPresentationInput` uses Rich's decoder and grapheme splitter.
 Hold OSC prefixes through BEL/ST: the canonical escape pattern also matches
 bare ESC-plus-`]` as a short Fe control. Treat raw newlines separately before

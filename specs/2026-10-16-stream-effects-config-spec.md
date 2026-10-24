@@ -60,7 +60,7 @@ equals the constructor default and the `DEFAULT_CONFIG` value at
 | Public key | Consumed by | Default | Inclusive range |
 | --- | --- | ---: | --- |
 | `length` | `gradient_tail` | 16 | Integer 0–256 |
-| `settle_frames` | `glow_settle` | 12 | Integer 0–120 |
+| `settle_frames` | `glow_settle`, `gradient_tail` (SER-4 finish only) | 12 | Integer 0–120 |
 | `scramble_frames` | `decrypt`, `nier` | 24 | Integer 0–120 |
 | `period` | `breathe` | 0.75 seconds | Finite number 1/60–60 seconds |
 | `morph_steps` | `glitch_morph` | 20 | Integer 0–120 |

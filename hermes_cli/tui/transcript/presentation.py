@@ -34,10 +34,7 @@ class _Source:
     order_gap: int
     input: object = None
     charge: object = None
-    effect: object = None
-    pacer: object = None
-    paced: bool = False
-    cursor: bool = False
+    presentation: object = None
     loaded: int = 0
     revealed: int = 0
     end: int = 0
@@ -45,7 +42,6 @@ class _Source:
     receipt: object = None
     reading: bool = False
     waiting: bool = False
-    pending: deque = field(default_factory=deque)
     visible: deque = field(default_factory=deque)
     covered: int = 0
     line_text: bool = False
@@ -128,8 +124,7 @@ class ArchivePresentation:
                 motion.unregister(Channel.CURSOR)
 
     def _busy(self, source):
-        return (not source.promoted and (source.pending or source.pacer._buf
-                or source.effect.needs_frame_tui() or (source.cursor and not source.closed)))
+        return not source.promoted and source.presentation.needs_frame
 
     def _sync(self):
         """Keep one registration and one frame subscription while any activity remains."""
@@ -146,21 +141,21 @@ class ArchivePresentation:
                     interval=1 / FRAME_POLICY.hz, kind="projection", visible=lambda: not self.closed)
 
     def _new_source(self, source_id, order_gap):
-        from hermes_cli.stream_effects import make_stream_effect
         from ..ansi import StreamPresentationInput
-        from ..character_pacer import CharacterPacer
+        from ..stream_presentation import StreamPresentation
         from ..widgets.utils import _typewriter_cursor_enabled, _typewriter_delay_s
         source = _Source(source_id, order_gap)
         source.charge = self.controller.ledger.reserve("archive-presentation", metadata=1)
         try:
             source.input = StreamPresentationInput(self.controller.ledger)
-            source.effect = make_stream_effect(self.config, clock=self.clock)
-            source.paced = self.paced
-            source.cursor = self.paced and _typewriter_cursor_enabled()
             delay = _typewriter_delay_s()
-            source.pacer = CharacterPacer(int(round(1 / delay)) if delay > 0 else 0,
-                lambda text: self._reveal(source, text), app=self._app(),
-                owner_widget=self.controller.panel, clock=self.clock)
+            source.presentation = StreamPresentation(self.config, paced=self.paced,
+                cps=int(round(1 / delay)) if delay > 0 else 0,
+                cursor=_typewriter_cursor_enabled(), app=self._app(),
+                owner=self.controller.panel, clock=self.clock,
+                before_reveal=lambda: self._before_reveal(source),
+                on_reveal=lambda units: self._reveal(source, units),
+                on_failure=lambda error: self.promote(source.source_id))
         except BaseException:
             if source.input is not None:
                 source.input.close()
@@ -273,22 +268,11 @@ class ArchivePresentation:
             _log.debug("Archive presentation promotes at capacity", exc_info=True)
             self.promote(source.source_id)
             return
-        source.pending.extend(units)
-        if not self._allowed() or len(source.pending) > self._burst():
+        if not self._allowed() or source.presentation.pending_count + len(units) > self._burst():
             self.promote(source.source_id)
             return
         self._register()
-        if source.paced:
-            for unit in units:
-                if unit.text.plain:
-                    source.pacer.feed_atomic(unit.raw)
-                elif source.pacer._buf:
-                    # A control-only range advances with its preceding revealed boundary.
-                    source.pacer._buf[-1] += unit.raw
-                else:
-                    self._reveal(source, unit.raw)
-        else:
-            self._reveal(source, "".join(unit.raw for unit in units))
+        source.presentation.feed(units)
         self._sync()
 
     @staticmethod
@@ -296,22 +280,21 @@ class ArchivePresentation:
         from ..widgets.utils import _typewriter_burst_threshold
         return _typewriter_burst_threshold()
 
-    def _reveal(self, source, text):
-        if not self.valid() or source.promoted:
-            return
+    def _before_reveal(self, source):
+        if not self.valid():
+            self.close()
+            return False
+        if self.sources.get(source.source_id) is not source or source.promoted:
+            return False
         if not self._allowed():
             self.promote(source.source_id)
-            return
-        count = 0
-        batch = Text()
-        while source.pending and count < len(text):
-            unit = source.pending.popleft()
-            count += len(unit.raw)
+            return False
+        return True
+
+    def _reveal(self, source, units):
+        for unit in units:
             source.revealed = unit.end_byte
             source.visible.append(unit)
-            batch.append_text(unit.text)
-        if batch:
-            source.effect.register_token_tui(batch)
         if source.revealed >= self.waits.get(source.source_id, source.revealed + 1):
             del self.waits[source.source_id]
             self.controller.schedule()
@@ -327,11 +310,8 @@ class ArchivePresentation:
             changed = True
             source.promoted = True
             source.revealed = source.loaded = max(source.loaded, source.end)
-            source.pending.clear()
             source.visible.clear()
-            source.pacer.stop()
-            source.pacer._buf.clear()
-            source.effect.clear_tui()
+            source.presentation.close()
             source.input.close()
             source.charge.release()
         if not any(self._busy(source) for source in self.sources.values()):
@@ -381,7 +361,7 @@ class ArchivePresentation:
                     source.line_text = False
                 elif unit.text.plain.strip():
                     source.line_text = True
-            source.effect.drop_prefix_tui(dropped)
+            source.presentation.drop_prefix(dropped)
             source.charge.resize(max(0, source.charge.payload_bytes - freed))
         self._sync()
 
@@ -391,8 +371,8 @@ class ArchivePresentation:
         for source in self.sources.values():
             if source.promoted or not source.visible:
                 continue
-            plain = source.effect._source.plain
-            content = source.effect.render_tui(plain, accent_hex, text_hex)
+            plain = "".join(unit.text.plain for unit in source.visible)
+            content = source.presentation.render(plain, accent_hex, text_hex)
             stripped = plain.lstrip("\n")
             lead = len(plain) - len(stripped)
             content = content[lead:lead + len(stripped.rstrip("\n"))]
@@ -400,8 +380,7 @@ class ArchivePresentation:
                 continue
             if (lead or (source.blank and not source.line_text)) and source.covered:
                 content = Text("\n") + content
-            if source.cursor and not source.closed:
-                content.append("▌", style="blink")
+            content = source.presentation.append_cursor(content)
             chunks.append((source.order_gap, content))
         return chunks
 
@@ -416,7 +395,7 @@ class ArchivePresentation:
         now = self.clock()
         for source in self.sources.values():
             if not source.promoted:
-                changed |= source.effect.advance_tui(now)
+                changed |= source.presentation.advance(now)
         if changed:
             self.controller._paint_tail()
         self._sync()

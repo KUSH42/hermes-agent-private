@@ -1,8 +1,8 @@
 # Streaming presentation: shared reveal library
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-24
 **Branch base:** `dev`
 **Source revision:** `cd516847074606482e3a15345056440dccc5eb17`
@@ -19,11 +19,11 @@ M-1 through M-3, M-6, M-8, and M-9;
 Extract the existing paced reveal and effect coordination into an internal
 Python module. Hermes and the demo use that module so the demo exercises
 production behavior. Keep durable capture and archive coordination in Hermes.
-This document proposes an internal library, with no separate distribution.
+The library is internal, with no separate distribution.
 
 ## Scope and owners
 
-The proposed module is `hermes_cli/tui/stream_presentation.py`.
+The shared module is `hermes_cli/tui/stream_presentation.py`.
 `ArchivePresentation` and the
 [demo](2026-10-24-stream-effects-demo-spec.md) are its two initial callers.
 The demo child owns its controls, completion policy, and acceptance.
@@ -273,8 +273,8 @@ and this spec are approved; SER-4 remains a separate dependency.
 | SPL-R1 | SPL-1 and SPL-2; demo SDE-1 through SDE-3 compatibility | None | Review and fix the library contract against its owners and planned demo callers. | complete | Fresh reviewers return findings only; resolve findings within the project pass limit and check document consistency. | Pass 3 returns zero findings; see the review record below. The user approves the concept owner extension on 2026-10-24. |
 | SPL-C1 | Shared contract owner extension | SPL-R1; user authorization on 2026-10-24 | Name the coordinator in motion concept STREAM owners and close the library approval gate. | complete | Check owner links, unchanged M-2/M-3/M-6/M-8 clauses, lifecycle headers, and catalog status. | Motion v0.7; all nine invariant clauses unchanged. Document checks pass; see the owner extension record. No fresh concept review or code change. |
 | SPL-C2 | Shared contract owner extension | SPL-C1; focused review request on 2026-10-24 | Review the v0.7 extension and library boundary; fix review findings. | complete | Check host ownership against SPL-1/SPL-2, SEA-1, and demo SDE-1/SDE-2; preserve all nine motion invariants. | One LOW scope ambiguity fixed; see the focused review record below. No runtime acceptance claim. |
-| SPL-T1 | SPL-1-AC1 through SPL-1-AC3 | SPL-R1, SPL-C1, STE-GF-T1; explicit implementation authority | Extract the coordinator and its seven focused tests. | pending | Public API tests pass; SEP-1 and SER-3 contracts remain unchanged; gradient completion forwards SER-4. | Await STE-GF-T1 and explicit implementation authority. |
-| SPL-T2 | SPL-2-AC1, SPL-2-AC2 | SPL-T1 | Migrate the archive adapter and add its three regression tests. | pending | Mounted archive tests pass without changed source, capture, or resource semantics. | Record baseline before extraction and final results after migration. |
+| SPL-T1 | SPL-1-AC1 through SPL-1-AC3 | SPL-R1, SPL-C1, STE-GF-T1; user authorization on 2026-10-24 | Extract the coordinator and its seven focused tests. | complete | Public API tests pass; SEP-1 and SER-3 contracts remain unchanged; gradient completion forwards SER-4. | [Implementation evidence](#implementation-evidence-2026-10-24): 25 shared-library cases and 13 SER-4 cases pass. The final combined run passes 479 tests without skips. |
+| SPL-T2 | SPL-2-AC1, SPL-2-AC2 | SPL-T1 | Migrate the archive adapter and add its three regression tests. | complete | Mounted archive tests pass without changed source, capture, or resource semantics. | Baseline: 429 passes; final: 479 passes. All 93 mounted archive cases pass, including twelve new cases. See the implementation record and source hashes. |
 
 Use the following targeted set once before and once after the change. Omit
 the new file from the baseline because it does not exist yet. Between those
@@ -288,17 +288,17 @@ scripts/run_tests.sh tests/tui/test_stream_presentation.py tests/tui/test_charac
 
 ## Verification evidence
 
-Source inspection establishes the current ownership, not proposed acceptance.
-All five criteria remain unverified. Runtime checks are excluded from this
-document-only review; document checks do not change acceptance.
+The original document review established ownership without runtime acceptance.
+The implementation record below supplies passing headless evidence for all
+five criteria. The demo retains terminal cursor-blink acceptance.
 
 | Criterion | Result | Tested revision and changes | Environment | Procedure | Evidence and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SPL-1-AC1 | unverified | No implementation | Not run | Atomic input and deadline tests | No runtime evidence | Implement and run named tests. |
-| SPL-1-AC2 | unverified | No implementation | Not run | Effect/cursor API tests | No runtime evidence | Implement and run named tests. |
-| SPL-1-AC3 | unverified | No implementation | Not run | Lifetime tests | No runtime evidence | Implement and record subscription counts. |
-| SPL-2-AC1 | unverified | No implementation | Not run | Mounted capture and view-handoff tests | No runtime evidence | Compare capture with pacing disabled. |
-| SPL-2-AC2 | unverified | No implementation | Not run | Mounted retirement matrix | No runtime evidence | Record resources and failure-path behavior. |
+| SPL-1-AC1 | passed | `a6afdd70d1f` plus implementation; [source hashes](stream-presentation-library-verification/results.json) | Python 3.11.13; Textual 8.2.8; Linux; injected monotonic time and real AnimationClock | Named pacing functions, individually and in the final set | Nine rate/schedule cases plus immediate mode preserve the same cluster objects, styles, raw offsets, and order; exact SEP-1 deadlines and stall bounds pass | No headless gap. |
+| SPL-1-AC2 | passed | Same tested source hashes | Same environment | Named effect and cursor functions | Six effect cases prove registration before paint, pure repeated render, gradient finish demand, and continuous demand after an unchanged sample. Both cursor settings preserve raw offsets; disabled pacing retains no idle work | Actual blink remains the demo child's terminal criterion. |
+| SPL-1-AC3 | passed | Same tested source hashes | Real mounted owner and shared clock | Named retirement, policy, and failure functions | Close/replacement/unmount reject queued delivery; cluster weak references expire and subscriptions return to zero. Reentrant close, first callback failure, traceback logging, failure-callback re-raise, and policy denial pass | No fallback timer in the mounted cases. |
+| SPL-2-AC1 | passed | Same tested source hashes | Mounted transcript service; pacing off/on | Named capture and prefix functions | Both capture cases preserve full raw storage, completed receipts, raw-copy snapshots, archive order, and immediate flush promotion. ANSI plus combining-grapheme prefix retirement preserves exact remaining text/spans at the same sampled phase and releases its byte charge | No headless gap. |
+| SPL-2-AC2 | passed | Same tested source hashes | Two overlapping admitted sources; mounted archive entry points | Named retirement matrix | Nine cases cover completion, flush, cancellation closure, scroll-away, reduced motion between feed and callback, capacity refusal, replacement, real panel unmount, and callback failure. One CURSOR registration spans both sources; retirement releases charges and optional work without losing raw source | Full repository and terminal demo checks are excluded below. |
 
 ## Rollout and recovery
 
@@ -429,3 +429,87 @@ skipped because this review changes only documentation. All five library
 acceptance criteria remain unverified. Skill updates are skipped because
 no API or TUI behavior is implemented. Memory updates are skipped because
 the documents and git history retain the finding, decision, and evidence.
+
+## Implementation evidence (2026-10-24)
+
+The user authorizes implementation after the SER-4 review loop. The new
+`StreamPresentation` coordinates finalized cluster delivery, effect sampling,
+cursor output, and retirement. `ArchivePresentation` keeps capture, receipts,
+source watermarks, eligibility, visible units, and resource reservations.
+It constructs the coordinator with the existing setting readers and promotes
+immediately on the existing archive boundaries. No dependency or durable-data
+migration is added. Revert the coordinator and adapter migration together
+to recover the previous presentation path; archive source data needs no change.
+
+The tested base is `a6afdd70d1f` plus the implementation diff. The
+[result manifest](stream-presentation-library-verification/results.json)
+records exact Git blob hashes for all changed Python sources and tests,
+environment, limits, per-file counts, and excluded checks. Python 3.11.13
+and Textual 8.2.8 run on Linux. The baseline passes 429 tests across nine
+files. The final run passes 479 tests across ten files, with zero failures
+and zero skips. The new file contributes 25 cases, SER-4 contributes 13,
+and the archive contributes twelve. The final mounted archive file passes
+93 cases in 217.80 seconds.
+
+Both runs execute the union of this spec's and SER-4's bounded targets.
+Each file runs serially through `scripts/run_tests.sh` with
+`HERMES_TEST_WORKERS=1`, `-q`, and a stage/file-specific `--junitxml` path
+under `specs/stream-presentation-library-verification/`. The new library
+test file is absent from the baseline only. Before the final run, each of
+the thirteen new test functions runs alone with its full pytest node ID;
+the changed SEC-1 forwarding function also runs alone.
+
+The cgroup uses `CPUQuota=100%`, `MemoryMax=4G`, `MemorySwapMax=0`,
+`Nice=15`, `IOWeight=10`, and `TasksMax=96`. Preflight reads verify
+`cpu.max=100000 100000`, `memory.max=4294967296`, and `memory.swap.max=0`.
+Live baseline/final reads report zero cgroup swap usage. Desktop capacity
+checks find 28 CPUs and 12,635 MiB available RAM before the run. Existing
+pytest timeouts stay at 30 seconds. Limits establish the test process bounds;
+they do not prove desktop responsiveness or a runtime improvement.
+
+The pacing schedule matrix uses 30, 60, and 120 cps with regular 1/30-second
+frames, repeating 20/40/40-ms jitter, and a schedule containing a one-second
+stall. The deadline model matches every release count; stall batches obey
+SEP-1's bound. Units include split combining accents, joined emoji, split SGR,
+OSC links, and a control-only final range. The same objects reach the host.
+
+Mounted retirement creates two admitted sources with real writer receipts
+and presents them through `set_live_tail`. Completion, flush, and
+cancellation exercise their shared closed-source boundary; the separate
+capture cases exercise real `flush_output`. Reduced motion changes before
+queued pacer delivery. Capacity pressure fills the ledger before admitting
+each extra byte to optional presentation. Replacement changes the turn
+identity; actual panel removal exercises unmount. Callback failure logs a
+traceback, promotes both sources, and retains their raw storage.
+Painted-prefix verification invokes
+the mounted adapter's handoff with ANSI bytes and a combining grapheme;
+byte or grapheme counts cannot satisfy the exact decoded suffix assertion.
+
+Initial launcher attempts run no tests because systemd changes the working
+directory and expands shell variables. The corrected launcher sets the
+repository directory and `--expand-environment=no`. Focused test corrections
+remove invalid assumptions about Rich span segmentation, scramble glyphs,
+the first continuous-effect sample, and projected-only copy. Corrected
+individual tests and the final run pass. Failed logs remain local; the
+committed manifest contains no host paths, hostnames, credentials, or raw logs.
+
+The default full suite is not run because the repository requires targeted
+Textual checks. Terminal cursor blink and demo visuals remain child-owned
+and unverified here. The demo and legacy consumers are not migrated.
+SER-4's original SER-3/SEC-1 contracts pass their affected bounded tests;
+unrelated shimmer and SER-2 amendments retain their own approval states.
+
+Pre-commit hygiene updates the canonical `tui-development` skill with the
+new API, ownership, failure, prefix-retirement, and test-launch details.
+`agents-links check` passes. Motion owner labels and the library catalog
+status receive factual updates; the motion invariant clauses do not change.
+Project, feedback, user, and reference memory updates are skipped because
+the code, specs, skill, and Git history retain all new facts and decisions.
+No new fact needs a memory index or mirror update. The existing silent
+catch in `stream_effects.py::_get_accent_hex` remains outside this change.
+
+Final document checks resolve 49 local link paths, match all five SPL and
+both SER-4 criteria with passing evidence, and verify the completed task
+states. All nine motion invariant clauses match `a6afdd70d1f` exactly.
+`git diff --check` passes. Source and test changes stop before the final
+test run; later changes update documentation and evidence only.

@@ -26,6 +26,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from rich.cells import split_graphemes
+from rich.console import Console
 from rich.text import Span, Text
 
 if TYPE_CHECKING:
@@ -243,6 +244,9 @@ class StreamEffectRenderer:
     def needs_frame_tui(self) -> bool:
         return bool(self._records or (self._source and self._kind in _CONTINUOUS_EFFECTS))
 
+    def begin_finish_tui(self, now: float) -> None:
+        """Keep non-gradient effects on their existing completion path."""
+
     def settle_tui(self) -> None:
         """Release finite decoration without writing or changing source text."""
         self._records.clear()
@@ -388,6 +392,72 @@ class GradientTailEffect(StreamEffectRenderer):
     def __init__(self, cfg: dict, lock: threading.Lock | None = None, *, clock=None) -> None:
         super().__init__(cfg, lock, clock=clock)
         self._length: int = self._cfg[STREAM_EFFECT_SCHEMA["length"].internal_key]
+        self._settle_frames: int = self._cfg[STREAM_EFFECT_SCHEMA["settle_frames"].internal_key]
+        self._finish_at: float | None = None
+        self._finish_progress = 0.0
+        self._finish_start = self._finish_width = 0
+        self._style_console = Console(color_system="truecolor")
+
+    def register_token_tui(self, token: str | Text) -> None:
+        if token:
+            self._finish_at = None
+            self._finish_progress = 0.0
+        super().register_token_tui(token)
+
+    def begin_finish_tui(self, now: float) -> None:
+        if self._finish_at is not None:
+            return
+        self._finish_at = now
+        self._finish_width = min(self._length, len(self._source))
+        self._finish_start = len(self._source) - self._finish_width
+        self._finish_progress = 0.0 if self._finish_width and self._settle_frames else 1.0
+
+    def advance_tui(self, now: float) -> bool:
+        changed = super().advance_tui(now)
+        if self._finish_at is not None and self._finish_progress < 1:
+            duration = min(self._settle_frames / STREAM_EFFECT_POLICY.nominal_hz,
+                           STREAM_EFFECT_POLICY.max_duration_s)
+            progress = min(1.0, max(0.0, (now - self._finish_at) / duration))
+            changed |= progress != self._finish_progress
+            self._finish_progress = progress
+        return changed
+
+    def needs_frame_tui(self) -> bool:
+        return self._finish_at is not None and self._finish_progress < 1
+
+    def settle_tui(self) -> None:
+        super().settle_tui()
+        if self._finish_at is not None:
+            self._finish_progress = 1.0
+
+    def clear_tui(self, *, preserve_phase: bool = False) -> None:
+        super().clear_tui(preserve_phase=preserve_phase)
+        self._finish_at = None
+        self._finish_progress = 0.0
+        self._finish_start = self._finish_width = 0
+
+    def drop_prefix_tui(self, count: int) -> None:
+        retired = min(max(0, count), len(self._source))
+        super().drop_prefix_tui(count)
+        if self._finish_at is not None:
+            self._finish_start -= retired
+            if not self._source:
+                self._finish_progress = 1.0
+
+    def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> Text:
+        if self._finish_at is None:
+            return super().render_tui(buf, accent_hex, text_hex)
+        source = self._source if self._source.plain == buf else Text.from_ansi(buf)
+        result = source.copy()
+        result.style = text_hex
+        if self._finish_progress < 1:
+            for index in range(max(0, self._finish_start), len(result)):
+                weight = (index - self._finish_start + 1) / self._finish_width
+                initial = _lerp_color(text_hex, accent_hex, weight)
+                color = result.get_style_at_offset(self._style_console, index).color
+                canonical = color.get_truecolor().hex if color and not color.is_default else text_hex
+                result.stylize(_lerp_color(initial, canonical, self._finish_progress), index, index + 1)
+        return result
 
     def _build_ansi_line(self, full_text: str, text_ansi: str) -> str:
         length = self._length
@@ -720,7 +790,7 @@ STREAM_EFFECT_SCHEMA: dict[str, _StreamEffectParameter] = {
     "length": _StreamEffectParameter(
         "stream_effect_length", ("gradient_tail",), int, 0, 256, 16, True),
     "settle_frames": _StreamEffectParameter(
-        "stream_effect_settle_frames", ("glow_settle",), int, 0, 120, 12, True),
+        "stream_effect_settle_frames", ("glow_settle", "gradient_tail"), int, 0, 120, 12, True),
     "scramble_frames": _StreamEffectParameter(
         "stream_effect_scramble_frames", ("decrypt", "nier"), int, 0, 120, 24, True),
     "period": _StreamEffectParameter(

@@ -289,6 +289,11 @@ High-signal flow:
 - **`hermes_cli/tui/fuzzy.py`** — matching and ranking helpers.
 - **`hermes_cli/tui/partial_json.py`** — `PartialJSONCodeExtractor` — incremental JSON string field extractor.
 - **`hermes_cli/tui/character_pacer.py`** — `CharacterPacer` — optional typewriter pacing at configured cps.
+- **`hermes_cli/tui/stream_presentation.py`** — `StreamPresentation` — shared
+  reveal, effect, and cursor API. `transcript/presentation.py` is the archive
+  adapter. The library spec's SPL-1/SPL-2 own the boundary and acceptance:
+  `specs/2026-10-24-stream-presentation-library-spec.md`. Test owners are
+  `test_stream_presentation.py` and `test_transcript_panel_integration.py`.
 
 ## Inline media and images
 

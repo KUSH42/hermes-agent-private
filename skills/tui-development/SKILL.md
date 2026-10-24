@@ -70,6 +70,21 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: `StreamPresentation` owns the pending cluster queue, atomic
+  pacer delivery, effect registration before host paint, and cursor decoration.
+  Hosts supply resolved settings and `before_reveal`, `on_reveal`, and
+  `on_failure`; the gate runs for immediate and paced delivery. The first
+  callback failure logs, closes, and invokes fallback once. Archive adapters
+  retain visible units, byte watermarks, reservations, and the CURSOR group.
+  Build render input from those units and retire decoded Python characters.
+  `begin_finish_tui(now)` fades GradientTail through normalized `settle_frames`;
+  prefix retirement preserves ramp weights and the original finish deadline.
+  Both clear forms reset completion. Other effects keep their finish behavior.
+  Compare resolved Rich styles when canonical span segmentation differs.
+- 2026-10-24: Bounded serial test loops under `systemd-run` need an explicit
+  working directory and `--expand-environment=no`; otherwise systemd expands
+  shell loop variables before bash receives them. Verify `cpu.max`,
+  `memory.max`, and `memory.swap.max` before the test run.
 - 2026-10-24: `TranscriptService.project` groups one-slice stage, segment,
   and publish records when the complete writer operation fits. The existing
   slicer owns size/row boundaries; multi-slice or oversized envelopes keep

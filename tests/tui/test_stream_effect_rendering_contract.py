@@ -43,6 +43,140 @@ def snapshot(effect, source):
     return text.plain, text.spans, text.style
 
 
+@pytest.mark.parametrize("frames", [0, 12, 120])
+def test_ser_gradient_finish_fades_through_intermediate_styles(frames):
+    """Completion must fade through source colors instead of snapping to plain text."""
+    from hermes_cli.tui.animation import lerp_color
+
+    clock = Clock()
+    effect = make_stream_effect({"enabled": "gradient_tail", "settle_frames": frames}, clock=clock)
+    raw = "\x1b[1;4;38;2;32;64;96mAe\u0301 BC"
+    source = Text.from_ansi(raw)
+    source.style = "#123456"
+    feed(effect, raw)
+    console = Console(color_system="truecolor")
+    initial = effect.render_tui(source.plain, "#abcdef", "#123456")
+    initial_styles = style_runs(initial, console)
+    canonical_styles = style_runs(source, console)
+    effect.begin_finish_tui(clock.now)
+    duration = min(frames / STREAM_EFFECT_POLICY.nominal_hz, STREAM_EFFECT_POLICY.max_duration_s)
+    if frames:
+        assert snapshot(effect, source.plain) == (initial.plain, initial.spans, initial.style)
+        assert effect.needs_frame_tui()
+        assert not effect.advance_tui(clock.now)
+        assert effect.needs_frame_tui()
+        for fraction in (.25, .5, .75):
+            clock.now = duration * fraction
+            assert effect.advance_tui(clock.now)
+            rendered = effect.render_tui(source.plain, "#abcdef", "#123456")
+            assert rendered.plain == source.plain
+            for actual, start, end in zip(style_runs(rendered, console), initial_styles, canonical_styles):
+                assert actual.color.get_truecolor().hex == lerp_color(
+                    start.color.get_truecolor().hex, end.color.get_truecolor().hex, fraction)
+                assert actual.bold == end.bold and actual.underline == end.underline
+            assert effect.needs_frame_tui()
+    clock.now = duration
+    effect.advance_tui(clock.now)
+    final = effect.render_tui(source.plain, "#abcdef", "#123456")
+    assert final.plain == source.plain
+    assert {span.style for span in final.spans} == {span.style for span in source.spans}
+    assert style_runs(final, console) == canonical_styles
+    assert not effect.needs_frame_tui()
+
+
+def test_ser_gradient_finish_uses_elapsed_time_and_survives_lifecycle():
+    """Late frames, retirement, and palette edits must preserve the finish deadline."""
+    console = Console(color_system="truecolor")
+    clock = Clock()
+
+    def new(raw="\x1b[31me\u0301ABCDEF", **cfg):
+        effect = make_stream_effect({"enabled": "gradient_tail", "length": 4,
+                                     "settle_frames": 12, **cfg}, clock=clock)
+        units = feed(effect, raw)
+        plain = "".join(unit.text.plain for unit in units)
+        effect.begin_finish_tui(0)
+        return effect, plain
+
+    regular, plain = new()
+    irregular, _ = new()
+    for instant in (.1, .2, .3, .4, .5):
+        regular.advance_tui(instant)
+    irregular.advance_tui(.5)
+    assert snapshot(regular, plain) == snapshot(irregular, plain)
+    repeated = snapshot(regular, plain)
+    assert snapshot(regular, plain) == repeated
+    regular.begin_finish_tui(.5)
+    regular.register_token_tui("")
+    before = regular.render_tui(plain, "#abcdef", "#123456")
+    # Retire ANSI bytes, a multi-codepoint grapheme, and part of the active tail.
+    regular.drop_prefix_tui(5)
+    plain = plain[5:]
+    after = regular.render_tui(plain, "#abcdef", "#123456")
+    assert style_runs(after, console) == style_runs(before, console)[5:]
+    palette = regular.render_tui(plain, "#fedcba", "#654321")
+    assert palette.plain == plain
+    assert palette.spans != after.spans
+    assert snapshot(regular, plain) == (after.plain, after.spans, after.style)
+    for effect in (regular, irregular):
+        effect.advance_tui(1)
+        assert not effect.needs_frame_tui()
+        effect.begin_finish_tui(2)
+        assert not effect.needs_frame_tui()
+    regular.register_token_tui("X")
+    regular.begin_finish_tui(2)
+    assert regular.needs_frame_tui()
+    regular.advance_tui(20)
+    assert not regular.needs_frame_tui()
+    for preserve in (False, True):
+        for instant in (.5, 1):
+            effect, _ = new()
+            effect.advance_tui(instant)
+            effect.clear_tui(preserve_phase=preserve)
+            assert not effect.needs_frame_tui()
+            assert effect.render_tui("", "#abcdef", "#123456").plain == ""
+            effect.register_token_tui("new")
+            effect.begin_finish_tui(2)
+            assert effect.needs_frame_tui()
+    effect, _ = new()
+    effect.settle_tui()
+    assert not effect.needs_frame_tui()
+    for raw, cfg in (("", {}), ("abc", {"length": 0})):
+        effect, _ = new(raw, **cfg)
+        assert not effect.needs_frame_tui()
+    effect, _ = new()
+    effect.drop_prefix_tui(100)
+    assert not effect.needs_frame_tui()
+    for kind in set(VALID_EFFECTS) - {"gradient_tail"}:
+        effect = make_stream_effect({"enabled": kind}, clock=clock)
+        feed(effect, "abc")
+        before = snapshot(effect, "abc"), effect.needs_frame_tui()
+        effect.begin_finish_tui(0)
+        assert (snapshot(effect, "abc"), effect.needs_frame_tui()) == before
+
+
+@pytest.mark.parametrize("value, expected", [(0, 0), (6, 6), (120, 120), ("24", 24),
+                                            (None, 12), (True, 12), (-1, 12), (121, 12), ("bad", 12)])
+def test_ser_gradient_finish_receives_schema_duration(value, expected, monkeypatch):
+    """The reader, factory, and constructor must share gradient duration normalization."""
+    from hermes_cli.stream_effects import _EFFECT_MAP, STREAM_EFFECT_SCHEMA
+    from hermes_cli.tui.widgets._stream_effect import _stream_effect_cfg
+
+    monkeypatch.setattr("hermes_cli.config.read_raw_config", lambda: {
+        "terminal": {"stream_effect": {"enabled": "gradient_tail", "settle_frames": value}}})
+    cfg = _stream_effect_cfg()
+    assert cfg[STREAM_EFFECT_SCHEMA["settle_frames"].internal_key] == expected
+    assert "gradient_tail" in STREAM_EFFECT_SCHEMA["settle_frames"].effects
+    for constructor in (make_stream_effect, _EFFECT_MAP["gradient_tail"]):
+        clock = Clock()
+        effect = constructor(cfg, clock=clock)
+        feed(effect, "ABCD")
+        effect.begin_finish_tui(clock.now)
+        duration = min(expected / STREAM_EFFECT_POLICY.nominal_hz, STREAM_EFFECT_POLICY.max_duration_s)
+        assert effect.needs_frame_tui() == bool(expected)
+        effect.advance_tui(duration)
+        assert not effect.needs_frame_tui()
+
+
 @pytest.mark.parametrize("kind", VALID_EFFECTS)
 def test_ser_same_sample_renders_identical_text_and_styles(kind):
     """Extra compositor paints must not choose a different glyph or color."""
