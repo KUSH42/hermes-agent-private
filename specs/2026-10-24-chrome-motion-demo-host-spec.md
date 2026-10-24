@@ -37,8 +37,11 @@ APIs. Keep production animation algorithms and defaults with their owners.
 Add no copied effect, frame table, phase enum, timing formula, or channel.
 Use existing theme resolution; add no skin picker or skin-format change.
 
-Known drift remains an approval blocker, not permission to repair production
-code. Exclude banners, overlays, tool blocks, provider/session creation,
+This is an observational preview (user decision, 2026-10-24). Show and
+report production policy failures; do not repair or conceal them. The
+motion concept remains the policy owner. Demo acceptance measures faithful
+presentation and reporting, not production policy compliance. Exclude
+banners, overlays, tool blocks, provider/session creation,
 archive storage, configuration export changes, and production pulse tuning.
 
 ## CMD-1 — Mount production CHROME under one host
@@ -64,9 +67,9 @@ service or pre-register channels on behalf of widgets.
 Initialize production theme and lifecycle-hook objects before mounting.
 Expose the reactive app state that real watchers require: `agent_running`,
 `command_running`, `status_phase`, `status_streaming`, and `status_error`.
-Initialize remaining service dependencies from their production owners;
-CMD-O2 requires an exact dependency map before approval. Do not start the
-agent, IO service, archive, or production CLI to satisfy missing fields.
+Use the dependency map below for the demo's fixture state. These fields
+describe a synthetic host, not a mock implementation of a production
+service. Do not start the agent, IO service, archive, or production CLI.
 
 Use the existing shared frame driver under FRAME_POLICY and tracked timer
 cleanup from SDE-1/M-3. Call `SpinnerService.tick_spinner` through its real
@@ -87,8 +90,29 @@ Create a temporary demo profile before importing configuration readers.
 Use production defaults and bundled theme data; copy no user profile,
 credentials, session, or logs. Set preview-only options in that temporary
 profile, including enabled nameplate effects and running pulse. Do not
-add these choices to product defaults. Resolve the profile's lifetime and
-configuration caches under CMD-O2. Remove the temporary data after cleanup.
+add these choices to product defaults. Keep the profile alive until app
+teardown finishes, then remove it.
+
+### Standalone dependency map
+
+Construct only the owners in this table, in the stated order. The demo owns
+inert fixture fields and scheduling glue; production modules own algorithms,
+configuration readers, frame sets, and widget initialization.
+
+| Order / owner | Required host contract | Side effects and retirement |
+| --- | --- | --- |
+| 1. Launcher / `hermes_constants.get_hermes_home` | Parse flags before importing Hermes configuration or widgets. For CHROME, enter a `TemporaryDirectory`, set `HERMES_HOME` to it, and clear inherited `HERMES_SKIN` and `HERMES_DETERMINISTIC` for the preview process. Reject an existing context-local home override. | No user-profile copy or `.env` load. Restore changed environment values in `finally`; remove the directory after all app cleanup. Launcher tests use fresh processes, so imported profile state cannot leak between runs. |
+| 2. Configuration / `hermes_cli.config.read_raw_config` | Write preview settings once before Hermes imports. Read using production readers; do not run config migration or installation helpers. `read_raw_config` keys its cache by path, modification time, and size (`config.py:4672–4707`). | Keep settings immutable during a run; put test overrides in the file before launch. A fresh process owns every cache. Cleanup removes only the temporary profile. |
+| 3. Theme / `ThemeManager(app)` | Load the bundled `hermes` skin through `load_skin` under the isolated profile. Merge `css_variables` over Textual variables in the demo's `get_css_variables`; let the manager invalidate `_css_variables_cache`. Do not start hot reload. | Production skin resolution mutates process-local active-skin state and refreshes CSS/consumers. The separate preview process owns that state. Theme load failure fails the preview visibly. |
+| 4. Hooks, motion, clock | Construct `AgentLifecycleHooks(app)`, `MotionService(app)`, and the SDE-owned clock before children mount. Expose them as `hooks`, `motion`, and `_anim_clock`. Initialize `_reduced_motion` through the SDE policy setup, not another environment reader. | The demo fires the named lifecycle hooks and tracks its driver/timers. Widgets own their subscriptions. Unmount children before stopping retained host handles; finish with `hooks.shutdown()`. |
+| 5. Spinner / `SpinnerService(app)` | Construct `_svc_spinner`; provide `_frame_status_handles`, `_cached_input_area`, `_cached_spinner_overlay`, `_spinner_idx`, `_shimmer_tick`, and `_tool_start_time`. Start handles/caches empty, counters/time at zero. Keep `approval_state`, `clarify_state`, `sudo_state`, and `secret_state` at `None`; `spinner_label` holds only the scene label. Mount a Textual `Input` at `#input-area` with `_idle_placeholder`, and `Static` at `#spinner-overlay` in the production overlay arrangement. | Set frame selection through production `ThemeService._refresh_branding` after mount, with a real `ThemeService(app)` and the loaded skin. Missing composer/banner widgets are expected outside preview scope. Call `sync_frame_status` when running state changes and after mount. It owns all four status cadences (`spinner.py:41–62`), not only spinner ticks. Stop every retained status handle on retirement. |
+| 6. Status diagnostics / `SpinnerService` | Set `_event_loop_probe`, `_worker_watcher`, `_frame_probe`, `_spinner_perf_alarm`, and `_duration_perf_alarm` to `None`; keep `fps_hud_visible` false. Supply an empty demo-owned `asyncio.Queue` as `_output_queue` for the queue probe. Bind the production `HermesApp._refresh_live_response_metrics` method with `_response_metrics_active=False`; its early return avoids `OutputPanel` access (`app.py:2058–2061`). Importing the class is allowed; constructing it is prohibited. | No diagnostics worker, IO producer, or response-metrics session starts. The actual status callbacks run against inert host state; no no-op replacement service counts as production behavior. |
+| 7. Status / `StatusBar.on_mount` | Declare the reactive fields its watches name (`status_bar.py:715–746`), plus `status_cwd` and `status_attachment_count_hidden`. Use demo fixture values: empty strings for text, zero for counts/progress, false for booleans, and one for `session_count`; set `status_model` to `Demo`. `status_phase` starts at `Phase.IDLE`. Provide `_cfg` from the isolated profile and `_animations_enabled=True`. | These are synthetic fixture values, not copied product defaults. Do not install HermesApp's agent/watchers services. Widgets watch demo reactives directly. Nameplate transitions, error hooks, and frame-status synchronization use CMD-2's explicit host actions. |
+| 8. Nameplate/title and optional thinking | Construct production widgets with production configuration readers/constructor defaults; enable only the stated preview options. Keep the nameplate hidden and link the visible auto-title rule through normal mounting. TMD owns thinking activation and replacement. | Mount/removal are geometry events under M-9. Stop demo arrivals and invalidate identities before awaiting child removal. Retain real registration state for leak reporting; never erase a production leak to pass acceptance. |
+
+The map resolves CMD-O2 at the design level. CMD-1-AC1 verifies it at runtime;
+an unexpected required field is a failed host check, not permission to start
+excluded services. Report such a gap before expanding implementation scope.
 
 ### Acceptance criteria
 
@@ -96,8 +120,9 @@ CMD-1-AC1: Launch both flag states through the real parser and mounted app.
 In CHROME mode, require production widget/service types, the hidden
 nameplate's visible title output, one shared clock, and no timer fallback.
 Require disabled pause/scale actions with the stated reason. Without the
-flag, require the SDE pause/scale behavior. Import guards must fail on agent,
-CLI, provider, or archive construction. Record commands, Python/Textual
+flag, require the SDE pause/scale behavior. Construction guards must fail on agent,
+CLI, provider, or archive construction; production class imports for the
+dependency map remain allowed. Record commands, Python/Textual
 versions, revision, and subscription counts in this child's evidence table.
 
 CMD-1-AC2: Use a synthetic external profile containing sentinel settings and
@@ -152,7 +177,13 @@ When the SDE run finishes reveal, return host phase to Idle while SDE-2
 retains control of finite settling or continuous preview. An SDE automatic
 restart enters Streaming again. Restart and burst are enabled only in the
 Streaming scene or its SDE finishing/preview state. Other scenes show the
-controls disabled. Selecting Streaming starts a new run. Export stays
+controls disabled. Apply the same eligibility to every control whose SDE
+handler rebuilds or restarts panes: effect/comparison selection, preset/text,
+arrival/typewriter settings, and effect parameters. Disable their widgets
+and bindings outside Streaming or its finishing/preview state. Selecting
+Streaming starts a new run. The finish-created Idle state retains its SDE
+finishing/preview identity; manually selecting another scene clears it.
+Export stays
 available and retains SDE-3's STREAM settings only.
 
 Nameplate startup and configured idle beats remain production behavior.
@@ -161,13 +192,16 @@ Add an explicit glitch action that calls `glitch_idle()` in Idle or
 or when production glitch settings deny it. Do not promise perpetual
 stillness while idle beats are enabled;
 label them as an optional production effect under motion design-voice drift.
+The observational scope includes that drift; it grants no concept exception.
 
 ### Acceptance criteria
 
 CMD-2-AC1: Through mounted controls, select Idle, Reasoning, Tool, Streaming,
 Error, then Idle. Require the table's state, visible title, spinner handoff,
 static error text, and cleared error. In Streaming, verify spinner output
-stays absent and status pulse stops. Trigger glitch through its action.
+stays absent and status pulse stops. Check restarting controls are disabled
+in other scenes and cannot admit arrivals through bindings. Trigger glitch
+through its action.
 Record observed production output and callback calls here; copying a glyph
 into a demo label does not satisfy this criterion.
 
@@ -191,6 +225,8 @@ keeps its own finish and loop rules. Record generations and sampled output.
 Motion concept D-2/D-8/D-9 records channel-set accounting and CHROME gate
 drift. A demo-local gate or replacement widget can conceal these problems.
 Headless checks cannot establish visible motion or terminal cleanup.
+The [policy repair index](2026-10-24-chrome-motion-policy-repair-spec.md)
+owns proposed production repairs independently of demo acceptance.
 
 ### Fix
 
@@ -199,34 +235,53 @@ calls `MotionService.set_budget`; use its defined range without copying it.
 Show selected scene, motion setting, and observed channel registrations.
 Call `set_reduced_motion` for changes. Use real policy outcomes and report
 failed gates visibly; never patch `should_animate` or relabel a channel.
-Resolve CMD-O1 before approval of the expected policy behavior below.
+For each surface, display its real channel/tier, current gate result,
+observed registration, and whether sampled output changes. Gate results are
+`allowed`, `denied`, or `unverified`; compliance results are `observed`,
+`violation`, or `unverified`. Compare actual start/registration behavior
+with M-1/M-2, not only a later gate query: a registered channel can deny
+itself under D-9. Sample real output and retained handles on the shared
+clock; rendering reads the retained report only. Missing observations stay
+unverified. Record each violation's surface, scene, policy settings, and
+motion-concept drift ID where known. A production failure passes demo
+acceptance only when the preview reports it accurately. A hidden,
+fabricated, or incorrectly passing report fails demo acceptance.
 
 Required text, phase/error labels, and STREAM admission remain live while
 decoration is denied. On scene replacement, hidden-screen retirement, or
 quit, stop demo-owned work and use production widget/service cleanup.
-Restore the input placeholder and terminal input. Release all app-owned
-subscriptions, hooks, and channel registrations; do not clear shared sets
-to conceal an owner leak. Unexpected failures log a traceback, show a
+Restore the input placeholder and terminal input. Release all demo-owned
+subscriptions and hooks. Report production-owned registration or handle
+leaks with their owner and before/after counts. Never clear shared sets to
+conceal a leak. Await removal before mounting replacement widgets. If a
+production callback survives removal, stop that preview and report it;
+never let it address a replacement. Unexpected host failures log a
+traceback, show a
 static failure notice, and retire the affected preview before another run.
 
 ### Acceptance criteria
 
 CMD-3-AC1: In each CMD-2 scene, toggle reduced motion during active work,
 then restore it. Exercise the policy owner's minimum budget with competing
-CHROME/STREAM work. Require accurate static labels and accepted text,
-decoration only when its real gate permits it, no stale callback paint, and
-no hidden registration leak. Record each outcome separately. A production
-gate violation is failed evidence and a CMD-O1 blocker, not an allowed skip.
+CHROME/STREAM work. Require accurate host phase/error labels and accepted
+STREAM text. Record real motion, gate queries, registrations, and retained
+work separately. Require each observed M-1/M-2 violation to appear visibly
+and in evidence, including D-8/D-9 when reproduced. A failed production
+policy guarantee is a reported observation, not a demo-approval blocker.
+An omitted or false report fails this criterion; an unmeasured case remains
+unverified. Do not require an already repaired widget to reproduce drift.
 
 CMD-3-AC2: Replace the preview, hide its screen, restore it, resize, inject
 one host callback failure, and quit. Require retired callbacks to make no
-paint, exception traceback evidence, and resource counts returning to their
-pre-preview baseline. Check controls remain usable after the recoverable
-failure. Record owned handles, hooks, channels, and the error procedure.
+paint into replacement widgets, exception traceback evidence, and
+demo-owned counts returning to baseline. Record production-owned counts
+separately; require visible leak reports if those counts do not return.
+Check controls remain usable after the recoverable host failure. Record
+owned handles, hooks, channels, and the error procedure.
 
 CMD-3-AC3: In a real pseudo-terminal (PTY), run the CMD-2 scene sequence
 at 80x24 and 160x48, then resize between them. Observe nameplate movement,
-spinner/status handoff, reduced-motion static labels, glitch, focused input
+spinner/status handoff, reduced-motion observations and host labels, glitch, focused input
 editing, and quit. Record OS, terminal, Textual version, revision, settings,
 commands, and recordings. Require readable text, no duplicate spinner,
 no stale overlay, and restored terminal input. Mark every unobserved case
@@ -234,7 +289,7 @@ unverified. This establishes appearance, not production performance.
 
 ### Tests (4)
 
-- `test_cmd_policy_denial_keeps_static_state_and_text` — preserves information.
+- `test_cmd_policy_failures_are_reported_without_bypass` — prevents false compliance claims.
 - `test_cmd_retirement_releases_owned_resources` — prevents idle work leaks.
 - `test_cmd_failure_is_visible_and_logged` — prevents a silent dead preview.
 - `test_cmd_terminal_scene_matrix` — owns the opt-in real-PTY procedure.
@@ -245,7 +300,7 @@ This child owns host execution. Drafting and approval authorize no code.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| CMD-T1 | CMD-1-AC1/AC2 | SDE-T4; CMD-O1/CMD-O2 resolved; approval and implementation authority | Add the optional isolated host and controls. | pending | Three named tests verify actual owners, timing, and profile isolation. | Resolve blockers, then record bounded baseline. |
+| CMD-T1 | CMD-1-AC1/AC2 | SDE-T4; approval and implementation authority | Add the optional isolated host and controls. | pending | Three named tests verify actual owners, timing, and profile isolation. | Record bounded baseline against the dependency map. |
 | CMD-T2 | CMD-2-AC1/AC2 | CMD-T1 | Add phase scenes and production handoffs. | pending | Three scene tests pass with stale callbacks rejected. | Record generation and source observations. |
 | CMD-T3 | CMD-3-AC1 through CMD-3-AC3 | CMD-T2 | Verify policy, cleanup, failure, and terminal cases. | pending | Four checks pass, with every terminal case observed. | Record each resource and policy result. |
 
@@ -265,11 +320,11 @@ Source inspection supplies problem locations only. It proves no acceptance.
 
 | Criterion | Result | Tested revision and changes | Environment | Command or procedure | Evidence and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| CMD-1-AC1 | unverified | No implementation | Not run | Mounted launch and timing checks | No runtime evidence | Resolve CMD-O2 and implement. |
+| CMD-1-AC1 | unverified | No implementation | Not run | Mounted launch and timing checks | No runtime evidence | Implement and verify the dependency map. |
 | CMD-1-AC2 | unverified | No implementation | Not run | Isolated launcher fixture | No runtime evidence | Verify profile and cache isolation. |
 | CMD-2-AC1 | unverified | No implementation | Not run | Mounted scene sequence | No runtime evidence | Verify actual production output. |
 | CMD-2-AC2 | unverified | No implementation | Not run | Replacement and SDE completion | No runtime evidence | Observe generations and callbacks. |
-| CMD-3-AC1 | unverified | No implementation | Not run | Reduced-motion/budget matrix | Known drift, not runtime evidence | Resolve CMD-O1. |
+| CMD-3-AC1 | unverified | No implementation | Not run | Reduced-motion/budget matrix | Known drift, not runtime evidence | Observe and report each policy outcome. |
 | CMD-3-AC2 | unverified | No implementation | Not run | Retirement/failure matrix | No runtime evidence | Record baseline resource counts. |
 | CMD-3-AC3 | unverified | No implementation | Not run | Real-PTY scene matrix | No terminal evidence | Record both sizes and resize. |
 
@@ -282,23 +337,15 @@ Preserve temporary-profile cleanup on failure and normal exit.
 
 ## Open decisions
 
-CMD-O1: Before approval, recheck motion D-2/D-8/D-9 against current code.
-Name the production repair owner for each violation needed by CMD-3-AC1,
-or obtain an explicit observational-only scope decision and revise that
-criterion. Recommend separate production repair specs, with no demo-local
-policy bypass. Idle-beat behavior also needs an explicit design-voice
-disposition; this draft proposes showing existing behavior with a label.
-
-CMD-O2: Before approval, complete the standalone app dependency map for
-theme, hooks, spinner input/overlay, status watchers, and profile caches.
-Identify each production initializer and its side effects. If existing
-initializers require agent/archive startup or cannot isolate configuration,
-draft a separately owned adapter change before approval. No mock service
-or copied initialization counts as the production preview.
+None. CMD-O1 resolves through the user's 2026-10-24 observational-scope
+decision: show and report production policy failures, including idle-beat
+design-voice drift. The policy repair index owns proposed repairs and any
+concept decision; it does not block this demo. CMD-O2 resolves through the
+standalone dependency map. Runtime verification remains unverified.
 
 ## Change control
 
-Keep this child DRAFT until its blockers and focused review are resolved.
+Keep this child DRAFT until its focused review has zero unresolved findings.
 Do not change concepts or production code during spec work. Behavior changes
 invalidate affected criterion evidence. Approval and explicit implementation
 authority remain separate. The thinking child can be removed independently.

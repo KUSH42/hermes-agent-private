@@ -65,12 +65,18 @@ Use `activate(mode=None)` for Auto so production width and policy resolution
 apply. Keep default engine/effect selection with the production resolver;
 record their resolved identities for evidence without changing private state.
 
-For an explicit mode, query the same TTE/AMBIENT policy as the production
-resolver before calling `activate(mode=selected_mode)`. If denied, use the
-production automatic path and show the requested/resolved difference.
-OFF always stays inactive. Explicit modes preview their existing layout;
-Auto alone claims production width resolution. Add no registration or
-fake gate on behalf of the thinking widget. Resolve TMD-O1 before approval.
+For an explicit mode, call `activate(mode=selected_mode)` directly. Observe
+the same TTE/AMBIENT policy as the production resolver without substituting
+a host gate. Report an explicit-mode bypass as a production violation under
+CMD-3, rather than silently forcing Auto. OFF always stays inactive.
+Explicit modes retain their selected layout; Auto claims production width
+resolution only at activation. On a terminal-width change in Auto, replace
+the widget through TMD-2 and call `activate(mode=None)` again. Do not copy
+width thresholds or claim the widget's own resize path re-runs Auto: its
+`on_resize` passes `_ceiling_mode` to the explicit-mode branch
+(`thinking.py:560–577,619–621`). Explicit selections retain their layout on
+resize and expose any resulting production failure in the observation.
+Add no registration on behalf of the thinking widget.
 
 Activate only in the host's Reasoning scene. In the other scenes, retire
 the widget through TMD-2. The widget can coexist with nameplate and spinner
@@ -96,16 +102,19 @@ in this child's evidence table with revision and Python/Textual versions.
 TMD-1-AC2: In Auto, resize across the production resolver's width boundaries.
 Derive boundary fixtures from the owner rather than adding another product
 limit. Then deny TTE/AMBIENT through reduced motion and budget pressure;
-repeat with an explicit non-LINE selection. Require the real static fallback,
-readable phase text, and no decorative work after denial. Record each
-requested/resolved result. A production gate or static-label failure is
-failed evidence and a TMD-O1 blocker.
+repeat with an explicit non-LINE selection. Require host-driven Auto
+replacement and production resolution from `activate(None)`. Observe actual
+fallback, label readability, and retained work; report any production gate
+or static-label failure under CMD-3. Keep host phase text readable. Explicit
+selection must reach production unchanged and expose any bypass. A hidden
+failure or false compliance report fails this criterion; a faithfully
+reported production defect does not. Record each requested/resolved result.
 
 ### Tests (3)
 
 - `test_tmd_optional_widget_uses_production_modes` — prevents a copied preview.
 - `test_tmd_auto_mode_uses_production_width_resolution` — prevents layout drift.
-- `test_tmd_explicit_selection_cannot_bypass_policy` — protects static fallback.
+- `test_tmd_explicit_policy_bypass_is_reported` — exposes real policy behavior.
 
 ## TMD-2 — Retire thinking without delayed stale paint
 
@@ -120,21 +129,32 @@ affect a new preview.
 
 ### Fix
 
-On leaving Reasoning, call `deactivate()`. At the first displayed STREAM
-unit, call `clear_reserve()` through the demo's existing reveal callback.
-If no source starts, retain the widget's existing fallback timing. Do not
-duplicate its durations or claim that a style change stops its timers.
+On leaving Reasoning, call `deactivate()` and retire that widget identity.
+The fading widget may remain mounted until output or its normal fallback.
+At the first displayed STREAM unit, remove the retired widget and await
+removal before the next scene activation. If the widget is already reserved,
+call `clear_reserve()` first. Removal ends any remaining fade. This covers
+early output: `clear_reserve()` alone does nothing before `--reserved`, and
+a delayed `_do_hide` would otherwise reserve a row after output
+(`thinking.py:989–1012`). The reveal callback queues this removal without
+blocking source admission; it never targets an active replacement.
+If no source starts, retain the production fallback until re-entry or
+retirement. Do not duplicate its timing constants.
 
-Before mode replacement, reduced-motion/budget re-evaluation, screen
-retirement, or quit, deactivate and await removal of the old widget before
-mounting its replacement. Use production unmount cleanup to cancel delayed
+Before every later activation, including rapid Reasoning re-entry, await
+removal of the old widget even if its fade or reserve is still pending.
+Mode replacement, Auto width change, reduced-motion/budget re-evaluation,
+screen retirement, and quit also deactivate and await removal before any
+replacement mounts. Use production unmount cleanup to cancel delayed
 hides and reserve timers. Advance the host's preview identity before removal
 so queued demo callbacks cannot address the replacement. Do not mutate
 private widget timer fields or clear the app's scheduler/channel sets.
 
 After a policy change, rebuild the active Reasoning preview through TMD-1's
-normal gate and resolver. Restore a permitted explicit choice only for the
-new widget. Keep phase text visible throughout replacement. A failed
+requested-mode path; explicit selections remain explicit even when denied.
+Report observed bypasses instead of masking them. Replacement restarts
+production label progression; only uninterrupted activation claims elapsed
+label progression. Keep phase text visible throughout replacement. A failed
 activation logs its traceback, retires the failed widget, and leaves a
 static failure notice and working host controls.
 
@@ -152,8 +172,9 @@ handle counts here. Use real lifecycle entry points, not private tick calls.
 TMD-2-AC2: In a real PTY, extend CMD-3-AC3 with Reasoning at 80x24 and
 160x48, Auto resolution, one permitted animated mode, reduced motion, mode
 replacement, Streaming handoff, and quit. Observe the actual braille surface,
-progressing label, and skin-derived chroma. Require readable static fallback,
-no stale thinking row after handoff, no duplicate widget, and restored input.
+progressing label, and skin-derived chroma. Require readable host phase text,
+accurate fallback/violation reports, no stale thinking row after removal,
+no duplicate widget, and restored input.
 Record OS, terminal, dimensions, resolved settings, revision, commands, and
 recordings here. Color movement and terminal cleanup remain unverified until
 observed; headless samples do not replace this criterion.
@@ -170,7 +191,7 @@ This child owns thinking execution. It can be removed without removing CMD.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TMD-T1 | TMD-1-AC1/AC2 | CMD-T3; TMD-O1 resolved; approval and implementation authority | Add the optional production thinking preview and gated mode choices. | pending | Three named mode/policy tests pass without another frame driver. | Resolve the fallback contract, then record baseline. |
+| TMD-T1 | TMD-1-AC1/AC2 | CMD-T3; approval and implementation authority | Add the optional production thinking preview and observed mode choices. | pending | Three named mode/policy tests pass without another frame driver. | Record baseline and the requested/resolved observations. |
 | TMD-T2 | TMD-2-AC1/AC2 | TMD-T1 | Add retirement/handoff and terminal evidence. | pending | Three named checks pass; all terminal cases are observed. | Record delayed-callback and resource evidence. |
 
 After authority, run this set once before and once after the change; omit
@@ -189,7 +210,7 @@ Source inspection supplies the lifecycle risk, not acceptance evidence.
 | Criterion | Result | Tested revision and changes | Environment | Command or procedure | Evidence and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | TMD-1-AC1 | unverified | No implementation | Not run | Mounted mode matrix | No runtime evidence | Verify the real optional widget. |
-| TMD-1-AC2 | unverified | No implementation | Not run | Width/policy matrix | Source shows explicit-mode bypass | Resolve TMD-O1 and verify fallback. |
+| TMD-1-AC2 | unverified | No implementation | Not run | Width/policy matrix | Source shows explicit-mode bypass | Verify Auto replacement and accurate reporting. |
 | TMD-2-AC1 | unverified | No implementation | Not run | Retirement and source handoff | No runtime evidence | Observe callbacks and owned resources. |
 | TMD-2-AC2 | unverified | No implementation | Not run | Real-PTY chroma/handoff matrix | No terminal evidence | Record visible motion and cleanup. |
 
@@ -202,16 +223,14 @@ the presentation library remain unchanged by this child.
 
 ## Open decisions
 
-TMD-O1: Before approval, verify policy transitions and static-label behavior
-with the exact host dependencies resolved under CMD-O2. The source permits
-explicit mode to bypass its internal gate; this draft proposes the host
-pre-check and automatic fallback above. Confirm it covers mid-run denial,
-width changes, and all retained timers. If production cleanup or fallback
-needs repair, name a separate production owner and dependency; do not mask
-it with a copied thinking implementation. CMD-O1 also remains a dependency.
+None. TMD-O1 resolves through the user's 2026-10-24 observational-scope
+decision and CMD-1's dependency map. TMD-1 exposes explicit-mode policy
+bypass; TMD-2 owns host replacement rather than production repair. The
+[thinking policy follow-up](2026-10-24-chrome-thinking-policy-repair-spec.md)
+owns proposed production repair. Runtime behavior remains unverified.
 
 ## Change control
 
-Keep DRAFT until the blocker and focused review are resolved. The chroma
+Keep DRAFT until focused review has zero unresolved findings. The chroma
 owner and motion concept remain unchanged. Behavior changes invalidate
 affected evidence. Drafting starts no review loop and authorizes no code.
