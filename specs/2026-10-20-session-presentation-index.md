@@ -61,6 +61,11 @@ rendering continuation: "Allow reads needed for this rendering continuation."
 
 ## Existing owners and dependencies
 
+The [TUI simplification assessment plan](2026-10-24-tui-simplification-assessment-plan.md)
+owns the separate planning follow-up from the rendering handover. It remains
+DRAFT. Drafting starts no assessment, experiment, or implementation and closes
+no series acceptance gate.
+
 The [remediation index](2026-10-18-transcript-history-remediation-index.md)
 continues to own its earlier work. This index does not copy its tasks.
 

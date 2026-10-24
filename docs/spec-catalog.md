@@ -19,6 +19,7 @@ This update does not refresh other catalog status claims.
 
 | Source file | First source status header |
 | --- | --- |
+| [TUI simplification assessment plan](../specs/2026-10-24-tui-simplification-assessment-plan.md) | DRAFT |
 | [Session presentation index](../specs/2026-10-20-session-presentation-index.md) | DRAFT |
 | [Resumed rendering](../specs/2026-10-20-session-rendering-spec.md) | IMPLEMENTED |
 | [Reasoning regions and controls](../specs/2026-10-20-session-rendering-regions-spec.md) | IMPLEMENTED |
