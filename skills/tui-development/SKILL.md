@@ -1191,3 +1191,13 @@ Quick facts for TUI work:
   hides it. Importing `run_agent` loads the repository `.env`, so construction guards in
   tests check `sys.modules` instead of importing it. See
   [CMD-T1 evidence](../../specs/chrome-motion-demo-verification/cmd-t1/SUMMARY.md).
+- 2026-10-24: A host app outside `HermesApp` that uses `AnimationClock` decoration needs
+  the production `_HermesScreen` (`frame_screen.py`) as its default screen. Its layout
+  refresh calls `app._sync_frame_status()` and `clock.visibility_changed()`. With Textual's
+  default `Screen`, a decoration subscribed before layout (the nameplate) keeps
+  `eligible=False` and never ticks until another owner calls `visibility_changed()`.
+  Textual dispatches decorated `@on` handlers subclass first through the MRO;
+  `event.prevent_default()` in a subclass handler stops the base class handlers for that
+  message. `AssistantNameplate.transition_to_idle` holds the active label until 5.0 s after
+  `transition_to_active`; `mark_error()` (the error-flash entry) has no production caller.
+  See [CMD-T2 evidence](../../specs/chrome-motion-demo-verification/cmd-t2/SUMMARY.md).

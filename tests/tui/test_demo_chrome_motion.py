@@ -16,7 +16,7 @@ from types import SimpleNamespace
 
 import pytest
 from textual.timer import Timer
-from textual.widgets import Input
+from textual.widgets import Input, Select, Static
 
 from scripts import demo_stream_effects as demo
 from hermes_cli.tui.animation import AnimationClock
@@ -67,8 +67,8 @@ def no_excluded_owners(monkeypatch, chrome_profile):
 
 
 @asynccontextmanager
-async def mounted(app_class, effects=("none",), source="chrome preview text"):
-    app = app_class(list(effects), source, 120)
+async def mounted(app_class, effects=("none",), source="chrome preview text", tps=120):
+    app = app_class(list(effects), source, tps)
     async with app.run_test(size=(160, 48)) as pilot:
         await pilot.pause()
         yield app, pilot
@@ -233,3 +233,181 @@ def test_cmd_chrome_arrangement_matches_production_css(selector):
     """The preview copies hermes.tcss layout rules; drift would misplace the spinner or show the nameplate."""
     production = (ROOT / "hermes_cli" / "tui" / "hermes.tcss").read_text(encoding="utf-8")
     assert _rules(demo.ChromeMotionDemo.CSS, selector) <= _rules(production, selector)
+
+
+async def scene(pilot, phase, wait=None):
+    """Select a scene through the mounted selector, as a user does."""
+    pilot.app.query_one("#scene", Select).value = phase
+    await pilot.pause(wait)
+
+
+async def wait_for(pilot, condition, seconds):
+    deadline = time.monotonic() + seconds
+    while not condition() and time.monotonic() < deadline:
+        await pilot.pause(.1)
+    assert condition()
+
+
+def at(app, instant):
+    app.now = instant
+    app.step()
+
+
+def spans(text):
+    return [(span.start, span.end, str(span.style)) for span in text.spans]
+
+
+@pytest.mark.asyncio
+async def test_cmd_phase_scenes_drive_production_handoffs(no_excluded_owners):
+    """Competing spinner and streaming indicators, or arrivals outside Streaming, would misstate the product."""
+    async with mounted(demo.ChromeMotionDemo, source="chrome preview text " * 40, tps=20) as (app, pilot):
+        calls = []
+        app.hooks.register("on_error_set", lambda **ctx: calls.append(("set", ctx["error"])),
+                           owner=app, name="test_error_set")
+        app.hooks.register("on_error_clear", lambda **_: calls.append(("clear", None)),
+                           owner=app, name="test_error_clear")
+        app.set_focus(None)
+        overlay = app.query_one("#spinner-overlay", Static)
+        area = app.query_one("#input-area", Input)
+        status = app.query_one(demo.StatusBar)
+        nameplate = app.query_one(demo.AssistantNameplate)
+        rule = app.query_one("#chrome-rule", demo.TitledRule)
+
+        generation = app.generation
+        assert app.scene == demo.Phase.IDLE and not app.agent_running and not app._run_ready
+        for key in "rbasg":
+            await pilot.press(key)
+        await pilot.pause(.3)
+        assert not app._run_ready and app.generation == generation and app.index == 0
+        assert app.query_one("#cb-none").disabled and app.query_one("#in-tps").disabled
+        assert app.query_one("#mode", Select).disabled and not app.query_one("#reduced-motion").disabled
+
+        await scene(pilot, demo.Phase.REASONING, .5)
+        assert (app.status_phase, app.agent_running, app.status_streaming) == (demo.Phase.REASONING, True, False)
+        assert overlay.display and str(overlay.render()).strip()[0] in app._spinner_frames
+        assert status._pulse_timer is not None and "thinking" in str(status.render())
+        assert area.placeholder == "" and not app._run_ready
+
+        await scene(pilot, demo.Phase.TOOL_EXEC, .5)
+        assert app.status_phase == demo.Phase.TOOL_EXEC and app.spinner_label == app.TOOL_LABEL
+        assert overlay.display and app.TOOL_LABEL in str(overlay.render())
+        assert "tools" in str(status.render()) and not app._run_ready
+
+        await scene(pilot, demo.Phase.STREAMING, .5)
+        assert app.scene == demo.Phase.STREAMING and app.status_streaming and app.agent_running
+        assert app._run_ready and app.generation == generation + 1 and app.index > 0
+        assert not overlay.display and status._pulse_timer is None
+        assert status._streaming_anim_timer is not None
+        assert not app.query_one("#cb-none").disabled
+
+        await scene(pilot, demo.Phase.ERROR, .3)
+        assert (app.status_phase, app.agent_running, app.status_streaming) == (demo.Phase.ERROR, False, False)
+        assert not app._run_ready and not overlay.display and not app._frame_status_handles
+        assert app.ERROR_TEXT in str(status.render()) and nameplate.has_class("--error")
+        index = app.index
+        for key in "rb":
+            await pilot.press(key)
+        await pilot.pause(.3)
+        assert app.index == index and not app._run_ready and app.generation == generation + 1
+
+        await scene(pilot, demo.Phase.IDLE, .3)
+        assert app.status_phase == demo.Phase.IDLE and app.status_error == ""
+        assert not nameplate.has_class("--error") and area.placeholder == app.IDLE_PLACEHOLDER
+        assert calls == [("set", app.ERROR_TEXT), ("clear", None)]
+        assert nameplate.render().plain.strip() in rule.render().plain
+        assert app.IDLE_BEAT_NOTE in str(app.query_one("#scene-note").render())
+
+        # Turn end stops the status ticks, so only the host turn boundary can restore the input row.
+        await scene(pilot, demo.Phase.REASONING, .5)
+        assert overlay.display and area.placeholder == ""
+        await scene(pilot, demo.Phase.IDLE, .3)
+        assert not overlay.display and area.placeholder == app.IDLE_PLACEHOLDER
+
+
+@pytest.mark.asyncio
+async def test_cmd_scene_replacement_rejects_old_stream_callbacks(no_excluded_owners):
+    """A retired run's callbacks must not paint into the next run, and the turn end must keep SDE finishing."""
+    async with mounted(demo.ChromeMotionDemo, ("decrypt",), "replacement source") as (app, pilot):
+        for timer in app._timers_owned:
+            timer.stop()
+        app.typewriter_enabled, app.typewriter_speed = True, 5
+        app.typewriter_burst_threshold = 4096
+        app.loop = True
+        await scene(pilot, demo.Phase.STREAMING)
+        generation = app.generation
+        pane = app.panes[0]
+        at(app, app.now + 1)
+        old = pane.presentation
+        assert pane.pending_count > 0
+
+        await scene(pilot, demo.Phase.TOOL_EXEC)
+        assert not app._run_ready and app.generation == generation
+        await scene(pilot, demo.Phase.STREAMING)
+        assert app._run_ready and app.generation == generation + 1 and pane.presentation is not old
+        old._pacer._on_reveal("old")
+        at(app, app.now + .01)
+        assert pane.buf == "" and "old" not in str(pane.body.content)
+
+        start = app.now
+        for frame in range(1, 3000):
+            at(app, start + frame / 30)
+            if app._finish_idle:
+                break
+        assert app.scene == demo.Phase.IDLE and not app.agent_running and app._run_ready
+        assert app.generation == generation + 1 and pane.state != "complete"
+        assert not app.query_one("#cb-decrypt").disabled
+        while pane.state != "complete":
+            at(app, app.now + 1 / 30)
+        assert pane.buf == "replacement source" and app.generation == generation + 1
+        at(app, app.done_at + 2.6)
+        assert app.generation == generation + 2 and app.scene == demo.Phase.STREAMING and app.agent_running
+
+        app.set_enabled(["shimmer"])
+        await pilot.pause()
+        generation, pane = app.generation, app.panes[0]
+        start = app.now
+        for frame in range(1, 3000):
+            at(app, start + frame / 30)
+            if app._finish_idle:
+                break
+        assert app.scene == demo.Phase.IDLE and pane.state == "previewing"
+        samples = []
+        for offset in (10, 10.5):
+            at(app, start + offset)
+            samples.append(spans(pane.body.content))
+        assert app.generation == generation and pane.state == "previewing" and samples[0] != samples[1]
+
+
+@pytest.mark.asyncio
+async def test_cmd_glitch_action_uses_nameplate_lifecycle(no_excluded_owners, chrome_profile, monkeypatch):
+    """A copied glitch would show an effect the product never runs, or run it where production denies it."""
+    calls = []
+    for name in ("glitch", "glitch_idle"):
+        def spy(self, _original=getattr(demo.AssistantNameplate, name), _name=name):
+            _original(self)
+            calls.append((_name, self._state))  # The glitch lasts a few frames; read it on return.
+        monkeypatch.setattr(demo.AssistantNameplate, name, spy)
+
+    async with mounted(demo.ChromeMotionDemo) as (app, pilot):
+        app.set_focus(None)
+        await wait_for(pilot, app._glitch_ready, 15)
+        await pilot.press("n")
+        assert calls == [("glitch_idle", demo._NPState.GLITCH)]
+        await scene(pilot, demo.Phase.REASONING)
+        await wait_for(pilot, app._glitch_ready, 15)
+        await pilot.press("n")
+        assert calls[1:] == [("glitch", demo._NPState.GLITCH)]
+        await scene(pilot, demo.Phase.TOOL_EXEC)
+        assert app.check_action("nameplate_glitch", ()) is None
+        await pilot.press("n")
+        assert len(calls) == 2
+
+    config = chrome_profile.home / "config.yaml"
+    config.write_text(demo.ChromeProfile.SETTINGS + "  nameplate_glitch: false\n", encoding="utf-8")
+    async with mounted(demo.ChromeMotionDemo) as (app, pilot):
+        app.set_focus(None)
+        nameplate = app.query_one(demo.AssistantNameplate)
+        await wait_for(pilot, lambda: nameplate._state == demo._NPState.IDLE, 15)
+        assert app.check_action("nameplate_glitch", ()) is None
+        await pilot.press("n")
+        assert len(calls) == 2

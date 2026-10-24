@@ -1,7 +1,7 @@
 # CHROME motion demo: host and phase scenes
 
 **Status:** APPROVED
-**Implementation:** in progress (CMD-T1 complete)
+**Implementation:** in progress (CMD-T1 and CMD-T2 complete)
 **Acceptance:** unverified
 **Date:** 2026-10-24
 **Branch base:** `dev`
@@ -315,7 +315,7 @@ This child owns host execution. Drafting and approval authorize no code.
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | CMD-T1 | CMD-1-AC1/AC2 | SDE-T4; approval and implementation authority | Add the optional isolated host and controls. | complete | Three named tests verify actual owners, timing, and profile isolation. | 2026-10-24: Three tests pass alone; the 154-test targeted set passes with a CSS copy check; see [CMD-T1 evidence](chrome-motion-demo-verification/cmd-t1/SUMMARY.md). Next: CMD-T2 scenes; the scene actions must hide the spinner overlay and restore the input placeholder at turn end, as `HermesApp.watch_agent_running` does. |
-| CMD-T2 | CMD-2-AC1/AC2 | CMD-T1 | Add phase scenes and production handoffs. | pending | Three scene tests pass with stale callbacks rejected. | Record generation and source observations. |
+| CMD-T2 | CMD-2-AC1/AC2 | CMD-T1 | Add phase scenes and production handoffs. | complete | Three scene tests pass with stale callbacks rejected. | 2026-10-24: Three tests pass alone; 5 of 5 mutations fail them; the targeted set passes, 157 tests, 0 skipped, after a fix to a race in the new glitch test; see [CMD-T2 evidence](chrome-motion-demo-verification/cmd-t2/SUMMARY.md). Next: CMD-T3. The host now uses the production `_HermesScreen`, which the dependency map does not list; the map needs an update. |
 | CMD-T3 | CMD-3-AC1 through CMD-3-AC3 | CMD-T2 | Verify policy, cleanup, failure, and terminal cases. | pending | Four checks pass, with every terminal case observed. | Record each resource and policy result. |
 
 After authority, run the following set once before and once after the host
@@ -334,10 +334,10 @@ Source inspection supplies problem locations only. It proves no acceptance.
 
 | Criterion | Result | Tested revision and changes | Environment | Command or procedure | Evidence and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| CMD-1-AC1 | passed | Working tree on `f7f9cfb7431`; host in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set | Mounted launch, shared clock, disabled pause/scale, and construction guards; [CMD-T1 evidence](chrome-motion-demo-verification/cmd-t1/SUMMARY.md) | None for this criterion. |
+| CMD-1-AC1 | passed | Working tree on `f7f9cfb7431`; host in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set | Mounted launch, shared clock, disabled pause/scale, and construction guards; [CMD-T1 evidence](chrome-motion-demo-verification/cmd-t1/SUMMARY.md) | CMD-T2 made the startup row of the CMD-T1 subscription table stale: CHROME now starts in Idle with no STREAM run. The three CMD-1 tests passed again in CMD-T2 run 2. |
 | CMD-1-AC2 | passed | Working tree on `f7f9cfb7431`; host in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set | PTY launcher with synthetic external profile and sentinel credential; [CMD-T1 evidence](chrome-motion-demo-verification/cmd-t1/SUMMARY.md) | None for this criterion. |
-| CMD-2-AC1 | unverified | No implementation | Not run | Mounted scene sequence | No runtime evidence | Verify actual production output. |
-| CMD-2-AC2 | unverified | No implementation | Not run | Replacement and SDE completion | No runtime evidence | Observe generations and callbacks. |
+| CMD-2-AC1 | passed | Working tree on `97f70f9249f`; scenes in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set and `cmd-t2/observe_scenes.py` | Scene outputs, hook calls, disabled controls, and glitch calls; [CMD-T2 evidence](chrome-motion-demo-verification/cmd-t2/SUMMARY.md) | None for this criterion. |
+| CMD-2-AC2 | passed | Working tree on `97f70f9249f`; scenes in `scripts/demo_stream_effects.py` | Linux 6.8.0, Python 3.11.13, Textual 8.2.8; 1 CPU, 4 GiB, no swap, Nice 19, idle I/O, serial | `scripts/run_tests.sh` targeted set and `cmd-t2/observe_scenes.py` | Generations 1 to 4, rejected old callback, finite and continuous automatic Idle; [CMD-T2 evidence](chrome-motion-demo-verification/cmd-t2/SUMMARY.md) | None for this criterion. |
 | CMD-3-AC1 | unverified | No implementation | Not run | Reduced-motion/budget matrix | Known drift, not runtime evidence | Observe and report each policy outcome. |
 | CMD-3-AC2 | unverified | No implementation | Not run | Retirement/failure matrix | No runtime evidence | Record baseline resource counts. |
 | CMD-3-AC3 | unverified | No implementation | Not run | Real-PTY scene matrix | No terminal evidence | Record both sizes and resize. |

@@ -10,6 +10,9 @@ normalize_stream_effect_config, so rejections show the real warning.
 
 --chrome adds the production nameplate, spinner, and status bar. It runs in
 real time under a temporary Hermes profile; pause and clock scale are off.
+A scene selector sets the agent phase. STREAM runs only in the Streaming
+scene and in the Idle state that a finished reveal enters; n glitches the
+nameplate in Idle or Reasoning.
 
 Usage examples:
   python scripts/demo_stream_effects.py
@@ -95,6 +98,7 @@ from textual.binding import Binding
 from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
 from textual.message import Message
 from textual.reactive import reactive
+from textual.screen import Screen
 from textual.widget import Widget
 from textual.widgets import Checkbox, Footer, Input, Label, Select, Static
 
@@ -108,6 +112,7 @@ from hermes_cli.stream_effects import (
 from hermes_cli.tui.agent_phase import Phase
 from hermes_cli.tui.animation import AnimationClock, FRAME_POLICY
 from hermes_cli.tui.ansi import StreamPresentationInput
+from hermes_cli.tui.frame_screen import _HermesScreen
 from hermes_cli.tui.services.lifecycle_hooks import AgentLifecycleHooks
 from hermes_cli.tui.services.motion import Channel, MotionService, Tier
 from hermes_cli.tui.services.spinner import SpinnerService
@@ -115,7 +120,7 @@ from hermes_cli.tui.services.theme import ThemeService
 from hermes_cli.tui.stream_presentation import StreamPresentation
 from hermes_cli.tui.theme_manager import ThemeManager
 from hermes_cli.tui.transcript.resources import CapacityError, ResidentLedger, utf8_size
-from hermes_cli.tui.widgets.nameplate import AssistantNameplate
+from hermes_cli.tui.widgets.nameplate import AssistantNameplate, _NPState
 from hermes_cli.tui.widgets.renderers import TitledRule
 from hermes_cli.tui.widgets.status_bar import StatusBar
 from hermes_cli.tui.widgets.utils import (
@@ -989,6 +994,17 @@ class ChromeMotionDemo(StreamEffectsDemo):
 
     REALTIME_REASON = "CHROME preview uses real time."
     IDLE_PLACEHOLDER = "Type here; the spinner replaces this hint while running"
+    # Scene names, tool label, and error text are synthetic; Phase owns the values.
+    SCENES = (("Idle", Phase.IDLE), ("Reasoning", Phase.REASONING), ("Tool", Phase.TOOL_EXEC),
+              ("Streaming", Phase.STREAMING), ("Error", Phase.ERROR))
+    TOOL_LABEL = "demo_tool"
+    ERROR_TEXT = "Demo error: synthetic failure"
+    IDLE_BEAT_NOTE = "Idle beats are an optional production effect (motion design-voice drift)."
+    # Controls that rebuild or restart no STREAM run stay enabled in every scene.
+    _SCENE_FREE = frozenset({"reduced-motion", "loop", "in-accent", "in-text", "in-scale", "sl-scale"})
+    _RESTARTING_ACTIONS = frozenset({"restart", "burst", "all", "glitch", "solo"})
+
+    BINDINGS = [Binding("n", "nameplate_glitch", "Nameplate glitch")]
 
     CSS = StreamEffectsDemo.CSS + """
     /* Arrangement of hermes.tcss #input-row, #spinner-overlay, and AssistantNameplate. */
@@ -996,7 +1012,8 @@ class ChromeMotionDemo(StreamEffectsDemo):
     #input-row { height: auto; padding: 0 1; }
     #input-area { width: 1fr; height: 1; border: none; padding: 0; }
     #spinner-overlay { display: none; height: 1; width: auto; color: $text-muted; }
-    #chrome-time { height: 1; padding: 0 1; color: $text-muted; }
+    #chrome-time, #scene-note { height: 1; padding: 0 1; color: $text-muted; }
+    #scene { width: 30; }
     """
 
     agent_running = reactive(False)
@@ -1031,6 +1048,8 @@ class ChromeMotionDemo(StreamEffectsDemo):
     def __init__(self, effects: list[str], text: str, tps: float) -> None:
         # The STREAM base constructs the shared clock and MotionService.
         super().__init__(effects, text, tps)
+        self.scene = Phase.IDLE
+        self._finish_idle = False
         from hermes_cli.config import read_raw_config
         from hermes_cli.tui.app import HermesApp
         self._cfg = read_raw_config()
@@ -1056,6 +1075,12 @@ class ChromeMotionDemo(StreamEffectsDemo):
         self._response_metrics_active = False
         # Production method on this host; its early return avoids OutputPanel access.
         self._refresh_live_response_metrics = MethodType(HermesApp._refresh_live_response_metrics, self)
+        # The production screen calls this after each layout.
+        self._sync_frame_status = MethodType(HermesApp._sync_frame_status, self)
+
+    def get_default_screen(self) -> Screen:
+        # Production layout notifications make decoration subscribed before layout eligible.
+        return _HermesScreen(id="_default")
 
     def get_css_variables(self) -> dict[str, str]:
         manager = getattr(self, "_theme_manager", None)
@@ -1067,7 +1092,13 @@ class ChromeMotionDemo(StreamEffectsDemo):
 
     def compose_chrome(self) -> ComposeResult:
         display = self._cfg.get("display", {})
-        yield AssistantNameplate(id="nameplate", effects_enabled=bool(display.get("nameplate_effects", True)))
+        # The constructor default applies when the profile does not set nameplate_glitch.
+        glitch = {"glitch_enabled": bool(display["nameplate_glitch"])} if "nameplate_glitch" in display else {}
+        yield AssistantNameplate(id="nameplate", effects_enabled=bool(display.get("nameplate_effects", True)),
+                                 **glitch)
+        yield Select([(name, phase) for name, phase in self.SCENES], value=Phase.IDLE,
+                     allow_blank=False, id="scene")
+        yield Static(self.IDLE_BEAT_NOTE, id="scene-note")
         yield TitledRule(id="chrome-rule")
         with Horizontal(id="input-row"):
             area = Input(placeholder=self.IDLE_PLACEHOLDER, id="input-area")
@@ -1083,6 +1114,7 @@ class ChromeMotionDemo(StreamEffectsDemo):
             widget.disabled = True
         self._svc_theme._refresh_branding()
         self._svc_spinner.sync_frame_status()
+        self._sync_scene_controls()
 
     def on_unmount(self) -> None:
         # Textual runs StreamEffectsDemo.on_unmount after this handler.
@@ -1095,6 +1127,10 @@ class ChromeMotionDemo(StreamEffectsDemo):
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
         if action == "pause":
             return None  # Shown disabled; REALTIME_REASON explains why.
+        if action in self._RESTARTING_ACTIONS and not self.stream_eligible:
+            return None
+        if action == "nameplate_glitch" and not self._glitch_ready():
+            return None
         return super().check_action(action, parameters)
 
     def commit(self, key: str, value: str, *, from_slider: bool = False) -> None:
@@ -1103,13 +1139,125 @@ class ChromeMotionDemo(StreamEffectsDemo):
             return
         super().commit(key, value, from_slider=from_slider)
 
+    def restart(self) -> None:
+        if not self.stream_eligible:
+            self.retire_stream()  # Other scenes admit no arrivals.
+            return
+        super().restart()
+        if self._run_ready and self.scene != Phase.STREAMING:
+            self._finish_idle = False
+            self._set_host(Phase.STREAMING)  # An SDE restart from the finish Idle.
+
     def step(self) -> None:
         if not self.is_running:
             return  # Shutdown removes the screen before App.on_unmount stops the frame timer.
         if self._run_ready and self.required_ledger is not None:
             super().step()
+            if self.scene == Phase.STREAMING and self._reveal_finished():
+                # The turn ends; SDE-2 keeps the run for finishing, loop hold, or preview.
+                self._finish_idle = True
+                self._set_host(Phase.IDLE)
         else:
             self._anim_clock.frame()  # CHROME subscribers advance between STREAM runs.
+
+    def _reveal_finished(self) -> bool:
+        return self.index == len(self.tokens) and all(
+            pane.state not in ("receiving", "revealing") for pane in self.panes)
+
+    # -- scenes (CMD-2) -------------------------------------------------------
+
+    @property
+    def stream_eligible(self) -> bool:
+        """STREAM runs only in Streaming or in the Idle that a finished reveal entered."""
+        return self.scene == Phase.STREAMING or self._finish_idle
+
+    @on(Select.Changed, "#scene")
+    def _scene_selected(self, event: Select.Changed) -> None:
+        event.prevent_default()  # The STREAM Select handler restarts on every change.
+        self.select_scene(event.value)
+
+    def select_scene(self, phase: Phase) -> None:
+        """Apply an explicit scene; leaving Streaming retires the STREAM run first."""
+        if phase == Phase.STREAMING:
+            self._finish_idle = False
+            self._set_host(phase)
+            self.restart()
+        else:
+            self.retire_stream()
+            self._set_host(phase)
+
+    def retire_stream(self) -> None:
+        """Close the run through the SDE pane owner; closed panes ignore old callbacks."""
+        self._run_ready = False
+        self._finish_idle = False
+        self.release_group()
+        for pane in getattr(self, "panes", []):
+            pane.retire()
+            if pane.state != "complete":
+                pane.state, pane.reason, pane.dirty = "complete", "scene retired", True
+            if pane.is_mounted:
+                pane.paint(self.now, self.accent, self.text_hex, True)
+
+    def _set_host(self, phase: Phase) -> None:
+        """Set scene state in the order production watchers and hooks see it."""
+        running = phase in (Phase.REASONING, Phase.TOOL_EXEC, Phase.STREAMING)
+        was_running = self.agent_running
+        self.scene = phase
+        if phase != Phase.ERROR and self.status_error:
+            self.status_error = ""
+            self.hooks.fire("on_error_clear")
+        self.spinner_label = self.TOOL_LABEL if phase == Phase.TOOL_EXEC else ""
+        if phase != Phase.STREAMING:
+            self.status_streaming = False  # Streaming ends before the turn ends.
+        self.agent_running = running
+        self.status_phase = phase
+        if phase == Phase.STREAMING:
+            self.status_streaming = True
+        if running != was_running:
+            self._svc_spinner.sync_frame_status()
+            self._turn_boundary(running)
+        if phase == Phase.ERROR and not self.status_error:
+            self.status_error = self.ERROR_TEXT
+            self.hooks.fire("on_error_set", error=self.ERROR_TEXT)
+        with self.prevent(Select.Changed):
+            self.query_one("#scene", Select).value = phase
+        self._sync_scene_controls()
+
+    def _turn_boundary(self, running: bool) -> None:
+        nameplate = self.query_one("#nameplate", AssistantNameplate)
+        if not running:
+            nameplate.transition_to_idle()
+            # HermesApp.watch_agent_running restores the idle input row at turn end.
+            self.query_one("#spinner-overlay", Static).display = False
+            area = self.query_one("#input-area", Input)
+            area.placeholder = area._idle_placeholder
+        elif self.spinner_label:
+            nameplate.transition_to_active(label=self.spinner_label)
+        else:
+            nameplate.transition_to_active()
+
+    def _sync_scene_controls(self) -> None:
+        eligible = self.stream_eligible
+        for widget in self.query("#sidebar Checkbox, #sidebar Input, #sidebar Slider, #sidebar Select"):
+            if widget.id not in self._SCENE_FREE:
+                widget.disabled = not eligible
+        self.refresh_bindings()
+
+    def _glitch_ready(self) -> bool:
+        """Production glitch preconditions, read from the nameplate without changing it."""
+        nameplate = self.query_one("#nameplate", AssistantNameplate)
+        if not nameplate._glitch_enabled:
+            return False
+        if self.scene == Phase.IDLE:
+            return nameplate._state == _NPState.IDLE
+        return self.scene == Phase.REASONING and nameplate._state == _NPState.ACTIVE_IDLE
+
+    def action_nameplate_glitch(self) -> None:
+        nameplate = self.query_one("#nameplate", AssistantNameplate)
+        if self.scene == Phase.IDLE:
+            nameplate.glitch_idle()
+        elif self.scene == Phase.REASONING:
+            nameplate.glitch()
 
 
 def main(args: argparse.Namespace, parser: argparse.ArgumentParser, profile: ChromeProfile | None) -> None:

@@ -1,0 +1,40 @@
+startup np _NPState.IDLE glitch ready True
+== reasoning np _NPState.ACTIVE_IDLE run False gen 0 idx 0 finish False scene reasoning
+  rule: '▶ ● thinking   ───────────────────────────────────────────────────────────────────────────────'
+  overlay: True '⠧'
+  status: 'Demo · 0 ctx                                                                          ● thinking'
+  pulse <hermes_cli.tui.animation._ClockSubscription object at 0x7a869e852a40> stream None handles 4 placeholder ''
+  classes frozenset() cb-none disabled True
+== tool_exec np _NPState.ACTIVE_IDLE run False gen 0 idx 0 finish False scene tool_exec
+  rule: '▶ ● thinking   ───────────────────────────────────────────────────────────────────────────────'
+  overlay: True '⠼ demo_tool'
+  status: 'Demo · 0 ctx                                                                             ● tools'
+  pulse <hermes_cli.tui.animation._ClockSubscription object at 0x7a869e852a40> stream None handles 4 placeholder ''
+  classes frozenset() cb-none disabled True
+== streaming np _NPState.ACTIVE_IDLE run True gen 1 idx 7 finish True scene idle
+  rule: '● ● thinking   ───────────────────────────────────────────────────────────────────────────────'
+  overlay: False ''
+  status: 'Demo · 0 ctx                                                                                    '
+  pulse None stream None handles 0 placeholder 'Type here; the spinner replaces this hint while running'
+  classes frozenset() cb-none disabled False
+== error np _NPState.ACTIVE_IDLE run False gen 1 idx 7 finish False scene error
+  rule: '● ● thinking   ───────────────────────────────────────────────────────────────────────────────'
+  overlay: False ''
+  status: '⚠ Demo error: synthetic failure  Demo'
+  pulse None stream None handles 0 placeholder 'Type here; the spinner replaces this hint while running'
+  classes frozenset({'--error'}) cb-none disabled True
+== idle np _NPState.IDLE run False gen 1 idx 7 finish False scene idle
+  rule: '● Hermes Agent ───────────────────────────────────────────────────────────────────────────────'
+  overlay: False ''
+  status: 'Demo · 0 ctx                                                                                    '
+  pulse None stream None handles 0 placeholder 'Type here; the spinner replaces this hint while running'
+  classes frozenset() cb-none disabled True
+AC2 streaming gen 1
+AC2 pending before Tool 17 buf 'r'
+AC2 tool run_ready False gen 1
+AC2 replacement gen 2 buf after old callback ''
+AC2 automatic Idle at 3.7 s gen 2 pane settling scene idle running False
+AC2 complete gen 2 buf 'replacement source'
+AC2 loop restart gen 3 scene streaming
+AC2 continuous t+10 gen 4 (start 4 ) previewing spans []
+AC2 continuous t+10.5 gen 4 (start 4 ) previewing spans [(0, 1, 'bold #fbd612'), (1, 2, 'bold #f6d629'), (2, 3, 'bold #f1d540')]
