@@ -70,6 +70,10 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: Retire covered code previews inside the geometry transaction
+  that exposes an archive view. Group reveal and replacement can paint before
+  their caller resumes. See the publication regression and output history.
+
 - 2026-10-24: An accepted Textual display payload can retain preceding scroll
   geometry after `scroll_y` changes. Observe actual driver writes before
   recomputing compositor strips. `Compositor.full_map` can trigger layout;

@@ -2883,3 +2883,41 @@ attempts. Raw native records remain in `/tmp/hermes-spr-i30-native*`.
 Writer setup remains unresolved; these checks do not renew the full matrix
 or complete series acceptance. The full TUI suite is excluded by repository
 instructions; this change runs its frame-owner file before and after repair.
+
+## Code preview publication, 2026-10-24
+
+I31 repairs duplicate code rows. The first focused run passes; the next
+records `print(101)` at rows 7 and 9 in frame 8. The archive view and preview
+cover the same source bytes. A deterministic regression observes overlap
+inside the first publication transaction. The expanded regression also
+observes `print(102)` overlap during replacement. Both fail before repair.
+
+The existing `_release_painted_tail_for_view` helper now runs inside the
+geometry transaction that exposes a first, grouped, cached, or replacement
+view. Later redundant calls move to those boundaries. No new await, layout,
+source-range copy, or acceptance rule is added. Replacement records its
+retirement before releasing preview coverage. SEA-1 in the archive-effect
+spec owns this invariant; streaming concept I-1 owns the archive path.
+
+The publication regression and original code-row case pass after repair.
+Serial renewal reports 60 passed and two pre-existing reasoning failures
+in the frame file, 65 window tests passed, and 21 archive-effect tests passed.
+Total: 146 passed, two failed, zero errors or skips. All eight code-revision
+cases and both rapid-resize cases pass. The earlier resize failures remain
+recorded; this run does not establish their historical cause. Memory events
+are zero. The [handoff record](i31-code-handoff.json) retains commands,
+hashes, resource settings, and the unchanged individual test deadlines.
+
+The three files run serially with one worker, two CPUs, 6 GiB RAM, no added
+swap, Nice=15, and idle I/O. The combined wrapper has a 900-second outer cap;
+its attempted reduction to 600 seconds is rejected by systemd. All three
+files finish before 600 seconds. Individual pytest deadlines remain 30
+seconds. Repository instructions exclude the full TUI suite; the relevant
+owner files run before and after the repair. No native matrix, writer-setup,
+provider, Runpod, or 33 ms acceptance renewal occurs for this repair.
+
+At the user's request, this work ends with a handover. The next agent must
+fix the two reasoning failures first, then resume writer setup. Writer setup
+remains unresolved despite the earlier eight passing setup drains and the
+latest 4.622 s retry. Skill guidance records the publication boundary;
+separate memory is skipped because code and tracked evidence own the facts.

@@ -882,4 +882,55 @@ failures. The two reasoning gaps remain separate.
 
 | Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SPR-T6-I31-CODE | SR-AC3 source fidelity; TPC-AC3 per-paint rows | SPR-T6-I30-OBSERVER | Diagnose and repair duplicate or missing code rows across a growing revision | in-progress | Reproduce `test_existing_code_rows_survive_each_revision_paint[True-size0-assistant]` with frame traces, repair its owning source transition, and preserve every existing assertion | I30 final records `print(101)` twice in frame 5, at rows 7 and 9. I28 baseline also fails this case. Trace archive and preview ownership before choosing runtime code. Treat I30 final as the current frame-file baseline; no runtime source changed after that run. |
+| SPR-T6-I31-CODE | SEA-1-AC1 handoff; SR-AC3 source fidelity; TPC-AC3 per-paint rows | SPR-T6-I30-OBSERVER | Diagnose and repair duplicate or missing code rows across a growing revision | complete | Reproduce `test_existing_code_rows_survive_each_revision_paint[True-size0-assistant]` with frame traces, repair its owning source transition, and preserve every existing assertion | The publication regression fails before repair and passes after it. The original code-row case passes. Renewal: 146 passed, two known reasoning failures, zero errors or skips. [Evidence](session-presentation-verification/integration/i31-code-handoff.json). The next agent fixes reasoning, then resumes writer setup. |
+
+
+I31's first focused trace passes; its next trace reproduces frame 8 with
+`print(101)` at rows 7 and 9. The deterministic
+`test_code_publication_retires_covered_preview_before_geometry_paints` fails before
+repair: its first publication boundary retains both the archive view and
+covered preview. SEA-1 in
+`2026-10-16-stream-effects-archive-spec.md` owns the invariant: replace covered
+preview ranges in the same reconciliation and never show a range twice.
+
+The bounded repair uses `_release_painted_tail_for_view` inside existing
+geometry transactions when first admission, group reveal, cached admission,
+or replacement exposes a view. Release covered bytes before the transaction
+can paint. Keep the existing helper's attachment, visibility, source-range,
+and presentation checks. Add no extra layout, wait, source copy, or new
+handoff owner. Verify the new regression and existing code-row cases, then
+renew frame, window, and archive-effect owner files serially. I30 final owns
+the frame baseline; `integration/i31-owner-baseline/` owns the other two.
+
+
+I31 owner baseline passes 65 window cases and 21 archive-effect cases.
+The expanded publication regression fails before repair with both
+`print(101)` and `print(102)` overlapping their previews. It passes after
+the helper moves inside publication transactions. The original row assertion passes. Serial renewal reports 60 passed and two
+pre-existing reasoning failures in the frame file, 65 window cases passed,
+and 21 archive-effect cases passed, with zero errors or skips. All eight
+code-revision cases and both rapid-resize cases pass. Earlier resize failures
+remain recorded; this run does not prove their historical cause. Source edits add no await, layout,
+or source-range copy; replacement records retirement before releasing its
+preview coverage.
+
+
+### Handover order, 2026-10-24
+
+The user asks to finish the current code-row work and hand over. The user
+sets the next agent's order: reasoning failures first, then writer setup.
+Keep I27's writer acceptance open while following that order. Do not treat a
+passing native retry as a repair of the five-second setup failures.
+
+| Task ID | Criterion owner | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SPR-T6-I32-REASONING | SPR-T6 reasoning integration; TPC-AC3 | SPR-T6-I31-CODE | Diagnose and repair the two reasoning failures before their frame assertions | pending | Reproduce each case alone, identify the missing source-read or child-entry transition, preserve existing assertions, then renew relevant owners | `test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]` finds no matching source reads; `test_reasoning_region_commit_preserves_children_controls_and_live_tool` finds no child IDs. Both fail in I31 final and predate the current repair. Diagnose before choosing runtime edits. |
+| SPR-T6-I33-WRITER | SPR-T6 writer integration; I27 acceptance | SPR-T6-I32-REASONING | Resume bounded writer setup diagnosis with the five-second deadline intact | blocked | Separate successful setup drains from failed deadlines, retain CPU/elapsed and queue evidence, and verify producer capacity before another writer repair | User order blocks this work until the reasoning failures are resolved. I29 and I30 retain failed setup attempts; the latest I30 retry takes 4.622 s. Earlier I27/I28 matrices pass all eight setup drains. The remaining delay cause is unverified. |
+
+
+I31 closes its bounded code-row repair with 146 passing cases and two known
+reasoning failures. The [handoff record](session-presentation-verification/integration/i31-code-handoff.json)
+owns exact commands, source hashes, limits, and exclusions. Runtime source and
+acceptance assertions stay unchanged during renewal. No native matrix or
+writer-setup acceptance renewal runs for this repair. The user requests
+handover now; I32 and then I33 remain the next agent's order.

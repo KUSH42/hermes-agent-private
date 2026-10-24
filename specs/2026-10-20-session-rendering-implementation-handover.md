@@ -2,10 +2,10 @@
 
 ## Resume checkpoint, 2026-10-24
 
-The continuation starts from pushed revision `40021825488` on `dev`,
-tracking `private/dev`. The recorder and writer repair commit owns this
-checkpoint; use `git log -1` for its revision. No push is requested. The goal
-remains active. The index owns the
+The observer checkpoint is committed as `3f05da21d9c` on `dev`. The code-row
+repair commit owns this updated checkpoint; use `git log -1` for its revision.
+The last pushed revision remains `40021825488`, tracking `private/dev`.
+No push is requested. The goal remains active. The index owns the
 [goal-scoped verification waiver](2026-10-20-session-presentation-index.md#goal-verification-authorization);
 fixed deadlines, resource limits, and the Runpod exclusion remain in force.
 No task process remains active at this checkpoint.
@@ -81,17 +81,47 @@ setup drain. Both children exit zero; the failed parent remains failed.
 Evidence: `integration/i30-observer.json` and `i30-{baseline,red,focused,final}/`.
 Writer setup and series acceptance remain unresolved.
 
-Next task: SPR-T6-I31-CODE in the index. The user asks to fix code-row
-failures next. I30 final is the current frame-file baseline. Its effects-on
-100×40 assistant case records `print(101)` twice in frame 5, at rows 7 and 9.
-Trace archive and preview ownership before runtime edits. Preserve all
-assertions, failed evidence, and the separate reasoning and setup gaps.
-The first focused code-row run passes; the next fails with duplicate rows
-7 and 9 in frame 8. Its frame and event traces remain in
-`/tmp/hermes-spr-code-row-retry/`; commands live in `integration/i31-code-*`.
+I31 diagnoses the code-row failure. A hidden group reveals its code view
+before its caller retires covered preview text. Replacement also exposes
+its candidate before returning to the caller. The deterministic publication
+regression fails for both `print(101)` and `print(102)`. The repair moves the
+existing preview-release helper inside first, group, cached, and replacement
+publication transactions. It adds no await, layout, or source-range copy.
+The publication regression and the original failing code-row case pass.
+Serial renewal reports 60 passed and two failed in the frame file, 65 window
+cases passed, and 21 archive-effect cases passed: 146 passed, two failed,
+zero errors or skips. All eight code-revision cases and both rapid-resize
+cases pass. The two failures are the existing reasoning cases listed below.
+The earlier rapid-resize failures remain recorded; their historical cause
+is unverified. No native matrix or writer-setup acceptance renewal runs for
+this code-row repair. `integration/i31-code-handoff.json` owns commands,
+source hashes, limits, exclusions, and results. All task processes finish
+before this handover.
 
-The TUI skill and evidence report now record reusable details. Eight
-forwarding controls, Ruff, whitespace, and skill-link checks pass. Memory
+The user asks to finish this code-row work and hand over. The next agent
+must follow this order in the index:
+
+1. Resume SPR-T6-I32-REASONING. Diagnose and repair
+   `test_stream_growth_below_reader_keeps_source_row_each_paint[reasoning]`
+   and `test_reasoning_region_commit_preserves_children_controls_and_live_tool`.
+   The first finds no matching source reads; the second finds no child IDs.
+   Both fail before their frame assertions. Preserve those assertions and
+   find the missing transition before editing runtime code.
+2. After both reasoning failures are resolved, resume SPR-T6-I33-WRITER.
+   Keep the five-second setup deadline and producer-capacity guarantees.
+   Earlier I27/I28 matrices pass eight setup drains, but I29 and I30 each
+   retain a failed setup attempt. The latest I30 retry takes 4.622 s.
+   Writer setup has improved but remains unresolved.
+
+Raw code-row reproduction records remain in
+`/tmp/hermes-spr-code-row-retry/`; the fixed focused trace remains in
+`/tmp/hermes-spr-code-row-fixed/`. Commands and logs live in the
+`integration/i31-*` evidence directories. No reasoning or new writer repair
+runs during this handover closure.
+
+The TUI skill and evidence report now record reusable details. I28 owns the
+eight earlier forwarding controls. Current Ruff, whitespace, and skill-link
+checks pass. Memory
 updates are skipped: this checkpoint, source, and tracked evidence own the
 new facts; no separate preference or correction needs storage.
 Do not repeat provider or Runpod work to resume this checkpoint.

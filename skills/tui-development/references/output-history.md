@@ -933,6 +933,15 @@ without tracing. See the [retention report](../../../specs/session-presentation-
 
 ## Changelog
 
+- 2026-10-24: `_release_painted_tail_for_view` runs inside the geometry
+  transaction for group reveal, immediate first admission, cached admission,
+  and replacement. Calling it after admission returns is too late: hidden
+  group publication and replacement cleanup can paint first. The regression
+  `test_code_publication_retires_covered_preview_before_geometry_paints`
+  checks both revisions before the geometry context can commit. Reuse the
+  existing attachment, visibility, and source-range checks; record replacement
+  retirement before releasing its preview coverage.
+
 - 2026-10-24: Textual `Widget.watch_scroll_y` queues a scroll refresh. Until
   layout consumes that request, a valid `LayoutUpdate` can still contain the
   preceding geometry. The I29 control verifies ignored null/batch calls,

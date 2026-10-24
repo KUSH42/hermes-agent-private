@@ -961,6 +961,7 @@ class TranscriptWindowController:
                     for view in views:
                         if view.is_attached:
                             view.display = True
+                            self._release_painted_tail_for_view(view)
         finally:
             if slice_open:
                 self.panel.app._end_batch()
@@ -976,6 +977,7 @@ class TranscriptWindowController:
                     for view in views:
                         if view.is_attached:
                             view.display = True
+                            self._release_painted_tail_for_view(view)
             elif held:
                 await hold()
             return await self._paint_checkpoint()
@@ -1516,7 +1518,6 @@ class TranscriptWindowController:
                             collapsed, None, valid, prepared=(cached, owned))
                         if view is not None:
                             retained_rows += sum(value["logical_rows"] for value in view.segments) + 1
-                            self._release_painted_tail_for_view(view)
                             await hold(view)
                         continue
                 if cached is not None:
@@ -1539,8 +1540,8 @@ class TranscriptWindowController:
                             self.views[entry_id] = cached
                             self.reservations[entry_id] = self.cached_reservations.pop(cache_key)
                             self.views = OrderedDict(sorted(self.views.items(), key=lambda item: item[1].descriptor["entry_seq"]))
+                            self._release_painted_tail_for_view(cached)
                         retained_rows += sum(value["logical_rows"] for value in cached.segments) + 1
-                        self._release_painted_tail_for_view(cached)
                         if self._seek_publication is not None and self._seek_publication.published:
                             await self._paint_checkpoint()
                         continue
@@ -1593,7 +1594,6 @@ class TranscriptWindowController:
                         continue
                     self.views[entry_id] = view
                     self.views = OrderedDict(sorted(self.views.items(), key=lambda item: item[1].descriptor["entry_seq"]))
-                    self._release_painted_tail_for_view(view)
                     await hold(view)
                     retained_rows += rows + 1
                 finally:
@@ -2336,6 +2336,7 @@ class TranscriptWindowController:
                 self.views[entry_id] = view
                 if self._paint_slice is None:
                     view.display = True
+                    self._release_painted_tail_for_view(view)
                 else:
                     if not self._group_views:
                         self._group_started = time.monotonic()
@@ -2470,6 +2471,8 @@ class TranscriptWindowController:
                 else:
                     self.pending_retirements.append([(view, owned) for _key, view, owned in reversed(previous)])
                 committed = True
+                for _key, view, _owned in prepared:
+                    self._release_painted_tail_for_view(view)
             if self._seek_publication is not None and self._seek_publication.published:
                 await self._paint_checkpoint()
             while len(self.cached_views) > self.policy.page_entries:

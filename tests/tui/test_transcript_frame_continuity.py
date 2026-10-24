@@ -302,6 +302,39 @@ def marker_frames(ctx, marker, start):
 
 
 @pytest.mark.asyncio
+async def test_code_publication_retires_covered_preview_before_geometry_paints(tmp_path, monkeypatch):
+    """Publishing code revisions must retire covered preview bytes before geometry can paint."""
+    async with mounted(tmp_path, monkeypatch, effects=True, name="code-preview-handoff") as ctx:
+        window = ctx.window
+        original = window._geometry_update
+        handoffs = []
+        revisions = set()
+
+        @contextmanager
+        def observe(*widgets):
+            with original(*widgets):
+                yield
+                code = [view for view in window.views.values()
+                        if view.is_attached and view.display
+                        and any("print(101)" in segment["text"] for segment in view.segments)]
+                if code:
+                    revisions.update(view.descriptor["current_revision"] for view in code)
+                    covered = {marker for view in code for segment in view.segments
+                               for marker in re.findall(r"print\(\d+\)", segment["text"])}
+                    preview = set(re.findall(r"print\(\d+\)", window.tail.content.plain)) if window.tail.display else set()
+                    handoffs.append(sorted(covered & preview))
+
+        with patch.object(window, "_geometry_update", observe):
+            await write(ctx, "assistant", "```python\nprint(101)\n")
+            await settle(ctx)
+            await write(ctx, "assistant", "print(102)\n")
+            await settle(ctx)
+        assert handoffs, "The regression must observe code publication before the geometry commit"
+        assert {1, 2} <= revisions, "The regression must observe both first admission and replacement"
+        assert not any(handoffs), "An archive view and its covered preview must not publish together"
+
+
+@pytest.mark.asyncio
 async def test_recorder_does_not_arrange_offscreen_debug_geometry(tmp_path, monkeypatch):
     """Observing a paint must not run layout to locate off-screen debug widgets."""
     async with mounted(tmp_path, monkeypatch, name="display-geometry-observation") as ctx:
