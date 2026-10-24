@@ -1,0 +1,375 @@
+# Stream-effects demo: production presentation and completion
+
+**Status:** DRAFT
+**Implementation:** not started
+**Acceptance:** unverified
+**Date:** 2026-10-24
+**Branch base:** `dev`
+**Source revision:** `cd516847074606482e3a15345056440dccc5eb17`
+**Concept owners:** [Motion](../docs/motion-concept.md), M-1 through M-3,
+M-6, M-8, M-9, and STREAM owners;
+[streaming](../docs/streaming-concept.md), I-1 stream preview
+**Addresses:** SDE-1, SDE-2, SDE-3; missing pacing/cursor and completion bugs
+**Test file:** `tests/tui/test_demo_stream_effects.py` (new)
+**Estimated tests:** 10 pytest functions and one real-terminal procedure
+
+## Summary
+
+Make the demo show Hermes's typewriter reveal, cursor, and buffered pacing.
+Distinguish arrivals from visible reveal. Finish `flash` and `gradient_tail`
+with readable final text, and keep continuous previews from restarting
+during a sweep. Reuse production presentation behavior through the
+[internal library](2026-10-24-stream-presentation-library-spec.md).
+
+## Scope and owners
+
+Change `scripts/demo_stream_effects.py` and its targeted tests after approval.
+The library child owns shared coordination and archive migration. This child
+owns demo input, controls, lifecycle, export, and terminal acceptance.
+It adds no model/provider connection, archive, history window, Markdown
+renderer, tool block, skin picker, or scroll-smoothing engine.
+
+"Smooth streaming" here means buffered reveal using the existing
+`CharacterPacer` and `AnimationClock`, with SEP-1's bounded catch-up.
+The demo must label its output as a text-presentation preview. It must not
+claim complete Hermes transcript or performance parity.
+
+The [rendering spec](2026-10-16-stream-effects-rendering-spec.md),
+SER-3-AC3 through SER-3-AC5, retains the shimmer arrival-jump fix.
+This draft references that work and does not duplicate its algorithm or tasks.
+That spec's SER-4 owns the multi-frame gradient finish API and timing.
+The [archive spec](2026-10-16-stream-effects-archive-spec.md), SEA-3,
+retains combined production performance acceptance.
+
+## SDE-1 — Separate arrival controls from production reveal controls
+
+### Problem
+
+At the source revision, `scripts/demo_stream_effects.py:251–258` appends
+every arrival directly to the renderer. Lines 352–358 expose arrivals and
+clock scaling, but no typewriter or cursor controls. Lines 385–386 install
+an independent 30-Hz frame timer. Lines 416–423 export only effect settings.
+The demo cannot show buffered reveal or its relationship to arrivals.
+
+### Fix
+
+Give each pane one `StreamPresentationInput` and one shared-library
+coordinator. Each pane uses its own input decoder and bounded ledger.
+Use the existing ledger defaults and capacity exception; add no new capacity
+constant. Keep decoded units, source styles, and raw source offsets intact.
+Call `finish()` when arrivals end, before waiting for queued reveal. This
+releases the provisional final grapheme and any final control-only range.
+Never split or reassemble ANSI with a demo-local parser.
+
+Initialize typewriter settings through the same `_typewriter_*` readers
+that production uses. Keep effect normalization through SEC-1's owner.
+Add local controls for `terminal.typewriter.enabled`, `speed`,
+`burst_threshold`, and `cursor`. These controls affect every comparison pane.
+Use production semantics: positive finite speed means paced reveal; zero
+means immediate reveal; the burst threshold is an integer of at least one.
+Reject negative/nonfinite speed and invalid thresholds without changing the
+last accepted setting. Preserve existing valid CLI options and effect controls.
+
+Keep token arrivals per second independent of typewriter characters per
+second. Keep the existing effect `speed` setting and explain that it controls
+terminal-mode arrival delay, with no TUI reveal-rate effect. Remove its
+current arrival multiplier from the TUI demonstration. TUI arrival interval
+is `1 / tps` in virtual time. Export `speed` under `stream_effect` only as
+that existing setting; never use it as the typewriter speed.
+
+Use one app-owned `AnimationClock` under `FRAME_POLICY`; attach it as
+`_anim_clock` so the real pacer uses it. One tracked app timer calls the
+clock's `frame()` method. The arrival and effect callbacks subscribe to
+that clock. Do not copy its frequency into a literal or replay missed frames.
+Run arrival admission before pacing and effect paint for each due frame.
+Coalesce paint after those operations so all panes see the same arrival
+history and sampled time.
+
+Retain the demo's monotonic virtual clock. Clock scale applies to arrivals,
+pacer deadlines, effects, and loop holds together. Pause freezes that clock
+and suppresses all three forms of progress. Remove the `min(0.1, delta)`
+time discard; account for elapsed time, then let the existing pacer and
+renderer owners handle late samples. Resume rebases the wall-clock sample
+so paused time creates no overdue credit. Never read time inside rendering.
+
+Expose arrived raw units, revealed clusters, pending clusters, and lifecycle
+state in the status display. Label counts by unit; do not call tokens
+characters. All comparison panes receive the same source chunks and times.
+
+Use one demo-owned `MotionService` CURSOR registration across all panes.
+Route the reduced-motion control through `set_reduced_motion`; do not read
+reduced-motion environment variables separately. Before optional work, use
+M-2's gate. On denial, reveal accepted text immediately without decoration
+or cursor, stop optional subscriptions, and release the group. Turning motion
+back on affects a new run; it never replays the promoted run. The arrival
+scheduler remains active because source delivery is required work.
+
+### Acceptance criteria
+
+SDE-1-AC1: Through the mounted demo, feed the same timestamped chunk schedule
+to `none`, one finite effect, and shimmer. Toggle typewriter and cursor,
+then run at 30 and 120 cps with arrivals faster and slower than reveal.
+Require identical accepted source across panes, SEP-1's ordered reveal,
+independent arrival and reveal rates, and cursor behavior through the shared
+library. Inspect public counters and rendered output. Record the targeted
+command and Python/Textual versions here.
+
+SDE-1-AC2: Feed split SGR, OSC links, combining accents, and emoji sequences
+through the mounted demo, including a final single grapheme without newline.
+End arrivals and drain reveal. Require no missing suffix, visible escape,
+split cluster, or changed source style. Pause with pending text, advance wall
+time by one second, and resume. Require unchanged paused output and no
+paused-time catch-up. Vary scale and require all deadlines to use virtual
+time. Record exact clock schedules and observed output here.
+
+SDE-1-AC3: Through demo controls, deny motion with pending text and then
+re-enable it. Require immediate canonical presentation, no cursor or effect
+demand, one registration at most across panes, and no replay on re-enable.
+Rebuild, restart, and quit repeatedly. Require closed inputs, retired
+callbacks, stopped timers, and baseline ledger/group counts. Record counts
+and failures here.
+
+### Tests (4)
+
+Add these mounted tests to `tests/tui/test_demo_stream_effects.py`:
+
+- `test_sde_arrival_rate_does_not_set_reveal_rate` — proves pacing independence.
+- `test_sde_final_input_keeps_clusters_and_ansi_complete` — protects the suffix.
+- `test_sde_pause_and_scale_share_one_virtual_clock` — prevents pause jumps.
+- `test_sde_policy_and_rebuild_retire_optional_work` — prevents leaks and replay.
+
+## SDE-2 — Finalize input-only effects and retain continuous previews
+
+### Problem
+
+At `scripts/demo_stream_effects.py:563–576`, the demo treats an empty finite
+work queue as completion and restarts after 2.5 seconds. Continuous effects
+are excluded from `busy`, so looping can cut off shimmer or breathe.
+
+`hermes_cli/stream_effects.py:276–281` styles the latest token for `flash`
+and the last `length` characters for `gradient_tail`. Both are input-only:
+`needs_frame_tui()` is false. `settle_tui()` at line 246 clears finite
+records but retains those styles. The demo never performs a final canonical
+repaint, leaving the last highlight visible while reporting `settled`.
+
+### Fix
+
+Use the lifecycle table below as this child's sole completion policy.
+"Canonical" means decoded source text with its source styles, including
+ANSI styles, without effect spans or the cursor. The text color remains the
+base foreground. Build the canonical result from the input units already
+retained by the demo. Never blank the pane to remove decoration.
+
+Keep the coordinator's effect active while reveal is pending. For `flash`,
+paint the last released unit with its effect for the current frame, then
+force canonical output on the next shared frame after the queue drains.
+
+For `gradient_tail`, call the coordinator's `begin_finish(now)` after the
+final assembled unit is revealed. Keep advancing and painting the existing
+tail through SER-4's elapsed-time fade. The existing `settle_frames` field,
+extended to this effect by SER-4, controls that finish duration. Expose and
+export it through the schema. Do not replace this fade with one canonical
+repaint or start the loop hold during the fade. At its endpoint, force the
+exact canonical repaint, close the coordinator, and release optional work.
+Pause and clock scale affect the finish deadline through the same virtual
+clock as reveal. Policy denial completes without optional fade.
+
+| Condition | State and visible result | Automatic restart |
+| --- | --- | --- |
+| Arrivals remain | `receiving`; reveal may also be pending | Never |
+| Arrivals end; decoded units remain queued | `revealing`; continue the configured pacer and effects | Never |
+| Reveal drains; effect `none` | `complete`; canonical text, no cursor | If looping is enabled, after the existing 2.5-second hold |
+| Reveal drains; `flash` | `finalizing` for the last decorated frame, then `complete` with canonical text | Only after canonical repaint and the hold |
+| Reveal drains; `gradient_tail` | `finishing`; sample and repaint SER-4's fade until its deadline, then `complete` with canonical text | Only after the entire fade, canonical repaint, and the hold |
+| Reveal drains; finite timed effect reports demand | `settling`; cursor off, retain the sampled effect | Never while demand remains |
+| Finite timed effect settles | Force canonical repaint; `complete` | If enabled, after the hold |
+| Reveal drains; continuous effect with nonempty source | `previewing`; cursor off, keep continuous motion until explicit restart, config rebuild, policy denial, or quit | Never, including in mixed comparison grids |
+| Empty source | `complete`; empty canonical pane, no motion or cursor | Disable automatic repeat for this run to avoid empty restart cycles |
+| Policy denial or capacity refusal | `complete`; canonical accepted text, visible reason, no optional work | Use the hold only after arrivals end; motion stays disabled for this run |
+
+In a mixed grid, start the loop hold only when every pane is `complete`.
+A continuous pane prevents automatic restart for the whole comparison.
+Show a hint explaining that continuous previews need explicit restart.
+Do not infer completion from `advance_tui()` returning false or from registry
+membership alone. Use queue state, explicit input end, and renderer demand.
+
+Burst queues all remaining source arrivals immediately; it does not disable
+typewriter pacing. If that input crosses the configured threshold, use the
+existing immediate canonical promotion behavior and report the reason.
+Config changes rebuild and restart all panes together. Changes to target
+selection or colors repaint without restarting. Every restart closes the
+old input and coordinator before creating new ones; reset loop deadlines.
+
+### Acceptance criteria
+
+SDE-2-AC1: In the mounted demo with looping disabled, finish a nonempty reply
+with `flash` and `gradient_tail`, both with pacing off and on. For flash,
+inspect the last reveal frame and next frame. For gradient tail with positive
+finish duration, inspect the last reveal frame, at least three intermediate
+samples, and the endpoint. Require the SER-4 fade, retained frame demand
+during it, and no loop/restart before it ends. Pause halfway and require no
+fade progress until resume. Both effects finish with exact canonical
+text/styles, cursor removal, `complete`, and zero optional frame demand.
+Advance ten seconds with looping disabled and require stable output. Repeat
+with ANSI-colored source and zero finish duration. Record times, frame
+samples, and test results here.
+
+SDE-2-AC2: Run a finite timed effect, shimmer, and breathe separately and in
+a mixed grid with looping enabled. Require no restart before finite settling;
+finite-only grids restart after the hold. Continuous and mixed grids remain
+`previewing` for at least two existing renderer cycles and never restart
+automatically. Record source index and run generation across those samples.
+Use the renderer owner's cycle definition; add no duplicate period constant.
+The shimmer owner's SER-3 criteria must pass before claiming its visual motion
+is corrected. Record its independent result here by reference.
+
+SDE-2-AC3: Through demo actions, exercise empty source, final newline, burst
+below/above threshold, explicit restart, repeated config rebuild, and quit.
+Require the table's state/output, one finalization per run, no queued old-run
+paint, and no retained optional subscriptions or reservations. Record the
+exact fixtures and lifecycle observations here.
+
+### Tests (4)
+
+Add these functions to the demo test file:
+
+- `test_sde_input_only_effects_finish_with_source_styles` — removes stale highlights.
+- `test_sde_finite_effects_settle_before_loop_hold` — prevents early restart.
+- `test_sde_continuous_grid_requires_explicit_restart` — preserves full sweeps.
+- `test_sde_run_retirement_cannot_paint_old_text` — covers burst and run lifetime.
+
+## SDE-3 — Export usable settings and verify the visible demonstration
+
+### Problem
+
+The existing YAML at `scripts/demo_stream_effects.py:416–423` omits typewriter
+settings. A user cannot reproduce a combined reveal/cursor/effect preview
+from its export. Headless frames cannot prove cursor blink or terminal
+appearance during streaming.
+
+### Fix
+
+Export the selected effect under `terminal.stream_effect` and all four
+resolved typewriter controls under `terminal.typewriter`. Retain schema-owned
+effect keys only. Omit demo arrival rate, virtual clock scale, pause, presets,
+loop state, reduced-motion overrides, and experimental policy constants.
+Label policy controls as experiments and identify changes that are not
+exported. Never write the user's config file. Clipboard export remains an
+explicit action.
+
+Document the two rates, continuous preview behavior, completion states, and
+keyboard controls in the script's help/docstring. Existing pause, restart,
+burst, selection, and copy bindings remain available outside focused inputs.
+Keep keyboard editing in inputs functional. Treat copy as config export,
+not a claim about production raw-source copy or transcript persistence.
+
+### Acceptance criteria
+
+SDE-3-AC1: Set every typewriter control and effect parameters through mounted
+controls, including an invalid speed and threshold. Copy YAML, parse it,
+and normalize the effect through SEC-1. Require the last valid settings,
+correct nesting, and no demo-only keys or persistent config writes. Load the
+exported terminal settings through the production readers in an isolated
+test configuration. Require equal resolved options, with environment overrides
+controlled by the fixture. Record the test command here.
+
+SDE-3-AC2: In a real PTY, run the demo with `none`, `flash`, `gradient_tail`,
+one finite timed effect, shimmer, and breathe. Exercise pacing off/on,
+cursor off/on, a line burst, pause/resume, Unicode, resize, loop, and quit.
+Require readable output, visible blink only while reveal is open, stable
+completed input-only effects, uncut continuous previews, and restored terminal
+input after exit. Record OS, terminal, Textual version, dimensions before
+and after resize, settings, commands, and recordings. Mark each unobserved
+case unverified. This check does not replace SEA-3 or prove performance.
+
+### Tests (3)
+
+Use the following checks; the terminal procedure is separate from pytest:
+
+- `test_sde_export_resolves_to_preview_settings` — makes copied config usable.
+- `test_sde_invalid_reveal_controls_keep_last_valid_values` — prevents bad rates.
+- `verify_sde_terminal_presentation_matrix` — records real cursor, resize,
+  continuous motion, and clean exit through the criterion above.
+
+## Implementation order
+
+This table owns demo execution. Drafting authorizes no implementation.
+The library's tasks remain in its own spec. The shimmer amendment retains
+its existing STE-SH tasks in the original series plan.
+
+| Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SDE-T1 | SDE-1-AC1 through SDE-1-AC3 | SPL-T2; approval and implementation authority | Connect production input/reveal, clock, policy, and controls. | pending | Four mounted tests prove rates, input completeness, pause, and cleanup. | Review this spec and library boundary first. |
+| SDE-T2 | SDE-2-AC1 through SDE-2-AC3 | SDE-T1, STE-GF-T1 | Add gradient finish-phase integration, final canonical repaint, and explicit continuous-preview lifecycle. | pending | Four lifecycle tests satisfy the completion table, including intermediate fade frames. | Baseline current completion before changes. |
+| SDE-T3 | SDE-3-AC1 | SDE-T1 | Export resolved typewriter settings and document controls. | pending | Export and invalid-input tests pass through production readers. | Record isolated configuration and overrides. |
+| SDE-T4 | SDE-3-AC2; integration of all child criteria | SDE-T2, SDE-T3; STE-SH-T1 for corrected shimmer | Run targeted final verification and the terminal matrix. | pending | Named tests and observed terminal cases pass, with every gap explicit. | Record revision, environment, settings, and evidence. |
+
+Before changes, run the existing relevant library/renderer/pacer checks named
+in the library child and record a demo completion baseline. After changes,
+include this command in the final targeted pass. Run each new test alone
+between baseline and final passes using its full node ID. Apply repository
+resource limits, record effective limits, and keep one worker. The new demo
+test file has no unchanged-code baseline because it does not exist yet.
+
+```bash
+scripts/run_tests.sh tests/tui/test_demo_stream_effects.py -q
+```
+
+## Verification evidence
+
+Draft inspection identifies the missing paths; it does not prove acceptance.
+The baseline below confirms retained decoration after `settle_tui`.
+Runtime corrections, proposed tests, review, and terminal appearance remain
+unverified. Docs-only drafting skips baseline/final pytest runs.
+
+| Criterion | Result | Tested revision and changes | Environment | Procedure | Evidence and observed result | Skipped checks and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SDE-1-AC1 | unverified | No implementation | Not run | Mounted rate/cursor matrix | No runtime evidence | Implement after approval. |
+| SDE-1-AC2 | unverified | No implementation | Not run | Split-input and virtual-clock tests | No runtime evidence | Record exact schedules. |
+| SDE-1-AC3 | unverified | No implementation | Not run | Policy/rebuild retirement | No runtime evidence | Record resource counts. |
+| SDE-2-AC1 | unverified | Baseline `cd516847074`; code unchanged | Python 3.11.13; injected time | Baseline command below | `flash`: 1 span before/after settle; `gradient_tail`: 14 before/after; both report no frame demand | Verify demo final repaint after implementation. |
+| SDE-2-AC2 | unverified | No implementation | Not run | Finite/continuous/mixed lifecycle | Source inspection only | Run lifecycle tests and reference SER-3 evidence. |
+| SDE-2-AC3 | unverified | No implementation | Not run | Retirement event matrix | No runtime evidence | Record every event result. |
+| SDE-3-AC1 | unverified | No implementation | Not run | Export through production readers | No runtime evidence | Run isolated config tests. |
+| SDE-3-AC2 | unverified | No implementation | Not run | Real PTY matrix | No terminal evidence | Record every required case. |
+
+Run this baseline from the repository root:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 venv/bin/python - <<'PY'
+from hermes_cli.stream_effects import make_stream_effect
+for kind in ('flash', 'gradient_tail'):
+    effect = make_stream_effect({'enabled': kind}, clock=lambda: 0.0)
+    effect.register_token_tui('Finished reply')
+    before = effect.render_tui('Finished reply', '#ff0000', '#cccccc')
+    effect.settle_tui()
+    after = effect.render_tui('Finished reply', '#ff0000', '#cccccc')
+    print(kind, effect.needs_frame_tui(), len(before.spans), len(after.spans))
+PY
+```
+
+## Rollout and recovery
+
+This developer demo changes no durable data or deployment. Keep library,
+production adapter, and demo changes independently reversible. If demo checks
+fail, retain the prior demo while preserving accepted production behavior.
+Do not write persistent settings or relax production performance thresholds.
+
+## Open decisions
+
+The proposed reading of "do not finish properly" is retained highlighting
+after the source finishes. SDE-2 defines canonical final output for that case.
+The user corrects the initial one-repaint gradient proposal on 2026-10-24.
+Gradient completion now references SER-4's multi-frame fade; flash retains
+next-frame canonical completion. Review must confirm the duration parameter
+proposal and the never-auto-restart continuous preview.
+
+The shared-library owner amendment requires approval under the library spec.
+No concept document changes during drafting. Other proposed behavior is
+concrete but remains DRAFT pending review. Drafting starts no review loop.
+
+## Change control
+
+Keep requirement and task ownership in these two children. Reference the
+existing shimmer and performance owners. Record changed criteria and stale
+evidence after later edits; approval and implementation remain separate.

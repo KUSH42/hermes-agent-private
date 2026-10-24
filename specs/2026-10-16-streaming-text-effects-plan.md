@@ -24,7 +24,7 @@ two independent subsystems and approximately 35 tests.
 | --- | --- | --- | ---: |
 | [Archive presentation](2026-10-16-stream-effects-archive-spec.md) | F1, F3 | SEA-1, SEA-2, SEA-3 | 10 |
 | [Character pacing](2026-10-16-stream-effects-pacing-spec.md) | F4 | SEP-1 | 6 |
-| [Effect rendering](2026-10-16-stream-effects-rendering-spec.md) | F5, F6, F7 | SER-1, SER-2, SER-3 | 15 |
+| [Effect rendering](2026-10-16-stream-effects-rendering-spec.md) | F5, F6, F7; gradient finish | SER-1 through SER-4 | 18 |
 | [Configuration](2026-10-16-stream-effects-config-spec.md) | F8, F9 | SEC-1, SEC-2 | 9 |
 | [TTE lifecycle](2026-10-16-stream-effects-tte-spec.md) | F2 | SET-1, SET-2 | 8 |
 | [Nameplate frames](2026-10-16-stream-effects-nameplate-spec.md) | F10 | SEN-1 | 4 |
@@ -74,6 +74,41 @@ braille engine internals, and third-party TTE internals remain excluded.
 Animation-worker deployment stays deferred; this series does not enable
 adapters, start that workstream, or add compiled dependencies.
 
+## Demo follow-up drafts
+
+The user requests demo gap specs on 2026-10-24 and asks whether shared
+library code makes sense. Two drafts separate shared reveal ownership from
+demo controls and lifecycle. Each child owns its own execution table;
+this index adds no duplicate implementation tasks.
+
+| Draft | Scope and execution owner | Dependency |
+| --- | --- | --- |
+| [Shared presentation library](2026-10-24-stream-presentation-library-spec.md) | SPL-1/SPL-2; internal coordination and production archive adapter | Review the proposed ownership amendment before approval |
+| [Demo presentation](2026-10-24-stream-effects-demo-spec.md) | SDE-1 through SDE-3; controls, completion, export, and terminal demonstration | Library SPL-T2; existing STE-SH-T1 for corrected shimmer acceptance |
+
+The rendering child retains the shimmer arrival fix and its tasks below.
+The demo child owns completion integration. Rendering SER-4 owns the
+multi-frame gradient fade requested by the user on 2026-10-24; SEC-1 retains
+parameter values. The existing `settle_frames` applicability extension is
+a DRAFT proposal, not an implemented schema change.
+Drafting starts no review loop or implementation. A separate published
+package remains outside these drafts.
+
+Draft verification on 2026-10-24 uses `dev` at `cd516847074` with document
+changes only. Python 3.11.13 `pathlib`/`re` checks pass for 22 local link
+paths and every criterion/evidence pair across the two new children and
+the amended rendering child. Checks confirm one owner row per gradient
+task, both catalog entries, and both follow-up links. `git diff --check`
+passes. The demo child's injected-clock baseline confirms retained flash
+and gradient spans after settling; it does not verify the proposed fade.
+The exact baseline command is recorded there.
+
+Runtime acceptance, formal review, and real-terminal checks remain pending.
+Pytest baseline, focused tests, and final runs are skipped for this docs-only
+task. Skill implementation updates are skipped because no TUI code changes.
+Memory updates are skipped because these drafts and git retain the decisions;
+no additional project fact outside source and history is identified.
+
 ## Execution plan
 
 This is the only execution task list for the six children. The user requested
@@ -113,6 +148,8 @@ owns behavior, acceptance, and evidence. No concept amendment is required.
 | STE-SH-D1 | SER-3-AC3 through SER-3-AC5 | None | Draft the shimmer continuity amendment and record its baseline. | complete | Check local links, criterion/evidence coverage, task references, and `git diff --check`; reproduce the arrival jump with an injected clock. | Amendment base: `dev` at `d788649aa8bb`. Python 3.11.13 document checks pass for 34 local link paths, criterion/evidence pairs, and task references. The child's baseline reproduction confirms backward jumps. Whitespace checks pass. Runtime correction, review, and terminal appearance remain pending. |
 | STE-SH-R1 | SER-3-AC3 through SER-3-AC5 | STE-SH-D1 | Review the amendment's arrival, wrap, and lifecycle rules. | pending | An authorized review resolves every finding before approval. | Next: user requests review; no review pass or loop starts during drafting. |
 | STE-SH-T1 | SER-3-AC3 through SER-3-AC5; renew SER-3-AC1 and SER-3-AC2 | STE-SH-R1 | Correct shimmer progression and add the three named regression tests. | pending | Run the child's bounded baseline and final commands, each new test individually, and the shimmer-only terminal procedure; record all skips and baseline failures. | Next: explicit implementation authorization after amendment approval. Keep demo restart policy outside this change. |
+| STE-GF-R1 | SER-4-AC1, SER-4-AC2 | None | Review the proposed gradient finish API and parameter applicability. | pending | Resolve findings and confirm duration behavior before approval. | Draft only; no review pass starts. |
+| STE-GF-T1 | SER-4-AC1, SER-4-AC2; renew affected SER-3 and SEC-1 evidence | STE-GF-R1; explicit implementation authority | Add elapsed-time gradient completion, extend schema applicability, and add three renderer/config regressions. | pending | Run the renderer child's bounded checks and real config entry points; require intermediate styles, exact endpoint, and released demand. | Keep archive immediate promotion unchanged. |
 
 ## Recommended implementation order
 

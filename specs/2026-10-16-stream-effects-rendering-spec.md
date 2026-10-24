@@ -12,7 +12,7 @@
 `docs/motion-concept.md`, M-1 through M-3, M-6 through M-8 (DRAFT v0.2)
 **Addresses:** audit F5, F6, F7
 **Test file:** `tests/tui/test_stream_effect_rendering_contract.py`
-**Estimated tests:** 15
+**Estimated tests:** 18
 
 ## Summary
 
@@ -30,11 +30,16 @@ The [config spec](2026-10-16-stream-effects-config-spec.md) owns parameter
 values. This spec owns their time interpretation and rendering policy.
 The [index](2026-10-16-streaming-text-effects-plan.md) owns execution.
 
-The 2026-10-24 amendment covers shimmer position during appended input.
+The 2026-10-24 SER-3 amendment covers shimmer position during appended input.
 It follows `docs/motion-concept.md` M-6 and M-8: decoration preserves
 source text, advances with elapsed time, and renders sampled state without
 mutation. No concept change is required. Demo restart policy, new effect
 parameters, and classic ANSI behavior remain outside this amendment.
+
+The separate SER-4 amendment covers elapsed-time gradient completion and
+proposes extending an existing parameter's applicability. Demo lifecycle
+and classic ANSI behavior remain outside SER-4. The existing configuration
+spec retains parameter values; SER-4 owns finish behavior.
 
 ## SER-1 — Compact settled state and style runs
 
@@ -417,19 +422,116 @@ shimmer continuity when the source grows.
 - `test_ser_shimmer_arrival_history_survives_frame_jitter` — keeps token
   arrival and lifecycle boundaries independent of frame sampling.
 
+## SER-4 — Fade gradient-tail decoration when input finishes
+
+This amendment records the user's 2026-10-24 correction: "gradient tail
+needs more than one repaint for smooth animation fade to end". Completion
+requires elapsed-time animation, followed by the exact source style.
+
+### Problem
+
+At amendment base `cd516847074`, `hermes_cli/stream_effects.py:278–281`
+always paints the final gradient. `settle_tui()` clears finite records only.
+Neither waiting nor settling fades the retained gradient. Replacing it with
+one plain repaint creates an abrupt transition.
+
+### Fix
+
+Add `begin_finish_tui(now)` to the renderer API. For `gradient_tail`, start
+a finish phase from the currently sampled gradient without changing source
+text. Repeated calls during or after that phase do not restart its deadline.
+The owner invokes this method only after the final assembled unit is revealed.
+An arrival pause is not input completion.
+
+Extend the applicability of the existing SEC-1 `settle_frames` parameter to
+`gradient_tail`. This amendment proposes that applicability change only;
+[SEC-1](2026-10-16-stream-effects-config-spec.md#sec-1--normalize-all-supported-parameters-once)
+remains the sole owner of its type, bounds, internal key, and default.
+For applicability only, this DRAFT amendment proposes superseding SEC-1's
+glow-only table entry. Update that owner table when the amendment is approved;
+do not treat the old IMPLEMENTED header as approval of this new behavior.
+The schema, normalization tests, demo field labels, and YAML export must
+reflect the added applicability together. Existing `glow_settle` behavior
+remains unchanged. Do not add another duration setting or copied default.
+
+Compute finish duration from that normalized count using SER-3's existing
+nominal-frequency conversion and maximum-duration policy. At finish start,
+retain progress zero. For each later `advance_tui(now)`, calculate clamped
+elapsed-time progress directly. At each position in the existing tail,
+interpolate the sampled gradient foreground toward that position's canonical
+source foreground. Use the shared color interpolator under M-7. A source
+foreground comes from the resolved source style, or the supplied base text
+foreground if source style has none. Preserve all other source attributes
+and whitespace throughout. Color changes resample the same progress with
+the new palette; they do not restart the deadline.
+
+At progress one, render the exact canonical source styles with no effect
+span. `needs_frame_tui()` stays true while the finish phase is pending,
+including a sample with no visible change, then becomes false. A zero count
+finishes immediately. A late frame samples its current progress without
+replaying earlier frames. `render_tui()` remains pure.
+
+On new nonempty input, cancel the prior finish phase and resume ordinary
+arrival-driven gradient styling. A subsequent finish call starts a new
+deadline. Empty input does not cancel or restart completion. Ordinary clear
+resets completion; prefix retirement preserves its deadline and remaining
+tail's source-relative positions. `settle_tui()` during an active finish
+phase completes it immediately. Before `begin_finish_tui`, its existing
+input-only behavior remains unchanged. Non-gradient effects retain their
+existing behavior; the new finish entry point does not add motion to them.
+
+The archive keeps SEA-1's immediate promotion on completion, so this API
+does not delay capture or archive completion. The demo opts into the fade.
+Policy denial bypasses optional fade and promotes canonical text immediately.
+
+### Acceptance criteria
+
+SER-4-AC1: Through `make_stream_effect`, append a reply and call
+`begin_finish_tui` after its final revealed unit. With positive
+`settle_frames`, sample at start, one-quarter, halfway, three-quarters,
+and duration end. Require unchanged initial gradient, distinct intermediate
+foregrounds progressing toward source colors, and exact canonical final
+styles. Require frame demand until the endpoint and none afterward.
+Repeat with zero duration and source ANSI foreground/bold/underline styles.
+Verify through the named injected-clock tests and record environment,
+sample times, and style assertions in this spec's evidence table.
+
+SER-4-AC2: Through the same public API, compare regular and irregular
+samples at identical final timestamps, including a callback after the entire
+duration. Require identical source/spans at equal times, pure repeated
+render, and no tick replay. Exercise duplicate finish, empty/nonempty input,
+prefix retirement, clear, forced settle, and palette edits. Verify no
+unexpected restart or source loss. Test parameter forwarding through the
+actual reader, factory, and constructor, with SEC-1's valid and invalid
+cases. Record results and renew affected SER-3 and SEC-1 evidence.
+
+### Tests (3)
+
+Add these tests to `tests/tui/test_stream_effect_rendering_contract.py`:
+
+- `test_ser_gradient_finish_fades_through_intermediate_styles` — prevents a
+  single-frame snap and preserves canonical source styling.
+- `test_ser_gradient_finish_uses_elapsed_time_and_survives_lifecycle` — prevents
+  frame-count drift and deadline restarts.
+- `test_ser_gradient_finish_receives_schema_duration` — prevents dropped
+  duration settings and copied defaults across real configuration entry points.
+
 ## Implementation order
 
 Use [STE-T4 and STE-T6](2026-10-16-streaming-text-effects-plan.md#execution-plan).
 The amendment uses STE-SH-D1, STE-SH-R1, and STE-SH-T1 in that same plan;
 the child keeps no second task list. Review and explicit implementation
 authorization precede renderer or test changes.
+STE-GF-R1 and STE-GF-T1 in the same plan own SER-4 review and implementation.
+The demo finish phase depends on STE-GF-T1. Existing shimmer tasks retain
+their own scope; neither amendment authorizes the other implementation.
 Establish SER-2 and SER-3 behavior before optimizing SER-1. Run this bounded
 baseline and final set; add the proposed file after creating it. Run each
 changed test individually between passes. Before adding the file, exclude
 only that nonexistent path from the baseline command and record the omission.
 
 ```bash
-scripts/run_tests.sh tests/tui/test_stream_effects.py tests/tui/test_se_stream_effects_wire.py tests/tui/test_thinking_widget_anim.py tests/tui/test_thinking_widget_v2.py tests/tui/test_stream_effect_rendering_contract.py -q
+scripts/run_tests.sh tests/tui/test_stream_effects.py tests/tui/test_stream_effect_config.py tests/tui/test_se_stream_effects_wire.py tests/tui/test_thinking_widget_anim.py tests/tui/test_thinking_widget_v2.py tests/tui/test_stream_effect_rendering_contract.py -q
 ```
 
 The existing thinking-effect tests live in `test_thinking_widget_anim.py`
@@ -451,6 +553,8 @@ The audit probe is baseline evidence, not acceptance of this draft.
 | SER-3-AC3 | failed | Baseline `d788649aa8bb`; spec and plan changes only | Python 3.11.13; injected clock | Run the baseline reproduction below | Baseline positions are 13.600, 12.744, and 11.752 at 4.00, 4.01, and 4.08 s; arrivals move the wave backward | Correction and named regression test are not implemented. |
 | SER-3-AC4 | unverified | Same amendment base | Not run | Replay extended-wrap and late-frame checks | No acceptance evidence yet | Implement and verify after approval and implementation authorization. |
 | SER-3-AC5 | unverified | Same amendment base | Not run | Compare timestamped schedules and lifecycle cases; inspect the demo | No acceptance evidence yet | Headless schedules and real-terminal appearance remain unverified. |
+| SER-4-AC1 | unverified | Draft against `cd516847074`; code unchanged | Not run | Sample gradient completion at five elapsed times | Current renderer has no finish API; retained spans are baseline evidence in the demo child | Implement fade after approval, then record intermediate and endpoint styles. |
+| SER-4-AC2 | unverified | Same draft base | Not run | Jitter, lifecycle, palette, and real config entry points | No acceptance evidence | Run named tests and renew affected SER-3/SEC-1 evidence. |
 
 The 2026-10-24 baseline reproduction runs from the repository root with the
 existing virtual environment. Its printed positions diagnose the failure;
@@ -480,6 +584,11 @@ Revert adapter and renderer API changes together. Do not enable deferred
 animation-worker adapters as a performance workaround.
 
 ## Open decisions
+
+SER-4 proposes a multi-frame gradient completion phase after the user's
+2026-10-24 correction. Its use of the existing `settle_frames` parameter
+requires review. The completion API remains DRAFT and unimplemented.
+It does not change SEA-1's immediate canonical promotion.
 
 The user approved the active-state and two-second duration policies,
 Nier's width-safe alphabet, and the Zalgo fallback rule on 2026-10-16.
