@@ -1,6 +1,6 @@
 # CHROME motion demo: host and phase scenes
 
-**Status:** DRAFT (CMD-3 amendment under review, 2026-10-24)
+**Status:** APPROVED
 **Implementation:** partial (CMD-T1 and CMD-T2 complete)
 **Acceptance:** unverified
 **Date:** 2026-10-24
@@ -422,7 +422,7 @@ This child owns host execution. Drafting and approval authorize no code.
 | --- | --- | --- | --- | --- | --- | --- |
 | CMD-T1 | CMD-1-AC1/AC2 | SDE-T4; approval and implementation authority | Add the optional isolated host and controls. | complete | Four named tests verify actual owners, timing, arrangement, and profile isolation. | 2026-10-24: Three tests pass alone; the 154-test targeted set passes with a CSS copy check; see [CMD-T1 evidence](chrome-motion-demo-verification/cmd-t1/SUMMARY.md). Next: CMD-T2 scenes; the scene actions must hide the spinner overlay and restore the input placeholder at turn end, as `HermesApp.watch_agent_running` does. |
 | CMD-T2 | CMD-2-AC1/AC2 | CMD-T1 | Add phase scenes and production handoffs. | complete | Three scene tests pass with stale callbacks rejected. | 2026-10-24: Three tests pass alone; 5 of 5 mutations fail them; the targeted set passes, 157 tests, 0 skipped, after a fix to a race in the new glitch test; see [CMD-T2 evidence](chrome-motion-demo-verification/cmd-t2/SUMMARY.md). Next: CMD-T3. Dependency-map row 9 records the production `_HermesScreen` that CMD-T2 added. |
-| CMD-T3 | CMD-3-AC4 | CMD-T2; re-approval of the 2026-10-24 CMD-3 amendment; implementation authority | Add the layout, focus rules, scene and control keys, `#in-budget`, and `#policy-summary` placement. | blocked | The CMD-3-AC4 test passes; the CMD-1 and CMD-2 tests pass again after the layout change. | Blocked on the amendment review (index CMD-R3). |
+| CMD-T3 | CMD-3-AC4 | CMD-T2; re-approval of the 2026-10-24 CMD-3 amendment; implementation authority | Add the layout, focus rules, scene and control keys, `#in-budget`, and `#policy-summary` placement. | pending | The CMD-3-AC4 test passes; the CMD-1 and CMD-2 tests pass again after the layout change. | Amendment approved after index CMD-R3 pass A7; implementation authority remains separate. |
 | CMD-T4 | CMD-3-AC2 and CMD-3-AC3 | CMR-T1 in the [report child](2026-10-24-chrome-motion-demo-report-spec.md) | Add replacement, the hidden screen, the quit snapshot, and the failure guard; run the terminal procedure. | blocked | Three named tests pass, with every terminal case observed or marked unverified. | Record each resource result and the capture files. |
 
 After authority, run the following set once before and once after the host

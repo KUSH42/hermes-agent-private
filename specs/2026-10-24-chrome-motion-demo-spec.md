@@ -1,6 +1,6 @@
 # CHROME motion demo: specification index
 
-**Status:** DRAFT (CMD-R3 review, 2026-10-24)
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-24
@@ -269,7 +269,7 @@ APPROVED.
 
 | Review task | Owner | Dependency | Scope | State | Verification | Evidence and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| CMD-R3 | Host CMD-3 amendment | User approval on 2026-10-24 | Review and correct the amendment within the pass limit. | in progress | A fresh reviewer finds zero issues of every severity. | A3 found at least as many issues as A1, so later passes review only the last fix diff plus shared contracts and stop at no HIGH or MEDIUM finding. Stopped after pass A5 on the user's instruction ("finish this pass, no next pass"). The A5 fixes are unreviewed. Next, on user request: pass A6 on the A5 fix diff plus shared contracts; approval needs a pass with no HIGH or MEDIUM finding. |
+| CMD-R3 | Host CMD-3 amendment | User approval on 2026-10-24; continuation after A5 | Review and correct the amendment within the pass limit. | complete | Apply the narrowed-review stop rule: no HIGH or MEDIUM finding; fix LOW findings without another pass. | A7 finds zero HIGH, MEDIUM, or LOW issues in the A6 fix diff plus shared contracts. All prior findings fixed; none rejected. The host, report, and index are APPROVED. Runtime acceptance remains unverified; no implementation starts in this review task. |
 
 | Pass | HIGH | MEDIUM | LOW | Disposition | Lines after fixes: host / report |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -277,4 +277,34 @@ APPROVED.
 | A2 | 10 | 13 | 7 | Fixed all 30; none rejected. Findings rose from 23 and centred on the report rules, so the report moved to the new [policy report child](2026-10-24-chrome-motion-demo-report-spec.md) (CMR-1). HIGH fixes: start gating by sequence instead of caller frames; records join rows by caller and callback; V1 to V6 rules with drift IDs; separate start-gate field; per-row samples; unmount snapshot before dispose; read-only owner counts; thinking row in CMR-1; modal hidden screen. | host 433, report 174 |
 | A3 | 6 | 17 | 5 | Fixed all 28; none rejected. HIGH fixes: report states that `ReducedMotionChanged` reaches no widget; quit leaks compare against the mount baseline; V5 needs a live eligible handle; short forms fit the 36-column sidebar; CMD-T3 now holds layout and controls before CMR-T1, and CMD-T4 holds retirement and terminal checks; title motion compares styles and samples the glitch window. Thinking child and index follow the task split. | host 459, report 195 |
 | A4 | 5 | 9 | 4 | Fixed all 18; none rejected. Narrowed to the A3 fix diff and shared contracts. HIGH fixes: status cadences join `cad` by the `sync_frame_status` caller; the `tick_spinner` cadence handle is the live handle of `spin`; the report child depends on CMD-T3; tmux case (c) compares with a headless mount driven by the same keys; a refused `p` disables every key except quit. | host 473, report 199 |
-| A5 | 2 | 6 | 2 | Fixed all 10; none rejected; fixes unreviewed. HIGH fixes: hidden-screen queries resolve through `App.default_screen`, not `get_screen("_default")`; `_sync_label_timer` is a thinking start site with a gate. MEDIUM fixes: `subscribe` records hold the caller; `motion_allowed` records join `strm`; only `cad` has kind `status`; a refused `p` also disables widgets and has an AC2 step; the tmux headless comparisons fix scene, flags, keys, and compared fields. | host 477, report 199 |
+| A5 | 2 | 6 | 2 | Fixed all 10; none rejected; A6 reviews these fixes. HIGH fixes: hidden-screen queries resolve through `App.default_screen`, not `get_screen("_default")`; `_sync_label_timer` is a thinking start site with a gate. MEDIUM fixes: `subscribe` records hold the caller; `motion_allowed` records join `strm`; only `cad` has kind `status`; a refused `p` also disables widgets and has an AC2 step; the tmux headless comparisons fix scene, flags, keys, and compared fields. | host 477, report 199 |
+| A6 | 0 | 1 | 0 | Fixed the repeated thinking-query classification; none rejected. `_sync_label_timer` appears in both start and tick queries, starts work only on a new `_label_timer`, and updates `gate` without a subscription. CMR-1-AC1 adds the denied-query sequence and rejects a false V1. A7 reviews this fix. | host 477, report 206 |
+| A7 | 0 | 0 | 0 | Fresh narrowed review finds zero issues in the A6 fix diff plus shared contracts. Approve the host, report, and index; stop the loop. | host 477, report 206 |
+
+The user resumes the loop after A5 on 2026-10-24. This continuation permits
+up to five passes, A6 through A10, within the initial ten-pass limit.
+A6 reviews `git diff 62eaacbef3d 7d2c6550a6e -- specs/` and shared
+contracts through a fresh reviewer without inherited context. Source
+inspection confirms `App.default_screen` query resolution and finds the
+repeated thinking query above. All 26 local links resolve before the A6
+fix. Runtime tests and acceptance remain unverified: only specs change.
+
+A7 reviews `git diff 7d2c6550a6e -- specs/` before the approval metadata
+changes. The fresh reviewer checks M-2, the thinking child, and the
+production query and subscription paths. No unresolved finding remains.
+Implementation order remains CMD-T3, CMR-T1, CMD-T4, then the thinking
+child, after implementation authority. The earlier handover's A5 stop
+record is historical; this section owns the current review state.
+
+The final document check on `dev` at `7d2c6550a6e` plus these spec changes
+uses Python 3 on Linux. It verifies three APPROVED headers with unverified
+acceptance, 26 local link targets, and all eight criterion/evidence pairs.
+`git diff --check` passes. Host and report line counts are 477 and 206.
+The commit records this reviewed snapshot; these checks prove no runtime
+acceptance.
+
+Pytest baseline, individual tests, final tests, and PTY checks are skipped
+because only specifications change. Skill updates are skipped because no
+API or TUI behavior is implemented. Project, feedback, user, and reference
+memory writes are skipped because the specs and git history retain these
+facts; no separate durable fact or correction needs a memory owner.

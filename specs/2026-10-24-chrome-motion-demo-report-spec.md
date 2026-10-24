@@ -1,6 +1,6 @@
 # CHROME motion demo: policy report
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-24
@@ -89,7 +89,11 @@ start; tick queries run on each tick. Lines refer to `34f02847fbb`.
 | Status pulse (`pulse`) | `PulseMixin._pulse_start` (`animation.py:878–899`) with `self` a `StatusBar`: `PULSE`/`EXPRESSIVE` `should_animate_widget`, then `register` | none | callback `PulseMixin._pulse_step`, owner type `StatusBar` | status-bar text and spans |
 | Status streaming shimmer (`ssh`) | `StatusBar._start_stream_anim` (`status_bar.py:793–806`): no gate (D-8) | none | callback `StatusBar._stream_tick_cb` | status-bar text and spans |
 | STREAM group (`strm`) | demo `motion_allowed` (`scripts/demo_stream_effects.py:652–660`): `CURSOR`/`EXPRESSIVE` gate, then `register`, once per group registration | none | callback `EffectPane.sample` | target pane text and spans |
-| Thinking (`think`, only with `--chrome-thinking`) | `ThinkingWidget.activate` (`widgets/thinking.py:801`): Auto queries `TTE`/`AMBIENT` in `_resolve_mode` (`thinking.py:619–627`) and does not `register`; an explicit mode skips the query (TMD-1). `_sync_label_timer` (`thinking.py:1174–1195`): `SHIMMER`/`EXPRESSIVE` gate, then a subscribe of `_tick_label`, no `register` | none | owner type `ThinkingWidget` | thinking widget render text and spans |
+| Thinking (`think`, only with `--chrome-thinking`) | `ThinkingWidget.activate` (`widgets/thinking.py:801`): Auto queries `TTE`/`AMBIENT` in `_resolve_mode` (`thinking.py:619–627`) and does not `register`; an explicit mode skips the query (TMD-1). `_sync_label_timer` (`thinking.py:1174–1195`): `SHIMMER`/`EXPRESSIVE` gate, then a subscribe of `_tick_label`, no `register` | `_sync_label_timer`, also called by `_tick_state` and `_tick_label` (`thinking.py:1172,1234`): `SHIMMER`/`EXPRESSIVE`, no `register` | owner type `ThinkingWidget` | thinking widget render text and spans |
+
+Every `_sync_label_timer` query updates `gate`. That call starts work only
+when it creates `_label_timer`; a query without a new subscription is a
+tick query and creates no start record.
 
 `TitledRule(id="chrome-rule")` has `show_state=False`, so its pulse path
 (`widgets/renderers.py:1101–1109`) does not run; its unmount
@@ -166,7 +170,10 @@ appear in the report and in the evidence, and no violation that the
 records do not support. For `ssh`, require channel `not declared`, start
 gate `ungated start`, gate `unverified`, reg `n/a`, a V1 D-8 violation,
 and its handles and output. Cover the thinking row and V1 to V6 with
-synthetic record sequences; TMD-1-AC2 owns the mounted thinking check. An
+synthetic record sequences. For thinking, follow an allowed start query
+and subscription with a denied `_sync_label_timer` query and no new
+subscription; require gate `denied`, no new start, and no false V1.
+TMD-1-AC2 owns the mounted thinking check. An
 omitted or false report fails this criterion; an unmeasured case remains
 unverified. A failed production policy guarantee is a reported
 observation, not a demo-approval blocker. Do not require an already
