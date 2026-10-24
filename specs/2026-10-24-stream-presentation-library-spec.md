@@ -1,6 +1,6 @@
 # Streaming presentation: shared reveal library
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-24
@@ -50,14 +50,14 @@ No package publishing, dependency addition, plugin API, or public stability
 promise is proposed. A separate package needs demand from external callers
 and a separate dependency and compatibility assessment.
 
-### Shared-contract recommendation
+### Shared contract
 
-Recommend a narrow update to `docs/motion-concept.md` before approval:
-name the internal module under STREAM and distinguish reveal coordination
-from archive admission and policy ownership. M-2's host registration,
-M-3's clock owner, M-6's pacer, and M-8's renderer remain authoritative.
-This draft does not edit or approve that concept. Resolve the owner amendment
-with explicit user approval before this spec becomes APPROVED.
+The user approves the owner extension on 2026-10-24.
+`docs/motion-concept.md` v0.7 names the planned coordinator under STREAM and
+distinguishes reveal coordination from host policy and archive duties.
+M-2, M-3, M-6, and M-8 retain their meaning. The zero-finding library review
+and this owner approval close the library's approval gates. Implementation
+still requires explicit authority.
 
 ## SPL-1 — Share pacing, effect, and cursor coordination
 
@@ -265,13 +265,14 @@ Add these functions to `tests/tui/test_transcript_panel_integration.py`:
 This table owns library execution. The demo child depends on SPL-T2.
 The user requests the library-first review loop on 2026-10-24, including
 the planned demo behavior. Review authorizes no implementation. Before
-implementation, approve the ownership amendment and this spec, then obtain
-implementation authority.
+implementation, obtain explicit implementation authority. The owner amendment
+and this spec are approved; SER-4 remains a separate dependency.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SPL-R1 | SPL-1 and SPL-2; demo SDE-1 through SDE-3 compatibility | None | Review and fix the library contract against its owners and planned demo callers. | complete | Fresh reviewers return findings only; resolve findings within the project pass limit and check document consistency. | Pass 3 returns zero findings; see the review record below. Concept amendment approval remains separate. |
-| SPL-T1 | SPL-1-AC1 through SPL-1-AC3 | SPL-R1, STE-GF-T1; approval and implementation authority | Extract the coordinator and its seven focused tests. | pending | Public API tests pass; SEP-1 and SER-3 contracts remain unchanged; gradient completion forwards SER-4. | Review the proposed boundary first. |
+| SPL-R1 | SPL-1 and SPL-2; demo SDE-1 through SDE-3 compatibility | None | Review and fix the library contract against its owners and planned demo callers. | complete | Fresh reviewers return findings only; resolve findings within the project pass limit and check document consistency. | Pass 3 returns zero findings; see the review record below. The user approves the concept owner extension on 2026-10-24. |
+| SPL-C1 | Shared contract owner extension | SPL-R1; user authorization on 2026-10-24 | Name the coordinator in motion concept STREAM owners and close the library approval gate. | complete | Check owner links, unchanged M-2/M-3/M-6/M-8 clauses, lifecycle headers, and catalog status. | Motion v0.7; all nine invariant clauses unchanged. Document checks pass; see the owner extension record. No fresh concept review or code change. |
+| SPL-T1 | SPL-1-AC1 through SPL-1-AC3 | SPL-R1, SPL-C1, STE-GF-T1; explicit implementation authority | Extract the coordinator and its seven focused tests. | pending | Public API tests pass; SEP-1 and SER-3 contracts remain unchanged; gradient completion forwards SER-4. | Await STE-GF-T1 and explicit implementation authority. |
 | SPL-T2 | SPL-2-AC1, SPL-2-AC2 | SPL-T1 | Migrate the archive adapter and add its three regression tests. | pending | Mounted archive tests pass without changed source, capture, or resource semantics. | Record baseline before extraction and final results after migration. |
 
 Use the following targeted set once before and once after the change. Omit
@@ -308,13 +309,11 @@ independently reversible.
 
 ## Open decisions
 
-The library review ends with zero findings. The motion concept owner
-amendment still requires explicit approval, so this spec remains DRAFT.
-The proposed amendment names `stream_presentation.py` and `StreamPresentation`
-under STREAM for shared reveal/effect/cursor coordination. Archive admission,
-policy registration, and existing M-2, M-3, M-6, and M-8 owners stay unchanged.
+None for this library. The review ends with zero findings, and the user
+approves the motion concept owner extension on 2026-10-24. This spec is
+APPROVED; implementation is not started and acceptance remains unverified.
 A separate published library is excluded. Existing defaults and fallback
-differences remain unchanged; cleanup needs a separate decision and owner.
+differences retain their current owners; cleanup needs a separate decision.
 
 ## Change control
 
@@ -371,3 +370,30 @@ no API or TUI behavior. Project memory is skipped because the spec and git
 history retain all decisions. Feedback, user, and reference memory updates
 are skipped because the review adds no lasting correction, preference, or
 external pointer. No dependency, concept, code, or test file changes.
+
+## Owner extension record
+
+On 2026-10-24 the user instructs "extend" after the library review.
+Motion concept v0.7 names the planned coordinator and preserves the reviewed
+library boundary. This approval closes the owner gate and makes the library
+APPROVED. Implementation remains not started; all acceptance remains
+unverified. The demo and SER-4 retain their separate review requirements.
+
+The concept extension has no fresh review. A focused review of the extension
+and library boundary is recommended. This request starts no review loop.
+The existing three-pass library review remains valid because the extension
+changes no library requirement or existing motion invariant.
+
+Document checks at `2026-10-24T04:06:03Z`, using Python 3.13.11 on Linux,
+compare all nine invariant clauses with `93a54fee4f0` and find no change.
+`pathlib`/`re` checks resolve ten local links across the concept and library,
+match five criterion/evidence pairs, and count ten test names. A heading
+search verifies the new SEA-1 anchor; the catalog row matches APPROVED.
+The concept retains its historical `DRAFT (REVIEWED)` status and labels the
+new owner as planned. `git diff --check --` for the three changed files passes.
+Final tracking edits record this evidence without changing the contract.
+
+Runtime baseline, individual tests, final tests, and terminal checks are
+skipped for this document-only extension. Skill updates are skipped because
+no API or TUI behavior is implemented. Memory updates are skipped because
+the concept, spec, and git history contain the decisions and evidence.

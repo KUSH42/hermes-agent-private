@@ -72,7 +72,7 @@ unverified. This addition changes no other catalog status claim.
 
 | Source file | First source status header |
 | --- | --- |
-| [Shared stream presentation library](../specs/2026-10-24-stream-presentation-library-spec.md) | DRAFT |
+| [Shared stream presentation library](../specs/2026-10-24-stream-presentation-library-spec.md) | APPROVED |
 | [Stream-effects demo presentation](../specs/2026-10-24-stream-effects-demo-spec.md) | DRAFT |
 | [2026-10-18-native-tools-index.md](../specs/2026-10-18-native-tools-index.md) | DRAFT |
 | [2026-10-18-native-tools-registry-spec.md](../specs/2026-10-18-native-tools-registry-spec.md) | IMPLEMENTED |
