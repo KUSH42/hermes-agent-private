@@ -128,9 +128,9 @@ ACE-3, run 2026-10-24T02:17:40Z, harness revision: working tree on top of
 `d2b6cfe7b7b`, with `backend_relay.py`. Server: local llama.cpp
 b10867-f3f1a8f27 at `http://127.0.0.1:8080/v1`, model alias `qwen3.8-27b`,
 `EVAL_CONTEXT=131072`. The local GPU was slow and the sampling temperature was
-not checked, so the times are not comparison data. The token counts do not
-depend on GPU speed; `prompt_first` is the size of each agent's fixed prompt
-(instructions and tool definitions) plus the task.
+not checked, so the times are not comparison data. This run predates the empty
+`HOME`, so the Codex and Qwen Code token counts include the user's skills; use
+the ACE-4 counts.
 
 | Agent | Result | Seconds | Requests | prompt_first | prompt_max | prompt_sum | cached_sum | completion_sum |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
