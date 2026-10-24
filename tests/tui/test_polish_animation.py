@@ -147,16 +147,19 @@ class TestSDF1BakeTimeoutForwarded:
     """cfg.sdf_bake_timeout_s is forwarded into SDFMorphEngine.__init__."""
 
     def test_sdf_morph_engine_accepts_bake_timeout(self) -> None:
-        """SDFMorphEngine.__init__ accepts bake_timeout_s kwarg without error."""
+        """Preserve the configured timeout when the first frame creates the baker."""
         from hermes_cli.tui.sdf_morph import SDFMorphEngine
-        # Should not raise; timeout_s=0.001 will fail bake but init is fine
         eng = SDFMorphEngine(text="AB", bake_timeout_s=0.001)
+        assert eng._baker is None
+        eng.next_frame(MagicMock())
         assert eng._baker._timeout_s == pytest.approx(0.001)
 
     def test_sdf_morph_engine_default_timeout(self) -> None:
-        """Default bake_timeout_s=5.0 if not provided."""
+        """Retain the default bake timeout without allocating an unused baker."""
         from hermes_cli.tui.sdf_morph import SDFMorphEngine
         eng = SDFMorphEngine(text="AB")
+        assert eng._baker is None
+        eng.next_frame(MagicMock())
         assert eng._baker._timeout_s == pytest.approx(5.0)
 
     def test_orchestrator_passes_cfg_timeout_to_sdf_engine(self) -> None:
@@ -566,16 +569,18 @@ class TestSLO1SkinLoaderHexValidation:
                         and "malformed" in r.message]
         assert len(hex_warnings) == 0
 
-    def test_short_hex_3_digits_valid(self, tmp_path, caplog) -> None:
-        """3-digit hex (#rgb) is valid and should not warn."""
+    def test_short_hex_warns_about_unsupported_skin_color(self, tmp_path, caplog) -> None:
+        """Report shorthand colors that the skin pipeline cannot resolve."""
         skin_file = tmp_path / "short.json"
         skin_file.write_text(json.dumps({"vars": {"primary": "#abc"}}))
 
         with caplog.at_level(logging.WARNING, logger="hermes_cli.tui.skin_loader"):
             from hermes_cli.tui.skin_loader import load_skin_full
-            load_skin_full(skin_file)
+            css_vars, _ = load_skin_full(skin_file)
 
         hex_warnings = [r for r in caplog.records
                         if r.name == "hermes_cli.tui.skin_loader"
                         and "malformed" in r.message]
-        assert len(hex_warnings) == 0
+        assert len(hex_warnings) == 1
+        assert "#abc" in hex_warnings[0].message
+        assert css_vars["primary"] == "#abc"

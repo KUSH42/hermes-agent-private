@@ -336,15 +336,16 @@ def test_T_NTS_15_label_at_130s():
 # ── Phase 6 ──────────────────────────────────────────────────────────────────
 
 @pytest.mark.asyncio
-async def test_T_NTS_17_activate_creates_flash_label_line(monkeypatch):
-    """T-NTS-17: activate() creates _label_line with effect='flash'."""
+async def test_T_NTS_17_started_label_uses_resolved_effect(monkeypatch):
+    """Keep the connecting label animated before the first output arrives."""
     monkeypatch.delenv("HERMES_DETERMINISTIC", raising=False)
     async with _ThinkingApp().run_test() as pilot:
         tw = pilot.app.query_one(ThinkingWidget)
-        tw.activate()
+        tw.activate(effect="shimmer")
         await pilot.pause()
         assert tw._label_line is not None
-        assert tw._label_line._effect_key == "flash"
+        assert tw._substate == "STARTED"
+        assert tw._label_line._effect_key == tw._resolved_effect == "shimmer"
 
 
 @pytest.mark.asyncio

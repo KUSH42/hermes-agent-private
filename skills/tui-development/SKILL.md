@@ -70,6 +70,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-24: Animation regression tests must follow lazy SDF baker creation
+  on the first frame request. Skin loading warns on shorthand hex colors and
+  preserves the raw value. STARTED thinking labels use the resolved effect;
+  pass an explicit effect when checking its identity, because defaults select
+  from a pool. CHROME baseline tests exposed stale assertions for these paths.
+
 - 2026-10-24: Mounted replacement panes can precede their deferred run setup.
   The STREAM demo keeps `_run_ready` false during rebuild and enables it only
   after mounted panes initialize inputs and reservations. A regression must
