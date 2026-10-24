@@ -296,10 +296,10 @@ of `#chrome-widgets`, and sets `_cached_input_area` and
 still names a removed widget, by identity or by `id()`, `p` reports that
 owner and count, shows the failure notice, and mounts no replacement.
 After a refused `p`, every key and control except `q` and `ctrl+q` is
-disabled until quit; `check_action` returns False for them without
-querying removed widgets, and `action_quit` skips its Idle selection.
-Otherwise it drops the
-references, mounts a new container before `#chrome-time`, and calls
+disabled until quit: `check_action` returns False for those bindings
+without querying removed widgets, every sidebar and main-column control
+gets `disabled=True`, and `action_quit` skips its Idle selection.
+Otherwise it drops the references, mounts a new container before `#chrome-time`, and calls
 `ThemeService._refresh_branding` and `sync_frame_status`.
 
 `h` hides the preview. It does not retire the STREAM run. It retires the
@@ -307,9 +307,10 @@ thinking widget through TMD-2 when one exists, then pushes a demo-owned
 `ModalScreen` with an opaque `$background` that adds only an `h` binding
 to the inherited `Screen` bindings and shows "Preview hidden; press h to
 restore". Non-priority app bindings, including F1 to F5, do not run while
-it shows; priority `ctrl+q` still quits through `action_quit`. Host
-actions, including the automatic Idle, resolve widgets on the default
-screen (`get_screen("_default")`), so a failure notice shown while hidden
+it shows; priority bindings (`ctrl+q`, `ctrl+p`) still run, and `ctrl+q`
+quits through `action_quit`. Host actions, including the automatic Idle,
+query widgets through the app, which resolves on `App.default_screen`
+(`textual/app.py:941–956`), so a failure notice shown while hidden
 appears after restore. `h` on that screen pops it. After restore,
 thinking stays retired until the next Reasoning selection. `_HermesScreen`
 suspend and resume call `visibility_changed()` (`frame_screen.py:40–48`);
@@ -353,14 +354,16 @@ with an unchanged budget for `x`.
 
 CMD-3-AC2: Run these steps in order: Idle baseline; `p`; `h` twice;
 resize from 160x48 to 80x24; F3 with one failure injected into
-`select_scene`;
-F2; commit 2 in `#in-budget`; F1 and an Idle count; quit. Require that no
-callback from a retired widget paints into its replacement, that the log
-holds the exception traceback, that the `#chrome-failure` notice shows
-after the injected failure and is absent after F2, that during `h` the
-report's V6 result matches the recorded handle eligibility, that F2
-selects Reasoning, that the budget
-shows 2, and that demo-owned Idle counts equal the Idle baseline. Record
+`select_scene`; F2; commit 2 in `#in-budget`; F1 and an Idle count; quit.
+Require that no callback from a retired widget paints into its
+replacement, that the log holds the exception traceback, that the
+`#chrome-failure` notice shows after the injected failure and is absent
+after F2, that during `h` the report's V6 result matches the recorded
+handle eligibility, that F2 selects Reasoning, that the budget shows 2,
+and that demo-owned Idle counts equal the Idle baseline. In a separate
+mount, inject one clock handle whose owner is a widget inside
+`#chrome-widgets`, then press `p`; require the failure notice, no
+replacement container, every control disabled, and a zero exit on `q`. Record
 the quit snapshot and the mount baseline; require one stderr line for each
 snapshot count above the mount baseline and none otherwise. Record owned
 handles, hooks, channels, and the procedure.
@@ -368,10 +371,11 @@ handles, hooks, channels, and the procedure.
 CMD-3-AC3: In a real pseudo-terminal (PTY) inside tmux on a dedicated
 socket, run the CMD-2 scene sequence with F1 to F5 at 80x24 and 160x48,
 and resize between them. Send each key with its own `send-keys` call, and
-wait 0.5 seconds after Escape. Run the case (c) keys last at 160x48,
-before the `i` typing and quit steps. Capture the pane with
-`capture-pane -e` after each step. The `#input-row` line is the row that a
-headless mount at the same size gives `#input-row`. Require:
+wait 0.5 seconds after Escape. After the scene matrix, at 160x48, press
+F2 and then the case (c) keys `m`, `u`, `1`, Enter, and Escape; then run
+the `i` typing and quit steps. Capture the pane with `capture-pane -e`
+after each step. The `#input-row` line is the row that a headless mount
+at the same size, scene, and flags gives `#input-row`. Require:
 
 - the scene label, the nameplate title, and the status bar's `Demo` model
   label (Idle), phase word (Reasoning, Tool), or error text (Error) appear
@@ -384,9 +388,9 @@ headless mount at the same size gives `#input-row`. Require:
   apart in Reasoning;
 - in Idle, the title row of one of four captures at 50 ms intervals after
   `n` differs from the title row of the capture before `n`;
-- at 160x48, after `m`, `u`, `1`, Enter, and Escape in Reasoning, the
-  report rows equal those of a headless mount at 160x48 driven by the same
-  key sequence;
+- after the case (c) keys, the start gate, gate, reg, compliance, and
+  drift values of each report row equal those of a headless mount at
+  160x48 given the same keys and resizes from launch;
 - text typed after `i` appears in the input row;
 - after Escape and `q`, the demo exits zero and `stty -g` output equals its
   value before launch.
@@ -402,8 +406,8 @@ establishes appearance, not production performance.
 - `test_cmd_layout_and_controls_follow_scene_keys` — prevents controls that
   the terminal procedure cannot reach; covers CMD-3-AC4.
 - `test_cmd_retirement_releases_owned_resources` — prevents idle work leaks;
-  covers the replacement, hidden-screen, resize, count, and quit steps of
-  CMD-3-AC2.
+  covers the replacement, refused replacement, hidden-screen, resize,
+  count, and quit steps of CMD-3-AC2.
 - `test_cmd_failure_is_visible_and_logged` — prevents a silent dead preview;
   covers the failure, F2, and budget steps of CMD-3-AC2.
 - `test_cmd_terminal_scene_matrix` — owns the tmux procedure of CMD-3-AC3.

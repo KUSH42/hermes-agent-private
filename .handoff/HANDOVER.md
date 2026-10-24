@@ -2,11 +2,39 @@
 
 **Updated:** 2026-10-24
 
-Current task: the user requests “start chrome impl”, then “fix preexisting”,
-then “handover”. The baseline assertion repairs are committed as
-`6bf89e14ccc` on `dev`. All 148 host-baseline tests pass without skips.
-CHROME host and thinking remain APPROVED and unimplemented. CHROME runtime
-acceptance and the full repository suite remain unverified.
+Current task: the CMD-R3 review loop of the CHROME CMD-3 amendment stops
+after pass A5 on the user's instruction "finish this pass, no next pass,
+handover when current pass fixed". CMD-T1 and CMD-T2 are complete
+(`97f70f9249f`, `34f02847fbb`). The host, the new policy report child, and
+the index stay DRAFT. No code changes in this task. CHROME runtime
+acceptance for CMD-3, CMR-1, and the thinking child remains unverified.
+
+### CHROME CMD-3 review checkpoint — 2026-10-24
+
+The user agreed to amend CMD-3 before CMD-T3 and to review the amendment.
+After pass A2 the report moved to the
+[policy report child](../specs/2026-10-24-chrome-motion-demo-report-spec.md)
+(CMR-1). The [index](../specs/2026-10-24-chrome-motion-demo-spec.md) review
+section owns the CMD-R3 row and the pass table. Findings per pass: A1 23,
+A2 30, A3 28, A4 18, A5 10. All findings are fixed and none rejected. The
+A5 fixes are unreviewed. A3 found at least as many issues as A1, so a later
+pass reviews only the last fix diff plus shared contracts and approves at
+no HIGH or MEDIUM finding. Five of ten initial passes remain. A2 to A5 used
+the high-effort reviewer at the user's request.
+
+Next, only on user request: run pass A6 on `git diff 62eaacbef3d HEAD --
+specs/` plus shared contracts. At approval, set the host, report child, and
+index to APPROVED. Then implement, with implementation authority, CMD-T3
+(layout and controls), CMR-T1 (report), CMD-T4 (retirement, failure, and
+tmux), and the thinking child, in that order. The host task table owns the
+targeted test command and the baseline rule.
+
+Out-of-scope findings need user approval: the motion concept D-9 entry
+cites stale nameplate lines (`:204` is now `:210`, `:530` is now `:561`),
+and `AGENTS.md` lists motion concept v0.6 while the document is v0.7.
+Stay on `dev`; no push runs. Skill updates are skipped because no TUI code
+changes. Memory writes are skipped because the specs and git history own
+these facts.
 
 ### CHROME preparation checkpoint — 2026-10-24
 
